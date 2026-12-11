@@ -53,17 +53,10 @@ export function planWalkApproachTo(
   // The stop: along the line from the start, or on a named side of a person.
   let stop: IToStop;
   if (p.from === undefined) {
-    const now: number = Math.hypot(point.x - feet.x, point.z - feet.z) - lead;
-    if (now < gap - 1e-9)
-      return humanValidationFailure(context, [{
-        kind: "parameter",
-        axis: "at",
-        value: gap,
-        feasible: { kind: "range", minimum: 0, maximum: now, unit: "m" },
-        reason: `the target is ${now.toFixed(3)} m from the chest, nearer than the requested gap ${gap.toFixed(3)} m`,
-        fix: "request a gap no larger than the present distance, or walk away from the target first",
-      }], 0, point);
-    stop = prepareHumanStandoff(gap, lead)(feet, point);
+    const standoff: ReturnType<ReturnType<typeof prepareHumanStandoff>> =
+      prepareHumanStandoff(context, gap, lead)(feet, point);
+    if (!standoff.success) return standoff;
+    stop = standoff.value;
   } else {
     if (target.kind !== "person")
       return humanValidationFailure(context, [{

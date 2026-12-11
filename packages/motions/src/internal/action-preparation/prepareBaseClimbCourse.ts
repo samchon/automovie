@@ -15,6 +15,7 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../support-contacts/planLadderAccess";
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import type { IHumanPlan } from "./IHumanPlan";
@@ -52,64 +53,59 @@ function prepareCourse(
       const direction: IAutoMovieMotionHumanClimbLadder.Direction = route.rungs < 0
         ? "down"
         : "up";
-      if (route.landing === undefined) {
-        const read: ReturnType<typeof readHumanValidation<IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null>>> = readHumanValidation(at, (): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> => {
-          if (direction === "down") return { success: true, value: planHumanAction(
-            prepareLadderDescent(at, route.ladder, HumanLadder(at, route.ladder), count, route.grips ?? "rungs"),
-            at,
-          ) };
-          const course: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
-            at,
-            route.ladder,
-            HumanLadder(at, route.ladder),
-            count,
-            route.grips ?? "rungs",
-          );
-          const prepared: ReturnType<typeof planHumanHang> = planHumanHang(at, {
-            phases: course.phases,
-            stances: course.stances,
-            braced: true,
-          });
-          if (!prepared.success) return prepared;
-          const hang: IHumanPlan = prepared.value;
-          const { still: _still, ...moving } = hang;
-          const value: IClimbPlan = {
-            ...moving,
-            base: { kind: "hanging" },
-            events: course.phases.events(),
-            defaults: [...course.defaults, ...(hang.defaults ?? [])],
-          };
-          return { ...prepared, value };
-        });
-        return read.success ? read.value : read;
-      }
-      if (route.landing.direction !== undefined && route.landing.direction !== direction)
+      if (route.landing?.direction !== undefined && route.landing.direction !== direction)
         return refuseHumanMotion({
           kind: "parameter", axis: "route.landing.direction", value: route.landing.direction,
           reason: "the landing direction and signed rung count disagree",
           fix: "match the landing direction to the sign of rungs",
-        });
+        }, at.offset);
+      const ladder: ReturnType<typeof HumanLadder> = HumanLadder(at, route.ladder);
+      if (!ladder.success) return ladder;
+      if (route.landing === undefined) {
+        if (direction === "down")
+          return carry(prepareLadderDescent(at, route.ladder, ladder.value, count, route.grips ?? "rungs"));
+        const course: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
+          at,
+          route.ladder,
+          ladder.value,
+          count,
+          route.grips ?? "rungs",
+        );
+        if (!course.success) return course;
+        const prepared: ReturnType<typeof planHumanHang> = withContactWarnings(planHumanHang(at, {
+          phases: course.value.phases,
+          stances: course.value.stances,
+          braced: true,
+        }), course);
+        if (!prepared.success) return prepared;
+        const hang: IHumanPlan = prepared.value;
+        const { still: _still, ...moving }: IHumanPlan = hang;
+        const value: IClimbPlan = {
+          ...moving,
+          base: { kind: "hanging" },
+          events: course.value.phases.events(),
+          defaults: [...course.value.defaults, ...(hang.defaults ?? [])],
+        };
+        return { ...prepared, value };
+      }
       const landing: IAutoMovieMotionHumanClimbLadder.ILanding = {
         ...route.landing,
         direction,
       };
-      const prepared = readHumanValidation(at, () => planLadderAccess(
+      return carry(planLadderAccess(
         { ...at, params: { ladder: route.ladder, rungs: count, landing } },
-        HumanLadder(at, route.ladder),
+        ladder.value,
         landing,
         route.grips,
       ));
-      if (!prepared.success) return prepared;
-      return carry(prepared.value);
     }
     case "branches": {
-      const prepared: ReturnType<typeof readHumanValidation<ReturnType<typeof planTreeClimb>>> = readHumanValidation(at, () => planTreeClimb({
+      return carry(planTreeClimb({
         ...at,
         params: route.to === "ground"
           ? { kind: "descend", tree: route.tree, branch: "entered", drop: false }
           : { kind: "climb", tree: route.tree, branch: route.to },
       }));
-      return prepared.success ? carry(prepared.value) : prepared;
     }
     case "hands": {
       const course = readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));

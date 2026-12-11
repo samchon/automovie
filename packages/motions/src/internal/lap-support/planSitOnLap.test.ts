@@ -63,5 +63,13 @@ describe("planSitOnLap", () => {
     const body = await humanFixtureBody("m-average");
     const selfContext = motionActionContext(body, { partner: "a" });
     assert.equal(readMotionFinding(planSitOnLap(selfContext)).axis, "partner");
+    const missing: ReturnType<typeof planSitOnLap> = planSitOnLap({
+      ...selfContext, params: { partner: "absent" }, offset: 4,
+    });
+    assert.ok(!missing.success);
+    assert.equal(missing.value, null);
+    assert.equal(missing.errors[0]!.kind, "participant");
+    assert.equal(missing.errors[0]!.axis, "partner");
+    assert.equal(missing.errors[0]!.location?.filmTime, 4);
   });
 });

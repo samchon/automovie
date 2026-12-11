@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanLieOnSurface,
   IAutoMovieMotionHumanLogRoll,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRoll,
   IAutoMovieMotionHumanTurnOver,
 } from "@automovie/interface";
@@ -50,12 +49,11 @@ export namespace AutoMovieMotionHumanFloor {
    * Reorient a lying body in quarter turns, keeping the pelvis in place.
    *
    * @param context The desired facing, turn side, support and optional hold.
-   * @returns The prepared turn and its named settled posture.
-   * @throws {Error} For an incompatible base, support or hold.
+   * @returns The prepared turn or a finding about the base, support or hold.
    */
   export function turnOver(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareTurnOver> {
     return prepareTurnOver(context);
   }
 
@@ -234,12 +232,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entered performer.
    * @returns The forward row of {@link roll}, with its tuck and rise cues.
-   * @throws {Error} As {@link roll}.
    * @mechanics delegated
    */
   export function forwardRoll(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorForwardRoll> {
     return floorForwardRoll(context);
   }
 
@@ -248,12 +245,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entered performer.
    * @returns The backward row of {@link roll}, with its tuck and rise cues.
-   * @throws {Error} As {@link roll}.
    * @mechanics delegated
    */
   export function backwardRoll(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorBackwardRoll> {
     return floorBackwardRoll(context);
   }
 

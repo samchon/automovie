@@ -612,7 +612,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, window, footfalls, sink, weight, lift and support.
    * @returns Root and leg tracks, foot contacts and the landing events.
-   * @throws {Error} `reach` (axis `steps[i].target`) for a
+   * Reports `reach` (axis `steps[i].target`) for a
    *   footfall beyond the leg's reach. `base` when either entry foot is
    *   unplanted. `parameter` for an invalid window, lift, sink or weight
    *   key, footfall order, or two overlapping swings.
@@ -687,14 +687,13 @@ export namespace AutoMovieMotionHumanBase {
    * holds the entry joint angles and closes along the receiver's outward
    * normal. From `end` the root follows the bone under the receiving region.
    *
-   * @throws {Error} `base` for a nonlying entry,
-   *   `participant` for an unavailable partner, `parameter` for an invalid
-   *   window or gap, or `reach` when the slide requires a height change.
+   * @returns The slide and attachment, or the findings and any retained
+   *   entry support.
    */
   export function nestle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.INestle<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseNestle<Instant>> {
     return baseNestle<Instant>(context, props);
   }
 

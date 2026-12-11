@@ -101,7 +101,7 @@ describe("floor historical rows plan", () => {
       [AutoMovieMotionHumanFloor.sitCrossLegged, "seated", "seated"],
       [AutoMovieMotionHumanFloor.sitSideways, "seated", "seated"],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = prepare(rest);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(rest));
       const settled: number = cue(plan, "settled");
       assert.equal(plan.ends?.kind, exit);
       assert.ok(nclose(cue(plan, arrival), settled));
@@ -183,7 +183,7 @@ describe("floor historical rows plan", () => {
       [AutoMovieMotionHumanFloor.forwardRoll, 1],
       [AutoMovieMotionHumanFloor.backwardRoll, -1],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = prepare(rest);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(rest));
       const track: IAutoMovieMotionHumanPreparedPosture | undefined =
         plan.tracks.find(
           (part): part is IAutoMovieMotionHumanPreparedPosture =>

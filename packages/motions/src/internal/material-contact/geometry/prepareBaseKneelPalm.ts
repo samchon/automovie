@@ -48,7 +48,7 @@ import { prepareHumanReachTrajectoryArm } from "../../reach-placement/prepareHum
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import {
-  prepareHumanTrunkPoseHingeWithinResult,
+  prepareHumanTrunkPoseHingeWithin,
 } from "../../trunk-pose/prepareHumanTrunkPoseHingeWithin";
 import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";
 import { ATTITUDE } from "./ATTITUDE";
@@ -103,12 +103,13 @@ export function prepareBaseKneelPalm<Instant extends string>(
     return refusal("affordance", "palm", pad,
       "the palm needs a free hand and a fixture proven stationary through the hold",
       "free the hand and name a fixed floor fixture");
-  const face: IAutoMovieMotionHumanFrame.IFace | null =
+  const received: IAutoMovieMotionHumanFrame.IFace | null =
     AutoMovieMotionHumanFrame.prepareFace(context, pad)(arrival);
-  if (face === null || AutoMovieEngineMath.prepareConvexHull2D()(face.outline).length < 3)
+  if (received === null || AutoMovieEngineMath.prepareConvexHull2D()(received.outline).length < 3)
     return refusal("affordance", "palm.site", pad.site,
       "the palm site has no finite receiving face",
       "give the surface a finite outline or positive width and depth");
+  const face: IAutoMovieMotionHumanFrame.IFace = received;
   const normal: IAutoMovieVector3 =
     AutoMovieEngineQuaternion.rotateVector(
       face.frame.rotation,
@@ -124,7 +125,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
       "the palm needs a finite upward face flush with the kneeling ground",
       "place the entire palm face on the ground plane");
 
-  const hand: AutoMovieHumanoidBone = `${side}Hand`;
+  const hand: "leftHand" | "rightHand" = `${side}Hand`;
   const fingers: AutoMovieHumanoidBone[] = body.colliders.bones.filter(
     (bone): boolean => bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
   );
@@ -185,7 +186,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
     body.massModel,
   );
   const lean = prepareHumanTrunkPoseLean(body);
-  const hinge: ReturnType<typeof prepareHumanTrunkPoseHingeWithinResult> = prepareHumanTrunkPoseHingeWithinResult(
+  const hinge: ReturnType<typeof prepareHumanTrunkPoseHingeWithin> = prepareHumanTrunkPoseHingeWithin(
     body,
     [side],
     context.subject,

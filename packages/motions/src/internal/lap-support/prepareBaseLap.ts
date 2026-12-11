@@ -7,6 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanLapPrefix } from "./IHumanLapPrefix";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { planSitOnLap } from "./planSitOnLap";
@@ -16,8 +17,8 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function prepareBaseLap<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILap<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const { phases, times, partner } = props;
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IHumanLapPrefix | null> {
+  const { phases, times, partner }: typeof props = props;
   const seated: number = phases.time(times.seated);
   const hold: number = phases.end - seated;
   if (seated <= 0 || hold < 0)
@@ -28,19 +29,26 @@ export function prepareBaseLap<Instant extends string>(
       reason: "the seated instant must follow the start and lie within the phases",
       fix: "give some time for the descent before settling",
     });
-  const prepared = planSitOnLap({
+  const prepared: ReturnType<typeof planSitOnLap> = planSitOnLap({
     ...context,
     params: { partner, hold },
   });
-  if (!prepared.success) return { ...prepared, value: null };
+  if (!prepared.success) {
+    const prefix: typeof prepared.value = prepared.value;
+    if (prefix === null || prefix.contacts.some(
+      (contact: typeof prefix.contacts[number]): boolean => contact.part === "seat",
+    )) return { ...prepared, value: null };
+    const plan: ReturnType<typeof planHumanAction> = planHumanAction(prefix, context);
+    return { ...prepared, value: { ...prepareHumanPlan(plan), end: plan.end } };
+  }
   const native: IAutoMovieMotionHumanActionPlan = prepared.value;
   const errors: IAutoMovieMotionError[] = [
     ...match("commit", times.commit),
     ...match("seatContact", times.contact),
     ...match("seated", times.seated),
   ];
-  if (!["leftFoot", "rightFoot"].every((part): boolean =>
-    native.contacts.some((contact): boolean =>
+  if (!["leftFoot", "rightFoot"].every((part: string): boolean =>
+    native.contacts.some((contact: typeof native.contacts[number]): boolean =>
       contact.part === part &&
       contact.kind === "plant" &&
       contact.start * native.end <= seated &&
@@ -62,7 +70,7 @@ export function prepareBaseLap<Instant extends string>(
     if (authored === undefined) return [];
     const time: number = phases.time(authored);
     const fitted: number | undefined =
-      native.events.find((event): boolean => event.name === name)?.time;
+      native.events.find((event: typeof native.events[number]): boolean => event.name === name)?.time;
     if (
       fitted !== undefined &&
       Math.abs(fitted - time) <= 16 * Number.EPSILON * Math.max(1, fitted, time)

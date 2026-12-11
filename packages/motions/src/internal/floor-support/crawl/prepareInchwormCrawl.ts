@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,

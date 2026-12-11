@@ -30,11 +30,9 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import {
   ankleCrossFixture,
 } from "../internal/test/motions/fixtures/ankleCrossFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
@@ -69,15 +67,14 @@ describe("everyday seated transitions plan", () => {
     assert.equal(turned.value, null);
     const outside = readMotionFinding(turned);
     assert.deepEqual([outside.kind, outside.path, outside.value], ["base", "seat", 21]);
-    assert.deepEqual(outside.point, seat.at);
+    assert.deepEqual(outside.location?.point, seat.at);
     const withoutBack = AutoMovieMotionHumanSeatedTransitions.sit(
       motionActionContext<IAutoMovieMotionHumanSit.IParams>(body, { seat, back: "lean" }),
     );
     assert.equal(withoutBack.value, null);
     const unavailable = readMotionFinding(withoutBack);
     assert.deepEqual([unavailable.kind, unavailable.path], ["affordance", "back"]);
-    assert.throws(
-      () =>
+    const distant: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanSeatedTransitions.sitCarried(
           motionActionContext(body, {
             seat: {
@@ -90,8 +87,8 @@ describe("everyday seated transitions plan", () => {
             },
           }),
         ),
-      refuses("reach", "seat"),
     );
+    assert.deepEqual([distant.kind, distant.path], ["reach", "seat"]);
   }
 
   /** A chair at the body's popliteal height just behind the standing heels. */
@@ -236,17 +233,6 @@ describe("everyday seated transitions plan", () => {
     assert.ok(0 < distance && distance < 0.01, `${distance} m`);
   });
 
-  /** Match a seating refusal by cause and input. */
-  function refuses(
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-  ): (error: unknown) => boolean {
-    return (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === kind &&
-      error.axis === axis;
-  }
-
   /** A seating row's input and expected seconds on the action clock. */
   interface ISeatingRow {
     name: string;
@@ -343,7 +329,7 @@ describe("everyday seated transitions plan", () => {
           `chair's floor-relative descent: expected ${row.seated} s, received ${measured.descent} s`,
         );
       }
-      const plan: IAutoMovieMotionHumanPrepared = row.template(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(row.template(context));
       assert.ok(
         nclose(plan.end, row.end),
         `${row.name} duration: expected ${row.end} s, received ${plan.end} s`,
@@ -575,9 +561,9 @@ describe("everyday seated transition outputs plan", () => {
     assert.equal(crossed.interrupts.rise?.[0]?.window.start, "footDown");
 
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanSeatedTransitions.rise(motionActionContext(body, rise)),
-      )?.kind,
+      ).kind,
       "base",
     );
     assert.equal(

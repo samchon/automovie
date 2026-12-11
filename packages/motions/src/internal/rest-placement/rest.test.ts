@@ -27,6 +27,7 @@ import {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { rest } from "./rest";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
@@ -212,14 +213,16 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
  */
 test("lets the clasped hands hang at the sides before taking them behind the back", async () => {
   for (const name of ["m-average", "f-small"] as const) {
-    const plan = rest(
+    const plan: NonNullable<ReturnType<typeof rest>["value"]> = requireMotionValue(rest(
       motionActionContext<IAutoMovieMotionHumanRest.IParams>(await humanFixtureBody(name), {
         left: "claspedBehind",
         right: "claspedBehind",
         hold: 1.5,
       }),
-    );
-    const at = (event: string): number => plan.events.find(({ name: e }) => e === event)!.time;
+    ));
+    function at(event: string): number {
+      return plan.events.find(({ name: e }: typeof plan.events[number]): boolean => e === event)!.time;
+    }
     const [lowered, placed] = [at("lowered"), at("placed")];
     assert.ok(0 < lowered && lowered < placed, `${name}: the hands hang before they are placed`);
     assert.ok(nclose(plan.end - placed, 1.5), `${name}: parade rest holds its 1.5 s`);

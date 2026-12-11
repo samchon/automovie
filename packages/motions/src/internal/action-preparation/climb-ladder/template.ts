@@ -15,9 +15,10 @@ import { planLadderAccess } from "../../support-contacts/planLadderAccess";
 import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -58,45 +59,49 @@ import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanVa
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanClimbLadder.IPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanClimbLadder.IPrepared | null> {
-  const checked = readHumanValidation(context, () => ({
-    count: HumanMotionBound.whole("rungs", context.params.rungs ?? 3),
-    ladder: HumanLadder(context, context.params.ladder),
-  }));
-  if (!checked.success) return checked;
-  const { count, ladder }: typeof checked.value = checked.value;
+  const requested: number = context.params.rungs ?? 3;
+  const count: number = Math.round(requested);
+  if (!(count >= 1)) {
+    const checked: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("rungs", requested, {
+      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+    });
+    if (!checked.success) return humanValidationFailure(context, checked.errors);
+  }
+  const read: ReturnType<typeof HumanLadder> = HumanLadder(context, context.params.ladder);
+  if (!read.success) return read;
+  const ladder: typeof read.value = read.value;
   if (context.params.landing !== undefined) {
-    const landing = context.params.landing;
-    const planned: ReturnType<typeof readHumanValidation<ReturnType<typeof planLadderAccess>>> = readHumanValidation(context, () => planLadderAccess(context, ladder, landing));
-    if (!planned.success) return planned;
-    const access: typeof planned.value = planned.value;
+    const landing: IAutoMovieMotionHumanClimbLadder.ILanding = context.params.landing;
+    const access: ReturnType<typeof planLadderAccess> = planLadderAccess(context, ladder, landing);
     const action: typeof access.value = access.value;
     if (action === null) return noHumanMotionValue(access);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "climb", length: action.end, fixed: true, event: false },
       ],
     });
-    return withLadder(
+    if (!clock.success) return withContactWarnings(access.success ? clock : { ...clock, errors: [...access.errors, ...clock.errors] }, access);
+    return withContactWarnings(withLadder(
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { ...phases, events: () => [] },
+        phases: { ...clock.value, events: (): [] => [] },
         base: { ...access, value: prepareHumanPlan(planHumanAction(action, context)) },
         parts: [],
         family: "climbLadder",
       }),
-    );
+    ), clock);
   }
-  const measured: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareLadderCourse>>> = readHumanValidation(context, () => prepareLadderCourse(
+  const measured: ReturnType<typeof prepareLadderCourse> = prepareLadderCourse(
     context,
     context.params.ladder,
     ladder,
     count,
     "rungs",
     context.params.manner,
-  ));
+  );
   if (!measured.success) return measured;
   const { phases, stances, defaults, closes }: typeof measured.value = measured.value;
 
-  return withLadder(
+  return withContactWarnings(withLadder(
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.hang(context, {
@@ -123,7 +128,7 @@ export function template(
         ),
       ],
     }),
-  );
+  ), measured);
 
   function withLadder(
     prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,

@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -16,11 +16,13 @@ export function climbCourse(
   route: IAutoMovieMotionHumanBase.IClimbRoute,
   seconds: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
     });
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.climb(context, {
       phases,
@@ -29,5 +31,5 @@ export function climbCourse(
       end: "end",
     }),
     parts: [],
-  });
+  }), clock);
 }

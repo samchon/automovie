@@ -52,7 +52,21 @@ test("keeps the fitted support when the dependent preparation refuses", async ()
       },
     );
   assert.ok(!result.success && result.value !== null);
-  assert.deepEqual(result.errors.map(({ path }) => path), ["work.target"]);
+  assert.deepEqual(result.errors.map(({ path }: IAutoMovieMotionError): string => path), ["work.target"]);
   assert.deepEqual(result.warnings, [warning]);
   assert.deepEqual(result.value.events, [{ name: "supported", time: 0 }]);
+  const prefix: IAutoMovieMotionHumanPreparedPart & Pick<NonNullable<typeof result.value>, "end"> = {
+    ...base, end: 0.5,
+  };
+  const retained: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    context,
+    phases,
+    { ...result, value: prefix },
+    (): never => assert.fail("the incomplete support cannot carry the dependent part"),
+  );
+  assert.ok(!retained.success && retained.value !== null);
+  assert.equal(retained.value.end, prefix.end);
+  assert.deepEqual(retained.value.events, base.events);
+  assert.deepEqual(retained.errors, result.errors);
+  assert.deepEqual(retained.warnings, [warning]);
 });

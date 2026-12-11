@@ -1,3 +1,6 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
@@ -9,8 +12,7 @@ import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareBaseLap } from "./prepareBaseLap";
-import { sitOnLap } from "./sitOnLap";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { planSitOnLap } from "./planSitOnLap";
 
 describe("prepareBaseLap", () => {
   function hostPartner(body: IAutoMovieMotionHumanBody, hipY: number) {
@@ -46,11 +48,11 @@ describe("prepareBaseLap", () => {
         partners: [hostPartner(body, 0.36)],
       },
     );
-    const reference = sitOnLap.plan({
+    const reference: NonNullable<ReturnType<typeof planSitOnLap>["value"]> = requireMotionValue(planSitOnLap({
       ...context,
       params: { partner: "host", hold: 0.5 },
-    });
-    const seated = reference.events.find((e) => e.name === "seated")!.time;
+    }));
+    const seated: number = reference.events.find((e: typeof reference.events[number]): boolean => e.name === "seated")!.time;
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "lead", length: seated, fixed: true, event: false },
@@ -59,36 +61,32 @@ describe("prepareBaseLap", () => {
       ],
     });
 
-    const prepared = prepareBaseLap(context, {
+    const prepared: NonNullable<ReturnType<typeof prepareBaseLap>["value"]> = requireMotionValue(prepareBaseLap(context, {
       phases,
       partner: "host",
       times: { seated: "seated" },
-    });
+    }));
     assert.equal(
-      prepared.contacts.filter((c) => c.part === "seat").length,
+      prepared.contacts.filter((c: typeof prepared.contacts[number]): boolean => c.part === "seat").length,
       2,
     );
 
-    assert.throws(
-      () =>
-        prepareBaseLap(context, {
+    {
+      const finding: IAutoMovieMotionError = readMotionFinding(prepareBaseLap(context, {
           phases,
           partner: "host",
           times: { seated: "start" },
-        }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "seated",
-    );
+        }));
+      assert.ok(finding.axis === "seated");
+    }
 
-    assert.throws(
-      () =>
-        prepareBaseLap(context, {
+    {
+      const finding: IAutoMovieMotionError = readMotionFinding(prepareBaseLap(context, {
           phases,
           partner: "host",
           times: { seated: "wrongSeated" },
-        }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "seated",
-    );
+        }));
+      assert.ok(finding.axis === "seated");
+    }
   });
 });

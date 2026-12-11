@@ -5,6 +5,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import {
@@ -17,6 +18,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { REVERSED } from "./REVERSED";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { rest } from "./rest";
 import { restGoal } from "./restGoal";
 import { TOWARD_MINUS_X } from "./TOWARD_MINUS_X";
@@ -77,8 +79,8 @@ describe("restGoal", () => {
   test("draws each akimbo hand's turn for the performer and the take", async () => {
     const body = await humanFixtureBody("m-average");
     function drops(seed: string): number[] {
-      const plan = rest(motionActionContext(body, { left: "hip", right: "hip", hold: 1.2 }, { seed }));
-      return plan.variations.filter(({ key }) => key === "rest.hip.drop").map(({ value }) => value);
+      const plan: NonNullable<ReturnType<typeof rest>["value"]> = requireMotionValue(rest(motionActionContext(body, { left: "hip", right: "hip", hold: 1.2 }, { seed })));
+      return plan.variations.filter(({ key }: IAutoMovieMotionHumanVariation.IUse): boolean => key === "rest.hip.drop").map(({ value }: IAutoMovieMotionHumanVariation.IUse): number => value);
     }
     const a: number[] = drops("akimbo-a");
     const b: number[] = drops("akimbo-b");
@@ -87,7 +89,7 @@ describe("restGoal", () => {
     assert.notEqual(a[0], a[1]);
     assert.notDeepEqual(a, b);
     for (const drop of [...a, ...b]) assert.ok(drop >= 25 * (1 - 0.2 * 2 * Math.SQRT2) && drop <= 25 * (1 + 0.2 * 2 * Math.SQRT2), `drop ${drop}`);
-    assert.ok(!rest(motionActionContext(body, { left: "pocket", right: "pocket", hold: 1.2 })).variations.some(({ key }) => key === "rest.hip.drop"), "a hand off the hip draws no turn");
+    assert.ok(!requireMotionValue(rest(motionActionContext(body, { left: "pocket", right: "pocket", hold: 1.2 }))).variations.some(({ key }: IAutoMovieMotionHumanVariation.IUse): boolean => key === "rest.hip.drop"), "a hand off the hip draws no turn");
   });
 
   // Laid unturned along the crest, the average man's thumb base sank 10.6 mm

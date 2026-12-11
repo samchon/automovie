@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTurnOver,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -18,8 +18,8 @@ import { QUARTER } from "./turn-over/QUARTER";
 import { TURNS } from "./turn-over/TURNS";
 import { support } from "./turn-over/support";
 import { toward } from "./turn-over/toward";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * A turn over's act: the quarter turns' keys over the lying base, resting on
@@ -31,22 +31,20 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const hold: number = HumanMotionBound.least(
-    "hold",
-    p.hold ?? 0,
-    0,
-    "s",
-  );
+  const hold: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", p.hold ?? 0, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!hold.success) return humanValidationFailure(context, hold.errors);
   if (context.entry.base.kind !== "lying")
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "to",
       value: p.to,
       reason: "a body turns over only while lying",
       fix: "lie down first",
-    });
+    }]);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
     entry,
@@ -57,8 +55,8 @@ export function turnOver(
     { length: quarters - 1 },
     (_: unknown, k: number): string => `quarter${k + 1}`,
   );
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [
         { name: "turning", length: { type: "range", range: QUARTER } },
@@ -70,15 +68,21 @@ export function turnOver(
           }),
         ),
         { name: p.to, length: 0 },
-        { name: "settled", length: hold, still: true },
+        { name: "settled", length: hold.value, still: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  const surface: ReturnType<typeof support> = support(context, p.on);
+  if (!surface.success) return withContactWarnings(surface, clock);
   // Each quarter's key: the entry as it lay, then the side postures turned
   // to on the way, the last exactly at the position named; every key places
   // the pelvis where it lay.
-  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAtResult>> = AutoMovieMotionHumanFrame.prepareAtResult(context, {
     target: { type: "link", link: "hips" },
-  })(0).position;
+  })(0);
+  if (!target.success) return withContactWarnings(target, clock);
+  const pelvis: IAutoMovieVector3 = target.value.position;
   const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
     { length: quarters + 1 },
     (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
@@ -98,7 +102,7 @@ export function turnOver(
       },
     }),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: {
       any: [
         { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
@@ -108,7 +112,7 @@ export function turnOver(
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: p.to,
     parts: [
-      AutoMovieMotionHumanPose.keys(context, {
+      AutoMovieMotionHumanPose.keysResult(context, {
         phases,
         keys,
         channels: [
@@ -120,9 +124,9 @@ export function turnOver(
           "leftArm",
           "rightArm",
         ],
-        support: support(context, p.on),
+        support: surface.value,
         pivot: "hips",
       }),
     ],
-  });
+  }), clock);
 }

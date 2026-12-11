@@ -970,6 +970,22 @@ describe("base climb descent", () => {
         route: { ...down, rungs: -2 },
       });
       assert.ok(!beyond.success && beyond.errors[0]!.axis === "route.rungs");
+      assert.ok(beyond.value !== null);
+      assert.equal(beyond.value.moves, 4);
+      assert.ok(beyond.value.duration < measure.value.duration);
+      const partial: ReturnType<typeof AutoMovieMotionHumanBase.climb> = AutoMovieMotionHumanBase.climb(context, {
+        route: { ...down, rungs: -2 },
+        phases: AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "course", length: measure.value.duration, fixed: true }],
+        }),
+        start: "start",
+        end: "end",
+      });
+      assert.ok(!partial.success && partial.value !== null);
+      assert.equal(partial.value.ends, undefined);
+      assert.ok(partial.value.events.every(
+        ({ name }: IAutoMovieMotionEvent): boolean => name !== "handsOff" && name !== "ground" && !/Contact2$|Release2$/.test(name),
+      ));
       const from = context.entry.from;
       assert.ok(from);
       const missing = AutoMovieMotionHumanBase.measureClimb(
@@ -5026,13 +5042,14 @@ describe("base nestle", () => {
       start: "approach",
       end: "hold",
     } as const;
-    const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
+    const motion: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.nestle(context, props),
       parts: [],
     });
-    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
-    const live = motion.inputs.map((input) =>
+    assert.ok(motion.success);
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(body, motion.value);
+    const live: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] = motion.value.inputs.map((input: typeof motion.value.inputs[number]): ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample> =>
       AutoMovieMotionHumanFrame.prepareSample(context, input),
     );
     const readPartner = partner(0);
@@ -5058,17 +5075,18 @@ describe("base nestle", () => {
       );
     }
     assert.equal(
-      motion.contacts.find(({ support }) => support.kind === "person")?.start,
+      motion.value.contacts.find(({ support }: typeof motion.value.contacts[number]): boolean => support.kind === "person")?.start,
       0.5,
     );
-    const refused = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanBase.nestle(
-        motionActionContext(body, {}, options(0.25)),
-        props,
-      ),
+    const refused: ReturnType<typeof AutoMovieMotionHumanBase.nestle> = AutoMovieMotionHumanBase.nestle(
+      motionActionContext(body, {}, options(0.25)),
+      props,
     );
-    assert.equal(refused?.kind, "reach");
-    assert.equal(refused?.axis, "region");
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]!.kind, "reach");
+    assert.equal(refused.errors[0]!.axis, "region");
+    assert.ok(refused.value !== null);
+    assert.ok(refused.value.contacts.every(({ support }: IAutoMovieMotionHumanPreparedPart["contacts"][number]): boolean => support.kind !== "person"));
 
     function partner(height: number): (t: number) => IAutoMovieMotionHumanPosture {
       return (t: number): IAutoMovieMotionHumanPosture => ({
@@ -5592,17 +5610,6 @@ describe("base neutral", () => {
     const reached = part.events.find((event) => event.name === name);
     assert.ok(reached, name);
     return reached.time;
-  }
-
-  function refuses(
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-    task: () => unknown,
-  ): void {
-    const failure = captureRefusal(isHumanMotionAbort, task);
-    assert.ok(failure);
-    assert.equal(failure.kind, kind);
-    assert.equal(failure.axis, axis);
   }
 
   test("Exercises prepared base transitions with grounded, airborne, hanging, and immersed entries through the public authoring and posture readers", async () => {

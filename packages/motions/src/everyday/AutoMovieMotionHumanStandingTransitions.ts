@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionParams,
   IAutoMovieMotionHumanLexiconPoseParams,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { standingTransitionsBraceForImpact } from "../internal/standing-transitions/standingTransitionsBraceForImpact";

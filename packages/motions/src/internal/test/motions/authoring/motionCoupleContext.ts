@@ -70,14 +70,16 @@ export function motionCoupleContext<P extends object>(
             body: cast[roles[name]!]!.body,
           }) as IAutoMovieMotionMeetingRole,
       );
-      const coupling: IAutoMovieMotionCoupling = kind.couple!(members, {
+      const prepared: ReturnType<NonNullable<IAutoMovieMotionMeetingKind["couple"]>> = kind.couple!(members, {
         ready: 0,
         stroke: 0,
         relax: 0,
       });
+      if (!prepared.success) return prepared;
+      const coupling: IAutoMovieMotionCoupling = prepared.value;
       solves.push(coupling);
       return {
-        success: true,
+        ...prepared,
         value: {
           kind: kind.name,
           frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },

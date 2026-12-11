@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,

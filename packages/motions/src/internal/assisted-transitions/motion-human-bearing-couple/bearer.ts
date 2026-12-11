@@ -74,6 +74,7 @@ import { prepareCarriedHoldGeometry } from "../prepareCarriedHoldGeometry";
 import {
   prepareHumanCarriedLeanTipped,
 } from "../prepareHumanCarriedLeanTipped";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import type { ICoupled } from "./ICoupled";
 import type { IHand } from "./IHand";
 import type { ILocal } from "./ILocal";
@@ -404,7 +405,7 @@ export function bearer(
     clock: props.phases.clock,
     primitives,
   });
-  if (composed.value === null) return { ...composed, value: null };
+  if (composed.value === null) return noHumanMotionValue(composed);
   const prepared: IAutoMovieMotionHumanActionPlan =
     composed.value.prepare?.() ?? composed.value;
   const plan: IHumanPlan = {
