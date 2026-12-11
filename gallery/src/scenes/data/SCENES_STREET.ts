@@ -309,8 +309,6 @@ export const SCENES_STREET: readonly IScene[] = [
       setting: "street",
       roles: { ike: "burglar", joy: "burglar" },
       needs: [],
-      // tiptoe has no public template until #4914.
-      refusedUntil: 4914,
       skill: "novice",
     },
     "sneak",

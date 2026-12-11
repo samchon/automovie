@@ -1,7 +1,6 @@
 import {
   AutoMovieArchetypeFrame,
   AutoMovieArchetypePuttingGreen,
-  AutoMovieArchetypeSphericalBall,
 } from "@automovie/archetypes";
 import { AutoMovieEngineAir, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
@@ -14,6 +13,8 @@ import type {
   AutoMovieMotionHumanSport,
   AutoMovieMotionHumanThrowing,
 } from "@automovie/motions";
+
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 const BASEBALL_RADIUS: number = radius("baseball");
 const GOLF_RADIUS: number = radius("golf");
@@ -119,7 +120,7 @@ export const GOLF_PUTT: AutoMovieMotionHumanSport.IPutt = {
 };
 
 function radius(kind: "baseball" | "golf"): number {
-  return AutoMovieArchetypeSphericalBall.create({ kind }).dimensions.diameter! / 2;
+  return ArchetypeRegistry.build("createSphericalBall", { kind }).dimensions.diameter! / 2;
 }
 
 /** Place the working face one radius behind the ball's displayed centre. */

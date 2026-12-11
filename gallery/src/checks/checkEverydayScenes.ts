@@ -54,20 +54,22 @@ const BODIES: readonly number[] = [0, 2];
  *    both soles, and her rise ends on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
  * 4. Dinner's food stays on the spoon from its loading cue to the mouth.
- * 5. A push far beyond the feet's capture range refuses on the impulse.
+ * 5. Ike advances on the forefeet, with each heel clear at its landing.
+ * 6. A push far beyond the feet's capture range refuses on the impulse.
  *
  * The filmed scenarios read the office's first take and the two cast
- * combinations for Fall and Rise and Dinner. The probe plays scenario 5.
+ * combinations for Fall and Rise, Dinner and Sneaking In. The probe reads the refusal.
  */
 export namespace checkEverydayScenes {
-  /** The played takes scenarios 1 to 4 read. */
+  /** The takes supplying the displayed contacts. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
     { scene: "office", takes: [0], read: checkOffice },
     { scene: "fall-and-rise", takes: BODIES, read: checkFall },
     { scene: "dinner", takes: BODIES, read: checkDinner },
+    { scene: "sneaking-in", takes: BODIES, read: checkTiptoe },
   ];
 
-  /** Scenario 5 on both body combinations. */
+  /** The balance refusal on both body combinations. */
   export function probe(): void {
     const fall: IScene = SCENES.find(
       (scene: IScene): boolean => scene.id === "fall-and-rise",
@@ -101,6 +103,25 @@ export namespace checkEverydayScenes {
           refused.axis === "impulse",
         choice.label + " refuses the push beyond capture",
       );
+    }
+  }
+}
+
+/** Check the posed foot at every numbered forefoot landing. */
+function checkTiptoe({ performance }: checkSceneTakes.IPlayed): void {
+  const tiptoe = named(performance.segments("ike"), "tiptoe");
+  const arrived = cue(tiptoe, "arrive");
+  const bones = performance.bones("ike");
+  for (const side of ["left", "right"] as const) {
+    const read = AutoMovieMotionHumanFoot.prepareDisplayedSockets(tiptoe.context.body, side);
+    const strikes = tiptoe.motion.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
+    assert(strikes.length > 0, `${side} foot has a forefoot landing`);
+    for (const { time } of strikes) {
+      const second = tiptoe.offset + time;
+      assert(second <= arrived, `${side} foot lands before arrival`);
+      const [heel, ball, toe] = read(bones(second));
+      assert(heel!.point.y > AutoMovieMotionHumanFoot.BEARING, `${side} heel stays above the floor`);
+      assert(Math.min(Math.abs(ball!.point.y), Math.abs(toe!.point.y)) <= AutoMovieMotionHumanFoot.BEARING);
     }
   }
 }

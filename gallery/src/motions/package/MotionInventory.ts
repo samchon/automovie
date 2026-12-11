@@ -464,6 +464,7 @@ export namespace MotionInventory {
       logRoll: "logRoll",
     },
     AutoMovieMotionHumanGait: {
+      tiptoe: "tiptoe",
       stroll: "stroll",
       hurry: "hurry",
       trudge: "trudge",

@@ -754,6 +754,8 @@ export function checkArchetypeAliases(): void {
     );
     assert.equal(listed.filter((listedId) => listedId === id).length, 1);
   }
+  for (const id of ["createDiscus", "createHammerThrow", "createJavelin"])
+    assert.equal(ArchetypeRegistry.get(id)?.validates, true, id);
   for (const legacy of [
     "createInstrument",
     "createGoal",

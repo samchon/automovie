@@ -9,9 +9,6 @@
  * requires. Campaign #4948 bundles the issues.
  */
 export const MISSING_COMMANDS = {
-  // Daily life and handling.
-  tiptoe: 4914,
-
   // Exercise and stretch.
   aSkip: 4924,
   jumpRope: 4924,

@@ -1,4 +1,3 @@
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionTarget,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
@@ -57,7 +57,7 @@ const THROW_FLIGHT: number = 0.67;
 const NOD_TARGET: IAutoMovieVector3 = {
   ...CHEST_MARK,
   z: CHEST_MARK.z -
-    AutoMovieArchetypeSphericalBall.create({ kind: "football" }).dimensions.diameter! / 2,
+    ArchetypeRegistry.build("createSphericalBall", { kind: "football" }).dimensions.diameter! / 2,
 };
 
 /** The 6 m/s nod-on and its height at the authored chest mark. */
