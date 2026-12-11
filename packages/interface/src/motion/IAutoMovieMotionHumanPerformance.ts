@@ -602,7 +602,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     fracture<Piece extends IAutoMovieMotionHumanObject.IModel>(
       request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
-    ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null;
+    ): IAutoMovieResult<IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null, IAutoMovieArchetypeError>;
 
     /**
      * A soft prop's particle positions at a film second: its lattice solved once

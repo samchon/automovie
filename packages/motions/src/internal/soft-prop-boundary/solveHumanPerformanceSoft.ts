@@ -46,9 +46,12 @@ export function solveHumanPerformanceSoft(
   const dt: number = domain.solver.fixedStepDuration;
   const budget = HumanPerformanceSoftBudget(subject, domain, state.end);
   if (!budget.success) return budget;
-  const count: number = budget.value;
-  const { seed, spans }: ReturnType<typeof prepareHumanSoftBoundarySeed> =
-    prepareHumanSoftBoundarySeed(state, domain, span, count);
+  const initial: ReturnType<typeof prepareHumanSoftBoundarySeed> = prepareHumanSoftBoundarySeed(state, domain, span, budget.value);
+  if (!initial.success && initial.value === null)
+    return { ...initial, value: null, warnings: [...(budget.warnings ?? []), ...(initial.warnings ?? [])] };
+  const { seed, spans }: NonNullable<typeof initial.value> = initial.value;
+  const count: number = spans === undefined ? budget.value : spans.length - 1;
+  const through: number = spans === undefined || initial.success ? state.end : Math.min(state.end, count * dt);
   const rims: ReturnType<typeof prepareHumanPerformanceSoftRims> =
     prepareHumanPerformanceSoftRims(seed);
 
@@ -66,7 +69,7 @@ export function solveHumanPerformanceSoft(
       ): IAutoMovieMotionHumanPerformanceState.IGrip => ({
         ...g,
         start: Math.max(0, g.start),
-        end: Math.min(state.end, g.end),
+        end: Math.min(through, g.end),
       }),
     )
     .filter(
@@ -84,8 +87,11 @@ export function solveHumanPerformanceSoft(
           rims,
           windows,
         );
-  const errors: IAutoMovieMotionError[] = transfer?.success === false ? [...transfer.errors] : [];
-  const warnings: IAutoMovieMotionError[] = [...(budget.warnings ?? []), ...(transfer?.warnings ?? [])];
+  const errors: IAutoMovieMotionError[] = [
+    ...(initial.success ? [] : initial.errors),
+    ...(transfer?.success === false ? transfer.errors : []),
+  ];
+  const warnings: IAutoMovieMotionError[] = [...(budget.warnings ?? []), ...(initial.warnings ?? []), ...(transfer?.warnings ?? [])];
   const handoff = transfer?.value ?? undefined;
 
   // The displayed bones of every person the domain or a grip names, read

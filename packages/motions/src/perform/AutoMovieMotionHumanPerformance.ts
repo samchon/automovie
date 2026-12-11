@@ -493,7 +493,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public fracture<Piece extends IAutoMovieMotionHumanObject.IModel>(
     request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
-  ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
+  ): ReturnType<typeof fractureHumanPerformanceProp<Piece>> {
     return fractureHumanPerformanceProp(this, this.resolved, request);
   }
 
