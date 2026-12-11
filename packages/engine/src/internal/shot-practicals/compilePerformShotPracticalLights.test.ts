@@ -107,7 +107,7 @@ test("refuses a later moving binding without samples without rereading the prop"
       path, expected,
     ]),
     [[
-      "$input.practicalLights[1]",
+      "$input.practicalLights[1].sampleTimes",
       "practical light sample times are required for a moving prop",
     ]],
   );

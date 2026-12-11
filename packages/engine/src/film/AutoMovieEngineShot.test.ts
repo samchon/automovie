@@ -414,7 +414,7 @@ describe("AutoMovieEngineShot.performShot", (): void => {
     assert.ok(!missing.success &&
         missing.errors.some(
           ({ path, expected }) =>
-            path === "$input.practicalLights[1]" &&
+            path === "$input.practicalLights[1].sampleTimes" &&
             expected === "practical light sample times are required for a moving prop",
         ), "later binding still requires explicit samples");
   });

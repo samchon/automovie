@@ -408,7 +408,7 @@ export namespace AutoMovieEngineShot {
     // 7. Bind practical lights to the completed object clips.
     const resolvedLightMotions: IAutoMovieClip[] | undefined =
       compilePerformShotPracticalLights(
-        props,
+        { ...props, flames },
         objectMotions,
         lightMotions,
         out,
