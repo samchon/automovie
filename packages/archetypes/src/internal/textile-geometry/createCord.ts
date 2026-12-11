@@ -90,7 +90,7 @@ export function createCord(
   builder.publish({
     kind: "cord",
     model: params.model,
-    ends: [first, second],
+    ends: { from: first, to: second },
     diameter: d.diameter,
     linearMass: d.linearMass,
   });

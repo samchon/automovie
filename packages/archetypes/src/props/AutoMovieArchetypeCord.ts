@@ -91,12 +91,21 @@ export namespace AutoMovieArchetypeCord {
      * The rest centreline, straight and unstrained, from `firstEnd` to
      * `secondEnd`, in model space.
      */
-    ends: readonly [IAutoMovieVector3, IAutoMovieVector3];
+    ends: IEnds;
 
     /** The line's diameter, metres. */
     diameter: number;
 
     /** The line's mass per metre, kilograms. */
     linearMass: number;
+  }
+
+  /** The cord centreline's endpoints in model space. */
+  export interface IEnds {
+    /** The point carried by the first end. */
+    readonly from: IAutoMovieVector3;
+
+    /** The point carried by the second end. */
+    readonly to: IAutoMovieVector3;
   }
 }
