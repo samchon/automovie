@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
@@ -18,6 +20,14 @@ export function createSphericalBallArchetype(
 > {
   const kind: AutoMovieArchetypeSphericalBall.Kind =
     params.kind === undefined ? "football" : params.kind;
+  const { restitution, rolling } = params;
+  if (rolling !== undefined && (!Number.isFinite(rolling) || rolling < 0 || rolling > 1))
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter", archetype: "sphericalBall", axis: "rolling", value: rolling,
+      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+      reason: "rolling resistance is a ratio of the normal load",
+      fix: "give a ground rolling coefficient in [0, 1]",
+    });
 
   const {
     builder,
@@ -66,9 +76,7 @@ export function createSphericalBallArchetype(
   // concrete, an outdoor court; the tennis ball's felt slides on a hard
   // court's medium pace rating.
   // An inflated ball and a celluloid one are thin shells (`THIN_SHELL`).
-  return builder.build(
-    d.mass!,
-    kind === "basketball"
+  const profile: AutoMovieArchetypeBuilder.IBuildContact | undefined = kind === "basketball"
       ? {
           rests: "rubber",
           restitution: Math.sqrt(1.06 / 1.8),
@@ -100,6 +108,10 @@ export function createSphericalBallArchetype(
                       ? { restitution: 0.609 }
                       : kind === "fieldHockey"
                         ? { restitution: 0.653 }
-                        : undefined,
-  );
+                        : undefined;
+  return builder.build(d.mass!, {
+    ...profile,
+    ...(restitution === undefined ? {} : { restitution }),
+    ...(rolling === undefined ? {} : { outcome: { ...profile?.outcome, rolling } }),
+  });
 }

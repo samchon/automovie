@@ -39,4 +39,22 @@ describe("createSphericalBallArchetype", (): void => {
     for (const kind of ["pool", "bowling", "golf", "tableTennis", "fieldHockey"] satisfies ("pool" | "bowling" | "golf" | "tableTennis" | "fieldHockey")[]) assert.equal(createSphericalBallArchetype({ kind }, 1).acoustic, "plastic", kind);
     for (const kind of ["football", "basketball", "tennis", "cricket"] satisfies ("football" | "basketball" | "tennis" | "cricket")[]) assert.equal(createSphericalBallArchetype({ kind }, 1).acoustic, "soft", kind);
   });
+
+  /**
+   * Baseball ground contact data belongs to the authored surface pairing.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The fixture states the chosen independent normal and rolling ratios.
+   * @evidence contracts/development/testing.md#behavioral-verification The public ball preserves both supplied contact coefficients.
+   * @evidence contracts/development/testing.md#independent-expectations Omitting the staged pair on a baseball leaves its rebound unspecified.
+   */
+  test("carries authored restitution and rolling for a staged grounder", () => {
+    const baseball = createSphericalBallArchetype({ kind: "baseball", restitution: 0.4, rolling: 0.03 });
+    assert.equal(baseball.body.restitution, 0.4);
+    assert.equal(baseball.body.contact?.rolling, 0.03);
+    assert.equal(createSphericalBallArchetype({ kind: "baseball" }).body.restitution, undefined);
+    assert.throws(
+      () => createSphericalBallArchetype({ kind: "baseball", rolling: -0.03 }),
+      { domain: "archetype", axis: "rolling" },
+    );
+  });
 });

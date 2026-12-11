@@ -47,6 +47,12 @@ export namespace AutoMovieArchetypeSphericalBall {
   > {
     /** The sport profile. Omission selects football. */
     kind?: Kind;
+
+    /** The authored normal restitution for the staged contact pair, 0 to 1. */
+    restitution?: number;
+
+    /** The authored rolling resistance coefficient on the staged ground, 0 to 1. */
+    rolling?: number;
   }
 
   /**
