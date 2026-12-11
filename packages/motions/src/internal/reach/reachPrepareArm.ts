@@ -12,8 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
+import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import type { IReachObservation } from "./IReachObservation";
@@ -56,30 +58,38 @@ export function reachPrepareArm<Instant extends string>(
       : withParts(context, [beneath]);
   const nominal: IAutoMovieMotionHumanActionContext =
     observation?.nominal ?? staged;
-  const planned = stagesInternal(
+  const staging: ReturnType<typeof readHumanValidation<ReturnType<typeof stagesInternal>>> = readHumanValidation(
     nominal,
-    props,
-    props.side,
-    "arm",
-    props.shape ?? "relaxed",
-    entry.point,
-    uses,
-    variations,
-    (goal) =>
-      prepareHumanReachTrajectoryArm(nominal, {
-        ...goal,
-        ...(props.elbow === undefined ? {} : { bend: props.elbow }),
-      }),
-    entry.rotation,
+    (): ReturnType<typeof stagesInternal> => stagesInternal(
+      nominal,
+      props,
+      props.side,
+      "arm",
+      props.shape ?? "relaxed",
+      entry.point,
+      uses,
+      variations,
+      (goal: Omit<IHumanReachTrajectoryGoal, "bend">): ReturnType<typeof prepareHumanReachTrajectoryArm> =>
+        prepareHumanReachTrajectoryArm(nominal, {
+          ...goal,
+          ...(props.elbow === undefined ? {} : { bend: props.elbow }),
+        }),
+      entry.rotation,
+    ),
   );
+  if (!staging.success) return staging;
+  const planned: ReturnType<typeof stagesInternal> = staging.value;
   if (!planned.success) return planned;
   const trajectory: ITrajectory = planned.value;
-  const recruited = recourse(
+  const recruitment: ReturnType<typeof readHumanValidation<ReturnType<typeof recourse>>> = readHumanValidation(
     nominal,
-    props,
-    trajectory,
-    uses,
+    (): ReturnType<typeof recourse> => recourse(nominal, props, trajectory, uses),
   );
+  if (!recruitment.success) return {
+    ...recruitment,
+    ...(planned.warnings === undefined ? {} : { warnings: planned.warnings }),
+  };
+  const recruited: ReturnType<typeof recourse> = recruitment.value;
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(planned.warnings ?? []), ...(recruited.warnings ?? []),
   ];

@@ -1,11 +1,14 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IRepeatedHumanPhase } from "./IRepeatedHumanPhase";
-import { prepareAuthoredHumanPhaseSequence } from "./prepareAuthoredHumanPhaseSequence";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { prepareAuthoredHumanPhaseSequenceResult } from "./prepareAuthoredHumanPhaseSequenceResult";
 
 /**
  * Prepare numbered events and advancing keys for repeated legs.
@@ -16,22 +19,28 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function repeatHumanPhases<Value>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-): IAutoMovieMotionHumanPhases.IRepeated<Value> {
-  const count: number = HumanMotionBound.integer(
+): IAutoMovieResult<IAutoMovieMotionHumanPhases.IRepeated<Value>, IAutoMovieMotionError, null> {
+  const count: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "count",
     props.count,
+    { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
   );
-  const hold: number | undefined = props.hold === undefined
+  if (!count.success) return humanValidationFailure(context, count.errors);
+  const hold: ReturnType<typeof admitHumanNumericRange> | undefined = props.hold === undefined
     ? undefined
-    : HumanMotionBound.least("hold", props.hold, 0, "s");
+    : admitHumanNumericRange("hold", props.hold, {
+        kind: "range", minimum: 0, maximum: null, unit: "s",
+      });
+  if (hold !== undefined && !hold.success)
+    return humanValidationFailure(context, hold.errors);
   const cycle: readonly IRepeatedHumanPhase<Value>[] = Array.from(
-    { length: count },
+    { length: count.value },
     (_, index: number): IRepeatedHumanPhase<Value>[] => props.steps.map(
       (step: IAutoMovieMotionHumanPhases.IRepeatedStep<Value>): IRepeatedHumanPhase<Value> => ({
         ...step,
         leave: `${step.leave}${index + 1}`,
         arrive: `${step.arrive}${index + 1}`,
-        hold: (step.seconds === 0 ? hold : undefined) ?? step.hold ?? 0,
+        hold: (step.seconds === 0 ? hold?.value : undefined) ?? step.hold ?? 0,
       }),
     ),
   ).flat();
@@ -39,24 +48,27 @@ export function repeatHumanPhases<Value>(
   // ends bearing on both feet; a bare name closes right after it.
   const end: IAutoMovieMotionHumanPhases.IPhase<string> =
     typeof props.end === "string" ? { name: props.end, length: 0 } : props.end;
-  const phases: IAutoMovieMotionHumanPhases<string> = prepareAuthoredHumanPhaseSequence(context, {
-    ...(props.manner === undefined ? {} : { manner: props.manner }),
-    phases: [
-      props.enter,
-      ...cycle.flatMap(
-        (step: IRepeatedHumanPhase<Value>): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
-          {
-            name: step.leave,
-            length: step.seconds,
-            ...(step.fixed === undefined ? {} : { fixed: step.fixed }),
-          },
-          { name: step.arrive, length: step.hold, still: true },
-        ],
-      ),
-      ...(props.release === undefined ? [] : [props.release]),
-      end,
-    ],
-  });
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string>> =
+    prepareAuthoredHumanPhaseSequenceResult(context, {
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+      phases: [
+        props.enter,
+        ...cycle.flatMap(
+          (step: IRepeatedHumanPhase<Value>): IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+            {
+              name: step.leave,
+              length: step.seconds,
+              ...(step.fixed === undefined ? {} : { fixed: step.fixed }),
+            },
+            { name: step.arrive, length: step.hold, still: true },
+          ],
+        ),
+        ...(props.release === undefined ? [] : [props.release]),
+        end,
+      ],
+    });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
   const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
   let previous: number | undefined;
   function key(time: string, value: Value): void {
@@ -71,5 +83,5 @@ export function repeatHumanPhases<Value>(
       key(cycle[index + 1]?.leave ?? props.release?.name ?? end.name, step.key);
   }
   if (props.last !== undefined) key(end.name, props.last);
-  return { phases, keys };
+  return { ...timed, value: { phases, keys } };
 }

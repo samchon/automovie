@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPutDownWorld,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanWalkParams,
@@ -86,8 +85,8 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * takes custody and both hands open.
    *
    * @param context The two mating sockets, support site, axial clearance and timing.
-   * @returns The prepared removal and installation, decisive at `mounted`.
-   * @throws {Error} If custody, layout, reach or timing refuses.
+   * @returns The removal and installation, decisive at `mounted`, or the
+   *   available preparation and its custody, layout, reach or timing findings.
    * @mechanics delegated
    */
   export function reseatWheel(
@@ -359,15 +358,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * poses.
    *
    * @param context The shaft grips, fixed frame, poses and phase lengths.
-   * @returns The prepared broom stroke, decisive at `swept`.
-   * @throws {Error} For invalid timing or course,
-   *   missing grip sites or custody, or an unreachable grip key.
+   * @returns The broom stroke, decisive at `swept`, or the available
+   *   preparation and its timing, course, custody or grip findings.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
    */
   export function sweep(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSweep> {
     return prepareHumanSweep(context);
   }
 
@@ -380,15 +378,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * entered stance.
    *
    * @param context The shaft grips, fixed frame, poses and phase lengths.
-   * @returns The prepared push and pull, decisive at `pushed`.
-   * @throws {Error} For invalid timing or course,
-   *   missing grip sites or custody, or an unreachable grip key.
+   * @returns The push and pull, decisive at `pushed`, or the available
+   *   preparation and its timing, course, custody or grip findings.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
    */
   export function mop(
     context: IAutoMovieMotionHumanActionContext<ITwoHandFloorStroke>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanMop> {
     return prepareHumanMop(context);
   }
 
@@ -401,15 +398,14 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * any independent movement of a hose or canister.
    *
    * @param context The handle grip, fixed frame, poses and phase lengths.
-   * @returns The prepared vacuum pass, decisive at `forward`.
-   * @throws {Error} For invalid timing or course,
-   *   a missing grip site or custody, or an unreachable grip key.
+   * @returns The vacuum pass, decisive at `forward`, or the available
+   *   preparation and its timing, course, custody or grip findings.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
    */
   export function vacuum(
     context: IAutoMovieMotionHumanActionContext<IVacuum>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanVacuum> {
     return prepareHumanVacuum(context);
   }
 

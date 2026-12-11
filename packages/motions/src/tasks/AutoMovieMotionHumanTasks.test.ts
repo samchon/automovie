@@ -44,7 +44,8 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Work and craft templates preserve their staged bases, contacts and cues.
@@ -808,16 +809,16 @@ describe("tasks work craft plans", () => {
       .mockImplementationOnce((
         _context: IAutoMovieMotionHumanActionContext,
         { part }: IAutoMovieMotionHumanReach.ITracedGoal,
-      ): IAutoMovieMotionHumanPreparedPart => part)
-      .mockImplementationOnce((): never => {
-        throw createHumanMotionAbort({
+      ): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> => ({ success: true, value: part }))
+      .mockReturnValueOnce(
+        refuseHumanMotion({
           kind: "reach",
           axis: "withdrawal",
           value: "rightArm",
           reason: "the return from the surface is obstructed",
           fix: "clear the return path",
-        });
-      });
+        }),
+      );
     try {
       const result: ReturnType<typeof AutoMovieMotionHumanSurfaceTasks.wipe> =
         AutoMovieMotionHumanSurfaceTasks.wipe(context);

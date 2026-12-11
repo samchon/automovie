@@ -784,22 +784,22 @@ describe("tasks utensil template plan", () => {
     };
     const rows: readonly ICleaningExpectation[] = [
       {
-        plan: AutoMovieMotionHumanUtensilTasks.sweep({ ...shared, params: floor }),
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.sweep({ ...shared, params: floor })),
         family: "sweep",
         turn: "swept",
         grips: ["leftGrip", "rightGrip"],
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.mop({ ...shared, params: floor }),
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.mop({ ...shared, params: floor })),
         family: "mop",
         turn: "pushed",
         grips: ["leftGrip", "rightGrip"],
       },
       {
-        plan: AutoMovieMotionHumanUtensilTasks.vacuum({
+        plan: requireMotionValue(AutoMovieMotionHumanUtensilTasks.vacuum({
           ...oneHand,
           params: { ...floor, side: "right", grip: "rightGrip" },
-        }),
+        })),
         family: "vacuum",
         turn: "forward",
         grips: ["rightGrip"],
@@ -823,7 +823,7 @@ describe("tasks utensil template plan", () => {
       if (row.grips.length === 2) assertGrip(row.plan, prop.subject, "left");
       assertRepeat(row.plan, row.family);
     }
-    assertRefusal(
+    assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.sweep({
           ...shared,

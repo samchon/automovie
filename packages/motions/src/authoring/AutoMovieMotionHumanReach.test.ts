@@ -552,7 +552,7 @@ describe("reach closed collar", () => {
       },
     );
     const stand = AutoMovieMotionHumanPhases.of(raw, { approach: 1, release: 0 });
-    const place: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+    const place: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(
       raw,
       {
         phases: stand,
@@ -561,7 +561,7 @@ describe("reach closed collar", () => {
         holders: [{ side: "right", site: "hold", start: "start" }],
         path: [{ time: "start", pose: collar.frame }],
       },
-    );
+    ));
     const entry: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       raw,
       {
@@ -2244,7 +2244,7 @@ describe("reach neck loop", () => {
     const close = AutoMovieMotionHumanPhases.sequence(staged, {
       phases: [{ name: "close", length: 1, fixed: true, event: false }],
     });
-    const bearing = AutoMovieMotionHumanCustody.share(staged, {
+    const bearing: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(staged, {
       phases: close,
       prop: prop.subject,
       frame: { type: "world", transform: ORIGIN },
@@ -2253,7 +2253,7 @@ describe("reach neck loop", () => {
         { side: "right", site: "holdRight", start: "start" },
       ],
       path: [{ time: "start", pose: prop.frame }],
-    });
+    }));
     const held: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       staged,
       {
@@ -2494,7 +2494,7 @@ describe("reach over head", () => {
         release: 0,
       });
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(context, {
       phases,
       prop: helmet.subject,
       frame: { type: "world", transform: ORIGIN },
@@ -2504,7 +2504,7 @@ describe("reach over head", () => {
         start: "contact" as const,
       })),
       path: [{ time: "contact", pose: helmet.frame }],
-    });
+    }));
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
       {

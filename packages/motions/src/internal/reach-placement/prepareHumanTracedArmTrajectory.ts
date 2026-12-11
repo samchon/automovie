@@ -1,18 +1,21 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
@@ -23,7 +26,7 @@ import {
 export function prepareHumanTracedArmTrajectory(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.ITracedGoal,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const left: boolean = props.side === "left";
   const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
   const spanEnd: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
@@ -53,32 +56,37 @@ export function prepareHumanTracedArmTrajectory(
     contacts: [],
     posture: read,
   };
-  const traced: IHumanPlan = planHumanAction(
-    trajectoryArmGoal({
-      context,
-      base,
-      plan: {
-        ...base,
-        posture: (t: number): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = read(t);
-          const goal: IAutoMovieHumanLimbGoal = held(posture, t);
-          return {
-            ...posture,
-            limbs: left ? { leftArm: goal } : { rightArm: goal },
-          };
-        },
-      },
-      side: props.side,
-      span: props.span,
-      ...(props.rest === undefined ? {} : { rest: props.rest }),
-      ...(props.transports === undefined
-        ? {}
-        : { transports: props.transports }),
-      ...(props.after === undefined ? {} : { after: props.after }),
-    }),
-    context,
-  );
   const start: number = props.span.start;
+  const traced: IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    (): IHumanPlan => planHumanAction(
+      trajectoryArmGoal({
+        context,
+        base,
+        plan: {
+          ...base,
+          posture: (t: number): IAutoMovieMotionHumanPosture => {
+            const posture: IAutoMovieMotionHumanPosture = read(t);
+            const goal: IAutoMovieHumanLimbGoal = held(posture, t);
+            return {
+              ...posture,
+              limbs: left ? { leftArm: goal } : { rightArm: goal },
+            };
+          },
+        },
+        side: props.side,
+        span: props.span,
+        ...(props.rest === undefined ? {} : { rest: props.rest }),
+        ...(props.transports === undefined
+          ? {}
+          : { transports: props.transports }),
+        ...(props.after === undefined ? {} : { after: props.after }),
+      }),
+      context,
+    ),
+    start,
+  );
+  if (!traced.success) return traced;
   const finish: number = props.after === "angles" ? end : spanEnd;
   // The original limb track closes after posture tracks in playback. Keep
   // it only on the portions the planned trajectory does not write.
@@ -91,16 +99,19 @@ export function prepareHumanTracedArmTrajectory(
         ...(track.end > finish ? [{ ...track, start: finish }] : []),
       ];
     });
-  return joinHumanParts([
-    { ...props.part, tracks },
-    prepareHumanPlan(
-      { ...traced, events: [], contacts: [], hands: [props.side] },
-      {
-        name: `trajectory.${limb}`,
-        channels: [limb],
-        start,
-        end: finish,
-      },
-    ),
-  ]);
+  return {
+    ...traced,
+    value: joinHumanParts([
+      { ...props.part, tracks },
+      prepareHumanPlan(
+        { ...traced.value, events: [], contacts: [], hands: [props.side] },
+        {
+          name: `trajectory.${limb}`,
+          channels: [limb],
+          start,
+          end: finish,
+        },
+      ),
+    ]),
+  };
 }

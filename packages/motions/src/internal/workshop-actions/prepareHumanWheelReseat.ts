@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
@@ -9,9 +10,12 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+
+type WheelPhase = "bracing" | "supported" | "removed" | "returning" | "mounted" | "handsClear";
 
 /** Keep both wheel grips on the same axial withdrawal and installation. */
 export function prepareHumanWheelReseat(
@@ -26,27 +30,41 @@ export function prepareHumanWheelReseat(
       reason: "the wheel and its receiving hub are separate props",
       fix: "name the separate hub supporting that wheel",
     }, context.offset);
-  const { above, least } = HumanMotionBound;
-  const clearance: number = above("clearance", context.params.clearance, 0, "m");
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "bracing" | "supported" | "removed" | "returning" | "mounted" | "handsClear" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "bracing", length: above("braceSeconds", context.params.braceSeconds, 0, "s"), fixed: true, event: false },
-      { name: "supported", length: above("extractSeconds", context.params.extractSeconds, 0, "s"), fixed: true },
-      { name: "removed", length: least("holdSeconds", context.params.holdSeconds, 0, "s"), fixed: true },
-      { name: "returning", length: above("installSeconds", context.params.installSeconds, 0, "s"), fixed: true },
-      { name: "mounted", length: above("releaseSeconds", context.params.releaseSeconds, 0, "s"), fixed: true },
-      { name: "handsClear", length: 0, fixed: true },
-    ],
+  const distance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("clearance", context.params.clearance, {
+    kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
   });
+  if (!distance.success) return humanValidationFailure(context, distance.errors);
+  const clearance: number = distance.value;
+  const clock: IAutoMovieMotionHumanPhases.IPhase<WheelPhase>[] = [];
+  for (const [name, axis] of [
+    ["bracing", "braceSeconds"],
+    ["supported", "extractSeconds"],
+    ["removed", "holdSeconds"],
+    ["returning", "installSeconds"],
+    ["mounted", "releaseSeconds"],
+  ] as const) {
+    const length: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, context.params[axis], {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+      ...(axis === "holdSeconds" ? {} : { open: "minimum" }),
+    });
+    if (!length.success) return humanValidationFailure(context, length.errors);
+    clock.push({ name, length: length.value, fixed: true, ...(name === "bracing" ? { event: false } : {}) });
+  }
+  clock.push({ name: "handsClear", length: 0, fixed: true });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<WheelPhase>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, { phases: clock });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<WheelPhase | "start" | "end"> = timed.value;
   const seated: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "held", prop: wheel.entity, site: wheel.site },
     target: hub,
     align: "frame",
     freedom: { type: "fixed" },
   };
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [AutoMovieMotionHumanCustody.place(context, {
@@ -90,4 +108,6 @@ export function prepareHumanWheelReseat(
     decisive: "mounted",
     family: "reseatWheel",
   });
+  const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

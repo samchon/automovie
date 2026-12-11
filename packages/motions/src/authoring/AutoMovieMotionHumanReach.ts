@@ -179,8 +179,7 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param context The action's context.
    * @param props The plan, the arm, its span and its rest.
-   * @returns The plan with the arm traced.
-   * @throws {Error} `reach` (axis `region`) when no
+   * @returns The plan with the arm traced, or a `reach` finding when no
    *   trajectory of the arm holds the goal with the body clear, and `reach` (axis
    *   `duration`) when the trajectory moves faster than the arm's pace allows; give
    *   the goal a place the arm reaches with the body clear, or more time.
@@ -188,7 +187,7 @@ export namespace AutoMovieMotionHumanReach {
   export function trajectory(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ITracedGoal,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanTracedArmTrajectory> {
     return prepareHumanTracedArmTrajectory(context, props);
   }
 
