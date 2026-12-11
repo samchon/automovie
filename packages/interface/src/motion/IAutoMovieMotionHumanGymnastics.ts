@@ -1,5 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
@@ -28,9 +29,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * the hold ends, `release` at the exit's middle, when the feet bear again and
  * the hands are about to leave the floor, and `standing` as the body stands.
  *
- * Other laws plan the floor rolls, the cartwheel, the salto, the round-off, the
- * handspring and the vault. Not drafted: bars and rings, which need swings
- * about a bar support.
+ * The travelling forms and bar swing take their own contact and timing inputs.
  */
 export namespace IAutoMovieMotionHumanGymnastics {
   /** Parameters. */
@@ -124,5 +123,20 @@ export namespace IAutoMovieMotionHumanGymnastics {
 
     /** The athlete's body and joint angles, in the entered heading. */
     posture: IAutoMovieMotionHumanExerciseKey.IKey;
+  }
+
+  /** A controlled draw followed by measured swings on the entered bar. */
+  export interface IBarSwing extends Pick<IAutoMovieMotionHumanBase.IMeasureSwing, "holds"> {
+    /** Degrees from hanging to a turning point, strictly between 0 and 180. */
+    amplitude: number;
+
+    /** Complete swings there and back, a positive whole number. */
+    count: number;
+
+    /** Seconds in which the gymnast draws to the first turning point. */
+    draw: number;
+
+    /** The side of the first turning point from the entered heading. */
+    toward: "forward" | "backward";
   }
 }

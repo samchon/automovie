@@ -1873,8 +1873,13 @@ export namespace IAutoMovieMotionHumanBase {
    */
   export interface ISwing<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IProps<Instant>, IMeasureSwing {
-    /** The swing starts. */
+  > extends IMeasureSwing, ISwingWindow<Instant> {}
+
+  /** Put a prepared hanging swing on the caller's clock. */
+  export interface ISwingWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The passive swing starts at its turning point. */
     start: Instant;
 
     /** The swing ends. */
@@ -1882,6 +1887,9 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Whether the hands let go at `to`; they hold on when absent. */
     release?: boolean;
+
+    /** A controlled draw from entry to the turning point before `start`. */
+    draw?: "forward" | "backward";
 
     /** Body shapes passed through, such as a tap; straight when absent. */
     keys?: readonly ISupportKey<Instant>[];

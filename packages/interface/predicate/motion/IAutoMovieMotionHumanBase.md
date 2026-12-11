@@ -1,0 +1,27 @@
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISwing
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The swing request combines the held bar sites and amplitude in degrees with the authored clock for the swing and its optional draw.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The held sites bind a stationary hinge at the entered grips. The planner admits the amplitude and keeps the shape fixed while the passive profile plays. The window admits the starting mode and the grips through its end.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The single-call swing accepts both stages to keep existing callers on one command. A period-driven template uses the same separated measurement inputs and placement window.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISwingWindow
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The window names the passive swing's first turning point and its ending instant. An optional draw names the side of the preceding controlled movement, and a release ends the held support.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The two instants refer to one action clock. Placement requires a positive finite duration and gives the controlled draw a positive opening interval. Without a draw the entry must already show the chosen turning angle.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The placement stage only needs clock and support-ending choices. Grip geometry, mass and period remain bound by the earlier stage.

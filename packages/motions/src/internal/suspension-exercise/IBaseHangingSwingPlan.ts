@@ -26,4 +26,7 @@ export interface IBaseHangingSwingPlan {
 
   /** The entry's grip supports the swing keeps. */
   supports: readonly IAutoMovieMotionHumanEntryState.ISupport[];
+
+  /** Admit the original stationary grips through the ending action second. */
+  admitEnd(end: number): void;
 }

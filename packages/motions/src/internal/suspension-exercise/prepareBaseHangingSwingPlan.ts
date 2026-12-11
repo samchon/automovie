@@ -10,16 +10,19 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
+import { readHangHoldAnchor } from "./readHangHoldAnchor";
+import { stagedHangHoldName } from "./stagedHangHoldName";
 
 /**
  * Prepares a hanging pendulum swing once: the hinge the displayed palms define
@@ -65,33 +68,35 @@ export function prepareBaseHangingSwingPlan(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const supports: IAutoMovieMotionHumanEntryState.ISupport[] = [];
   const frames: IAutoMovieRigidTransform[] = [];
+  const readers: Map<string, IAutoMovieMotionHumanPropReader> = new Map();
   for (const hold of holds) {
     const { effector, target } = hold;
+    const anchor = readHangHoldAnchor(target);
     if (
-      effector.type !== "hand" || target.type !== "site" ||
-      target.entity === undefined || target.entity === context.subject ||
+      effector.type !== "hand" || anchor.type !== "site" ||
+      anchor.entity === undefined || anchor.entity === context.subject ||
       hold.kind === "bear" || hold.step === true
     ) refuseHolds();
+    const point: string = stagedHangHoldName(anchor.site, target);
     const part: "leftHand" | "rightHand" = `${effector.side}Hand`;
     if (supports.some((contact): boolean => contact.part === part)) refuseHolds();
     const support = entry.supports.find((contact): boolean =>
       contact.part === part && contact.kind === "grip" &&
-      contact.support.kind === "prop" && contact.support.subject === target.entity &&
-      contact.support.point === target.site,
+      contact.support.kind === "prop" && contact.support.subject === anchor.entity &&
+      contact.support.point === point,
     );
     if (support === undefined) refuseHolds();
-    const reader = context.prop(target.entity);
-    const { motion, point, poseAt, mounted, worn, held } = reader.prop;
-    if (!(reader.restsThrough?.(context.offset + end) ??
-      (motion === undefined && point === undefined && poseAt === undefined &&
-        mounted === undefined && worn === undefined && held === undefined)))
-      refuseHolds();
+    if (!readers.has(anchor.entity)) {
+      const reader: IAutoMovieMotionHumanPropReader = context.prop(anchor.entity);
+      admitReader(reader, end);
+      readers.set(anchor.entity, reader);
+    }
     const frame: IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
-    const palm: IAutoMovieVector3 = prepareStrikingRegion(
-      body, effector.side === "left" ? "palmLeft" : "palmRight",
+    const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
+      body, effector.side, "grip",
     )(bones).point;
-    if (AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(palm, frame.position)) >
+    if (AutoMovieEngineVector3.distance(grip, frame.position) >
       AutoMovieEngineFilmTolerance.SITE) refuseHolds();
     supports.push(support);
     frames.push(frame);
@@ -155,7 +160,18 @@ export function prepareBaseHangingSwingPlan(
     axis,
     opening,
     supports,
+    admitEnd: (to): void => {
+      if (to !== end) for (const reader of readers.values()) admitReader(reader, to);
+    },
   };
+
+  function admitReader(reader: IAutoMovieMotionHumanPropReader, to: number): void {
+    const { motion, point, poseAt, mounted, worn, held } = reader.prop;
+    if (!(reader.restsThrough?.(context.offset + to) ??
+      (motion === undefined && point === undefined && poseAt === undefined &&
+        mounted === undefined && worn === undefined && held === undefined)))
+      refuseHolds();
+  }
 
   function perpendicular(point: IAutoMovieVector3): IAutoMovieVector3 {
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

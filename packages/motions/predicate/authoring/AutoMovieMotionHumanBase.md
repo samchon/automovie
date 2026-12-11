@@ -26,6 +26,48 @@ The supported poses fit the material point and normal at each shared key. For a 
 
 The command bounds its fits by the authored postures, support boundaries, swing clearances and ballistic keys. Fixed contact frames and the palm's wrist target are bound during preparation. Playback reads the prepared root, joint and planted-limb curves.
 
+# src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareSwing
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The operation binds the stationary hinge and measures the period. The placement stage takes the caller's final clock to produce the draw, passive swing and held contact windows.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The displayed grip sockets must match the entered stationary holds, including offsets on the same bar. The rigid body's mass and hinge inertia determine the elliptic pendulum. A controlled draw uses a minimum-jerk angle about that same axis and joins the pendulum at its turning point with zero rate on both sides.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Preparation projects the body and binds the pendulum once. Placement only admits the existing grip readers over the ending horizon and lays the chosen timing on the bound profile.
+
+# src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.IPreparedSwing
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The period is seconds for a full there-and-back cycle. `place` supplies the prepared action part for the chosen window.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The period and placement closure come from one matched body and hinge. Placement admits the authored window and the continued availability of those grips.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The template needs only the period to build its clock and the method that returns the part. It reads no inertia or intermediate curves.
+
+# src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.swing
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The command keeps the stationary bar grips, receives a pre-turned entry or a controlled draw, and reuses its body shape through the pendulum.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+It uses the same material hinge, angle profile and placement law as `prepareSwing`. A measured turning point admits direct passive movement. The controlled draw joins that profile at rest.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The single-call entry obtains just one fitted pendulum over the named window. Its playback samples only the selected angle and applies one rigid transform about the prepared axis.
+
 # src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.sit
 
 ## @evidence contracts/development/implementation.md#principled-implementation

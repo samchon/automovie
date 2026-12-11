@@ -4,8 +4,13 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { prepareHandstand } from "../internal/gymnastics/prepareHandstand";
 import { prepareTumblingCourse } from "../internal/gymnastics/prepareTumblingCourse";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Gymnastics skills on the floor, borne on the hands.
@@ -70,5 +75,53 @@ export namespace AutoMovieMotionHumanGymnastics {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.Tumble>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareTumblingCourse(context);
+  }
+
+  /**
+   * Draw a gymnast to the first turning point and swing on the entered bar.
+   *
+   * The stationary bar keeps the established grip during the controlled draw
+   * and the pendulum cycles. The draw's seconds and angle are authored. The
+   * same prepared pendulum measures and plays the full swings. `bottom1`
+   * marks the decisive passage under the bar and `relax` the final turn.
+   *
+   * @param context The hanging athlete, entered holds, draw and cycle count.
+   * @returns The prepared swing on the same bar through the final turning point.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid draw timing or cycle
+   *   count, or when the pendulum refuses the amplitude, entry or grips.
+   * @mechanics delegated
+   */
+  export function barSwing(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IBarSwing>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanGymnastics.IBarSwing = context.params;
+    if (!Number.isSafeInteger(p.count) || p.count < 1)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "count",
+        value: p.count,
+        reason: "a bar swing needs at least one whole cycle",
+        fix: "give a positive whole count",
+      });
+    const draw: number = AutoMovieMotionHumanRefusal.Bound.above("draw", p.draw, 0, "s");
+    const pendulum: AutoMovieMotionHumanBase.IPreparedSwing =
+      AutoMovieMotionHumanBase.prepareSwing(context, p);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "draw", length: draw, fixed: true },
+        { name: "swing", length: p.count * pendulum.period, fixed: true },
+      ],
+      names: { end: "relax" },
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      family: "barSwing",
+      phases,
+      base: pendulum.place({ phases, start: "swing", end: "end", draw: p.toward }),
+      parts: [],
+      decisive: "bottom1",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
+      }),
+    });
   }
 }

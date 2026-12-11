@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareBaseClimb } from "../internal/action-preparation/prepareBaseClimb";
-import { prepareBaseHangingSwing } from "../internal/action-preparation/prepareBaseHangingSwing";
+import { placeBaseHangingSwing, prepareBaseHangingSwing } from "../internal/action-preparation/prepareBaseHangingSwing";
 import { prepareBaseBodySlide } from "../internal/approach-placement/prepareBaseBodySlide";
 import { baseBrace } from "../internal/base/baseBrace";
 import { baseCrabCycles } from "../internal/base/baseCrabCycles";
@@ -90,6 +90,7 @@ import { point as seatedPoint } from "../internal/seated-placement/seated/point"
 import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
 import { measureBaseHangingSwing } from "../internal/suspension-exercise/measureBaseHangingSwing";
+import { prepareBaseHangingSwingPlan } from "../internal/suspension-exercise/prepareBaseHangingSwingPlan";
 import { prepareBaseCarEntry } from "../internal/vehicle-transfers/prepareBaseCarEntry";
 
 /**
@@ -1861,13 +1862,14 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Swing a fixed body shape about stationary horizontal grips.
    *
-   * Read the period from `measureSwing` before timing the phases. For a swing on a
+   * Use `prepareSwing` when the period determines the phases. For a swing on a
    * rope that lands on a spot use `AutoMovieMotionHumanFlight.swing`; for hanging
    * still use `hang`; for hand-over-hand travel use `climb`.
    *
-   * The displayed entry sits at the requested turning angle. The rigid
-   * pendulum swings at its measured period. With `release` the hands let go
-   * at the final phase boundary.
+   * The displayed entry sits at the requested turning angle, or `draw` takes
+   * it there along a controlled minimum-jerk arc before `start`. The rigid
+   * pendulum then swings at its measured period. With `release` the hands
+   * let go at the final phase boundary.
    *
    * Result: every channel over `[from, to]`; a grip window per hand; events
    * `bottom1`, `bottom2` and on, and `release`. It ends `hanging`, or `airborne`
@@ -1888,6 +1890,40 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareBaseHangingSwing(context, props);
+  }
+
+  /** A hanging pendulum bound to the body and its stationary grips. */
+  export interface IPreparedSwing {
+    /** Seconds for one complete swing, there and back. */
+    period: number;
+
+    /** Place the prepared swing on a clock with the selected draw and release. */
+    place<Instant extends string>(
+      window: IAutoMovieMotionHumanBase.ISwingWindow<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * Bind a hanging pendulum before its measured period is used to time phases.
+   *
+   * Its grip axis and the displayed body's mass distribution fix the period.
+   * `place` keeps those measurements and admits the grips through the ending
+   * second, then builds the chosen draw and passive swing on the caller's clock.
+   *
+   * @param context The athlete's displayed entry on the bar.
+   * @param props The stationary holds and amplitude in degrees.
+   * @returns The measured period and the placement stage.
+   * @throws {AutoMovieMotionHumanRefusal} As the swing's grip preparation refuses.
+   */
+  export function prepareSwing(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.IMeasureSwing,
+  ): IPreparedSwing {
+    const swing = prepareBaseHangingSwingPlan(context, props, 0);
+    return {
+      period: swing.profile.period,
+      place: (window) => placeBaseHangingSwing(context, window, () => swing),
+    };
   }
 
   /**

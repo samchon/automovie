@@ -95,3 +95,17 @@ The composer checks the interval is positive and fits each authored shape at one
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The course holds the action-specific cue names. Every beat can use the existing keyed posture without a separate pose schema.
+
+# src/motion/IAutoMovieMotionHumanGymnastics.ts#IAutoMovieMotionHumanGymnastics.IBarSwing
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The gymnast starts on the named holds and is drawn to the requested side through an authored duration and amplitude. The passive movement then plays the named number of cycles.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The angle is stated in degrees and draw in action seconds. The action checks the positive whole count and the draw duration. The pendulum checks the stationary grip material, angle and entry.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The swing uses the base command's existing holds and derives the cycle time from the athlete's mass and bar. The author supplies no separate speed or cycle period.
