@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 import { affordanceOperate } from "./affordanceOperate";
 
@@ -139,7 +140,7 @@ describe("affordanceOperate", () => {
    */
   test("retimes the loaded hinge and refuses a pull below breakaway", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const door = AutoMovieArchetypeDoor.create({ mass: 45, force: 22.2 });
+    const door = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 45, force: 22.2 }));
     const handle = door.affordance("pull").frame.translation;
     const prop = AutoMovieMotionHumanObject.prop("door", door, {
       type: "rigid",
