@@ -125,8 +125,7 @@ export namespace AutoMovieMotionHumanVerdicts {
     options: IAutoMovieMotionHumanVerdicts.IActingRhythmOptions = {},
   ): IAutoMovieResult<
     IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
-    IAutoMovieActingRhythmError,
-    IAutoMovieMotionHumanVerdicts.IActingRhythmReport
+    IAutoMovieActingRhythmError
   > {
     return readHumanActingRhythm(performance, options);
   }

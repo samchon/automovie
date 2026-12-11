@@ -30,8 +30,7 @@ export function readHumanActingRhythm(
   start: number = 0,
 ): IAutoMovieResult<
   IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
-  IAutoMovieActingRhythmError,
-  IAutoMovieMotionHumanVerdicts.IActingRhythmReport
+  IAutoMovieActingRhythmError
 > {
   const rate: number = AutoMovieMotionHumanRefusal.Bound.above(
     "rate", options.rate ?? 24, 0, "frames/s",
