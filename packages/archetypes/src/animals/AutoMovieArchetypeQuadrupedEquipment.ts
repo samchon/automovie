@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilde
 import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 import type { IQuadrupedEquipmentPlan } from "../internal/quadruped-equipment/IQuadrupedEquipmentPlan";
 import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
+import { refusedArchetypeConstruction } from "../internal/seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
@@ -171,9 +171,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * @param archetype The producer identity reported by a parameter refusal.
    * @param spheres Additional emitted body spheres, in neutral model metres;
    *   defaults to an empty list and is copied during planning.
-   * @throws {IAutoMovieArchetypeError} For invalid dimensions, ordinary rig
-   *   fit failure or insufficient authored clearance from an additional
-   *   sphere.
+   * @returns Completion or the invalid dimensions, rig fit or clearance findings.
    * @throws {RangeError} If an additional sphere has a nonpositive radius.
    * @throws {Error} If the producer already used one of this equipment's part
    *   identities.
@@ -187,7 +185,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     params: IParams,
     archetype: string,
     spheres: readonly ISphere[] | undefined = undefined,
-  ): void {
+  ): AutoMovieArchetype.IAdmission<void> {
     return layQuadrupedEquipmentArchetype(
       builder,
       rig,
@@ -217,6 +215,8 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     archetype: string,
     spheres: readonly ISphere[] | undefined = undefined,
   ): AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> {
-    return prepareArchetypeOperation(() => prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres));
+    const prepared: AutoMovieArchetype.IAdmission<IQuadrupedEquipmentPlan> =
+      prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
+    return prepared.success ? prepared : refusedArchetypeConstruction(prepared.errors);
   }
 }

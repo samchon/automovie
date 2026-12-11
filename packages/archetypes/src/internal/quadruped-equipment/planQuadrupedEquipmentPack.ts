@@ -25,11 +25,11 @@ export function planQuadrupedEquipmentPack(
     plan.nonnegative("pack.clearance", pack.clearance);
     plan.admitHook("pack.hook", pack.hook);
   });
-  plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth);
-  plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth);
-  plan.positive("rig.trunk", rig.trunk);
-  plan.positive("rig.back", rig.back);
-  plan.positive("rig.neckRadius", rig.neckRadius);
+  if (!plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth) ||
+      !plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth) ||
+      !plan.positive("rig.trunk", rig.trunk) ||
+      !plan.positive("rig.back", rig.back) ||
+      !plan.positive("rig.neckRadius", rig.neckRadius)) return;
   const middle: number = rig.back - rig.barrel.halfDepth;
   const span: number = Math.min(rig.trunk, 2 * (rig.neck.z - rig.neckRadius));
   const fits: boolean = plan.admitFields(() => {
@@ -58,22 +58,11 @@ export function planQuadrupedEquipmentPack(
     rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;
   const rail: number = middle + pack.width / 2 + pack.railRadius;
   const minimum: number = rig.back + pack.railRadius + pack.clearance;
-  const bridge: number = Math.max(
-    plan.bridgeHeight(
-      minimum,
-      x,
-      -pack.length / 2,
-      pack.railRadius,
-      pack.clearance,
-    ),
-    plan.bridgeHeight(
-      minimum,
-      x,
-      pack.length / 2,
-      pack.railRadius,
-      pack.clearance,
-    ),
-  );
+  const rear: number | null = plan.bridgeHeight(minimum, x, -pack.length / 2, pack.railRadius, pack.clearance);
+  if (rear === null) return;
+  const front: number | null = plan.bridgeHeight(minimum, x, pack.length / 2, pack.railRadius, pack.clearance);
+  if (front === null) return;
+  const bridge: number = Math.max(rear, front);
   for (const [side, sign, id] of [
     ["left", 1, "leftLoad"],
     ["right", -1, "rightLoad"],
@@ -84,68 +73,67 @@ export function planQuadrupedEquipmentPack(
       y: pack.width,
       z: pack.length,
     };
-    plan.box(
+    if (!plan.box(
       `pack-${side}-pad`,
       size,
       at,
       QUADRUPED_EQUIPMENT_WOOD,
       pack.clearance,
-    );
-    plan.rod(
+    )) return;
+    if (!plan.rod(
       `pack-${side}-rail`,
       pack.railRadius,
       { x: at.x, y: rail, z: -pack.length / 2 },
       { x: at.x, y: rail, z: pack.length / 2 },
       QUADRUPED_EQUIPMENT_WOOD,
       pack.clearance,
-    );
-    packQuadrupedEquipmentBearing(
+    )) return;
+    if (!packQuadrupedEquipmentBearing(
       plan,
       rig,
       pack,
       side,
       { x: at.x, y: rail, z: 0 },
       QUADRUPED_EQUIPMENT_WOOD,
-    );
+    )) return;
     for (const end of [-1, 1] as const)
-      if (bridge > rail)
-        plan.rod(
+      if (bridge > rail && !plan.rod(
           `pack-${side}-post-${end}`,
           pack.railRadius,
           { x: at.x, y: rail, z: (end * pack.length) / 2 },
           { x: at.x, y: bridge, z: (end * pack.length) / 2 },
           QUADRUPED_EQUIPMENT_WOOD,
           pack.clearance,
-        );
+        )) return;
     const hook: IAutoMovieVector3 = {
       x: sign * (x + pack.thickness / 2 + pack.hook.radius),
       y: rail,
       z: 0,
     };
-    plan.rod(
+    if (!plan.rod(
       `pack-${side}-hook-link`,
       pack.hook.radius,
       { x: at.x, y: rail, z: 0 },
       hook,
       QUADRUPED_EQUIPMENT_METAL,
       pack.clearance,
-    );
-    plan.hook(
+    )) return;
+    if (!plan.hook(
       `pack-${side}-hook`,
       id,
       hook,
       pack.hook,
       QUADRUPED_EQUIPMENT_METAL,
       pack.clearance,
-    );
+    )) return;
   }
   for (const end of [-1, 1] as const)
-    plan.rod(
+    if (!plan.rod(
       `pack-bridge-${end}`,
       pack.railRadius,
       { x: -x, y: bridge, z: (end * pack.length) / 2 },
       { x, y: bridge, z: (end * pack.length) / 2 },
       QUADRUPED_EQUIPMENT_WOOD,
       pack.clearance,
-    );
+    )) return;
 }

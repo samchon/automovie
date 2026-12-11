@@ -54,9 +54,8 @@ export function createOxArchetype(
               rig,
               params.equipment,
               "ox",
-              undefined,
-              errors,
             );
+      if (equipment?.success === false) errors.push(...equipment.errors);
       return (
         builder: AutoMovieArchetypeBuilder<
           CreateCohortQuadrupedAffordance,
@@ -145,7 +144,7 @@ export function createOxArchetype(
             rig.limbs.rightHind[2]!,
           ),
         });
-        equipment?.emit(builder);
+        equipment?.value?.emit(builder);
       };
     },
   });

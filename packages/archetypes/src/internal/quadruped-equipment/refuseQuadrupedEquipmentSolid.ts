@@ -1,3 +1,4 @@
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
@@ -9,16 +10,15 @@ import { createArchetypeError } from "../seeded-parameters/createArchetypeError"
  * @param value Original geometry and obstacle facts, without an invented
  *   feasible interval.
  * @param obstacle Interfering body-sphere identity.
- * @throws {IAutoMovieArchetypeError} Always, retaining only ordinary request
- *   facts and an actionable authored-fit correction.
+ * @returns The obstacle and the authored geometry that failed clearance.
  */
 export function refuseQuadrupedEquipmentSolid(
   archetype: string,
   axis: string,
   value: unknown,
   obstacle: string,
-): never {
-  throw createArchetypeError({
+): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype,
     axis: `equipment.${axis}`,

@@ -70,8 +70,8 @@ export function createCamel(
               params.equipment,
               "camel",
               [hump],
-              errors,
             );
+      if (equipment?.success === false) errors.push(...equipment.errors);
       return (
         builder: AutoMovieArchetypeBuilder<
           CreateCohortQuadrupedAffordance,
@@ -79,7 +79,7 @@ export function createCamel(
         >,
       ): void => {
         builder.ball(hump.id, hump.radius, hump.centre, { color: "#ae8b59" });
-        equipment?.emit(builder);
+        equipment?.value?.emit(builder);
       };
     },
   });
