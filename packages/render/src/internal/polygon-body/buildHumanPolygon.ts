@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -50,9 +52,7 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
  * The caller may attach a face to `head.object` in that same local frame.
  *
  * @param output Generated bones and placements.
- * @param options Optional display colours keyed by emitted bone name, authored
- *   cues sampled on the shot-local source clock and the body's contact profile,
- *   whose never-colliding pairs of its own parts the drawing declares.
+ * @param options Display colours and the body's contact profile.
  * @returns Owned surface, actual bone/mesh registries, pose/palette ports,
  *   generating sections, head attachment and cleanup. Local probe points use
  *   registered rest point minus the corresponding rest joint; actor-root
@@ -121,9 +121,6 @@ export function buildHumanPolygon(
     createHumanPolygonPalette(material, partMeshes);
   let disposed: boolean = false;
   let applyPose: ReturnType<typeof prepareHumanPolygonPose> | undefined;
-  let samplePresentation:
-    | ReturnType<typeof prepareHumanPolygonPresentation>
-    | undefined;
   let retirementFailure: IPrimaryFailure | undefined;
 
   /**
@@ -219,7 +216,6 @@ export function buildHumanPolygon(
     if (disposed) return;
     disposed = true;
     applyPose = undefined;
-    samplePresentation = undefined;
     try {
       reportSceneRetirement(
         [
@@ -275,12 +271,6 @@ export function buildHumanPolygon(
       groups.set(bone.bone, joint);
       bindings.set(bone.bone, [joint]);
     }
-    if (options.presentation !== undefined)
-      samplePresentation = prepareHumanPolygonPresentation(
-        options.presentation,
-        bones,
-        new Set(partMeshes.keys()),
-      );
     setPartColors(options.partColors);
     if (options.profile !== undefined)
       declareHumanPolygonBody(object, partMeshes, options.profile);
@@ -331,6 +321,25 @@ export function buildHumanPolygon(
     setPose: (
       pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
     ): void => setPose(pose),
+    preparePresentation: (
+      presentation: AutoMovieRenderHumanPolygon.IPresentation,
+    ): ReturnType<IHumanPolygonDrawing["preparePresentation"]> => {
+      if (disposed) throw new Error("Polygon drawing is disposed");
+      const prepared: ReturnType<typeof prepareHumanPolygonPresentation> =
+        prepareHumanPolygonPresentation(presentation, bones, partMeshes);
+      const drawAt: ReturnType<IHumanPolygonDrawing["preparePresentation"]>["value"] = (
+        seconds: number,
+        actorLocal?: IHumanPolygonActorFrame,
+        actorWorld?: IHumanPolygonActorFrame,
+      ): IAutoMovieResult<null, IAutoMovieMotionError> => {
+        if (disposed) throw new Error("Polygon drawing is disposed");
+        const sampled: ReturnType<(typeof prepared)["value"]> =
+          prepared.value(seconds, actorWorld);
+        if (sampled.value !== null) setPose(sampled.value, actorLocal);
+        return { ...sampled, value: null };
+      };
+      return { ...prepared, value: drawAt };
+    },
     setPartColors,
     head: {
       object: headObject,
@@ -340,15 +349,6 @@ export function buildHumanPolygon(
       ...(headAnchors === undefined ? {} : { anchors: headAnchors }),
     },
     dispose,
-  };
-  if (samplePresentation !== undefined)
-    drawing.drawAt = (
-      seconds: number,
-      actorFrame?: IHumanPolygonActorFrame,
-    ): void => {
-    if (samplePresentation === undefined)
-        throw new Error("Polygon drawing is disposed");
-    setPose(samplePresentation(seconds), actorFrame);
   };
   return drawing;
 

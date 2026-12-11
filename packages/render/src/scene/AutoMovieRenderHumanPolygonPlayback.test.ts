@@ -17,7 +17,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     const parent: Group = new Group();
     parent.quaternion.set(0, 1, 0, 0);
     let reenter: boolean = true;
-    const actor: AutoMovieRenderHumanPolygon.IShotActor =
+    const prepared: ReturnType<typeof AutoMovieRenderHumanPolygon.buildShotActor> =
       AutoMovieRenderHumanPolygon.buildShotActor({
         shot: { id: "shot" },
         subject: "actor",
@@ -27,7 +27,7 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
         ): Pick<IAutoMovieHumanSkeleton.IOutput, "posed"> => {
           if (seconds === 1 && reenter) {
             reenter = false;
-            actor.drawLayer({ shot: "shot", sourceFrame: 48, weight: 1 });
+            assert(actor.drawLayer({ shot: "shot", sourceFrame: 48, weight: 1 }).success);
           }
           return { posed: translatedPose(opening.posed, seconds) };
         },
@@ -37,6 +37,8 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
         }),
         frameRate: { numerator: 24, denominator: 1 },
       });
+    assert(prepared.success);
+    const actor: AutoMovieRenderHumanPolygon.IShotActor = prepared.value;
     const { drawing }: AutoMovieRenderHumanPolygon.IShotActor = actor;
     const diagnostic: WorldMatrixWitness = new WorldMatrixWitness();
     drawing.bindings.get("head")![1]!.add(diagnostic);
@@ -44,14 +46,14 @@ describe("AutoMovieRenderHumanPolygon playback", (): void => {
     try {
       parent.position.set(9, 8, 7);
       assert.equal(drawing.sections.visible, false);
-      actor.drawLayer({ shot: "shot", sourceFrame: 24, weight: 1 });
+      assert(actor.drawLayer({ shot: "shot", sourceFrame: 24, weight: 1 }).success);
       drawing.sections.visible = true;
       // A half turn subtracts the local X offset from the staged X.
       assert.equal(diagnostic.matrixWorld.elements[12], 3);
       assert.equal(diagnostic.matrixWorld.elements[13], 3.6);
       assert.equal(diagnostic.matrixWorld.elements[14], 0);
       parent.position.set(-6, -5, -4);
-      actor.drawLayer({ shot: "shot", sourceFrame: 0, weight: 1 });
+      assert(actor.drawLayer({ shot: "shot", sourceFrame: 0, weight: 1 }).success);
       assert.equal(diagnostic.matrixWorld.elements[12], 0);
       assert.equal(diagnostic.matrixWorld.elements[13], 3.6);
       assert.equal(diagnostic.matrixWorld.elements[14], 0);

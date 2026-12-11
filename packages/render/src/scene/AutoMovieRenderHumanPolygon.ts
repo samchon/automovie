@@ -1,9 +1,11 @@
 import type {
   IAutoMovieHumanSkeleton,
+  IAutoMovieMotionError,
   IAutoMoviePhysicalProfile,
   IAutoMoviePolygonBodyCue,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionRenderLayer,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieShot,
 } from "@automovie/interface";
@@ -31,6 +33,7 @@ import type { IBuildPolygonShotActorInput } from "../internal/polygon-body/IBuil
 import type { IBuildPolygonShotActorResult } from "../internal/polygon-body/IBuildPolygonShotActorResult";
 import { buildPolygonShotActor } from "../internal/polygon-body/buildPolygonShotActor";
 import { buildRenderHumanPolygon } from "../internal/polygon-body/buildRenderHumanPolygon";
+import { buildRenderHumanPolygonPresentation } from "../internal/polygon-body/buildRenderHumanPolygonPresentation";
 import { createRenderPolygonFigure } from "../internal/polygon-body/createRenderPolygonFigure";
 import type { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
 
@@ -100,12 +103,6 @@ export namespace AutoMovieRenderHumanPolygon {
     ) => void;
 
   /**
-     * Draw the source pose with authored polygon cues at the given shot-local
-     * seconds. Present when the drawing was built with a presentation.
-     */
-    drawAt?: (seconds: number) => void;
-
-  /**
      * Replace emitted-part RGB overrides; undefined restores the borrowed clay
      * material.
      */
@@ -124,12 +121,10 @@ export namespace AutoMovieRenderHumanPolygon {
     object: THREE.Group;
   }
 
-  /** Display colours and optional source-clock pose presentation. */
+  /** Display colours and contact profile. */
   export interface IBuildOptions {
   /** RGB hex overrides keyed by emitted bone name; omitted parts retain clay. */
     partColors?: Readonly<Record<string, number>>;
-  /** Source pose, actor frame and authored polygon cues for time-based drawing. */
-    presentation?: IPresentation;
     /**
      * The body's contact profile (`IAutoMovieHumanCanonicalBody.IBody.profile`
      * of the body the bones come from). The drawing declares the pairs of its
@@ -142,6 +137,12 @@ export namespace AutoMovieRenderHumanPolygon {
      * Omitted, every pair of the drawing's parts is compared with no give.
      */
     profile?: IAutoMoviePhysicalProfile;
+  }
+
+  /** An owned drawing with its admitted source-clock presentation. */
+  export interface IPresentationDrawing extends IDrawing {
+    /** Apply the base pose and admitted cues at the given shot-local second. */
+    drawAt: (seconds: number) => IAutoMovieResult<null, IAutoMovieMotionError>;
   }
 
   /** Inputs for building and sampling one polygon actor within a compiled shot. */
@@ -167,7 +168,7 @@ export namespace AutoMovieRenderHumanPolygon {
   /** Drawing to mount in the shot scene and dispose when finished. */
     drawing: IDrawing;
   /** Evaluate the visible actor for an admitted render layer of this shot. */
-    drawLayer: (layer: IAutoMovieProductionRenderLayer) => void;
+    drawLayer: (layer: IAutoMovieProductionRenderLayer) => IAutoMovieResult<null, IAutoMovieMotionError>;
   }
 
   /** Input needed to create a posed polygon figure. */
@@ -223,10 +224,7 @@ export namespace AutoMovieRenderHumanPolygon {
    * The caller may attach a face to `head.object` in that same local frame.
    *
    * @param output Generated bones and placements.
-   * @param options Optional display colours keyed by emitted bone name,
-   *   authored cues sampled on the shot-local source clock and the body's
-   *   contact profile, whose never-colliding pairs of its own parts the
-   *   drawing declares for the placed-scene collision check.
+   * @param options Display colours and the body's contact profile.
    * @returns Owned surface, actual bone/mesh registries, pose/palette ports,
    *   generating sections, head attachment and cleanup. Local probe points use
    *   registered rest point minus the corresponding rest joint; actor-root
@@ -236,6 +234,20 @@ export namespace AutoMovieRenderHumanPolygon {
    * @throws {Error} When required bones, placements or dimensions are invalid.
    */
   export const build: typeof buildRenderHumanPolygon = buildRenderHumanPolygon;
+
+  /**
+   * Build a drawing and prepare its authored body cues.
+   *
+   * A refusal keeps the base pose and each independently admitted cue. Dispose
+   * the retained drawing when finished with either outcome.
+   */
+  export function buildPresentation(
+    output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+    presentation: IPresentation,
+    options: IBuildOptions = {},
+  ): IAutoMovieResult<IPresentationDrawing, IAutoMovieMotionError> {
+    return buildRenderHumanPolygonPresentation(output, presentation, options);
+  }
 
   /**
    * Build a polygon actor and its source-frame sampler for a compiled shot. A
@@ -248,7 +260,7 @@ export namespace AutoMovieRenderHumanPolygon {
    */
   export function buildShotActor(
     input: IBuildPolygonShotActorInput,
-  ): IBuildPolygonShotActorResult {
+  ): IAutoMovieResult<IBuildPolygonShotActorResult, IAutoMovieMotionError> {
     return buildPolygonShotActor(input);
   }
 
