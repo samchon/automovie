@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -263,7 +263,11 @@ export function createEquineTeamArchetype(
               AutoMovieEngineVector3.distance(from, to),
             );
           }
-          return prepareSlackEquineHarness(length, EQUINE_TEAM_SAG_POINTS);
+          return prepareSlackEquineHarness(
+            length,
+            EQUINE_TEAM_SAG_POINTS,
+            AutoMovieEngineFilmTolerance.REFINEMENT,
+          );
         },
       );
     },

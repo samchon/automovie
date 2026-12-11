@@ -103,4 +103,32 @@ describe("prepareSlackEquineHarness", (): void => {
     }
     assert.ok(previous > 0.1, "a half metre of slack visibly sags");
   });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Reads the polyline actually delivered at horizontal spans with different slack and one vertical fold.
+   * @evidence contracts/development/testing.md#independent-expectations Both original endpoints and the declared three-metre length must be preserved under the stated one-millimetre error bound.
+   */
+  test("bounds the delivered arc at the same physical accuracy as slack grows", (): void => {
+    const from: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const length: number = 3;
+    const limit: number = 0.001;
+    const lay = prepareSlackEquineHarness(length, 9, limit);
+    const targets: readonly IAutoMovieVector3[] = [
+      { ...from, z: 2 },
+      { ...from, z: 2.8 },
+      { ...from, y: 0.4 },
+    ];
+    const unsplit: IAutoMovieVector3[] = prepareSlackEquineHarness(length, 9)(
+      from,
+      targets[0]!,
+    );
+    assert.ok(arcLength(unsplit) < length - limit);
+    for (const to of targets) {
+      const span: number = AutoMovieEngineVector3.distance(from, to);
+      const points: IAutoMovieVector3[] = lay(from, to);
+      assert.deepEqual(points[0], from);
+      assert.deepEqual(points.at(-1), to);
+      assert.ok(Math.abs(arcLength(points) - length) <= limit, `span ${span}`);
+    }
+  });
 });

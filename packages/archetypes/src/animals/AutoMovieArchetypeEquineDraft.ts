@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -85,8 +86,8 @@ const SAG_POINTS: number = 9;
  * (the harness's breeching); drawn straight between the collar's
  * points of draft and the single tree's ends while the horse pulls. Each trace
  * keeps its taut length: straight while its chord reaches it and hanging on the
- * catenary of that length through `SAG_POINTS` points whenever the chord
- * closes, so its sag grows continuously as the ends move closer. The driving
+ * catenary of that length whenever the chord closes. The polyline's arc
+ * stays within one millimetre of the curve's length. The driving
  * lines are laid while the horse stands in the shafts.
  * @param horse A horse in `harness` tack.
  * @param cart A `cart` kind built for that horse.
@@ -301,6 +302,7 @@ function equineDraft(
         prepareSlackEquineHarness(
           AutoMovieEngineVector3.distance(line.points[0]!, line.points.at(-1)!),
           SAG_POINTS,
+          AutoMovieEngineFilmTolerance.REFINEMENT,
         ),
       );
 
