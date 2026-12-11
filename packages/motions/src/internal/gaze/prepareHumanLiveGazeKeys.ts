@@ -1,0 +1,48 @@
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+  type AutoMovieEngineMotionKeyCurve,
+} from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+
+/** Refine the pursuit against the fitted targets on the underlying action. */
+export function prepareHumanLiveGazeKeys<Key extends { time: number }>(
+  bones: readonly AutoMovieHumanoidBone[],
+  times: readonly number[],
+  fit: (t: number) => Key,
+  value: (bone: AutoMovieHumanoidBone, key: Key) => IAutoMovieVector3,
+): readonly Key[] {
+  if (times.length === 1) return [fit(times[0]!)];
+  const bound: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+  return placeHumanFittedKeys({
+    times,
+    fit,
+    error(keys: readonly Key[]): (t: number) => number {
+      const reads: readonly ((t: number) => IAutoMovieVector3)[] = bones.map(
+        (bone: AutoMovieHumanoidBone): (t: number) => IAutoMovieVector3 =>
+          prepareReadPreparedVector(prepareHumanCurve({
+            type: "vector",
+            keys: keys.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              type: "pass",
+              time: key.time,
+              value: value(bone, key),
+            })),
+          })),
+      );
+      return (t: number): number => {
+        const wanted: Key = fit(t);
+        let error: number = 0;
+        for (const [i, bone] of bones.entries())
+          error = Math.max(error, AutoMovieEngineVector3.distance(
+            reads[i]!(t),
+            value(bone, wanted),
+          ));
+        return error / bound;
+      };
+    },
+  }).keys;
+}

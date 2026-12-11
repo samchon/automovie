@@ -187,7 +187,8 @@ export namespace AutoMovieMotionHumanLook {
    * than its fall after the decisive instant, within the act; the reading is
    * the part's `variations`. Skill reaches the look only there.
    *
-   * The gaze is fitted on the posture the act was entered in, once per key.
+   * Fit the gaze on the displayed motion beneath it. A tracking look
+   * refines its prepared pursuit between the parts' settled times.
    * The part is joint tracks, each weighed by its part's ramps at `peak`, so
    * the look leaves and returns to the posture before it continuously: the
    * eyes' and, unless `recruit` is `eyes`, the neck's and the head's angles

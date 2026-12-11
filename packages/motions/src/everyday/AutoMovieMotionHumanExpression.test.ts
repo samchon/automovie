@@ -388,19 +388,12 @@ describe("everyday expression plan", () => {
           contact.support.kind === "ground" && contact.start === 0 && contact.end === 1,
         ),
       ))(), `${name} preserves the entry stance`);
-    assert.deepStrictEqual(Object.keys(plan.interrupts), [
-      "stand",
-      "gesture",
-    ], `${name} cut targets`);
-    for (const target of ["stand", "gesture"] as const) {
-      const cut = plan.interrupts[target]![0]!;
-      assert.deepStrictEqual(cut.window, {
-        start: release,
-        end: 1,
-      }, `${name} cut window to ${target}`);
-      assert.deepStrictEqual([cut.kind, cut.entry], ["inertialize", 0], `${name} cut kind to ${target}`);
-      assert.ok(nclose(cut.blend!, 0.15, EPSILON), `${name} cut to ${target} blends over 0.15 s`);
-    }
+    assert.deepStrictEqual(Object.keys(plan.interrupts), ["any"], `${name} admits every destination after recovery`);
+    assert.equal(plan.interrupts.any!.length, 1);
+    const cut = plan.interrupts.any![0]!;
+    assert.deepStrictEqual(cut.window, { start: release, end: 1 }, `${name} preserves its protected stroke`);
+    assert.deepStrictEqual([cut.kind, cut.entry], ["inertialize", 0], `${name} cut kind`);
+    assert.ok(nclose(cut.blend!, 0.15, EPSILON), `${name} preserves its 0.15 s recovery blend`);
   }
 
   interface IVocalRow {

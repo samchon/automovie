@@ -141,6 +141,55 @@ test("the guard follows a driving opponent along the defended line", async () =>
   assert.deepEqual(blocked.data.segments("guard"), []);
 });
 
+test("a guard already on the line keeps both plants for the authored seconds", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const target: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
+  const place: IAutoMovieVector3 = { x: 0, y: 0, z: 0.9 };
+  const proficiency = { type: "level", level: "trained" } as const;
+  const duration: number = 3.5;
+  const other = AutoMovieMotionHumanChain.subject("driver").play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 4.5, sway: 0 },
+  });
+  function against(yaw: 0 | 180) {
+    // The two entered pelvises include the body's forward standing lean.
+    // A defender facing back subtracts that offset from its world placement.
+    const gap: number = place.z - (yaw === 180 ? 2 * body.upright.lean : 0);
+    const guard = AutoMovieMotionHumanChain.subject("defender").play({
+      name: "guard",
+      template: Court.guard,
+      params: { opponent: "driver", protect: target, gap, seconds: duration },
+    });
+    return AutoMovieMotionHumanPerformance.prepare({
+      seed: "stationary court guard",
+      performers: [
+        { subject: "driver", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency },
+        { subject: "defender", body, at: place, yaw, proficiency },
+      ],
+      composition: { type: "parallel", parts: [other.node, guard.node] },
+    });
+  }
+  const prepared = against(180);
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const segment: IAutoMovieMotionHumanSegment = prepared.data.segments("defender")[0]!;
+  assert.ok(nclose(segment.end - segment.offset, duration), `guard end ${segment.end - segment.offset} s`);
+  assert.ok(segment.motion.events.every(({ name }): boolean => !/HeelStrike|ToeOff/.test(name)));
+  const frame = prepared.data.frame({ people: [{ subject: "defender", contacts: true }] });
+  if (!frame.success) assert.fail(JSON.stringify(frame.errors));
+  const late = frame.data(segment.offset + 3.4).people[0]!;
+  const bearing = late.contacts!.active.filter(({ window }) => window.contact.kind === "plant");
+  assert.deepEqual(bearing.map(({ window }) => window.contact.part).sort(), ["leftFoot", "rightFoot"]);
+  const hips = prepared.data.bones("defender");
+  const upright: number = hips(0)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+  const ready: number = hips(segment.offset + 3.4)[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+  assert.ok(upright - ready > 0.04, `the stationary guard bears weight in a crouch (${upright - ready} m)`);
+  const away = against(0);
+  if (away.success) assert.fail("a fixed rear-facing stance cannot guard the opponent");
+  assert.deepEqual(away.errors.map(({ kind, axis }) => [kind, axis]), [["base", "facing"]]);
+  assert.deepEqual(away.data.segments("defender"), []);
+});
+
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Composes a planted attacker and a moving protected prop, then reads the defender's placed pelvis and chest.
  * @evidence contracts/development/testing.md#independent-expectations The protected point changes sides of the attacker. The defender's across positions change signs and its displayed forward axes continue to face the attacker.

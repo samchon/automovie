@@ -1,3 +1,4 @@
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFormation,
@@ -13,11 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
@@ -106,18 +109,54 @@ export function prepareHumanCourtGuard(
     },
   };
   const walking = walkWalking(WALK_FROUDE.normal);
-  const base: IAutoMovieMotionHumanStep.IGaitPart = AutoMovieMotionHumanStep.gait(
-    { ...context, params },
-    { gait: { ...walking, called: true, width: 0.2, lean: 7, bob: { mean: -0.1, amplitude: 0 } } },
+  const entry: IAutoMovieVector3 = context.entry.posture.root;
+  const planted: boolean = context.entry.feet.left.planted && context.entry.feet.right.planted;
+  const inPlace: boolean = planted && samples.every(({ x, z }): boolean =>
+    Math.hypot(x - entry.x, z - entry.z) <= AutoMovieEngineFilmTolerance.SITE,
   );
+  if (inPlace) {
+    const yaw: number = context.entry.posture.yaw;
+    const limit: number = AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
+    const misaligned: IAutoMovieMotionHumanWalkFacingYaw.IKey | undefined =
+      headings.find((heading): boolean =>
+        Math.abs(AutoMovieEngineMath.wrapDegrees(heading.yaw - yaw)) > limit);
+    if (misaligned !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "facing",
+        value: { yaw, required: misaligned.yaw, time: misaligned.time },
+        reason: "the entered stance cannot face the opponent through the planted guard",
+        fix: "turn the defender toward the opponent before the guard or author a stepping approach",
+      });
+  }
+  const gait: IAutoMovieMotionHumanStep.IGaitPart | undefined = inPlace
+    ? undefined
+    : AutoMovieMotionHumanStep.gait(
+      { ...context, params },
+      { gait: { ...walking, called: true, width: 0.2, lean: 7, bob: { mean: -0.1, amplitude: 0 } } },
+    );
+  const duration: number = gait?.end ?? seconds;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
-      { name: "guarding", length: 0.35 * base.end, fixed: true, event: false },
-      { name: "contest", length: 0.3 * base.end, fixed: true, event: false },
-      { name: "recover", length: 0.35 * base.end, fixed: true, event: false },
+      { name: "guarding", length: 0.35 * duration, fixed: true, event: false },
+      { name: "contest", length: 0.3 * duration, fixed: true, event: false },
+      { name: "recover", length: 0.35 * duration, fixed: true, event: false },
     ],
   });
-  const traveling = AutoMovieMotionHumanAuthoring.over(context, [base]);
+  const base: IAutoMovieMotionHumanPreparedPart = gait ??
+    AutoMovieMotionHumanBase.entered(context, { phases, standing: true });
+  const parts: IAutoMovieMotionHumanPreparedPart[] = gait === undefined
+    ? [AutoMovieMotionHumanTrunk.crouch(context, {
+      phases,
+      start: "start",
+      end: "end",
+      rise: phases.time("contest"),
+      fall: 0,
+      depth: 0.1,
+      pitch: 7,
+    })]
+    : [];
+  const traveling = AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]);
   const watch = AutoMovieMotionHumanLook.at(traveling, {
     phases,
     start: "start",
@@ -128,9 +167,9 @@ export function prepareHumanCourtGuard(
     delay: reactionLag,
     fall: 0,
   });
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [watch];
+  parts.push(watch);
   if (contest !== undefined)
-    parts.push(AutoMovieMotionHumanReach.arm(AutoMovieMotionHumanAuthoring.over(context, [base, watch]), {
+    parts.push(AutoMovieMotionHumanReach.arm(AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]), {
       phases,
       side: contest,
       shape: "flat",
@@ -149,6 +188,8 @@ export function prepareHumanCourtGuard(
     parts,
     family: "walk",
     yields: GAIT_YIELDS,
-    interrupts: walkCuts,
+    interrupts: gait === undefined
+      ? { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] }
+      : walkCuts,
   });
 }

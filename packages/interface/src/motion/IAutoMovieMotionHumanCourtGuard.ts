@@ -19,7 +19,7 @@ export interface IAutoMovieMotionHumanCourtGuard {
   /** Offset left of the attacker-to-goal line in metres, zero when absent. */
   bias?: number;
 
-  /** Delay in responding to the attacker, seconds. Defaults to 0.18–0.22 s. */
+  /** Delay in responding to the attacker, seconds. Defaults to 0.18 to 0.22 seconds by skill. */
   reactionLag?: number;
 
   /** The free hand to raise for a contest. Omission keeps both hands ready. */
