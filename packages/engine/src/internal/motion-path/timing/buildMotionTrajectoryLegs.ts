@@ -126,7 +126,7 @@ export function buildMotionTrajectoryLegs(
       before = mark;
     }
   }
-  const profile: IAutoMovieSpeedProfile.IProfile =
+  const prepared =
     prepareMotionSpeedProfile({
       start,
       speed: startSpeed,
@@ -138,6 +138,8 @@ export function buildMotionTrajectoryLegs(
         : { deceleration: trajectory.deceleration }),
       stretches,
     });
+  if (!prepared.success) return { ...prepared, value: null };
+  const profile: IAutoMovieSpeedProfile.IProfile = prepared.value;
 
   // The instants: the trajectory's ends, then its speed changes, stops and turns.
   const instants: IMotionTrajectoryInstant[] = [

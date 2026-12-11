@@ -3,6 +3,7 @@ import type {
   IAutoMovieFollowPathMotion,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotion,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionTrajectoryInterval,
   IAutoMoviePathLocomotion,
   IAutoMovieQuaternion,
@@ -55,16 +56,16 @@ export namespace AutoMovieEngineMotionTrajectory {
    * from the phases before it.
    *
    * @param props The start, the rates and the stretches.
-   * @returns The profile.
-   * @throws {Error} When the start, a given rate, a speed, a length, a duration
-   *   or a cap is not in its range, a stretch that changes speed lacks a rate
-   *   it needs, a distance stretch's mark lies outside what its length can
-   *   reach, its cap is below its entry or its mark, or a seconds stretch
-   *   changes speed faster than the rates allow.
+   * @returns The profile or its admitted prefix with the finding for the
+   *   first stretch that cannot run. Refused entry settings have no prefix.
    */
   export function speedProfile(
     props: IAutoMovieSpeedProfile.IProps,
-  ): IAutoMovieSpeedProfile.IProfile {
+  ): IAutoMovieResult<
+    IAutoMovieSpeedProfile.IProfile,
+    IAutoMovieMotionTrajectory.IError,
+    IAutoMovieSpeedProfile.IProfile | null
+  > {
     return prepareMotionSpeedProfile(props);
   }
 
@@ -190,12 +191,16 @@ export namespace AutoMovieEngineMotionTrajectory {
    * Facing follows the tangent through the shortest turn and carries the gait's
    * local root offsets with it.
    *
-   * Throws for invalid timing, an unrepresentable baked duration, or a path
-   * without a usable stretch between adjacent waypoints.
+   * A refused waypoint retains any usable path prefix. Invalid entry timing
+   * has no baked value.
    */
   export function followPathMotion(
     props: IAutoMovieFollowPathMotion.IProps,
-  ): IAutoMoviePathLocomotion {
+  ): IAutoMovieResult<
+    IAutoMoviePathLocomotion,
+    IAutoMovieMotionTrajectory.IError,
+    IAutoMoviePathLocomotion | null
+  > {
     return prepareFollowPathMotion(props);
   }
 

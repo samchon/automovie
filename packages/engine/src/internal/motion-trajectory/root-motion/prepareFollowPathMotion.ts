@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieFollowPathMotion,
   IAutoMovieKeyframe,
   IAutoMoviePathFrame,
@@ -14,6 +16,7 @@ import type { IFollowPathSegment } from "./IFollowPathSegment";
 import { MOTION_ROOT_IDENTITY_ROTATION } from "./MOTION_ROOT_IDENTITY_ROTATION";
 import { MOTION_ROOT_IDENTITY_SCALE } from "./MOTION_ROOT_IDENTITY_SCALE";
 import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
+import { refuseTrajectory } from "../../motion-path/timing/refuseTrajectory";
 import { buildFollowPathSegments } from "./buildFollowPathSegments";
 import { prepareFollowPathCornerHalfWindows } from "./prepareFollowPathCornerHalfWindows";
 import { prepareFollowPathGroundHeight } from "./prepareFollowPathGroundHeight";
@@ -23,16 +26,23 @@ import { prepareFollowPathYaws } from "./prepareFollowPathYaws";
 /** Bake an admitted polyline and its corner turns onto the clip's root. */
 export function prepareFollowPathMotion(
   props: IAutoMovieFollowPathMotion.IProps,
-): IAutoMoviePathLocomotion {
+): IAutoMovieResult<
+  IAutoMoviePathLocomotion,
+  IAutoMovieMotionTrajectory.IError,
+  IAutoMoviePathLocomotion | null
+> {
   const turnWindow: number = props.turnWindow ?? FOLLOW_PATH_TURN_WINDOW;
-  if (props.speed <= 0) throw new Error("path speed must be positive");
+  if (props.speed <= 0)
+    return refuseTrajectory("speed", props.speed, "path speed must be positive", "Use a positive path speed.");
   if (props.gait.duration <= 0)
-    throw new Error("path gait duration must be positive");
-  if (turnWindow < 0) throw new Error("path turn window must be non-negative");
+    return refuseTrajectory("gait.duration", props.gait.duration, "path gait duration must be positive", "Use a gait with a positive duration.");
+  if (turnWindow < 0)
+    return refuseTrajectory("turnWindow", turnWindow, "path turn window must be non-negative", "Use a nonnegative turn window.");
 
-  const segments: IFollowPathSegment[] = buildFollowPathSegments(
-    props.waypoints,
-  );
+  const prepared = buildFollowPathSegments(props.waypoints);
+  const segments: IFollowPathSegment[] = prepared.value;
+  if (!prepared.success && segments.length === 0)
+    return { ...prepared, value: null };
   const last: IFollowPathSegment = segments[segments.length - 1]!;
   const length: number = last.from + last.length;
   const cycles: number = Math.max(
@@ -40,10 +50,11 @@ export function prepareFollowPathMotion(
     Math.round(length / (props.speed * props.gait.duration)),
   );
   const duration: number = cycles * props.gait.duration;
-  if (duration <= 0) throw new Error("path duration must be positive");
+  if (duration <= 0)
+    return refuseTrajectory("gait.duration", duration, "path duration must be positive", "Use a gait with a representable cycle duration.");
   // Detects arithmetic overflow of the baked cycle count, not an invalid input.
   if (duration === Infinity)
-    throw new Error("path duration overflows binary64");
+    return refuseTrajectory("gait.duration", duration, "path duration overflows binary64", "Shorten the path or use a faster gait.");
   const speed: number = length / duration;
   const locate: (s: number) => number = prepareFollowPathSegmentIndex(segments);
   const yaws: readonly ((s: number) => number)[] = prepareFollowPathYaws(
@@ -122,7 +133,7 @@ export function prepareFollowPathMotion(
       });
     }
 
-  return {
+  const value: IAutoMoviePathLocomotion = {
     motion: {
       id: props.id,
       skeleton: props.gait.skeleton,
@@ -141,4 +152,7 @@ export function prepareFollowPathMotion(
     speed,
     cycles,
   };
+  return prepared.success
+    ? { success: true, value }
+    : { ...prepared, value };
 }

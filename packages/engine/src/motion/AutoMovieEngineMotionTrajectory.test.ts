@@ -1,4 +1,5 @@
 import { nclose, throwsError, vclose } from "@automovie/config";
+import { requireTrajectoryValue } from "../internal/test/engine/motion/requireTrajectoryValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -141,14 +142,14 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
 
     // 1. Length over speed.
     assert.ok(
-      nclose(walk([START, END]).motion.duration, 1),
+      nclose(requireTrajectoryValue(walk([START, END])).motion.duration, 1),
       "one metre at one metre a second",
     );
-    const corner: ReturnType<typeof bake> = bake({
+    const corner = requireTrajectoryValue(bake({
       ...props,
       waypoints: [START, END, { x: 1, y: 0, z: 1 }],
       turnWindow: 0,
-    });
+    }));
     assert.deepEqual(
       corner.motion.keyframes.map(({ time }): number => time),
       [0, 1, 2],
@@ -164,42 +165,43 @@ describe("AutoMovieEngineMotionTrajectory.followPathMotion", (): void => {
     );
 
     // 2. Refusals.
-    assert.ok(
-      throwsError(
-        (): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> =>
-          walk([START]),
-      ) &&
-        throwsError(
-          (): ReturnType<
-            typeof AutoMovieEngineMotionTrajectory.followPathMotion
-          > => walk([START, START]),
-        ),
-      "no path without two distinct waypoints",
-    );
+    for (const path of [[START], [START, START]]) {
+      const refused = walk(path);
+      assert.equal(refused.success, false, "no path without two distinct waypoints");
+      assert.equal(refused.value, null);
+    }
+    const partial = walk([START, END, END]);
+    assert.equal(partial.success, false);
+    assert(partial.value !== null);
+    assert.equal(partial.value.length, 1);
+    assert(vclose(partial.value.frames.at(-1)!.position, END, 1e-12));
+
+    function refuses(result: ReturnType<typeof bake>, reason: string): boolean {
+      return !result.success && result.errors[0]?.reason.includes(reason) === true;
+    }
 
     for (const invalid of [-Infinity, -1]) {
       assert.ok(
-        throwsError(() => bake({ ...props, speed: invalid }), "path speed") &&
-          throwsError(
-            () => bake({ ...props, gait: { ...props.gait, duration: invalid } }),
+        refuses(bake({ ...props, speed: invalid }), "path speed") &&
+          refuses(
+            bake({ ...props, gait: { ...props.gait, duration: invalid } }),
             "path gait duration",
           ) &&
-          throwsError(
-            () => bake({ ...props, turnWindow: invalid }),
+          refuses(
+            bake({ ...props, turnWindow: invalid }),
             "path turn window",
           ),
         `independent path parameters refuse ${invalid}`,
       );
     }
-    const fast = bake({ ...props, speed: Number.MAX_VALUE, turnWindow: 0 });
+    const fast = requireTrajectoryValue(bake({ ...props, speed: Number.MAX_VALUE, turnWindow: 0 }));
     assert.ok(
       fast.cycles === 1 && fast.motion.duration === 1,
       "a finite requested pace and zero corner blend permit a one-cycle walk",
     );
     assert.ok(
-      throwsError(
-        () =>
-          bake({
+      refuses(
+        bake({
             ...props,
             speed: 0.375,
             gait: { ...props.gait, duration: 1e308 },
@@ -1174,7 +1176,7 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
   test("lays progress from speed marks in closed form within its rates", (): void => {
     const findings: string[] = [];
     const profile: IAutoMovieSpeedProfile.IProfile =
-      AutoMovieEngineMotionTrajectory.speedProfile({
+      requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
         start: 1,
         speed: 2,
         acceleration: 2,
@@ -1185,7 +1187,7 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
           { kind: "seconds", duration: 2, speed: 0 },
           { kind: "distance", length: 10, speed: 0, cap: 20 },
         ],
-      });
+      }));
     function close(a: number, b: number, what: string): void {
       if (!(Math.abs(a - b) <= 1e-9)) findings.push(`${what}: ${a}, not ${b}`);
     }
@@ -1270,27 +1272,34 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
         "stretch 0 speeds up at 10 m/s squared",
       ],
     ] as const) {
-      let refusal: unknown = null;
-      try {
-        AutoMovieEngineMotionTrajectory.speedProfile({
+      const refusal = AutoMovieEngineMotionTrajectory.speedProfile({
           start: 0,
           speed: 0,
           acceleration: 2,
           deceleration: 3,
           stretches,
-        });
-      } catch (error: unknown) {
-        refusal = error;
-      }
-      // Only the profile's own refusal counts; any other error is a crash.
-      if (!(refusal instanceof Error && refusal.message.startsWith(`speedProfile: ${reason}`)))
-        findings.push(`${name} is not refused for its reason: ${String(refusal)}`);
+      });
+      if (refusal.success || !refusal.errors[0]?.reason.startsWith(`speedProfile: ${reason}`))
+        findings.push(`${name} is not refused for its reason`);
     }
 
+    const partial = AutoMovieEngineMotionTrajectory.speedProfile({
+      start: 2,
+      speed: 1,
+      stretches: [
+        { kind: "seconds", duration: 3, speed: 1 },
+        { kind: "seconds", duration: 1, speed: 2 },
+      ],
+    });
+    assert.equal(partial.success, false);
+    assert(partial.value !== null);
+    assert.equal(partial.value.end, 5);
+    assert.equal(partial.value.length, 3);
+    assert.equal(partial.value.stretches.length, 1);
     // 7. The zero-length cruise of this triangle rounds backwards by one ulp.
     // Include enough trailing phases to exercise the prepared search.
     const triangle: IAutoMovieSpeedProfile.IProfile =
-      AutoMovieEngineMotionTrajectory.speedProfile({
+      requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
         start: 0,
         speed: 0,
         acceleration: 2,
@@ -1306,7 +1315,7 @@ describe("AutoMovieEngineMotionTrajectory.speedProfile", (): void => {
             }),
           ),
         ],
-      });
+      }));
     const accelerating: IAutoMovieSpeedProfile.IPhase = triangle.phases[0]!;
     const beforePeak: number = AutoMovieEngineMath.adjacentFloat64(
       accelerating.end,

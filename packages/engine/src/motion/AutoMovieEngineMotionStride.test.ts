@@ -1,4 +1,5 @@
 import { nclose, vclose } from "@automovie/config";
+import { requireTrajectoryValue } from "../internal/test/engine/motion/requireTrajectoryValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -754,7 +755,7 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
       ...base,
       cycle: AutoMovieEngineMotionCycle.prepareFromDistance({
         name: "hold after braking",
-        profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
           speed: 1,
           deceleration: 1,
@@ -762,7 +763,7 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
             { kind: "seconds", duration: 1, speed: 0 },
             { kind: "seconds", duration: 1, speed: 0 },
           ],
-        }),
+        })),
         strides: [{ speed: 0, length: 1 }],
       }),
       carrier: (t: number): IAutoMovieTransform => {

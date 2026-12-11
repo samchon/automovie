@@ -1,4 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
+import { requireTrajectoryValue } from "../internal/test/engine/motion/requireTrajectoryValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -71,13 +72,13 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
 
     // 2. A constant stride on a trapezoid.
     const profile: IAutoMovieSpeedProfile.IProfile =
-      AutoMovieEngineMotionTrajectory.speedProfile({
+      requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
         start: 0.5,
         speed: 0,
         acceleration: 2,
         deceleration: 3,
         stretches: [{ kind: "distance", length: 20, speed: 0, cap: 4 }],
-      });
+      }));
     const steady: IAutoMovieMotionCycle.IPlanned =
       AutoMovieEngineMotionCycle.prepareFromDistance({
         name: "stride",
@@ -238,13 +239,13 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
         ), message);
 
     const triangle: IAutoMovieSpeedProfile.IProfile =
-      AutoMovieEngineMotionTrajectory.speedProfile({
+      requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
         start: 0,
         speed: 0,
         acceleration: 2,
         deceleration: 2,
         stretches: [{ kind: "distance", length: 1, speed: 0, cap: 2 }],
-      });
+      }));
     const peak: number = triangle.phases[0]!.end;
     const triangleClock: IAutoMovieMotionCycle.IPlanned =
       AutoMovieEngineMotionCycle.prepareFromDistance({
@@ -264,7 +265,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     const held: IAutoMovieMotionCycle.IPlannedDistance =
       AutoMovieEngineMotionCycle.prepareFromDistance({
         name: "held",
-        profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
           speed: 1,
           deceleration: 1,
@@ -272,7 +273,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
             { kind: "seconds", duration: 2, speed: 0 },
             { kind: "seconds", duration: 1, speed: 0 },
           ],
-        }),
+        })),
         strides: [{ speed: 0, length: 5 }],
         offset: 0.9,
       });
@@ -282,11 +283,11 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     const moving: IAutoMovieMotionCycle.IPlannedDistance =
       AutoMovieEngineMotionCycle.prepareFromDistance({
         name: "moving",
-        profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
           speed: 1,
           stretches: [{ kind: "seconds", duration: 1, speed: 1 }],
-        }),
+        })),
         strides: [{ speed: 0, length: 5 }],
       });
     assert.ok(moving.period(2.5) === 5 &&
@@ -297,11 +298,11 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     const empty: IAutoMovieMotionCycle.IPlannedDistance =
       AutoMovieEngineMotionCycle.prepareFromDistance({
         name: "empty",
-        profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
           speed: 1,
           stretches: [],
-        }),
+        })),
         strides: [{ speed: 0, length: 5 }],
         offset: 0.9,
       });
