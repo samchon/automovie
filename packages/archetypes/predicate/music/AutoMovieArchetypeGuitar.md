@@ -16,7 +16,7 @@ A successful draw supplies one builder and its prepared dimensions. Geometry con
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The lap frame is on the negative-Z face, with its outward axis toward the thigh. The strap hooks lie on the two end faces below the soundboard.
+The lap frame is on the positive-Z face. It points down toward the thigh when the neck points left and the soundboard faces out. The strap hooks lie on the two end faces below the soundboard.
 
 ## @evidence contracts/development/design.md#principled-representation
 

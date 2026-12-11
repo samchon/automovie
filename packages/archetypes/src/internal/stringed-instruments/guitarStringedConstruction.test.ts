@@ -49,10 +49,10 @@ describe("guitarStringedConstruction", (): void => {
     const bodyZ = archetypeExtent(g, "z", ["body"]);
     assert.equal(lap.kind, "surface");
     near(lap.frame.translation.x, (bodyX.low + bodyX.high) / 2, "lap along the rim");
-    near(lap.frame.translation.z, bodyZ.low, "lap on the rim");
+    near(lap.frame.translation.z, bodyZ.high, "lap on the rim");
     near(lap.width, bodyX.size, "lap span");
     near(lap.depth, bodyY.size, "lap depth");
-    near(AutoMovieArchetypeFrame.axis(lap.frame, "y").z, -1, "lap outward normal");
+    near(AutoMovieArchetypeFrame.axis(lap.frame, "y").z, 1, "lap outward normal");
     for (const [hook, x, out] of [[tail, bodyX.low, -1], [heel, bodyX.high, 1]] as const) {
       assert.equal(hook.kind, "hook");
       near(hook.frame.translation.x, x, hook.id);

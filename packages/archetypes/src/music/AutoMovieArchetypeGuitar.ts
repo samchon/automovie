@@ -59,8 +59,8 @@ export namespace AutoMovieArchetypeGuitar {
    *   framed at its middle with `+X` along it toward the nut. `string1` is the
    *   high E on the `-Z` edge; the outer strings span the nut's width at the
    *   nut and the saddle's at the saddle.
-   * - `lap`: the `-Z` body face, centred on the rim with its normal toward
-   *   the player's thigh and the contact's length along the neck.
+   * - `lap`: the `+Z` body face, centred on the rim with its normal toward
+   *   the player's thigh when the neck points left and the board faces out.
    * - `strapTail` and `strapHeel`: strap attachment hooks at the centres of
    *   the `-X` and `+X` body faces, with their normals pointing out of the body.
    */
