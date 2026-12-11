@@ -2,7 +2,7 @@ import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { SceneBuild } from "./SceneBuild";
 import { SceneTakes } from "./SceneTakes";
-import { racketReady } from "./sportAddress";
+import { racketReady, racketSplit } from "./sportAddress";
 import { floorTumble } from "./tumblingCourse";
 
 const { person, to }: typeof SceneBuild = SceneBuild;
@@ -162,9 +162,9 @@ const COURT: SceneBuild.Composition = scene("court", [
   ]),
   person("tam", "f2", 2.3, 0, 0, [
     { name: "racket", params: racketReady(1.35) },
-    { name: "splitStep", params: { hold: 1.35 } },
+    { name: "splitStep", params: { split: racketSplit() } },
     { name: "racket", params: racketReady(1.35) },
-    { name: "splitStep", params: { hold: 1.35 } },
+    { name: "splitStep", params: { split: racketSplit() } },
     { name: "athletics", params: { hold: 2 } },
   ]),
 ]);
@@ -251,8 +251,6 @@ export const SCENES_SPORT: readonly IScene[] = [
     takes: SceneTakes.of(COURT),
     camera: { view: "front" },
     needs: [],
-    // Tam's ready position and split step have no public template until #4862.
-    refusedUntil: 4862,
   },
   {
     id: "gymnastics-floor",

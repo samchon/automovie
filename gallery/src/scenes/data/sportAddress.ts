@@ -3,12 +3,37 @@ import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanBaseball,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanRacket,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 const ROOT: IAutoMovieMotionFrameTargetRoot = { type: "root" };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** A low two-foot gather and wider landing for the court demonstrations. */
+export function racketSplit(): IAutoMovieMotionHumanRacket.ISplitStep {
+  const upright: IAutoMovieMotionHumanExerciseKey.IKey = {
+    yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {},
+  };
+  const dip: IAutoMovieMotionHumanExerciseKey.IKey = {
+    ...upright,
+    pitch: 16,
+    joints: {
+      leftUpperLeg: [46, 0, 0], rightUpperLeg: [46, 0, 0],
+      leftLowerLeg: [65, 0, 0], rightLowerLeg: [65, 0, 0],
+      leftFoot: [19, 0, 0], rightFoot: [19, 0, 0],
+    },
+  };
+  return {
+    feet: { left: at(0.28, 0, 0.04), right: at(-0.28, 0, -0.04) },
+    dip: { seconds: 0.3, posture: dip },
+    takeoff: { seconds: 0.2, posture: upright },
+    flight: { seconds: 0.18, posture: upright },
+    absorb: { seconds: 0.2, posture: dip },
+    settle: { seconds: 0.3, posture: upright },
+  };
+}
 
 /** Tennis ready position, with the second hand at the racket's fork when held. */
 export function racketReady(

@@ -915,6 +915,7 @@ export namespace MotionInventory {
     action("athletics", "sprintStart", AutoMovieMotionHumanSport.athletics, "AutoMovieMotionHumanSport.athletics"),
     action("sport", "throwIn", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "throwIn" }),
     action("sport", "setShot", AutoMovieMotionHumanSport.ballSport, "AutoMovieMotionHumanSport.ballSport", { kind: "setShot" }),
+    action("sport", "splitStep", AutoMovieMotionHumanSport.racket, "AutoMovieMotionHumanSport.racket", { kind: "splitStep" }),
     action("sport", "golfDrive", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfDrive" }),
     action("sport", "golfPutt", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "golfPutt" }),
     action("sport", "baseballHit", AutoMovieMotionHumanSport.implementHit, "AutoMovieMotionHumanSport.implementHit", { kind: "baseballHit" }),

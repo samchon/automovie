@@ -11,7 +11,7 @@ import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
-import { battingAddress, golfAddress, racketReady } from "./sportAddress";
+import { battingAddress, golfAddress, racketReady, racketSplit } from "./sportAddress";
 import {
   BASEBALL_HIT,
   BASEBALL_PITCH,
@@ -134,8 +134,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "tennis-rally",
-      // The players' split steps still need their public law.
-      refusedUntil: 4862,
       title: "Tennis feed",
       summary:
         "A feeder hand-feeds a ball over the net and the receiver drives it back with a forehand.",
@@ -190,7 +188,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("racket", racketReady(0.25, "ana-racket")),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
-        act("dance", { kind: "bounce", excursion: READY_BOUNCE, count: 4 }),
+        act("splitStep", { split: racketSplit(), implement: "ana-racket" }),
         act(
           "forehand",
           {
@@ -210,11 +208,10 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "tennis-feed", event: "stroke", offset: 0.85 - 0.55 },
           },
         ),
-        act("splitStep", { hold: 0.2, implement: "ana-racket" }),
         act("step", { direction: "right", steps: 1 }),
         act("step", { direction: "left", steps: 1 }),
         act("racket", racketReady(0.4, "ana-racket")),
-        act("splitStep", { hold: 0.2, implement: "ana-racket" }),
+        act("splitStep", { split: racketSplit(), implement: "ana-racket" }),
         act("step", { direction: "left", steps: 1 }),
         act("step", { direction: "right", steps: 1 }),
       ]),
