@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 import type { IAutoMovieSolidSharedCurve } from "./IAutoMovieSolidSharedCurve";

@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /**
  * Where an entity lets another occupy it, and the claims that occupy it: the

@@ -1,5 +1,5 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieInspectionError } from "../errors/IAutoMovieInspectionError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";

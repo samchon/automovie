@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieProductionCheckValidation,
   IAutoMovieRecoveryError,
+  IAutoMovieRouteAttempt,
   IAutoMovieRouteError,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidMeshPlanPartitionError,
@@ -37,7 +38,7 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B 
   : false;
 
 type Result = IAutoMovieResult<IRequested, IAutoMovieMotionError>;
-type WithAttempt = IAutoMovieResult<IRequested | null, IAutoMovieMotionError>;
+type WithNullFallback = IAutoMovieResult<IRequested, IAutoMovieMotionError, null>;
 type DomainError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError
@@ -66,19 +67,27 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<Result, { success: false }>["value"], IRequested>>,
   Assert<Equal<Omit<Extract<Result, { success: false }>, "value"> extends Result ? true : false, false>>,
   Assert<Equal<Extract<Result, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
-  Assert<Equal<Extract<WithAttempt, { success: true }>["value"], IRequested | null>>,
-  Assert<Equal<Extract<WithAttempt, { success: false }>["value"], IRequested | null>>,
-  Assert<Equal<Extract<WithAttempt, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
+  Assert<Equal<Extract<WithNullFallback, { success: true }>["value"], IRequested>>,
+  Assert<Equal<Extract<WithNullFallback, { success: false }>, IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>>,
+  Assert<Equal<"fallback" extends keyof Extract<WithNullFallback, { success: false }> ? true : false, false>>,
   Assert<Equal<Extract<Result, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Equal<Exclude<Extract<IAutoMovieCut, { success: true }>["value"], null>, IAutoMovieCut.IData>>,
   Assert<Equal<
     Extract<IAutoMovieBuiltRoute.IResult, { success: true }>["value"],
-    Extract<IAutoMovieBuiltRoute.IResult, { success: false }>["value"]
+    IAutoMovieRouteAttempt.IComplete<IAutoMovieBuiltRoute.IRoute>
+  >>,
+  Assert<Equal<
+    Extract<IAutoMovieBuiltRoute.IResult, { success: false }>["value"],
+    IAutoMovieRouteAttempt.IFallback<IAutoMovieBuiltRoute.IRoute>
   >>,
   Assert<Equal<IAutoMovieBuiltRoute.IResult["value"], IAutoMovieBuiltRoute.IRouteAttempt>>,
   Assert<Equal<
     Extract<IAutoMovieSweptCapsuleCollision.IResult, { success: true }>["value"],
-    Extract<IAutoMovieSweptCapsuleCollision.IResult, { success: false }>["value"]
+    IAutoMovieSweptCapsuleCollision.IClear | IAutoMovieSweptCapsuleCollision.ISampled
+  >>,
+  Assert<Equal<
+    Extract<IAutoMovieSweptCapsuleCollision.IResult, { success: false }>["value"],
+    IAutoMovieSweptCapsuleCollision.IDeferred
   >>,
   Assert<Equal<
     Extract<IAutoMovieConicApproximation.IResult, { success: true }>["value"],
@@ -97,9 +106,9 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "camera" }>, IAutoMovieCameraError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "rhythm" }>, IAutoMovieActingRhythmError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>, IAutoMovieInspectionError>>,
-  Assert<Equal<Extract<WithAttempt, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
+  Assert<Equal<Extract<WithNullFallback, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Result extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
-  Assert<WithAttempt extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
+  Assert<WithNullFallback extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "motion" }>["performer"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "archetype" }>["archetype"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "constraint" }>["node"], string | undefined>>,
@@ -119,7 +128,7 @@ export type ValidationContract = readonly [
     | "delivery-decode">>,
   Assert<Equal<IAutoMovieInspectionError<"camera-record">["kind"], "camera-record">>,
   Assert<Equal<Extract<IAutoMovieViewOutline.IResult, { success: false }>["errors"], readonly IAutoMovieViewOutline.IError[]>>,
-  Assert<Equal<Extract<IAutoMovieLoftViewSource.IResult, { success: true }>["value"], IAutoMovieLoftViewSource.ISource | null>>,
+  Assert<Equal<Extract<IAutoMovieLoftViewSource.IResult, { success: true }>["value"], IAutoMovieLoftViewSource.ISource>>,
   Assert<Equal<Extract<IAutoMovieSolidMeshPlan.IError, { type: "partition" }>, IAutoMovieSolidMeshPlanPartitionError>>,
   Assert<Equal<Exclude<Extract<IAutoMovieConstructionSharedLoop.IResult, { success: true }>["value"], null>, IAutoMovieConstructionSharedLoop.IPrepared>>,
 ];

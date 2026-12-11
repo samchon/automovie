@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieProductionCheck } from "./IAutoMovieProductionCheck";
 
 /** An authored check that retains a headless SDK validation outcome. */

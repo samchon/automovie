@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryTransportedObservationRow,
 } from "..";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 
 /** Geometric observation-chart transport, with null when no row was produced. */

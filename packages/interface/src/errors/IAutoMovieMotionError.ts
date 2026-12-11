@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "./IAutoMovieResult";
 import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";

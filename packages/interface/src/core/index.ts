@@ -47,7 +47,6 @@ export type * from "./IAutoMovieQuadraticState";
 export type * from "./IAutoMovieQuadraticWorkingSetStep";
 export type * from "./IAutoMovieRandom";
 export type * from "./IAutoMovieResolvedPhysicalVertices";
-export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRigidTransformVelocity";
 export type * from "./IAutoMovieRootSearch";
 export type * from "./IAutoMovieSimplexAtom";

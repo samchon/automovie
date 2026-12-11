@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoverySavedSection,
 } from "..";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
 import type { IAutoMovieRecoverySlabs } from "./IAutoMovieRecoverySlabs";

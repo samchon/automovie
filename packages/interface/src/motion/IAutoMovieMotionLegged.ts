@@ -1,6 +1,6 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGaitTable } from "./IAutoMovieGaitTable";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";

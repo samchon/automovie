@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartSurface,
 } from "..";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 
 /**

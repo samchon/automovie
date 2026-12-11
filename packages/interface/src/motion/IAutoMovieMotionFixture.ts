@@ -1,5 +1,5 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";

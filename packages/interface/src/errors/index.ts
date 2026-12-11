@@ -23,6 +23,7 @@ export type * from "./IAutoMovieInspectionError";
 export type * from "./IAutoMovieMotionError";
 export type * from "./IAutoMovieMotionHumanRefusal";
 export type * from "./IAutoMovieRecoveryError";
+export type * from "./IAutoMovieResult";
 export type * from "./IAutoMovieRouteError";
 export type * from "./IAutoMovieScheduleError";
 export type * from "./IAutoMovieSolidMeshPlanConstructionError";

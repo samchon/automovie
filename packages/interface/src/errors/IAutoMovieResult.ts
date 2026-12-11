@@ -1,14 +1,17 @@
-import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { IAutoMovieError } from "./IAutoMovieError";
 
 /**
- * An SDK operation's value and the findings from producing it. Use one value
- * type for both outcomes and retain any usable partial value. Include null in
- * that type when the operation can produce no value.
+ * An SDK operation's value and findings.
+ *
+ * Use `null` when failure produces no usable value.
  */
 export type IAutoMovieResult<
   T,
   ErrorT extends IAutoMovieError = IAutoMovieError,
-> = IAutoMovieResult.ISuccess<T, ErrorT> | IAutoMovieResult.IFailure<T, ErrorT>;
+  FallbackT = T,
+> =
+  | IAutoMovieResult.ISuccess<T, ErrorT>
+  | IAutoMovieResult.IFailure<FallbackT, ErrorT>;
 
 /** Branch shapes of a public SDK operation result. */
 export namespace IAutoMovieResult {

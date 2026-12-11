@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieSolidMeshConstraints } from "./IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlanConstructionError } from "../errors/IAutoMovieSolidMeshPlanConstructionError";
 import type { IAutoMovieSolidMeshPlanPartitionError } from "../errors/IAutoMovieSolidMeshPlanPartitionError";
