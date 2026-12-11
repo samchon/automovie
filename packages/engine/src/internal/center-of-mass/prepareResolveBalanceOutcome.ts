@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieResolveBalanceOutcome,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,18 +23,20 @@ import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
 
 export function prepareResolveBalanceOutcome(
   props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
-): (moment: IBalanceMoment) => IAutoMovieResolveBalanceOutcome.IOutcome {
+): (moment: IBalanceMoment) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { mass, length, reach, step } = props;
-  const invalid: boolean =
-    mass <= 0 || length <= 0 || reach <= 0 || step <= 0;
+  const invalid = (["mass", "length", "reach", "step"] as const)
+    .find((axis): boolean => props[axis] <= 0);
+  if (invalid !== undefined) {
+    const refused = refusePositive(invalid, props[invalid]);
+    return () => refused;
+  }
   const gravity: number = props.gravity ?? STANDARD_GRAVITY;
-
-  // A pendulum without a positive length and gravity is prepared nowhere: the
-  // read refuses it after the body's numbers and the support.
-  const swings: boolean = !(length <= 0 || gravity <= 0);
-  const w0: number = swings
-    ? resolveCenterOfMassFrequency(length, gravity)
-    : Number.NaN;
+  if (gravity <= 0) {
+    const refused = refusePositive("gravity", gravity);
+    return (moment) => refuseMoment(moment) ?? refused;
+  }
+  const w0: number = resolveCenterOfMassFrequency(length, gravity);
   const inverseFrequency: number = 1 / w0;
   const extrapolate = (
     com: IAutoMovieVector3,
@@ -52,18 +56,9 @@ export function prepareResolveBalanceOutcome(
     prepareConvexHull2D();
   return (
     moment: IBalanceMoment,
-  ): IAutoMovieResolveBalanceOutcome.IOutcome => {
-    if (invalid || (moment.first !== undefined && moment.first <= 0))
-    throw new Error(
-      "The balance outcome needs a positive mass, pendulum length, reach and step time",
-    );
-    if (moment.support.length === 0)
-    throw new Error("The balance outcome needs a support point");
-    if (!swings)
-    resolveCenterOfMassFrequency(
-      length,
-      gravity,
-    );
+  ): IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> => {
+    const refused = refuseMoment(moment);
+    if (refused !== null) return refused;
     const first: number = moment.first ?? step;
     const diverged: number = Math.exp(w0 * first);
     const converged: number = Math.exp(-w0 * first);
@@ -121,7 +116,7 @@ export function prepareResolveBalanceOutcome(
     bounds,
   };
     if (margin(extrapolated) > 0)
-      return { ...base, outcome: "absorb", steps: [] };
+      return { success: true, value: { ...base, outcome: "absorb", steps: [] } };
 
   // Steps along the capture point's lead from the centre, from the base's
   // edge that way.
@@ -133,13 +128,13 @@ export function prepareResolveBalanceOutcome(
     distance > 0 ? scale(away, 1 / distance) : direction;
     const rim: number = exit(centre, along);
     let left: number = Math.max(0, distance - rim) * diverged;
-    if (left >= capturable) return { ...base, outcome: "fall", steps: [] };
+    if (left >= capturable) return { success: true, value: { ...base, outcome: "fall", steps: [] } };
     const steps: IAutoMovieVector3[] = [];
     let from: IAutoMovieVector3 = add(centre, scale(along, rim));
     for (;;) {
       if (left <= caught) {
         steps.push(add(from, scale(along, Math.min(left, reach))));
-        return { ...base, outcome: "step", steps };
+        return { success: true, value: { ...base, outcome: "step", steps } };
       }
     // Below the fixed point the recurrence shrinks the distance, by
     // (a - 1)(d* - left) a step. Where that is under half the spacing of
@@ -149,7 +144,7 @@ export function prepareResolveBalanceOutcome(
     // passes. Either way no representable number of steps catches the body:
     // the fixed point's own outcome, a fall.
       const next: number = (left - caught) * a;
-      if (next >= left) return { ...base, outcome: "fall", steps: [] };
+      if (next >= left) return { success: true, value: { ...base, outcome: "fall", steps: [] } };
       steps.push(add(from, scale(along, reach)));
       from = add(
       from,
@@ -157,5 +152,57 @@ export function prepareResolveBalanceOutcome(
     );
       left = next;
     }
+  };
+}
+
+function refuseMoment(
+  moment: IBalanceMoment,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> | null {
+  if (moment.first !== undefined && moment.first <= 0)
+    return refusePositive("first", moment.first);
+  if (moment.support.length !== 0) return null;
+  return {
+    success: false,
+    value: null,
+    errors: [{
+      domain: "constraint",
+      kind: "coverage",
+      severity: "error",
+      axis: "support",
+      path: "$input.support",
+      value: moment.support,
+      expected: "One or more bearing support points.",
+      reason: "The balance outcome needs a support point",
+      fix: "Supply a point where the body bears on its surroundings.",
+    }],
+  };
+}
+
+function refusePositive(
+  axis: "mass" | "length" | "reach" | "step" | "first" | "gravity",
+  value: number,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  const unit: string = axis === "mass" ? "kg"
+    : axis === "gravity" ? "m/s²"
+    : axis === "step" || axis === "first" ? "s"
+    : "m";
+  const reason: string = axis === "gravity"
+    ? "The inverted pendulum needs positive gravity"
+    : "The balance outcome needs a positive mass, pendulum length, reach and step time";
+  return {
+    success: false,
+    value: null,
+    errors: [{
+      domain: "constraint",
+      kind: "range",
+      severity: "error",
+      axis,
+      path: `$input.${axis}`,
+      value,
+      expected: `A positive ${axis} in ${unit}.`,
+      reason,
+      feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit },
+      fix: `Give a positive ${axis}.`,
+    }],
   };
 }

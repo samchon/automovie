@@ -1,8 +1,12 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -10,15 +14,19 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Traverse terrain over authored footfalls, then hold the last stance.
  */
 export function terrainTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTerrain.ITraverse>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { steps, settle, lift, on }: AutoMovieMotionHumanTerrain.ITraverse = context.params;
+  if (settle <= 0) return refuseDuration("settle", settle);
+  for (const [index, step] of steps.entries())
+    if (step.seconds <= 0) return refuseDuration(`steps[${index}].seconds`, step.seconds);
+
   const movement: readonly IAutoMovieMotionHumanPhases.IPhase[] = steps.map(
     (
       step: AutoMovieMotionHumanTerrain.ITraverseStep,
@@ -36,34 +44,61 @@ export function terrainTraverse(
         ...movement,
         {
           name: "arrived",
-          length: HumanMotionBound.above(
-            "settle",
-            settle,
-            0,
-            "s",
-          ),
+          length: settle,
           fixed: true,
         },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const footwork = AutoMovieMotionHumanBase.footwork(context, {
     phases,
-    base: AutoMovieMotionHumanBase.footwork(context, {
-      phases,
-      start: "start",
-      end: "arrived",
-      steps: steps.map(
-        (
-          { seconds: _seconds, ...step }: AutoMovieMotionHumanTerrain.ITraverseStep,
-          index: number,
-        ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
-          ...step,
-          time: movement[index + 1]?.name ?? "arrived",
-        }),
-      ),
-      ...(lift === undefined ? {} : { lift }),
-      ...(on === undefined ? {} : { on }),
-    }),
+    start: "start",
+    end: "arrived",
+    steps: steps.map(
+      (
+        { seconds: _seconds, ...step }: AutoMovieMotionHumanTerrain.ITraverseStep,
+        index: number,
+      ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
+        ...step,
+        time: movement[index + 1]?.name ?? "arrived",
+      }),
+    ),
+    ...(lift === undefined ? {} : { lift }),
+    ...(on === undefined ? {} : { on }),
+  });
+  if (!footwork.success) {
+    const prefix = footwork.value;
+    if (prefix === null) return { ...footwork, value: null };
+    const end: number = prefix.end;
+    const ratio: number = end / phases.end;
+    const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
+    if (ratio > 0)
+      for (const contact of prefix.contacts)
+        if (contact.start < ratio)
+          contacts.push({
+            ...contact,
+            start: contact.start / ratio,
+            end: Math.min(contact.end / ratio, 1),
+          });
+    return {
+      ...footwork,
+      value: AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases: {
+          ...phases,
+          end,
+          events: () => phases.events().filter(
+            (event: IAutoMovieMotionEvent): boolean =>
+              event.time <= end && event.name !== "arrived",
+          ),
+        },
+        base: { ...prefix, contacts },
+        parts: [],
+        family: "traverseTerrain",
+      }),
+    };
+  }
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: footwork.value,
     parts: [],
     decisive: "arrived",
     family: "traverseTerrain",
@@ -79,4 +114,16 @@ export function terrainTraverse(
     }),
     yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
   });
+  return { ...footwork, value };
+
+  function refuseDuration(axis: string, value: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis,
+      value,
+      feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
+      reason: "a traverse step or final stance needs positive time",
+      fix: "give the step or hold a positive duration in seconds",
+    }, context.offset, context.entry.posture.root);
+  }
 }

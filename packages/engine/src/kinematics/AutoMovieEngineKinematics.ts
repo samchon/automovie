@@ -813,14 +813,12 @@ export namespace AutoMovieEngineKinematics {
    * @param props The body's mass, length, reach, half foot length, step time and
    *   gravity.
    * @returns The reader of the body's state, the impulse, the support and the
-   *   first foot's landing: the outcome, the steps and the bounds.
-   * @throws {Error} When the mass, the length, the reach or a step time is not
-   *   positive, there is no support point, or the gravity is not positive, in
-   *   that order, at the read.
+   *   first foot's landing: the outcome, steps and bounds, or the body, timing
+   *   or support finding that prevented a classification.
    */
   export function prepareResolveAutoMovieBalanceOutcome(
     props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
-  ): (moment: IBalanceMoment) => IAutoMovieResolveBalanceOutcome.IOutcome {
+  ): ReturnType<typeof prepareResolveBalanceOutcome> {
     return prepareResolveBalanceOutcome(props);
   }
 

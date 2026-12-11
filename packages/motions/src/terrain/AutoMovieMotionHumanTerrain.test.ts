@@ -51,7 +51,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep the level terrain template's medium request, gait clock and outcome.
@@ -294,27 +294,22 @@ describe("terrain traverse and support rows", () => {
         },
       },
     };
-    const slip: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanTerrain.traverse({
-          ...context,
-          params: {
-            ...params,
-            steps: [{ ...params.steps[0], target: raised }, params.steps[1]!],
-          },
-        }),
-    );
-    const hold: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanTerrain.traverse({
-          ...context,
-          params: { ...params, settle: 0 },
-        }),
-    );
-    assert.deepStrictEqual([slip?.kind, slip?.axis], ["parameter", "steps[0].target"], "a bearing slide cannot step up");
-    assert.deepStrictEqual([hold?.kind, hold?.axis], ["parameter", "settle"], "the final stance needs a hold");
+    const slip = AutoMovieMotionHumanTerrain.traverse({
+      ...context,
+      params: {
+        ...params,
+        steps: [{ ...params.steps[0], target: raised }, params.steps[1]!],
+      },
+    });
+    const hold = AutoMovieMotionHumanTerrain.traverse({
+      ...context,
+      params: { ...params, settle: 0 },
+    });
+    assert.ok(!slip.success);
+    assert.ok(!hold.success);
+    assert.deepStrictEqual([slip.errors[0]?.kind, slip.errors[0]?.axis], ["parameter", "steps[0].target"], "a bearing slide cannot step up");
+    assert.deepStrictEqual([hold.errors[0]?.kind, hold.errors[0]?.axis], ["parameter", "settle"], "the final stance needs a hold");
+    assert.equal(hold.value, null);
   }
 
   const SECONDS: number = 1e-9;
@@ -412,7 +407,9 @@ describe("terrain traverse and support rows", () => {
       const entered = motionActionContext(body, params, {
         at, subject: "walker", props: [TERRAIN], seed: "authored terrain",
       });
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.traverse(entered);
+      const prepared = AutoMovieMotionHumanTerrain.traverse(entered);
+      assert.ok(prepared.success, JSON.stringify(prepared));
+      const motion: IAutoMovieMotionHumanPrepared = prepared.value;
       expectPlan(row, motion);
       const pose: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
         AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -439,8 +436,7 @@ describe("terrain traverse and support rows", () => {
         ), `${row.label} replays a held foot after out-of-order reads`);
       if (row.slide) expectRefusals(context, params, first);
       if (row.label === "uphill slope") {
-        const steep = captureRefusal(isHumanMotionAbort, () =>
-          AutoMovieMotionHumanTerrain.traverse({
+        const steep = AutoMovieMotionHumanTerrain.traverse({
             ...context,
             params: {
               ...params,
@@ -463,9 +459,12 @@ describe("terrain traverse and support rows", () => {
                 },
               ],
             },
-          }),
-        );
-        assert.ok(steep?.kind === "reach" && steep.axis === "steps[1].target", "the original 10-degree stance exceeds unloaded ankle flexion");
+        });
+        assert.ok(!steep.success);
+        const finding = steep.errors[0];
+        assert.ok(finding?.kind === "reach" && finding.axis === "steps[1].target", "the original 10-degree stance exceeds unloaded ankle flexion");
+        assert.ok(steep.value !== null && steep.value.end < motion.end);
+        assert.ok(steep.value.events.every(({ time, name }) => time <= steep.value!.end && name !== "arrived"));
       }
     }
   });

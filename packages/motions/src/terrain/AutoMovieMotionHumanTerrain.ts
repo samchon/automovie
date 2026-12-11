@@ -167,16 +167,13 @@ export namespace AutoMovieMotionHumanTerrain {
    * 72(1):45-53), as in `AutoMovieMotionHumanBase.footwork`.
    *
    * @param context The occurrence, with its authored steps and terrain.
-   * @returns The prepared traversal, with `arrived` as the decisive instant.
-   * @throws {Error} `base` for an unplanted entry foot,
-   *   `reach` for an unreachable footfall, or `parameter` for a nonpositive
-   *   step or hold, invalid lift, or slide that changes the sole's height.
-   *   The frame reader also refuses an unresolved support or contact target.
+   * @returns The traversal, with `arrived` as the decisive instant, or the
+   *   playable prefix and the duration, support or reach finding that ended it.
    * @mechanics delegated
    */
   export function traverse(
     context: IAutoMovieMotionHumanActionContext<ITraverse>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof terrainTraverse> {
     return terrainTraverse(context);
   }
 

@@ -19,7 +19,7 @@ export function terrainSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const supported = AutoMovieMotionHumanBase.support(context, context.params);
-  if (supported.value === null) return { ...supported, value: null };
+  if (!supported.success && supported.value === null) return { ...supported, value: null };
   const base = supported.value;
   const end: number | undefined = base.end;
   if (end === undefined) {
