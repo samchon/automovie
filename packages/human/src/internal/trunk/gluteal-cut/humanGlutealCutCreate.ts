@@ -19,7 +19,7 @@ export function humanGlutealCutCreate(
   const cut: IAutoMovieResult<
     IAutoMovieHumanGlutealCut.IPoint[],
     IAutoMovieGeometryError,
-    null,
+    null
   > = humanGlutealCutRecords(
     part,
     y,

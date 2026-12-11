@@ -14,7 +14,7 @@ import { HUMAN_SKIN_CUT_LOOP_STEPS } from "./HUMAN_SKIN_CUT_LOOP_STEPS";
 export function humanSkinCutLoopShares(input: AutoMovieHumanSkinCutLoop.IInput): IAutoMovieResult<
   number[],
   IAutoMovieGeometryError,
-  null,
+  null
 > {
   function value(clock: number, share: number): number {
     return input.side(

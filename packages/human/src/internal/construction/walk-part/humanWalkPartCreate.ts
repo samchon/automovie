@@ -21,7 +21,7 @@ export function humanWalkPartCreate(
   const built: IAutoMovieResult<
     IAutoMovieHumanWalkPart.ISource,
     IAutoMovieGeometryError,
-    null,
+    null
   > = humanWalkPartSource(
     input,
   );

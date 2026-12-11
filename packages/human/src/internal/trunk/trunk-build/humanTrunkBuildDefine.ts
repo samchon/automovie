@@ -206,7 +206,7 @@ function masses(
       const placementResult: IAutoMovieResult<
         IAutoMovieHumanTrunkMassPlacement.IPlacement,
         IAutoMovieGeometryError,
-        null,
+        null
       > =
         humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
       if (!placementResult.success) {
@@ -234,7 +234,7 @@ function masses(
       const connectionResult: IAutoMovieResult<
         IAutoMovieHumanMassSource.IConnection,
         IAutoMovieGeometryError,
-        null,
+        null
       > =
         kind === "breast"
           ? humanBreastConnectionCreate({

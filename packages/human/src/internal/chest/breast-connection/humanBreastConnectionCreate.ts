@@ -139,7 +139,7 @@ export function humanBreastConnectionCreate(
             const value: IAutoMovieResult<
               IHumanBreastConnectionContact,
               IAutoMovieGeometryError,
-              null,
+              null
             > = read(phi);
             if (!value.success) return value;
             const { y, z, chord }: IHumanBreastConnectionContact = value.value;

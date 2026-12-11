@@ -17,7 +17,7 @@ import type { HumanGlutealParentField } from "./HumanGlutealParentField";
 export function humanGlutealParentPrepare(part: IAutoMovieViewPart): IAutoMovieResult<
   HumanGlutealParentField,
   IAutoMovieGeometryError,
-  null,
+  null
 > {
   const result: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);

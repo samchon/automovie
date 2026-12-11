@@ -16,7 +16,7 @@ export function humanGlutealParentTrunkOnly(
   const prepared: IAutoMovieResult<
     HumanGlutealParentField,
     IAutoMovieGeometryError,
-    null,
+    null
   > = humanGlutealParentPrepare(
     part,
   );

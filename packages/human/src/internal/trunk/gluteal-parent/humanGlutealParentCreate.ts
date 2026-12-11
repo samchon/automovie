@@ -36,7 +36,7 @@ export function humanGlutealParentCreate(
   const upperResult: IAutoMovieResult<
     HumanGlutealParentField,
     IAutoMovieGeometryError,
-    null,
+    null
   > = humanGlutealParentPrepare(
     trunk,
   );
@@ -44,7 +44,7 @@ export function humanGlutealParentCreate(
   const lowerResult: IAutoMovieResult<
     HumanGlutealParentField,
     IAutoMovieGeometryError,
-    null,
+    null
   > = humanGlutealParentPrepare(
     leg.part,
   );
