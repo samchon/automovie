@@ -1,3 +1,4 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMoviePhysicalSimulationError } from "../errors/IAutoMoviePhysicalSimulationError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
@@ -114,4 +115,3 @@ export namespace IAutoMovieResolveRelationalGoal {
     /** Metres of residual per unit approach difference; 0.05 by default. */ approachWeight?: number;
   };
 }
-import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";

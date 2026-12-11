@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /** Data and callback contracts shared by the ResolveFraming operations. */
@@ -42,5 +44,3 @@ export namespace IAutoMovieResolveFraming {
     ICamera | null
   >;
 }
-import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";

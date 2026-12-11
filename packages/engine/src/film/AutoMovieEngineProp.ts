@@ -422,14 +422,9 @@ export namespace AutoMovieEngineProp {
     );
     if (!subtree.some(AutoMovieEngineBuiltEnvironment.spaceStatesVolume)) return true;
     const contains = subtree.map((space) => {
-      try {
-        return AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(space);
-      } catch (error) {
-        // An earlier space can contain the corner without visiting this one.
-        return (): never => {
-          throw error;
-        };
-      }
+      let read: ((point: IAutoMovieVector3) => boolean) | undefined;
+      return (point: IAutoMovieVector3): boolean =>
+        (read ??= AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(space))(point);
     });
     const min: IAutoMovieVector3 = props.bounds.min;
     const max: IAutoMovieVector3 = props.bounds.max;
