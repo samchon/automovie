@@ -26,7 +26,7 @@ export function ledgeHang(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "hanging" | "end"> = clock.value;
-  return prepareHumanSupportedAction(
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
     context,
     phases,
     AutoMovieMotionHumanBase.support(context, {
@@ -54,4 +54,7 @@ export function ledgeHang(
       }),
     }),
   );
+  return clock.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
 }

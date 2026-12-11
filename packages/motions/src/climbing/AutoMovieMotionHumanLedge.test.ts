@@ -22,9 +22,10 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { prepareLedgeFixtureGrips } from "../internal/test/motions/prepareLedgeFixtureGrips";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
-describe("climbing ledge plan", () => {
+describe("climbing ledge plan", (): void => {
   /** Check the event names and seconds against the authored scene clock. */
   function checkCues(
     motion: IAutoMovieMotionHumanPrepared,
@@ -160,7 +161,7 @@ describe("climbing ledge plan", () => {
    * @evidence contracts/development/testing.md#behavioral-verification Calls the public ledge templates with a fixed rim and a stored performer, then reads their cues, contact windows and prepared posture.
    * @evidence contracts/development/testing.md#independent-expectations Authored phase lengths fix the grip transfers. The drop's 0.25 s hold and 0.5 s descent give 0.71 s touchdown, leaving 0.04 s on both feet at the authored floor mark.
    */
-  test("Pin the ledge templates' support transfers and outcomes at the public entry", async () => {
+  test("Pin the ledge templates' support transfers and outcomes at the public entry", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const initial: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -207,10 +208,9 @@ describe("climbing ledge plan", () => {
         },
       },
     };
-    const grips: AutoMovieMotionHumanLedge.ITargets = {
-      left: frame(0.22, 1.9, 0.16),
-      right: frame(-0.22, 1.9, 0.16),
-    };
+    const rim: ReturnType<typeof prepareLedgeFixtureGrips> =
+      prepareLedgeFixtureGrips(body, hanging.entry.pose);
+    const grips: AutoMovieMotionHumanLedge.ITargets = rim();
     const hold: AutoMovieMotionHumanLedge.IHang = { grips, hold: 0.5 };
     const hang: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanLedge.hang({
       ...hanging,
@@ -232,9 +232,7 @@ describe("climbing ledge plan", () => {
 
     for (const lead of ["left", "right"] as const) {
       const forward: boolean = lead === "left";
-      const next: AutoMovieMotionHumanLedge.ITargets = forward
-        ? { left: frame(0.34, 1.9, 0.16), right: frame(-0.1, 1.9, 0.16) }
-        : { left: frame(0.1, 1.9, 0.16), right: frame(-0.34, 1.9, 0.16) };
+      const next: AutoMovieMotionHumanLedge.ITargets = rim(forward ? 0.12 : -0.12);
       const context: IAutoMovieMotionHumanActionContext<
         AutoMovieMotionHumanLedge.IShimmy
       > = {

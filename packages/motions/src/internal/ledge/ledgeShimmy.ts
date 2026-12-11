@@ -45,7 +45,7 @@ export function ledgeShimmy(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<ShimmyInstant> = clock.value;
-  return prepareHumanSupportedAction(
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
     context,
     phases,
     AutoMovieMotionHumanBase.support(context, {
@@ -96,4 +96,7 @@ export function ledgeShimmy(
       }),
     }),
   );
+  return clock.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
 }

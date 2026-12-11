@@ -48,7 +48,7 @@ export function ascend(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<AscentInstant> = clock.value;
-  return prepareHumanSupportedAction(
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
     context,
     phases,
     AutoMovieMotionHumanBase.support(context, {
@@ -95,4 +95,7 @@ export function ascend(
       decisive: "bothFeetDown",
     }),
   );
+  return clock.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
 }

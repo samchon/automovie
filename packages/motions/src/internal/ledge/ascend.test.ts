@@ -14,6 +14,7 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { prepareLedgeFixtureGrips } from "../test/motions/prepareLedgeFixtureGrips";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { ascend } from "./ascend";
 
@@ -47,7 +48,7 @@ const CROUCH: IAutoMovieMotionHumanExerciseKey.IKey = {
   },
 };
 
-describe("ledge ascend", async () => {
+describe("ledge ascend", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const initial = motionActionContext(body, {});
   const placed = motionActionContext(
@@ -83,10 +84,7 @@ describe("ledge ascend", async () => {
     },
   };
   const params = {
-    grips: {
-      left: worldFrame({ x: 0.22, y: 1.9, z: 0.16 }),
-      right: worldFrame({ x: -0.22, y: 1.9, z: 0.16 }),
-    },
+    grips: prepareLedgeFixtureGrips(body, hangEntry.entry.pose)(),
     feet: {
       left: worldFrame({ x: 0.14, y: 1.9, z: 0.34 }),
       right: worldFrame({ x: -0.14, y: 1.9, z: 0.34 }),
@@ -103,7 +101,7 @@ describe("ledge ascend", async () => {
     finishPose: CROUCH,
   };
 
-  test("authors pressed, leadFootDown, bothFeetDown, and handsFree instants with the requested ending base", () => {
+  test("authors pressed, leadFootDown, bothFeetDown, and handsFree instants with the requested ending base", (): void => {
     const crouched: IAutoMovieMotionHumanPrepared = requireMotionValue(ascend({ ...hangEntry, params }, "mantle", "crouched"));
     assert.ok(nclose(crouched.end, 1.65, 1e-12));
     assert.equal(crouched.family, "mantle");

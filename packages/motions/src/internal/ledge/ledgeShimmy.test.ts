@@ -2,28 +2,20 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { prepareLedgeFixtureGrips } from "../test/motions/prepareLedgeFixtureGrips";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import type { AutoMovieMotionHumanLedge } from "../../climbing/AutoMovieMotionHumanLedge";
 import { ledgeShimmy } from "./ledgeShimmy";
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-
-function worldGrip(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position, rotation: IDENTITY } };
-}
-
-describe("ledgeShimmy", async () => {
+describe("ledgeShimmy", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const hangEntry = motionActionContext(
     body,
@@ -41,22 +33,16 @@ describe("ledgeShimmy", async () => {
       },
     },
   );
-  const leftPalm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip")(
-    hangEntry.entry.pose,
-  ).point;
-  const rightPalm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(
-    hangEntry.entry.pose,
-  ).point;
+  const rim: ReturnType<typeof prepareLedgeFixtureGrips> =
+    prepareLedgeFixtureGrips(body, hangEntry.entry.pose);
+  const grips: AutoMovieMotionHumanLedge.ITargets = rim();
 
-  test("sequences staggered lead and follow grip releases and arrivals on the authored clock", () => {
+  test("sequences staggered lead and follow grip releases and arrivals on the authored clock", (): void => {
     const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(ledgeShimmy({
       ...hangEntry,
       params: {
-        grips: { left: worldGrip(leftPalm), right: worldGrip(rightPalm) },
-        next: {
-          left: worldGrip({ ...leftPalm, x: leftPalm.x + 0.08 }),
-          right: worldGrip({ ...rightPalm, x: rightPalm.x + 0.08 }),
-        },
+        grips,
+        next: rim(0.08),
         lead: "left",
         shift: 0.2,
         leadReach: 0.3,
@@ -79,8 +65,7 @@ describe("ledgeShimmy", async () => {
     assert.equal(prepared.contacts.length, 4);
   });
 
-  test("reports the original entry and support-window findings", () => {
-    const grips: AutoMovieMotionHumanLedge.ITargets = { left: worldGrip(leftPalm), right: worldGrip(rightPalm) };
+  test("reports the original entry and support-window findings", (): void => {
     const params: AutoMovieMotionHumanLedge.IShimmy = {
       grips,
       next: grips,
