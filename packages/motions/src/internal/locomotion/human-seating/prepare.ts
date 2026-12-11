@@ -195,7 +195,7 @@ export function prepare(
     if (!seated.success) return seated;
   }
   if (seatedHigh(body, seat, under) || seat.astride === true)
-    return { success: true, value: planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing) };
+    return planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing);
   // The feet stand on that floor.
   const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     prepareStandFeet(body)(context.entry, context.entry.posture.yaw).flat;

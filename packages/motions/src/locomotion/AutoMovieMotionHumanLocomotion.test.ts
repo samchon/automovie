@@ -814,7 +814,7 @@ describe("sport aquatic triathlon closeout", () => {
         phases: [{ name: "ride", length: end - start, fixed: true, event: false }],
       },
     );
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.ride(
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.ride(
       context,
       {
         phases,
@@ -822,7 +822,7 @@ describe("sport aquatic triathlon closeout", () => {
         share: 0,
         posture: "seat",
       },
-    );
+    ));
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);

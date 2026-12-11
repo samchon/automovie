@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -115,7 +117,7 @@ import { balance as riseBalance } from "./balance";
  */
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const socketOf: ReturnType<typeof seatedPrepareSocket> =
     seatedPrepareSocket(body);
@@ -130,8 +132,10 @@ export function plan(
       "perch dismounts require the seat and feet together to support the transfer",
       { balance: riseBalance },
     );
-    if (!balance.success) for (const finding of balance.errors) context.notice?.(finding);
-    return humanMountOffPlan(context, start, r);
+    const dismount: ReturnType<typeof humanMountOffPlan> = humanMountOffPlan(context, start, r);
+    return balance.success
+      ? dismount
+      : { ...dismount, warnings: [...balance.errors, ...(dismount.warnings ?? [])] };
   }
   const rising: number =
     seatedTrajectoryDescent(r) *
@@ -458,11 +462,14 @@ export function plan(
           },
         );
   return {
-    end: duration,
-    events,
-    ...humanPhysicsDeclared(context.params, window),
-    contacts,
-    base: { kind: "standing" },
-    posture: (t: number): IAutoMovieMotionHumanPosture => corrected(rose(t), t),
+    success: true,
+    value: {
+      end: duration,
+      events,
+      ...humanPhysicsDeclared(context.params, window),
+      contacts,
+      base: { kind: "standing" },
+      posture: (t: number): IAutoMovieMotionHumanPosture => corrected(rose(t), t),
+    },
   };
 }

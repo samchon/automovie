@@ -122,11 +122,11 @@ export function planHumanBikeTransfer(
         ...context,
         params: { seat: { ...seat, footrests: pedals } },
       })
-    : { success: true, value: humanMountOffPlan(
+    : humanMountOffPlan(
         { ...context, params: {} },
         socket,
         socket.y / seatedPopliteal(body),
-      ) };
+      );
   if (!prepared.success) return prepared;
   const plan: IAutoMovieMotionHumanActionPlan = prepared.value;
 

@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -11,6 +8,7 @@ import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieM
 import { approachClock } from "./approachClock";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { gripPair } from "./gripPair";
 import { plants } from "./plants";
 
@@ -29,23 +27,23 @@ export function handlebarRide(
   const clock = approachClock(context, approach, duration, "barsHeld");
   if (!clock.success) return clock;
   const phases = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.ride(context, {
-      phases,
-      site,
-      posture,
-      share: 0,
-      ...(posture === "astride" ? { feet } : {}),
-    });
-  const riding: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(context, {
     phases,
-    base,
-    parts: [
-      ...(posture === "seat" ? plants(riding, phases, feet, "sole") : []),
-      ...gripPair(riding, phases, grips, "barsHeld", base),
-    ],
-    decisive: "barsHeld",
+    site,
+    posture,
+    share: 0,
+    ...(posture === "astride" ? { feet } : {}),
+  });
+  return prepareHumanSupportedAction(context, phases, support, (base) => {
+    const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [
+        ...(posture === "seat" ? plants(riding, phases, feet, "sole") : []),
+        ...gripPair(riding, phases, grips, "barsHeld", base),
+      ],
+      decisive: "barsHeld",
+    });
   });
 }

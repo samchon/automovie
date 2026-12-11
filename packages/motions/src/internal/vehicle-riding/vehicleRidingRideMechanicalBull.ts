@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -12,6 +9,7 @@ import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieM
 import { approachClock } from "./approachClock";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /**
  * Ride a mechanical bull astride with a single hand on the live handle.
@@ -29,27 +27,27 @@ export function vehicleRidingRideMechanicalBull(
   const clock = approachClock(context, approach, duration, "handleHeld");
   if (!clock.success) return clock;
   const phases = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.ride(context, {
-      ...seat,
-      phases,
-      posture: "astride",
-    });
-  const riding: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(context, {
+    ...seat,
     phases,
-    base,
-    parts: [
-      AutoMovieMotionHumanGrip.on(riding, {
-        phases,
-        target: handle,
-        side: hand,
-        time: "handleHeld",
-        take: false,
-        beneath: base,
-      }),
-    ],
-    decisive: "handleHeld",
+    posture: "astride",
+  });
+  return prepareHumanSupportedAction(context, phases, support, (base) => {
+    const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [
+        AutoMovieMotionHumanGrip.on(riding, {
+          phases,
+          target: handle,
+          side: hand,
+          time: "handleHeld",
+          take: false,
+          beneath: base,
+        }),
+      ],
+      decisive: "handleHeld",
+    });
   });
 }

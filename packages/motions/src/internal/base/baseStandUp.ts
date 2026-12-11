@@ -13,7 +13,7 @@ import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTran
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { expectHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { plan as risePlan } from "../floor-support/recovery/rise/plan";
 import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
 import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
@@ -26,7 +26,8 @@ export function baseStandUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  expectHumanBase(context, "seated");
+  const admitted: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "seated");
+  if (!admitted.success) return admitted;
   const { phases, times, push = "thighs", to = "front" } = props;
   const seatOff: number = phases.time(times.seatOff);
   const standing: number = phases.time(times.standing);
@@ -82,14 +83,16 @@ export function baseStandUp<Instant extends string>(
           },
         }
       : context;
+  const planned: ReturnType<typeof risePlan> = risePlan({ ...rising, params: {} });
+  if (!planned.success) return planned;
   const value = prepareSeatTransitionPart(
     rising,
-    risePlan({ ...rising, params: {} }),
+    planned.value,
     [
       { name: "seatOff", time: seatOff },
       { name: "standing", time: standing },
     ],
     phases.end,
   );
-  return { success: true, value };
+  return { ...planned, value };
 }

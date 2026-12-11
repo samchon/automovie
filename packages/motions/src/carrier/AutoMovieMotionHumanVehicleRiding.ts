@@ -181,13 +181,12 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Carry a seated unicyclist on its saddle, with both balls of the feet on
    * the live pedals. The cycle and its balance come from the authored carrier.
    *
-   * @throws {Error} For a nonseated entry, nonpositive
-   *   duration or pedal out of reach.
+   * @returns The prepared rider or the entry, duration or pedal findings.
    * @mechanics delegated
    */
   export function unicycle(
     context: IAutoMovieMotionHumanActionContext<IUnicycle>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingUnicycle> {
     return vehicleRidingUnicycle(context);
   }
 
@@ -237,12 +236,12 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Ride a moving elephant astride, with the seat and both thighs carried at
    * the declared site. Enter in the supported pose that will ride the animal.
    *
-   * @throws {Error} For a nonseated entry or nonpositive duration.
+   * @returns The prepared rider or the entry, duration or saddle findings.
    * @mechanics delegated
    */
   export function rideElephant(
     context: IAutoMovieMotionHumanActionContext<ISeatRide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingRideElephant> {
     return vehicleRidingRideElephant(context);
   }
 
@@ -302,21 +301,23 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * over the ride, and any action may cut into it with an inertialized blend.
    *
    * @param context The seated occurrence and the support, feet and hands.
-   * @returns The prepared ride, one `riding` span with no decisive instant.
-   * @throws {Error} As `AutoMovieMotionHumanBase.seatedRide`.
+   * @returns The prepared ride, one `riding` span, or the support findings with
+   *   any usable part of the ride already prepared.
    * @see AutoMovieMotionHumanBase.seatedRide
    * @mechanics delegated
    */
   export function rideSeated(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    const { phases, base } = AutoMovieMotionHumanBase.seatedRide(
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    const fitted: ReturnType<typeof AutoMovieMotionHumanBase.seatedRide> = AutoMovieMotionHumanBase.seatedRide(
       context,
       context.params,
     );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    if (fitted.value === null) return { ...fitted, value: null };
+    const { phases, base }: IAutoMovieMotionHumanBase.IPreparedSeatedRide = fitted.value;
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base,
+      base: { ...fitted, value: base },
       parts: [],
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],

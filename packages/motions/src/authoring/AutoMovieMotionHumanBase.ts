@@ -939,15 +939,13 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the site, the posture on it, the lean and attitude
    *   shares, the averaging and the foot sites.
-   * @returns The base plan.
-   * @throws {Error} `participant` or `parameter`, as
-   *   above.
-   * @throws {Error} When the context's scope has no such entity or site.
+   * @returns The base part or the rider's support findings. A seated ride keeps
+   *   its admitted carried posture if an independent ground plant refuses.
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseRide> {
     return baseRide(context, props);
   }
 
@@ -1608,17 +1606,13 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The seated occurrence on the support.
    * @param props The support, the seconds and the seat, feet and hands.
-   * @returns The ride's clock and its base part.
-   * @throws {Error} `parameter` on `duration` at zero or
-   *   below, or below the 0.6 s acquisition with `placeFeet`; `base` on
-   *   `base` for an entry that is not seated (sit on the support first);
-   *   `affordance` on `rising` when a foot rests on no stirrup, or on `seat`
-   *   when the support declares no such point.
+   * @returns The ride's clock and base part, or the duration, entry or support
+   *   findings with any completed ride preparation.
    */
   export function seatedRide(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRide.IParams,
-  ): IAutoMovieMotionHumanBase.IPreparedSeatedRide {
+  ): ReturnType<typeof prepareBaseSeatedRide> {
     return prepareBaseSeatedRide(context, props);
   }
 

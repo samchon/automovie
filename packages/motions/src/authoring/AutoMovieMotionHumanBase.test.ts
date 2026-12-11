@@ -5752,7 +5752,7 @@ describe("base ride", () => {
       },
     );
     function ride(context: IAutoMovieMotionHumanActionContext, props: IAutoMovieMotionHumanBase.IRide<string>) {
-      const base = AutoMovieMotionHumanBase.ride(context, props);
+      const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.ride(context, props));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base,
@@ -5923,21 +5923,19 @@ describe("base ride", () => {
         leftSupport.kind === "prop" &&
         leftSupport.point === "left", "two moving foot sites carry the root at their midpoint");
     // 7. Foot sites need a standing body.
-    const refusedFeet: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanBase.ride(apart, {
-          phases,
-          site: TREAD,
-          posture: "seat",
-          share: 0,
-          feet: {
-            left: { type: "site", entity: "deck", site: "left" },
-            right: { type: "site", entity: "deck", site: "right" },
-          },
-        }),
+    const refusedFeet = readMotionFinding(
+      AutoMovieMotionHumanBase.ride(apart, {
+        phases,
+        site: TREAD,
+        posture: "seat",
+        share: 0,
+        feet: {
+          left: { type: "site", entity: "deck", site: "left" },
+          right: { type: "site", entity: "deck", site: "right" },
+        },
+      }),
     );
-    assert.deepEqual([refusedFeet?.kind, refusedFeet?.axis], ["parameter", "feet"], "foot sites under a seat are refused");
+    assert.deepEqual([refusedFeet.kind, refusedFeet.axis], ["parameter", "feet"], "foot sites under a seat are refused");
     // 8. No share stated: the ride.leanShare default, its use reported.
     const defaultReads: number[] = [];
     const defaultedContext: IAutoMovieMotionHumanActionContext<object> = deck(
@@ -6496,12 +6494,12 @@ describe("base seated carrier", () => {
     });
     const ride = AutoMovieMotionHumanAuthoring.prepare(grounded, {
       phases,
-      base: AutoMovieMotionHumanBase.ride(grounded, {
+      base: requireMotionValue(AutoMovieMotionHumanBase.ride(grounded, {
         phases,
         site: seat,
         posture: "seat",
         share: 0,
-      }),
+      })),
       parts: [],
     });
     assert.equal(ride.ends?.kind, "seated");
