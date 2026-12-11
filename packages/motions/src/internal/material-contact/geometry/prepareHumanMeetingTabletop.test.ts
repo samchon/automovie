@@ -71,7 +71,7 @@ describe("prepareHumanMeetingTabletop", () => {
     ));
     assert.equal(posClasp.name, negClasp.name);
 
-    const surfaces = posClasp.surfaces!([]);
+    const surfaces = requireMotionValue(posClasp.surfaces!([]));
     assert.ok(
       vclose(
         surfaces.first!.normal,

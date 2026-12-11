@@ -57,7 +57,7 @@ export interface IAutoMovieMotionMeetingKind {
    */
   surfaces?(
     roles: readonly IAutoMovieMotionMeetingRole[],
-  ): Record<string, IAutoMovieMotionMeetingKind.ISurface>;
+  ): IAutoMovieMotionMeetingKind.ISurfaceResult;
 
   /** Admit a fixed tabletop pose once both seated entries and instants are known. */
   tabletop?(
@@ -81,6 +81,13 @@ export interface IAutoMovieMotionMeetingKind {
 
 /** The contact surface a meeting reads. */
 export namespace IAutoMovieMotionMeetingKind {
+  /** The oriented contacts and any finding that prevents rigid contact. */
+  export type ISurfaceResult = IAutoMovieResult<
+    Record<string, ISurface>,
+    IAutoMovieMotionError,
+    Record<string, ISurface> | null
+  >;
+
   /** A set of admitted points and the cause that stopped its preparation. */
   export type IPlacementResult = IAutoMovieResult<
     Record<string, IAutoMovieVector3>,

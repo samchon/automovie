@@ -2,13 +2,14 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_MEETING_COMFORT } from "../meeting-contacts/HUMAN_MEETING_COMFORT";
 import type { IMeetingClaspPalm } from "./IMeetingClaspPalm";
 import { meetingClaspCandidates } from "./meetingClaspCandidates";
 import { meetingClaspCost } from "./meetingClaspCost";
 import { prepareMeetingClaspClearance } from "./prepareMeetingClaspClearance";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pick both palm turns at one fixed contact, keeping the pump reachable.
@@ -21,7 +22,7 @@ export function fitHumanMeetingClasp(
   a: IMeetingClaspPalm,
   b: IMeetingClaspPalm,
   amplitude: number,
-): Readonly<Record<string, number>> {
+): IAutoMovieResult<Readonly<Record<string, number>>, IAutoMovieMotionError, null> {
   const [first, second]: readonly [IMeetingClaspPalm, IMeetingClaspPalm] =
     a.role.subject < b.role.subject ? [a, b] : [b, a];
   const one: ReturnType<typeof meetingClaspCandidates> = meetingClaspCandidates(
@@ -58,12 +59,12 @@ export function fitHumanMeetingClasp(
       least = cost;
       best = { [first.role.name]: x.reach.turn, [second.role.name]: y.reach.turn };
     }
-  if (best !== undefined) return best;
-  throw createHumanMotionAbort({
+  if (best !== undefined) return { success: true, value: best };
+  return refuseHumanMotion({
     kind: "reach",
     axis: "roles",
     value: [first.role.subject, second.role.subject],
     reason: `${first.role.subject} and ${second.role.subject} have no shared handshake turn that reaches the pump and clears both forearms at the clasp`,
     fix: "bring the performers within reach of a clear palm-to-palm clasp",
-  });
+  }, undefined, first.surface.point);
 }

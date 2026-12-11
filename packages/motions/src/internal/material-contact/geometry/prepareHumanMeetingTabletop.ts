@@ -121,7 +121,7 @@ export function prepareHumanMeetingTabletop(
   return { success: true, value: {
     ...kind,
     name,
-    surfaces: (): Record<string, IAutoMovieMotionMeetingKind.ISurface> => palms,
+    surfaces: (): IAutoMovieMotionMeetingKind.ISurfaceResult => ({ success: true, value: palms }),
     tabletop: (
       roles: readonly IAutoMovieMotionMeetingRole[],
       instants: IAutoMovieMotionMeetingTiming,

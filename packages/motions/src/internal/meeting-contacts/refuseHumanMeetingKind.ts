@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieMotionMeetingRole, IAutoMovieResult } from "@automovie/interface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -11,9 +11,10 @@ export function refuseHumanMeetingKind(
   gap: number,
   minimum: number,
   maximum: number,
-): never {
-  throw createHumanMotionAbort({
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return refuseHumanMotion({
     kind: "reach",
+    performer: role.subject,
     axis: "roles",
     value: gap,
     feasible: { kind: "range", minimum, maximum, unit: "m" },

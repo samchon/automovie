@@ -32,7 +32,6 @@ import { humanMeetingKindElevation } from "./humanMeetingKindElevation";
 import { humanMeetingKindNormal } from "./humanMeetingKindNormal";
 import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
@@ -108,7 +107,7 @@ export function motionHumanMeetingKind(
 
   // Where the contact lies, refused beyond a role's reach. A site role is
   // put first, so `a` pivots on its sphere when either does.
-  function place(first: IHumanMeetingKindMet, second: IHumanMeetingKindMet): IAutoMovieVector3 {
+  function place(first: IHumanMeetingKindMet, second: IHumanMeetingKindMet): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     const flipped: boolean = second.declared.site;
     const a: IHumanMeetingKindMet = flipped ? second : first;
     const b: IHumanMeetingKindMet = flipped ? first : second;
@@ -235,17 +234,17 @@ export function motionHumanMeetingKind(
     if (bent) {
       // The site's hips bend it to the band at its sphere's floor radius.
       if (Math.abs(dya) > reachA || ea > L)
-        refuseHumanMeetingKind(props.kind, a.role, L, ea, maximum);
+        return refuseHumanMeetingKind(props.kind, a.role, L, ea, maximum);
       along = ea;
     } else if (L < 1e-9) along = 0;
     else {
       along = share(h);
       if (Math.hypot(along, dya) > reachA + 1e-12)
-        refuseHumanMeetingKind(props.kind, a.role, L, 0, maximum);
+        return refuseHumanMeetingKind(props.kind, a.role, L, 0, maximum);
     }
     if (Math.hypot(L - along, dyb) > reachB + 1e-12)
-      refuseHumanMeetingKind(props.kind, b.role, L, bent ? ea : 0, maximum);
-    return contactAt(h, along);
+      return refuseHumanMeetingKind(props.kind, b.role, L, bent ? ea : 0, maximum);
+    return { success: true, value: contactAt(h, along) };
   }
 
   // A role with what the kind declares of it.
@@ -289,7 +288,7 @@ export function motionHumanMeetingKind(
     contacts,
     surfaces: (
       roles: readonly IAutoMovieMotionMeetingRole[],
-    ): Record<string, IAutoMovieMotionMeetingKind.ISurface> => {
+    ): IAutoMovieMotionMeetingKind.ISurfaceResult => {
       const first: IHumanMeetingKindMet = met(roles[0]!);
       const second: IHumanMeetingKindMet = met(roles[1]!);
       if (props.kind === "backToBack") {
@@ -297,7 +296,7 @@ export function motionHumanMeetingKind(
         const b: IAutoMovieVector3 = second.declared.rest(second.role);
         const x: number = (a.x + b.x) / 2;
         const z: number = (a.z + b.z) / 2;
-        return {
+        return { success: true, value: {
           [first.role.name]: {
             point: { x, y: a.y, z },
             normal: humanMeetingKindNormal(first, second),
@@ -306,9 +305,11 @@ export function motionHumanMeetingKind(
             point: { x, y: b.y, z },
             normal: humanMeetingKindNormal(second, first),
           },
-        };
+        } };
       }
-      const point: IAutoMovieVector3 = place(first, second);
+      const contact: ReturnType<typeof place> = place(first, second);
+      if (!contact.success) return contact;
+      const point: IAutoMovieVector3 = contact.value;
       const a: IAutoMovieMotionMeetingKind.ISurface = {
         point,
         normal: humanMeetingKindNormal(first, second),
@@ -317,29 +318,32 @@ export function motionHumanMeetingKind(
         point,
         normal: humanMeetingKindNormal(second, first),
       };
+      const value: Record<string, IAutoMovieMotionMeetingKind.ISurface> = {
+        [first.role.name]: a,
+        [second.role.name]: b,
+      };
       if (props.kind === "handshake") {
         const sideA: AutoMovieHumanSide = sideOf(first.role.name);
         const sideB: AutoMovieHumanSide = sideOf(second.role.name);
         if (sideA !== sideB)
-          throw createHumanMotionAbort({
+          return { ...refuseHumanMotion({
             kind: "parameter",
             axis: "roles",
             value: [sideA, sideB],
             reason: "a handshake with medial palms requires both performers to offer the same hand side",
             fix: "choose either both left hands or both right hands",
-          });
-        const turns: Readonly<Record<string, number>> = fitHumanMeetingClasp(
+          }, undefined, point), value };
+        const turns: ReturnType<typeof fitHumanMeetingClasp> = fitHumanMeetingClasp(
           { role: first.role, side: sideA, surface: a },
           { role: second.role, side: sideB, surface: b },
           entry.amplitude!,
         );
-        a.turn = turns[first.role.name]!;
-        b.turn = turns[second.role.name]!;
+        if (!turns.success) return { ...turns, value };
+        a.turn = turns.value[first.role.name]!;
+        b.turn = turns.value[second.role.name]!;
+        return { ...turns, value };
       }
-      return {
-        [first.role.name]: a,
-        [second.role.name]: b,
-      };
+      return { ...contact, value };
     },
     timing: (
       role: IAutoMovieMotionMeetingRole,

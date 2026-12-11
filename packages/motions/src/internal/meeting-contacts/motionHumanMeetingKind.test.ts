@@ -10,11 +10,11 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("motionHumanMeetingKind", async () => {
   const body = await humanFixtureBody("m-average");
@@ -76,7 +76,7 @@ describe("motionHumanMeetingKind", async () => {
     const alice = roleAt("initiator", "alice", 0, 0);
     const bob = roleAt("responder", "bob", 0.7, 180);
     assert.ok(kind.surfaces !== undefined);
-    const surfaces = kind.surfaces([alice, bob]);
+    const surfaces = requireMotionValue(kind.surfaces([alice, bob]));
     assert.ok(vclose(surfaces.initiator!.point, surfaces.responder!.point, 1e-12));
     assert.ok(nclose(surfaces.initiator!.point.z, 0.35, 1e-6));
     assert.deepEqual(surfaces.initiator!.normal, { x: 0, y: 1, z: 0 });
@@ -102,18 +102,14 @@ describe("motionHumanMeetingKind", async () => {
       },
     ));
     assert.ok(mismatchedShake.surfaces !== undefined);
-    assert.throws(
-      () => mismatchedShake.surfaces!([alice, bob]),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "roles",
-    );
+    const mismatch = mismatchedShake.surfaces([alice, bob]);
+    assert.equal(readMotionFinding(mismatch).path, "roles");
+    assert.equal(Object.keys(mismatch.value ?? {}).length, 2);
 
     // Out-of-reach separation refuses with kind "reach".
-    assert.throws(
-      () => kind.surfaces!([alice, roleAt("responder", "bob", 3.5, 180)]),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.kind === "reach",
-    );
+    const distant = kind.surfaces([alice, roleAt("responder", "bob", 3.5, 180)]);
+    assert.equal(readMotionFinding(distant).kind, "reach");
+    assert.equal(distant.value, null);
   });
 
   test("keeps both upper arms of a tall and a small partner's handshake within RULA's 45 degree band, whichever role is first (#4904)", async () => {
@@ -128,12 +124,12 @@ describe("motionHumanMeetingKind", async () => {
     }));
     const tom = roleAt("initiator", "tom", 0, 0, tall);
     const sue = roleAt("responder", "sue", 0.8, 180, small);
-    const met = shake.surfaces!([tom, sue]);
+    const met = requireMotionValue(shake.surfaces!([tom, sue]));
     const point = met.initiator!.point;
     // The mean of the two waist heights lifts the small partner's arm past
     // the band (the issue's 45.5 degrees); the placed contact does not.
     assert.ok(elevation(tom, point) <= 45, `the tall partner's upper arm rises ${elevation(tom, point)} degrees`);
     assert.ok(elevation(sue, point) <= 45, `the small partner's upper arm rises ${elevation(sue, point)} degrees`);
-    assert.ok(vclose(shake.surfaces!([sue, tom]).initiator!.point, point, 1e-9), "the contact is the same whichever role plans first");
+    assert.ok(vclose(requireMotionValue(shake.surfaces!([sue, tom])).initiator!.point, point, 1e-9), "the contact is the same whichever role plans first");
   });
 });

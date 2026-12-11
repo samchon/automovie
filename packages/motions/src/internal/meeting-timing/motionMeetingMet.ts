@@ -100,15 +100,15 @@ export function motionMeetingMet(
         ? ordered[0]!.posture.yaw
         : (Math.atan2(across.x, across.z) * 180) / Math.PI,
   };
-  const surfaces:
-    | Record<string, IAutoMovieMotionMeetingKind.ISurface>
-    | undefined = solid ? kind.surfaces?.(ordered) : undefined;
+  const surfaced: IAutoMovieMotionMeetingKind.ISurfaceResult | undefined = solid ? kind.surfaces?.(ordered) : undefined;
+  if (surfaced?.success === false && surfaced.value === null) return { ...surfaced, value: null };
+  const surfaces: Record<string, IAutoMovieMotionMeetingKind.ISurface> | null | undefined = surfaced?.value;
   const placed = solid && surfaces === undefined ? kind.placeResult?.(ordered) : undefined;
   if (placed?.success === false && placed.value === null) return { ...placed, value: null };
   let world: Record<string, IAutoMovieVector3>;
   let normals: Record<string, IAutoMovieVector3> | undefined;
   let turns: Record<string, number> | undefined;
-  if (surfaces !== undefined) {
+  if (surfaces !== undefined && surfaces !== null) {
     const axes: IAutoMovieMotionHumanFrame = {
       origin: { x: 0, y: 0, z: 0 },
       yaw: frame.yaw,
@@ -141,7 +141,7 @@ export function motionMeetingMet(
   // Every role names the three phases in one order, so the agreed phases are
   // these three in it.
   const timings: IAgreeMotionJointTimingRole[] = [];
-  const warnings: IAutoMovieMotionError[] = [...(placed?.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(surfaced?.warnings ?? []), ...(placed?.warnings ?? [])];
   for (const role of ordered) {
     const authored: ReturnType<IAutoMovieMotionMeetingKind["timing"]> = kind.timing(role, world);
     let timing: IAutoMovieMotionMeetingTiming;
@@ -150,7 +150,11 @@ export function motionMeetingMet(
       if (!authored.success)
         return {
           ...authored,
-          errors: placed?.success === false ? [...placed.errors, ...authored.errors] : authored.errors,
+          errors: [
+            ...(surfaced?.success === false ? surfaced.errors : []),
+            ...(placed?.success === false ? placed.errors : []),
+            ...authored.errors,
+          ],
           ...(warnings.length === 0 ? {} : { warnings }),
         };
       timing = authored.value;
@@ -188,12 +192,12 @@ export function motionMeetingMet(
     relax: window?.end ?? relaxed!.end + shift,
   };
   const tabletop: ReturnType<NonNullable<IAutoMovieMotionMeetingKind["tabletop"]>> | undefined =
-    placed?.success === false ? undefined : kind.tabletop?.(ordered, instants);
+    surfaced?.success === false || placed?.success === false ? undefined : kind.tabletop?.(ordered, instants);
 
   // A coupling is the kind's, from the ordered roles, and only when every
   // role is present.
   const coupled: IAutoMovieResult<IAutoMovieMotionCoupling, IAutoMovieMotionError, null> | undefined =
-    solid && placed?.success !== false && tabletop?.success !== false && kind.couple !== undefined
+    solid && surfaced?.success !== false && placed?.success !== false && tabletop?.success !== false && kind.couple !== undefined
       ? kind.couple(ordered, instants)
       : undefined;
   const coupling: IAutoMovieMotionCoupling | undefined = coupled?.value ?? undefined;
@@ -217,11 +221,12 @@ export function motionMeetingMet(
         subject: r.subject,
       }),
     ),
-    solid: solid && placed?.success !== false && tabletop?.success !== false && coupled?.success !== false,
+    solid: solid && surfaced?.success !== false && placed?.success !== false && tabletop?.success !== false && coupled?.success !== false,
     ...(coupling === undefined ? {} : { coupling }),
   };
   warnings.push(...(tabletop?.warnings ?? []), ...(coupled?.warnings ?? []));
   const notes = warnings.length === 0 ? {} : { warnings };
+  if (surfaced?.success === false) return { ...surfaced, value: meeting, ...notes };
   if (placed?.success === false) return { ...placed, value: meeting, ...notes };
   if (tabletop?.success === false) return { ...tabletop, value: meeting, ...notes };
   if (coupled?.success === false) return { ...coupled, value: meeting, ...notes };
