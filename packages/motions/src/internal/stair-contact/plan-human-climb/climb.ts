@@ -248,7 +248,7 @@ export function climb<Instant extends string>(
   const flexions: Record<AutoMovieHumanSide, (t: number) => number[]> =
     prepareClimbStairsToes({
       end: duration,
-      prints,
+      breaks: { left: footAt.left.breaks, right: footAt.right.breaks },
       frameAt: (t): IClimbStairsToesFrame => {
         const { placed, feet, root } = frameAt(standing, t);
         return {

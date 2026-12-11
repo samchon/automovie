@@ -21,3 +21,13 @@ Clearance probes fit the two swings during preparation. A failed probe can raise
 ## @evidence contracts/development/common.md#meaningful-documentation
 
 `everyday-step-sweep` uses the same drawn 10 cm kerb across the sweep. It reports the stand-off, all six articulated sole socket clearances, far-side plants, slip and joint-range checks. The side view exposes toe-off, obstacle clearance, touchdown and settling at recorded times.
+
+# src/authoring/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.climb
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+A stair swing leaves a print vertically, then follows one prepared path certified against the heel, ball and toe requirements along the flight. It lowers vertically at the next print. Toe rocker stays continuous with both bearing poses and returns to neutral during the profiled traversal.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The clearance path, release and receiving shares and toe track boundaries are prepared once per swing. Its trajectory reads the encoded phases at the requested second.
