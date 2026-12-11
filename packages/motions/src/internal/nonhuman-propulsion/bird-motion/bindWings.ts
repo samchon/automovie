@@ -11,6 +11,7 @@ import type {
 
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
+import type { WingTravels } from "../prepareBirdWingJoints-operations/WingTravels";
 import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
 
 /**
@@ -37,9 +38,10 @@ export function bindWings<Link extends string>(
     })) ?? []),
     ...(joints.warnings ?? []),
   ];
-  const advice = warnings.length === 0 ? {} : { warnings };
+  const advice: Pick<AutoMovieMotionBird.IBindingResult<Link>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
   if (!wing.success || !joints.success) {
-    const rigRefused = !joints.success &&
+    const rigRefused: boolean = !joints.success &&
       joints.errors.some((error) => error.axis === "entity.rig");
     return {
       success: false,
@@ -57,8 +59,8 @@ export function bindWings<Link extends string>(
   const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
   if (end === start)
     return { ...bindEntityRootMotion(entity, course), ...advice };
-  const stroke = wing.value;
-  const write = joints.value;
+  const stroke: AutoMovieEngineMotionWing.IPrepared = wing.value;
+  const write: WingTravels<Link> = joints.value;
   const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> | undefined =
     wings.mode === "flap"
       ? AutoMovieEngineMotionCycle.prepareFromTime({
@@ -69,7 +71,8 @@ export function bindWings<Link extends string>(
         })
       : undefined;
   for (const warning of cycle?.warnings ?? []) warnings.push(locateClockFinding(warning));
-  const advisory = warnings.length === 0 ? {} : { warnings };
+  const advisory: Pick<AutoMovieMotionBird.IBindingResult<Link>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
   if (cycle?.success === false)
     return {
       success: false,
