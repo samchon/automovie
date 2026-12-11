@@ -1,5 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieMotionCycle } from "./IAutoMovieMotionCycle";
 import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
 
@@ -254,21 +256,6 @@ export namespace IAutoMovieMotionStride {
     sample: (t: number) => IFoot;
   }
 
-  /** A planned stride. */
-  export interface ISuccess {
-    /** The discriminator. */
-    success: true;
-
-    /** The plan. */
-    value: IPlan;
-  }
-
-  /** A stride outside the plan's domain. */
-  export interface IFailure {
-    /** The discriminator. */
-    success: false;
-
-    /** Which condition the stride breaks. */
-    reason: string;
-  }
+  /** A prepared stride plan or its authored constraints. */
+  export type IResult = IAutoMovieValidation<IPlan, IAutoMovieConstraintError>;
 }

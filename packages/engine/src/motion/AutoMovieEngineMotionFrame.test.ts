@@ -52,11 +52,11 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
         { frame: (t) => frame(-t), weight: (t) => t <= 1 ? Math.max(0, t) : 0 },
       ],
     });
-    if (!result.success) throw new Error(result.fix);
+    if (!result.success) throw new Error(result.errors[0]!.fix);
     for (const t of [1, 0.51, 0.5, 0.49, 0, 0.5])
-      if (!nclose(result.value.transform(t).position.x, 3 + t - 2 * t * t))
+      if (!nclose(result.data.transform(t).position.x, 3 + t - 2 * t * t))
         throw new Error("Weighted parent displacement differs from its ramp.");
-    if (result.value.transform(2).position.x !== 3)
+    if (result.data.transform(2).position.x !== 3)
       throw new Error("The released child must follow its own frame.");
 
     const quarterTurn = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
@@ -72,12 +72,12 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
         },
       ],
     });
-    if (!turning.success) throw new Error(turning.fix);
-    const rigid = turning.value.transform(1);
+    if (!turning.success) throw new Error(turning.errors[0]!.fix);
+    const rigid = turning.data.transform(1);
     if (!nclose(rigid.position.x, 0) || !nclose(rigid.position.y, 2))
       throw new Error("The parent quarter-turn must rotate the local offset.");
     // For weights 3:1 and rotations 0 and 90 degrees, the mean angle is atan(1/3).
-    const mean = turning.value.transform(0.25).rotation;
+    const mean = turning.data.transform(0.25).rotation;
     if (!nclose(2 * mean.z * mean.w, 1 / Math.sqrt(10)))
       throw new Error("The weighted mean must maximize the quaternion quadratic form.");
   });
@@ -119,9 +119,9 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
               },
             ],
           });
-        if (!prepared.success) throw new Error(prepared.fix);
+        if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
         for (const t of [1, 0.25, 0.75, 0.25]) {
-          const sample = prepared.value.sample(t);
+          const sample = prepared.data.sample(t);
           const shorter: number = angle < 180 ? angle : angle - 360;
           const expected: IAutoMovieRigidTransform = frame(
             t + 1,
@@ -154,8 +154,8 @@ describe("AutoMovieEngineMotionFrame.attach", (): void => {
           { frame: () => half, offset: fixed, weight: (t: number): number => t },
         ],
       });
-    if (!orthogonal.success) throw new Error(orthogonal.fix);
-    const at = orthogonal.value.transform;
+    if (!orthogonal.success) throw new Error(orthogonal.errors[0]!.fix);
+    const at = orthogonal.data.transform;
     const tie = at(0.5).rotation;
     assert.ok(
       qclose(at(0.25).rotation, fixed.rotation, 1e-12) &&

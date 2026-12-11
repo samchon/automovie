@@ -55,7 +55,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const along = AutoMovieEngineMotionChain.alongCurve;
     const args = {
       links,
-      path: open.value,
+      path: open.data,
       head: (t: number): number => 3 + t,
       twist: (distance: number): number => 120 * distance,
     };
@@ -95,7 +95,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
 
     const circuit = along({
       ...args,
-      path: closed.value,
+      path: closed.data,
       head: (t: number): number => t,
     });
     if (!circuit.success) throw new Error(circuit.fix);
@@ -113,7 +113,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const gap = along({ ...args, links: [{ ...links[0]!, gap: -1 }, links[1]!] });
     const tooLong = [{ link: "a", length: 9 }];
     const openShort = along({ ...args, links: tooLong });
-    const closedShort = along({ ...args, path: closed.value, links: tooLong });
+    const closedShort = along({ ...args, path: closed.data, links: tooLong });
     assert.ok(
       !empty.success &&
         empty.type === "links" &&
@@ -156,19 +156,19 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
   ): AutoMovieEngineMotionPath.IPrepared {
     const result: ReturnType<typeof AutoMovieEngineMotionPath.prepare> =
       AutoMovieEngineMotionPath.prepare(props);
-    if (!result.success) throw new Error(result.fix);
-    return result.value;
+    if (!result.success) throw new Error(result.errors[0]!.fix);
+    return result.data;
   }
 
   function refuses(
-    type: AutoMovieEngineMotionPath.RefusalKind,
+    type: AutoMovieEngineMotionPath.IError["cause"],
     at: string,
     props: AutoMovieEngineMotionPath.IProps,
   ): void {
     const result: ReturnType<typeof AutoMovieEngineMotionPath.prepare> =
       AutoMovieEngineMotionPath.prepare(props);
     assert.ok(
-      !result.success && result.type === type && result.axis === at,
+      !result.success && result.errors.some((error) => error.cause === type && error.path === `$input.${at}`),
       `a path is refused as ${type}`,
     );
   }

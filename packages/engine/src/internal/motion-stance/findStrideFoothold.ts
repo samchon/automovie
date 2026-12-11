@@ -30,7 +30,7 @@ export function findStrideFoothold(
   contains?: (position: IAutoMovieVector3) => boolean,
 ):
   | IAutoMovieMotionPreparationSuccess<IContact>
-  | IAutoMovieMotionStride.IFailure {
+  | { success: false; reason: string } {
   const { radius }: IAutoMovieMotionStride.IFootholdSearch = search;
   const prepared: ReturnType<typeof prepareFootholdAtPoint> =
     prepareFootholdAtPoint({ ...search, ground, heading });

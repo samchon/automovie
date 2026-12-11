@@ -19,7 +19,7 @@ describe("stridePreparePlace", () => {
       stridePreparePlace({ ...base, stances: [{ start: 0, end: 2 }, { start: 1, end: 3 }] } as never),
       stridePreparePlace({ ...base, lift: -1, stances: [{ start: 0, end: 1 }] } as never),
       stridePreparePlace({ ...base, end: -1, stances: [{ start: 0, end: 1 }] } as never),
-    ].map((r) => (r.success ? "" : r.reason));
+    ].map((r) => (r.success ? "" : r.errors[0]!.reason));
     assert.deepEqual(reasons, [
       "no stance window is given",
       "stance 0 lifts at 0 s before it lands at 1 s",
@@ -32,6 +32,6 @@ describe("stridePreparePlace", () => {
     const placed = stridePreparePlace({ ...base, stances: [{ start: 0, end: 1 }, { start: 2, end: 4 }] } as never);
     assert.ok(placed.success);
     if (!placed.success) return;
-    assert.deepEqual(placed.value.stances.map((s) => [s.index, s.position.y, s.position.z]), [[0, 0, 0.5], [1, 0, 3]]);
+    assert.deepEqual(placed.data.stances.map((s) => [s.index, s.position.y, s.position.z]), [[0, 0, 0.5], [1, 0, 3]]);
   });
 });

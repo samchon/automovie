@@ -1,8 +1,6 @@
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionSlotCapacity } from "./IAutoMovieMotionSlotCapacity";
-import type { IAutoMovieMotionSlotLoad } from "./IAutoMovieMotionSlotLoad";
-import type { IAutoMovieMotionSlotRole } from "./IAutoMovieMotionSlotRole";
-import type { IAutoMovieMotionSlotSuccess } from "./IAutoMovieMotionSlotSuccess";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 
 /**
  * Where an entity lets another occupy it, and the claims that occupy it: the
@@ -75,7 +73,7 @@ export namespace IAutoMovieMotionSlot {
     start: number;
 
     /**
-     * Seconds since the action's start at which it closes, after `from`;
+     * Seconds since the action's start at which it closes, after `start`;
      * `Infinity` when it outlasts the action.
      */
     end: number;
@@ -131,10 +129,18 @@ export namespace IAutoMovieMotionSlot {
     slot: ISlot;
   }
 
-  /** The ledger's verdict on a set of claims. */
-  export type IAdmission =
-    | IAutoMovieMotionSlotSuccess
-    | IAutoMovieMotionSlotCapacity
-    | IAutoMovieMotionSlotRole
-    | IAutoMovieMotionSlotLoad;
+  /** A claim whose window, role or simultaneous occupancy fails admission. */
+  export interface IError extends IAutoMovieConstraintError {
+    /** The constraint that the claim breaches. */
+    readonly cause: "role" | "window" | "capacity" | "load";
+
+    /** The refused claim, or the new claim that caused an overload. */
+    readonly claim: IClaim;
+
+    /** The open claims that exceed capacity or load, newest last. */
+    readonly conflicts?: readonly IClaim[];
+  }
+
+  /** The ledger admits every claim or returns their authored constraints. */
+  export type IAdmission = IAutoMovieValidation<undefined, IError>;
 }

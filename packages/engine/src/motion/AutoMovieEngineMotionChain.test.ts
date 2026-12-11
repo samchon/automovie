@@ -891,7 +891,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       join: "straight",
       tilt: [30, 30],
     });
-    if (!line.success) throw new Error(line.fix);
+    if (!line.success) throw new Error(line.errors[0]!.fix);
     const links = [
       { link: "head", length: 1.25 },
       { link: "body", length: 0.5 },
@@ -899,7 +899,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
     ];
     const chain = along({
       links,
-      path: line.value,
+      path: line.data,
       head: (t: number): number => t,
     });
     if (!chain.success) throw new Error(chain.fix);
@@ -907,7 +907,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       nclose(chain.value.length, 2, 1e-12),
       "the trailing gap has no successor",
     );
-    for (const head of [2, 3.25, line.value.length]) {
+    for (const head of [2, 3.25, line.data.length]) {
       const frames: IAutoMovieRigidTransform[] = chain.value.at(head);
       const stations: readonly number[] = [head, head - 1.25, head - 1.75];
       assert.ok(
@@ -935,7 +935,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
     }
     assert.ok(
       throwsError(
-        () => chain.value.at(line.value.length + 0.001),
+        () => chain.value.at(line.data.length + 0.001),
         "head distance",
       ),
       "head past the open upper endpoint",
@@ -955,11 +955,11 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       join: "straight",
       closed: true,
     });
-    if (!square.success) throw new Error(square.fix);
-    const lap: number = square.value.length;
+    if (!square.success) throw new Error(square.errors[0]!.fix);
+    const lap: number = square.data.length;
     const full = along({
       links: [{ link: "whole", length: lap }],
-      path: square.value,
+      path: square.data,
       head: (): number => 0,
     });
     assert.ok(
@@ -971,7 +971,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
         { link: "front", length: lap / 2 },
         { link: "back", length: lap / 2 },
       ],
-      path: square.value,
+      path: square.data,
       head: (t: number): number => t,
     });
     if (!circuit.success) throw new Error(circuit.fix);
@@ -993,11 +993,11 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       ],
       join: "straight",
     });
-    if (!outAndBack.success) throw new Error(outAndBack.fix);
-    const half: number = outAndBack.value.length / 2;
+    if (!outAndBack.success) throw new Error(outAndBack.errors[0]!.fix);
+    const half: number = outAndBack.data.length / 2;
     const returnPath = along({
       links: [{ link: "turn", length: half }],
-      path: outAndBack.value,
+      path: outAndBack.data,
       head: (t: number): number => t,
     });
     if (!returnPath.success) throw new Error(returnPath.fix);

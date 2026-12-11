@@ -9,21 +9,24 @@ const near = (a: { x: number; y: number; z: number }, b: { x: number; y: number;
 describe("pathPrepare", () => {
   test("refuses too few points, coincident neighbours, a tilt per point missing and an up along the first tangent", () => {
     const few = pathPrepare({ points: [L[0]!] });
-    assert.ok(!few.success && few.type === "points");
+    assert.ok(!few.success && few.errors[0]?.cause === "points");
     const closedFew = pathPrepare({ points: [L[0]!, L[1]!], closed: true });
-    assert.ok(!closedFew.success && closedFew.type === "points");
+    assert.ok(!closedFew.success && closedFew.errors[0]?.cause === "points");
     const same = pathPrepare({ points: [L[0]!, L[1]!, L[1]!] });
-    assert.ok(!same.success && same.type === "coincident" && same.axis === "points[2]");
+    assert.ok(!same.success && same.errors[0]?.cause === "coincident" && same.errors[0]?.path === "$input.points[2]");
     const tilt = pathPrepare({ points: L, tilt: [0, 0] });
-    assert.ok(!tilt.success && tilt.type === "tilt");
+    assert.ok(!tilt.success && tilt.errors[0]?.cause === "tilt");
     const up = pathPrepare({ points: L, join: "straight", up: { x: 0, y: 0, z: 3 } });
-    assert.ok(!up.success && up.type === "up");
+    assert.ok(!up.success && up.errors[0]?.cause === "up");
+    const combined = pathPrepare({ points: L, tilt: [0], join: "straight", up: { x: 0, y: 0, z: 3 } });
+    assert.ok(!combined.success);
+    assert.deepEqual(combined.errors.map(({ path }) => path), ["$input.tilt", "$input.up"]);
   });
 
   test("measures straight joins by arc length and runs on past both ends", () => {
     const result = pathPrepare({ points: L, join: "straight" });
     assert.ok(result.success);
-    const path = result.value;
+    const path = result.data;
     assert.ok(Math.abs(path.length - 11) < 1e-12);
     assert.equal(path.closed, false);
     assert.ok(near(path.at(2.5).point, { x: 0, y: 0, z: 2.5 }));
@@ -34,7 +37,9 @@ describe("pathPrepare", () => {
   });
 
   test("faces the first tangent with +Y up and carries the frame around the corner without twist", () => {
-    const path = (pathPrepare({ points: L, join: "straight" }) as { value: { at: (d: number) => { rotation: { x: number; y: number; z: number; w: number } } } }).value;
+    const result = pathPrepare({ points: L, join: "straight" });
+    assert.ok(result.success);
+    const path = result.data;
     const start = path.at(1).rotation;
     assert.ok(Math.abs(Math.abs(start.w) - 1) < 1e-12);
     const turned = path.at(9).rotation;
@@ -45,7 +50,7 @@ describe("pathPrepare", () => {
   test("rolls by the tilt interpolated along each segment", () => {
     const result = pathPrepare({ points: L, join: "straight", tilt: [0, 90, 90] });
     assert.ok(result.success);
-    const rotation = result.value.at(2.5).rotation;
+    const rotation = result.data.at(2.5).rotation;
     const sign: number = Math.sign(rotation.w);
     assert.ok(Math.abs(sign * rotation.z - Math.sin(Math.PI / 8)) < 1e-12 && Math.abs(sign * rotation.w - Math.cos(Math.PI / 8)) < 1e-12);
   });
@@ -53,22 +58,22 @@ describe("pathPrepare", () => {
   test("wraps a closed path's distance around its length", () => {
     const result = pathPrepare({ points: [L[0]!, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 2 }, { x: 2, y: 0, z: 0 }], join: "straight", closed: true });
     assert.ok(result.success);
-    assert.ok(Math.abs(result.value.length - 8) < 1e-12);
-    assert.ok(near(result.value.at(9).point, { x: 0, y: 0, z: 1 }));
-    assert.ok(near(result.value.at(-1).point, { x: 1, y: 0, z: 0 }));
+    assert.ok(Math.abs(result.data.length - 8) < 1e-12);
+    assert.ok(near(result.data.at(9).point, { x: 0, y: 0, z: 1 }));
+    assert.ok(near(result.data.at(-1).point, { x: 1, y: 0, z: 0 }));
   });
 
   test("passes a smooth path through every point", () => {
     const points = [L[0]!, { x: 1, y: 0, z: 3 }, { x: 4, y: 1, z: 4 }, { x: 6, y: 0, z: 8 }];
     const result = pathPrepare({ points });
     assert.ok(result.success);
-    for (const point of points) assert.ok(result.value.nearest(point).gap < 1e-9);
+    for (const point of points) assert.ok(result.data.nearest(point).gap < 1e-9);
   });
 
   test("finds the nearest place: (3, 0, 9) lies 4 m off the second segment at 8 m", () => {
     const result = pathPrepare({ points: L, join: "straight" });
     assert.ok(result.success);
-    const nearest = result.value.nearest({ x: 3, y: 0, z: 9 });
+    const nearest = result.data.nearest({ x: 3, y: 0, z: 9 });
     assert.ok(Math.abs(nearest.distance - 8) < 1e-9);
     assert.ok(Math.abs(nearest.gap - 4) < 1e-9);
   });
@@ -117,8 +122,8 @@ describe("pathPrepare", () => {
     assert.ok(preparedPointReads > 0);
     assert.equal(preparedTiltReads, 2);
 
-    const first = firstRes.value;
-    const second = secondRes.value;
+    const first = firstRes.data;
+    const second = secondRes.data;
     const refMid = first.at(first.length * 0.5).point;
     for (const samples of [10, 200]) {
       for (let k: number = 0; k < samples; ++k) {
