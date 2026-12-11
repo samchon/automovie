@@ -143,14 +143,13 @@ export namespace AutoMovieMotionHumanGroup {
    * anchor.
    *
    * @param props The group, the member, the formation and its end.
-   * @returns The station.
-   * @throws {Error} `participant` on `member` without a place
+   * @returns The station, or a `participant` finding on `member` without a place
    *   in the formation: give it one; `parameter` on `formation` when the group has
    *   none: pass one.
    */
   export function station(
     props: IAutoMovieMotionHumanGroup.IStationProps,
-  ): IAutoMovieMotionHumanFormation.IStation {
+  ): ReturnType<typeof groupStation> {
     return groupStation(props);
   }
 
@@ -214,13 +213,11 @@ export namespace AutoMovieMotionHumanGroup {
    * Modeled on gdx-ai `6726e34`, `fma/BoundedSlotAssignmentStrategy.java`.
    *
    * @param props The group, exit, time and delay.
-   * @returns The moves, in member order.
-   * @throws {Error} `participant` on `ensemble` without
-   *   members: create it with one; `parameter` on `delay` below 0: give 0 or more.
+   * @returns The moves in member order, or a finding for missing members, invalid wait or queue spacing.
    */
   export function queue(
     props: IAutoMovieMotionHumanGroup.IQueue,
-  ): readonly IAutoMovieMotionHumanGroup.IMove[] {
+  ): ReturnType<typeof groupQueue> {
     return groupQueue(props);
   }
 
@@ -235,13 +232,11 @@ export namespace AutoMovieMotionHumanGroup {
    * @see {@link https://arxiv.org/abs/cond-mat/0210073 | Farkas, Helbing and Vicsek (2002), stadium wave speed and width}
    *
    * @param props The group, from, direction, time, speed and width.
-   * @returns The members' parts, in member order.
-   * @throws {Error} `parameter` on `speed` or `width`
-   *   outside their positive finite ranges.
+   * @returns The members' parts in member order, or a `parameter` finding on a nonpositive speed or width.
    */
   export function wave(
     props: IAutoMovieMotionHumanGroup.IWave,
-  ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
+  ): ReturnType<typeof groupWave> {
     return groupWave(props);
   }
 

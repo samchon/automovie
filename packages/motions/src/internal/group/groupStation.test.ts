@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation } fr
 
 
 import { groupStation } from "./groupStation";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 /** Two members; a refused station reads no anatomy. */
 function ensemble(formation?: IAutoMovieMotionHumanFormation, id: string = "file"): IAutoMovieMotionHumanEnsemble.IEnsemble {
@@ -41,28 +41,27 @@ const ONE_SLOT: IAutoMovieMotionHumanFormation = {
   blocks: [{ layout: { kind: "arc", radius: 2, arcDegrees: 90 }, count: 1 }],
 };
 
-const refusedOn = (kind: string, axis: string) => (error: unknown): boolean =>
-  isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
+function refuses(props: Parameters<typeof groupStation>[0], kind: string, axis: string): void {
+  const finding = readMotionFinding(groupStation(props));
+  assert.deepEqual([finding.kind, finding.path], [kind, axis]);
+}
 
 describe("groupStation", () => {
   test("refuses a member with no formation given or created", () => {
     const group = ensemble();
-    assert.throws(() => groupStation({ ensemble: group, member: group.members[0]! }), refusedOn("parameter", "formation"));
+    refuses({ ensemble: group, member: group.members[0]! }, "parameter", "formation");
   });
 
   test("refuses a member beyond the formation's slots, whichever formation supplies them", () => {
     const own = ensemble(ONE_SLOT);
-    assert.throws(() => groupStation({ ensemble: own, member: own.members[1]! }), refusedOn("participant", "member"));
+    refuses({ ensemble: own, member: own.members[1]! }, "participant", "member");
     const bare = ensemble();
-    assert.throws(
-      () => groupStation({ ensemble: bare, member: bare.members[1]!, formation: ONE_SLOT }),
-      refusedOn("participant", "member"),
-    );
+    refuses({ ensemble: bare, member: bare.members[1]!, formation: ONE_SLOT }, "participant", "member");
   });
 
   test("refuses a member of another group", () => {
     const group = ensemble(ONE_SLOT);
     const stranger: IAutoMovieMotionHumanEnsemble.IMember = ensemble(ONE_SLOT, "other").members[0]!;
-    assert.throws(() => groupStation({ ensemble: group, member: stranger }), refusedOn("participant", "member"));
+    refuses({ ensemble: group, member: stranger }, "participant", "member");
   });
 });

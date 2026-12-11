@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGroup,
@@ -6,6 +8,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRandom,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -14,12 +17,17 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGesture } from "../../authoring/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 
 /** Prepare a cue's staggered gesture against an entered support and live focus. */
 export function prepareGroupReaction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+> {
   const { reaction, target } = context.params;
   const gesture: Record<IAutoMovieMotionHumanGroup.IReaction["reaction"], IAutoMovieMotionHumanGesture.IParams["kind"]> = {
     cheer: "cheer",
@@ -40,22 +48,29 @@ export function prepareGroupReaction(
       effort: { weight: -0.4 + 0.8 * random.float(1) },
     },
   };
-  const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
-    AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params);
-  const phases: IAutoMovieMotionHumanPhases<"waiting" | "reaction" | "reactionSettled" | "start" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const gestureStroke: IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> =
+    readHumanValidation(strokeContext, (): IAutoMovieMotionHumanGesture.IPreparedStroke =>
+      AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params));
+  if (!gestureStroke.success) return gestureStroke;
+  const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = gestureStroke.value;
+  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "waiting", length: delay, fixed: true, event: false },
         { name: "reaction", length: stroke.phases.end, fixed: true },
         { name: "reactionSettled", length: 0.35, fixed: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"waiting" | "reaction" | "reactionSettled" | "start" | "end"> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const entered: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(strokeContext, { phases: stroke.phases });
-  const changed: IAutoMovieMotionHumanPreparedPart =
-    stroke.bind(stroke.phases, [entered]).part;
+  const bound: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> =
+    readHumanValidation(strokeContext, (): IAutoMovieMotionHumanPreparedPart => stroke.bind(stroke.phases, [entered]).part);
+  if (!bound.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [bound], overlay: true });
+  const changed: IAutoMovieMotionHumanPreparedPart = bound.value;
   const placed: IAutoMovieMotionHumanPreparedPart = retimeHumanPart({
     ...changed,
     // The enclosing action carries the entered support through all phases.
@@ -69,25 +84,28 @@ export function prepareGroupReaction(
   });
   const watching: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, placed]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(context, { target }));
+  const look = !focus.success ? focus : AutoMovieMotionHumanLook.at(watching, {
+    phases,
+    start: "start",
+    end: "end",
+    target: focus.value,
+    recruit: reaction === "deject" ? "head" : "auto",
+    track: "live",
+    fall: 0,
+  });
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
-    parts: [
-      placed,
-      AutoMovieMotionHumanLook.at(watching, {
-        phases,
-        start: "start",
-        end: "end",
-        target: AutoMovieMotionHumanFrame.of(context, { target }),
-        recruit: reaction === "deject" ? "head" : "auto",
-        track: "live",
-        fall: 0,
-      }),
-    ],
+    parts: [placed, look],
     decisive: "reaction",
     overlay: true,
     interrupts: {
       any: [{ window: { start: "reactionSettled", end: 1 }, kind: "inertialize", entry: 0 }],
     },
   });
+  return clock.warnings === undefined
+    ? prepared
+    : { ...prepared, warnings: [...clock.warnings, ...(prepared.warnings ?? [])] };
 }

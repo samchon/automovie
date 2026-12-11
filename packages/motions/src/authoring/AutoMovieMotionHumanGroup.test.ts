@@ -589,7 +589,7 @@ describe("group crowd station", () => {
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
-      station: AutoMovieMotionHumanGroup.station({
+      station: requireMotionValue(AutoMovieMotionHumanGroup.station({
         ensemble: request.ensemble,
         member,
         formation: {
@@ -606,7 +606,7 @@ describe("group crowd station", () => {
             },
           ],
         },
-      }),
+      })),
     };
     const { duration }: Extract<ReturnType<typeof AutoMovieMotionHumanBase.route>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
@@ -729,21 +729,21 @@ describe("group travel", () => {
       ],
     };
     const performers = AutoMovieMotionHumanGroup.performers(ensemble);
-    const station = AutoMovieMotionHumanGroup.station({
+    const station = requireMotionValue(AutoMovieMotionHumanGroup.station({
       ensemble,
       formation,
       member: ensemble.members[1]!,
       end: 6,
-    });
+    }));
     assert.ok(performers.length === 2 &&
         vclose(performers[1]!.at, follower, 1e-9) &&
         station.slot === 1 && station.end === 6, "performer marks and station carry member order");
-    const moves = AutoMovieMotionHumanGroup.queue({
+    const moves = requireMotionValue(AutoMovieMotionHumanGroup.queue({
       ensemble,
       exit,
       time: 2,
       delay: 0.5,
-    });
+    }));
     assert.ok(moves.length === 2 && nclose(moves[0]!.time, 2, 1e-9) &&
         moves[1]!.time > 2.5 && nclose(moves[1]!.facing, 0, 1e-9) &&
         vclose(moves[0]!.path[1]!, exit, 1e-9) &&
