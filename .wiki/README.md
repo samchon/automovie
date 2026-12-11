@@ -36,6 +36,8 @@ Every worker keeps its pages current: correct or delete a stale fact the moment 
 
 ## Handover
 
+The latest #5117 result migration pause is recorded in [IAutoMovieResult refactor handoff](result-refactor-handoff.md). Start there for the product revision, preserved edits, remaining consumers and CI checks. The campaign handovers below are historical.
+
 User order 11 (received by the lead at 12:59 KST on 2026-12-10) stopped every worker and had each write its record here. Start from [issues/dossier.md](issues/dossier.md), which holds every issue's owner and state, its section "Handover at the stop" grouping them, and the open requests between owners; then read the owner's record. Every worker and the auditor have a handover page (13:16 KST):
 
 | Worker | Handover page | Other record pages |
@@ -97,7 +99,7 @@ The lead's thread is `c0700abd-548d-4499-9b46-7c40c776871c`. This machine's prev
 ## Standing rules for every writer
 
 - Read open-source sources first from the local corpus `D:/github/contributions` (115 repositories at 11:38 KST on 2026-12-10, among them three.js, trajopt, toppra, ruckig, Clarabel.rs, mujoco_mpc, drake, bullet3, fcl, JoltPhysics, ozz-animation, godot, mpfb2 and makehuman; mujoco, dm_control, pinocchio, glTF and vrm-specification are not there). The handover's `d:/github/samchon/contributions` does not exist.
-- Type-check locally only through the one shared test watch, `pnpm test:types:watch` (`.agents/skills/development/testing/SKILL.md` § Type checking), which writes the gitignored root `type.watch.log`: the user's answer of about 14:36 KST on 2026-12-10 relaxed user order 6 (no local type check, given on the other machine) on this 64 GB machine. tests-ci starts the watch and keeps exactly one running; no other agent starts it, and nobody runs `ttsc`, `tsc`, `pnpm test:types` or a second watch. Read the log; never wait on the watch or on a CI type check.
+- Run type checks in CI. The maintainer stopped the local test watch on 2026-12-12 at 04:56 KST. The earlier watch instructions in this page describe the preceding machine policy. [Current handoff](result-refactor-handoff.md)
 - Link a page or a repository file by its path relative to the linking page (`../performance/motion-baseline.md`, `../../packages/motions/src/...`), never by a machine path such as `D:/github/...`, which breaks in any other checkout.
 - Write no scratch, log or temporary file anywhere in the checkout. `.wiki/` and the gitignored capture folders are the only stores.
 - Commit only your own paths with `git commit --only -- <paths>`. While `.git/index.lock` exists, do other work and commit later; never loop on the lock. The lead pushes the accumulated commits for CI (user order 7, 2026-12-10).
