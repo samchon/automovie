@@ -10,7 +10,7 @@ import { decodeRecordedInspectionCamera } from "../camera-inspection/decodeRecor
 export function inspectionCameraSettings(text: string): string | null {
   const decoded: ReturnType<typeof decodeRecordedInspectionCamera> =
     decodeRecordedInspectionCamera(text);
-  if (!decoded.success) return null;
+  if (!decoded.success || decoded.value === null) return null;
   const {
     projection,
     position,

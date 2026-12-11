@@ -143,6 +143,7 @@ test("checks capture time against its cell address and retained clock", (): void
   const currentObservation = AutoMovieEngineCaptureRecord.observe(current);
   const legacyObservation = AutoMovieEngineCaptureRecord.observe(legacy);
   assert(currentObservation.success && legacyObservation.success);
+  assert(currentObservation.value !== null && legacyObservation.value !== null);
   assert.equal(currentObservation.value.episodes, current.diagnostics.episodes);
   assert.equal(currentObservation.value.coverage, current.diagnostics.coverage);
   assert.deepEqual(legacyObservation, currentObservation);

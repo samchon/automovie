@@ -12,7 +12,7 @@ describe("measureCameraNearClip", (): void => {
       // front face intrudes by 0.5; 6 faces of 4 × 4 quads give 192 triangles.
       for (const camera of [perspective(), cropped(), orthographic()]) {
         const near = measureCameraNearClip({ camera, meshes: [mesh], triangleBudget: 192 });
-        assert.ok(near.success && near.value.type === "clipped");
+        assert.ok(near.success && near.value?.type === "clipped");
         const { triangles, depth, cut, opaque, point } = near.value;
         assert.equal(triangles, 192);
         close(depth, 0.5);

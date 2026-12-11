@@ -40,10 +40,10 @@ export function trackChecks(
     });
   }
   const base: IEnvelope = envelope(track, after);
-  const live: IAutoMovieClassifyPlaybackBoundary.IResult = classify(after);
-  const current: IObservation | null | undefined = !live.success
+  const live = classify(after).value;
+  const current: IObservation | null | undefined = live === null
     ? undefined
-    : track.observe(live.value.after.shot, live.value.after.seconds);
+    : track.observe(live.after.shot, live.after.seconds);
   if (current === null) return [];
   const checks: IAutoMovieRenderObservePlacedSceneCheck[] = [
     {
@@ -61,25 +61,25 @@ export function trackChecks(
   );
   if (before < 0 || incoming === undefined) return checks;
 
-  const edge: IAutoMovieClassifyPlaybackBoundary.IResult = classify(before);
+  const edge = classify(before).value;
   const step: ITrackChecksStep = {
     kind: "step",
     path: track.path,
   };
-  if (!edge.success || edge.value.boundary !== "continuous")
+  if (edge?.boundary !== "continuous")
     return [
       ...checks,
       {
         ...base,
         input: {
           ...step,
-          boundary: edge.success ? edge.value.boundary : "unavailable",
+          boundary: edge?.boundary ?? "unavailable",
         },
       },
     ];
   const previous: IObservation | null | undefined = track.observe(
-    edge.value.before.shot,
-    edge.value.before.seconds,
+    edge.before.shot,
+    edge.before.seconds,
   );
   if (previous === null) return checks;
   const outgoing: IAutoMovieTransform | undefined = admittedObservation(
@@ -87,7 +87,7 @@ export function trackChecks(
     track.path,
   );
   if (previous !== undefined && outgoing === undefined) return checks;
-  const elapsed: number = Math.abs(edge.value.after.seconds - edge.value.before.seconds);
+  const elapsed: number = Math.abs(edge.after.seconds - edge.before.seconds);
   const tolerance: ITrackChecksTolerance = track.tolerance ?? {
     distance: 0,
     angle: 0,

@@ -1,5 +1,5 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
-import type { IAutoMovieInspectionError } from "../validation/IAutoMovieInspectionError";
+import type { IAutoMovieInspectionError } from "../errors/IAutoMovieInspectionError";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureCompleteRecord } from "./IAutoMovieCaptureCompleteRecord";
 import type { IAutoMovieCaptureRecordDrawnCell } from "./IAutoMovieCaptureRecordDrawnCell";
@@ -39,9 +39,7 @@ export namespace IAutoMovieCaptureRecord {
   }
 
   /** A usable diagnostic record, or why the stored value supplies none. */
-  export type IObservation =
-    | IAutoMovieResult.ISuccess<IObserved, IObservationError>
-    | IAutoMovieResult.IFailure<null, IObservationError>;
+  export type IObservation = IAutoMovieResult<IObserved | null, IObservationError>;
 
   /** The already recorded facts for one diagnostic selection. */
   export interface IObserved extends IAutoMovieInspectionDiagnostics.IObservations {

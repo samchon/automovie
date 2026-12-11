@@ -17,16 +17,17 @@ export function measureContact(
 ): IPlacedObligation {
   const result: IAutoMoviePlacedContact.IResult =
     AutoMovieEngineCollision.measurePlacedContact(input);
-  if (!result.success && result.value.type === "unsupported")
+  const measured = result.value;
+  if (measured.type === "unsupported")
     return {
       success: false,
       type: "unsupported",
       reason:
         "The declared contact point, rigid frame or target was unavailable.",
     };
-  const violations = result.success
-    ? result.value.violations
-    : [...result.errors, ...(result.warnings ?? [])];
+  const violations = measured.type === "measured"
+    ? measured.violations
+    : [...(result.success ? [] : result.errors), ...(result.warnings ?? [])];
   if (violations.length === 0) return checked(violations);
   const point: IAutoMovieVector3 | undefined =
     input.kind === "support"
@@ -36,9 +37,8 @@ export function measureContact(
     point !== undefined && point !== null
       ? { point: { x: point.x, y: point.y, z: point.z } }
       : {};
-  if (!result.success)
+  if (measured.type === "invalid")
     return { success: true, violations, witness };
-  const measured = result.value;
   const measurements: IAutoMovieInspectionDiagnostics.IMeasurement[] =
     measured.kind === "support" && input.kind === "support"
       ? [

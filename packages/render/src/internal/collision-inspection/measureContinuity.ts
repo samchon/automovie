@@ -16,14 +16,14 @@ export function measureContinuity(
 ): IPlacedObligation {
   const result: IAutoMoviePlacedContinuity.IResult =
     AutoMovieEngineCollision.measurePlacedContinuity(input);
-  if (!result.success)
+  const measured = result.value;
+  if (measured.type === "unsupported")
     return {
       success: false,
       type: "unsupported",
       reason:
         "An authoritative source transform, endpoint or holder was unavailable.",
     };
-  const measured = result.value;
   if (measured.type === "excluded")
     return {
       success: false,

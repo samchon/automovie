@@ -192,6 +192,7 @@ export function observeRequirements(
         shareVertices,
       );
     const clipError = clip.success ? undefined : clip.errors[0]!;
+    const clipped = clip.value;
     coverage.push(clipError === undefined
       ? { ...nearClip, success: true }
       : {
@@ -201,8 +202,7 @@ export function observeRequirements(
           reason: clipError.reason,
         },
     );
-    if (clip.success && clip.value.type === "clipped") {
-      const clipped = clip.value;
+    if (clip.success && clipped?.type === "clipped") {
       findings.push({
         check: nearClip.check,
         key: path,
@@ -237,7 +237,7 @@ export function observeRequirements(
     else {
       const edgeBounds: IAutoMovieSubjectBox | undefined =
         targetBounds ??
-        (clip.success && clip.value.type === "clear" && clip.value.triangles === 0
+        (clip.success && clipped?.type === "clear" && clipped.triangles === 0
           ? prepared?.bounds
           : undefined);
       coverage.push(
@@ -251,7 +251,7 @@ export function observeRequirements(
               ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
               triangleBudget:
                 clip.success
-                  ? clipTriangles - clip.value.triangles
+                  ? clipTriangles - (clipped?.triangles ?? 0)
                   : clip.errors[0]!.cause === "over-budget" ? 0 : clipTriangles,
             },
             shareVertices,
@@ -292,12 +292,12 @@ export function observeRequirements(
           },
           lease,
         );
-      if (attempt.success) {
+      if (attempt.success && attempt.value !== null) {
         coverage.push({ ...occlusion, success: true });
         reportPixels(findings, path, attempt.value, maxOcclusionRatio, grade);
         continue;
       }
-      audit = attempt.errors[0]!.reason;
+      if (!attempt.success) audit = attempt.errors[0]!.reason;
     }
 
     const observation: IAutoMovieCameraInspection.IOcclusion =

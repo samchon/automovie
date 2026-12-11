@@ -65,7 +65,7 @@ export function readSceneShadowTextureTargets(
     throw new Error(
       "Unsupported shadow profile: " + JSON.stringify(profile.errors),
     );
-  const { enabled, type } = profile.value;
+  const { enabled, type } = profile.value!;
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
     // A recorded source is a point, directional or spot light, the lights

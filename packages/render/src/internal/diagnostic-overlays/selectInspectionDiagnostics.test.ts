@@ -90,12 +90,12 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
   };
   const current = AutoMovieEngineCaptureRecord.observe(journal);
   const reloaded = AutoMovieEngineCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
-  assert.ok(current.success);
-  assert.ok(reloaded.success);
-  assert.equal(current.coverage, diagnostics.coverage);
+  assert.ok(current.success && current.value !== null);
+  assert.ok(reloaded.success && reloaded.value !== null);
+  assert.equal(current.value.coverage, diagnostics.coverage);
   assert.deepEqual(
-    selectInspectionDiagnostics({ observations: reloaded, paths: ["dancer"] }),
-    selectInspectionDiagnostics({ observations: current, paths: ["dancer"] }),
+    selectInspectionDiagnostics({ observations: reloaded.value, paths: ["dancer"] }),
+    selectInspectionDiagnostics({ observations: current.value, paths: ["dancer"] }),
   );
   const priorCoverage = diagnostics.coverage.map((range) => {
     const { paths: _paths, basis: _basis, ...row } = range.coverage;
@@ -104,20 +104,22 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
   const older = AutoMovieEngineCaptureRecord.observe({
     ...journal, diagnostics: { ...diagnostics, coverage: priorCoverage },
   });
-  assert.ok(older.success);
-  const selected = selectInspectionDiagnostics({ observations: older, paths: ["dancer"] });
+  assert.ok(older.success && older.value !== null);
+  const selected = selectInspectionDiagnostics({ observations: older.value, paths: ["dancer"] });
   assert.equal(selected.coverage.length, 0);
   assert.equal(selected.episodes.length, 1);
   const [first] = priorCoverage;
   assert.ok(first !== undefined);
   for (const invalid of [{ paths: [null] }, { basis: "estimated" }]) {
-    assert.deepEqual(AutoMovieEngineCaptureRecord.observe({
+    const refused = AutoMovieEngineCaptureRecord.observe({
       ...journal,
       diagnostics: {
         ...diagnostics,
         coverage: [{ ...first, coverage: { ...first.coverage, ...invalid } }],
       },
-    }), { success: false, reason: "malformed" });
+    });
+    assert.ok(!refused.success && refused.value === null);
+    assert.equal(refused.errors[0]?.cause, "malformed");
   }
 });
 
@@ -171,16 +173,18 @@ void test("retains the witness's film time and checks coverage at the enclosing 
     diagnostics: observations,
   };
   const recorded = AutoMovieEngineCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
-  assert.ok(recorded.success);
+  assert.ok(recorded.success && recorded.value !== null);
   assert.deepEqual(
-    selectInspectionDiagnostics({ observations: recorded, paths: ["dancer"] })
+    selectInspectionDiagnostics({ observations: recorded.value, paths: ["dancer"] })
       .coverage.map(({ status }) => status),
     ["checked-with-findings"],
   );
   for (const firstSample of [{ filmTime: "invalid" }, { filmTime: 2.01 }]) {
-    assert.deepEqual(AutoMovieEngineCaptureRecord.observe({
+    const refused = AutoMovieEngineCaptureRecord.observe({
       ...journal,
       diagnostics: { ...observations, episodes: [{ ...episode, firstSample }] },
-    }), { success: false, reason: "malformed" });
+    });
+    assert.ok(!refused.success && refused.value === null);
+    assert.equal(refused.errors[0]?.cause, "malformed");
   }
 });

@@ -207,7 +207,7 @@ async function nativeRounds(): Promise<Root.IProps> {
 describe("compareWorldRoots", (): void => {
   test("keeps the world displacement of two native rounds whose camera crops differ", async (): Promise<void> => {
     const result: Root.IResult = await compareWorldRoots(await nativeRounds());
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const compared = result.value;
     assert.deepEqual(
       [compared.basis, compared.projection, compared.earlier.time.frame, compared.current.time.frame],
@@ -233,7 +233,7 @@ describe("compareWorldRoots", (): void => {
       match: { type: "played-cue", earlier: firstCue, current: nextCue },
     };
     const result: Root.IResult = await compareWorldRoots(named);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const changed = result.value;
     assert.deepEqual([changed.earlier.cue?.entry, changed.current.cue?.entry, changed.current.time.frame], [1, 2, null]);
     assert.ok(
@@ -315,7 +315,7 @@ describe("compareWorldRoots", (): void => {
       ...native,
       match: { type: "phase", earlier: { from: 0, to: 2 }, current: { from: 0.5, to: 1.5 } },
     });
-    assert.ok(phased.success);
+    assert.ok(phased.success && phased.value !== null);
     assert.ok(near(phased.value.phase?.earlier, 0.5) && near(phased.value.phase?.current, 0.5));
     for (const current of [
       { from: 0, to: 4 },

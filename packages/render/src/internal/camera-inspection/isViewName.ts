@@ -7,5 +7,5 @@ import { readInspectionView } from "../inspection-identity/readInspectionView";
 export function isViewName(key: string): boolean {
   const view: ReturnType<typeof readInspectionView> =
     readInspectionView(key);
-  return view.success && view.value.type === "named" && view.value.name === key;
+  return view.success && view.value?.type === "named" && view.value.name === key;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieInspectionError } from "../errors/IAutoMovieInspectionError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieInspectionError } from "../validation/IAutoMovieInspectionError";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
 import type { IAutoMovieInspectionDiagnostics } from "./IAutoMovieInspectionDiagnostics";
@@ -189,9 +189,7 @@ export namespace IAutoMovieRetainedWorldRootComparison {
   }
 
   /** A comparison, or the first reason it could not be made. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<ICompared, IError>
-    | IAutoMovieResult.IFailure<null, IError>;
+  export type IResult = IAutoMovieResult<ICompared | null, IError>;
 
   /** The world-metre displacement between two admitted root samples. */
   export interface ICompared {

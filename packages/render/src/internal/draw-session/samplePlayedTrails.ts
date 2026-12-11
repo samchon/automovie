@@ -71,11 +71,8 @@ export async function samplePlayedTrails(
               after,
               discontinuities: trailDiscontinuities,
             });
-          return (
-            relation.success &&
-            (relation.value.boundary === "discontinuity" ||
-              relation.value.boundary === "cut")
-          );
+          const boundary = relation.value?.boundary;
+          return boundary === "discontinuity" || boundary === "cut";
         };
   let time: IAutoMovieInspectionDiagnostics.ITime;
   let entryIndex: number | null = null;

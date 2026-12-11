@@ -155,9 +155,9 @@ describe("motion trails", (): void => {
         selected.record.rows,
       );
       const observed = AutoMovieEngineCaptureRecord.observe(selected.record);
-      assert.equal(observed.success, true);
-      assert.equal(observed.rows[0]?.success, true);
-      assert.deepEqual(observed.rows[0]?.motionTrails, [trail]);
+      assert.ok(observed.success && observed.value !== null);
+      assert.equal(observed.value.rows[0]?.success, true);
+      assert.deepEqual(observed.value.rows[0]?.motionTrails, [trail]);
       assert.equal(
         AutoMovieEngineCaptureRecord.observe(motionless.record).success,
         true,
@@ -201,10 +201,9 @@ describe("motion trails", (): void => {
           ...selected.record,
           rows: [{ ...selected.row, motionTrails: value }],
         };
-        assert.deepEqual(AutoMovieEngineCaptureRecord.observe(corrupt), {
-          success: false,
-          reason: "malformed",
-        });
+        const refused = AutoMovieEngineCaptureRecord.observe(corrupt);
+        assert.ok(!refused.success && refused.value === null);
+        assert.equal(refused.errors[0]?.cause, "malformed");
         assert.equal(AutoMovieEngineCaptureRecord.comparison(corrupt), null);
       }
       const failed = {
@@ -212,10 +211,9 @@ describe("motion trails", (): void => {
         rows: [{ ...selected.row, success: false, cause: "aborted" }],
       };
       assert.equal(AutoMovieEngineCaptureRecord.comparison(failed), null);
-      assert.deepEqual(AutoMovieEngineCaptureRecord.observe(failed), {
-        success: false,
-        reason: "malformed",
-      });
+      const refused = AutoMovieEngineCaptureRecord.observe(failed);
+      assert.ok(!refused.success && refused.value === null);
+      assert.equal(refused.errors[0]?.cause, "malformed");
     } finally {
       await session.close();
     }

@@ -72,7 +72,9 @@ describe("fractureSeparate", () => {
       if (refused.success) continue;
       assert.equal(refused.errors[0]!.cause, "floor", label);
       assert.equal(refused.errors[0]!.axis, "floor", label);
-      assert.ok(Math.abs((refused.value as number) - time) < 1e-9, label);
+      const observed = refused.errors[0]!.value;
+      assert.ok(typeof observed === "number" && Math.abs(observed - time) < 1e-9, label);
+      assert.ok(refused.value !== null && Math.abs(refused.value.end - time) < 1e-9, label);
     }
   });
 });

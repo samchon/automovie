@@ -374,12 +374,12 @@ function quadruped(
   model: SceneArchetype.Model,
   subject: string,
   display: (
-    result: IAutoMovieResult<IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError>,
+    result: IAutoMovieResult<IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> | null, IAutoMovieMotionError>,
     prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink>,
     rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
   ) => playgroundEntityLaw.IPlan,
   plan: (input: IQuadrupedInput) => IAutoMovieResult<
-    IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError
+    IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> | null, IAutoMovieMotionError
   >,
 ): playgroundEntityLaw.IPlan {
   const animal = SceneArchetype.physical(model);

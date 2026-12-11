@@ -126,12 +126,12 @@ export function observeSweptCollision(
         maxPenetration: allowance,
         maxIntervals: Math.min(interval.props.maxIntervals, budget.sweptCells),
       });
-    budget.sweptCells -= sweep.value.compared;
-    if (!sweep.success) {
-      report(identity, "deferred", sweep.value.reason, undefined, location);
+    const measured = sweep.value;
+    budget.sweptCells -= measured.compared;
+    if (measured.type === "deferred") {
+      report(identity, "deferred", measured.reason, undefined, location);
       continue;
     }
-    const measured = sweep.value;
     const proxy: boolean =
       measured.type === "proxy" ||
       (measured.type === "clear" && measured.basis === "proxy");

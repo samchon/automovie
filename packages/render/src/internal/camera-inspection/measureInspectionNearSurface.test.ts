@@ -73,6 +73,7 @@ test("measures near surfaces apart from subjects and refuses a frame a near wall
         triangleBudget: Number.MAX_SAFE_INTEGER,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
+    assert.ok(result.value !== null);
     return result.value;
   }
 

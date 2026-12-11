@@ -98,9 +98,10 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** Clear, clipped with its deepest witness, or unmeasured with a reason. */
-  export type INearClipResult =
-    | IAutoMovieResult.ISuccess<INearClipClear | INearClipClipped, IMeasurementError<"near-clip">>
-    | IAutoMovieResult.IFailure<null, IMeasurementError<"near-clip">>;
+  export type INearClipResult = IAutoMovieResult<
+    INearClipClear | INearClipClipped | null,
+    IMeasurementError<"near-clip">
+  >;
 
   /** Why the requested camera measurement could not be completed. */
   export type IMeasurementError<
@@ -227,9 +228,7 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** The near-surface measure, or why it stopped. */
-  export type INearSurfaceResult =
-    | IAutoMovieResult.ISuccess<INearSurface, IMeasurementError<"near-surface">>
-    | IAutoMovieResult.IFailure<null, IMeasurementError<"near-surface">>;
+  export type INearSurfaceResult = IAutoMovieResult<INearSurface | null, IMeasurementError<"near-surface">>;
 
   /** How much of a frame near non-subject surfaces cover, and which. */
   export interface INearSurface {
@@ -287,9 +286,10 @@ export namespace AutoMovieRenderInspectionCamera {
    * Exact pixel counts from a settled placement, or a specific admission
    * refusal.
    */
-  export type PlacedPixelMeasurement =
-    | IAutoMovieResult.ISuccess<IMeasuredPlacedPixels, IMeasurementError<"placed-pixels">>
-    | IAutoMovieResult.IFailure<null, IMeasurementError<"placed-pixels">>;
+  export type PlacedPixelMeasurement = IAutoMovieResult<
+    IMeasuredPlacedPixels | null,
+    IMeasurementError<"placed-pixels">
+  >;
 
   /** Isolated and visible pixel counts in one native sharp observation. */
   export interface IMeasuredPlacedPixels {
@@ -452,9 +452,10 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /** Inside every side, crossing some side, or unmeasured. */
-  export type IFrameEdgeResult =
-    | IAutoMovieResult.ISuccess<IFrameEdgeInside | IFrameEdgeCrossed, IMeasurementError<"frame-edge">>
-    | IAutoMovieResult.IFailure<null, IMeasurementError<"frame-edge">>;
+  export type IFrameEdgeResult = IAutoMovieResult<
+    IFrameEdgeInside | IFrameEdgeCrossed | null,
+    IMeasurementError<"frame-edge">
+  >;
 
   /** A frame-edge check whose bounds lie inside every side. */
   export interface IFrameEdgeInside {
@@ -486,9 +487,10 @@ export namespace AutoMovieRenderInspectionCamera {
     triangleBudget: number;
   }
   /** The measured surface or the finding that prevented its measurement. */
-  export type IFrameEdgeSurfaceResult =
-    | IAutoMovieResult.ISuccess<IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut, IMeasurementError<"frame-edge">>
-    | IAutoMovieResult.IFailure<null, IMeasurementError<"frame-edge">>;
+  export type IFrameEdgeSurfaceResult = IAutoMovieResult<
+    IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut | null,
+    IMeasurementError<"frame-edge">
+  >;
 
   /** The drawn surface beyond the near plane stays within the frame. */
   export interface IFrameEdgeSurfaceClear {
@@ -604,9 +606,7 @@ export namespace AutoMovieRenderInspectionCamera {
    */
   export function decodeRecorded(
     text: string,
-  ):
-    | IAutoMovieResult.ISuccess<IAutoMovieInspectionCamera, IAutoMovieInspectionError<"camera-record">>
-    | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"camera-record">> {
+  ): IAutoMovieResult<IAutoMovieInspectionCamera | null, IAutoMovieInspectionError<"camera-record">> {
     return decodeRecordedInspectionCamera(text);
   }
 

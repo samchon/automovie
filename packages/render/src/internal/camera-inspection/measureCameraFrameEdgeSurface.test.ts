@@ -14,7 +14,7 @@ test("counts the visible cube's faces and refuses an exhausted triangle budget",
   });
   mesh.position.x = 5;
   const cut = measure(1000);
-  assert.ok(cut.success && cut.value.type === "cut");
+  assert.ok(cut.success && cut.value?.type === "cut");
   const fraction = cut.value.fraction;
   assert.ok(fraction !== undefined && fraction > 0 && fraction < 1);
 
@@ -36,7 +36,7 @@ test("uses repeated readings when a mesh supplies its own live vertex positions"
   };
 
   const live = measure(1000);
-  assert.ok(live.success && live.value.type === "cut");
+  assert.ok(live.success && live.value?.type === "cut");
   assert.equal(live.value.triangles, 12);
 });
 

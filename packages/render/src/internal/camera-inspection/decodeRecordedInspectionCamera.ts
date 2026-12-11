@@ -16,9 +16,7 @@ import { isVector } from "./isVector";
  */
 export function decodeRecordedInspectionCamera(
   text: string,
-):
-  | IAutoMovieResult.ISuccess<IAutoMovieInspectionCamera, IAutoMovieInspectionError<"camera-record">>
-  | IAutoMovieResult.IFailure<null, IAutoMovieInspectionError<"camera-record">> {
+): IAutoMovieResult<IAutoMovieInspectionCamera | null, IAutoMovieInspectionError<"camera-record">> {
   const errors: IAutoMovieInspectionError<"camera-record">[] = [];
   function report(path: string, value: unknown, expected: string, reason?: string): null {
     errors.push({

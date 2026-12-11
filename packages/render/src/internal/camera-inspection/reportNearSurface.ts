@@ -69,7 +69,7 @@ export function reportNearSurface(
     nodes,
     rays,
     skipped,
-  }: AutoMovieRenderInspectionCamera.INearSurface = measured.value;
+  }: AutoMovieRenderInspectionCamera.INearSurface = measured.value!;
   if (fraction > limit.maxCoverage && nodes.length !== 0)
     findings.push({
       check: row.check,

@@ -31,7 +31,7 @@ test("measures the crossed side and extent from the closest extremal corner", ()
       meshes: [mesh],
       triangleBudget: 1000,
     });
-    assert.ok(measured.success);
+    assert.ok(measured.success && measured.value !== null);
     if (side === null) {
       assert.equal(measured.value.type, "inside");
       continue;
@@ -85,7 +85,7 @@ test("confirms the side cut through a shared vertex map and refuses a short surf
       };
       const props = { camera, meshes: [mesh], triangleBudget: 192 };
       const refused = measureCameraFrameEdge({ ...props, triangleBudget: 191 }, open);
-      assert.ok(refused.success && refused.value.type === "crossed");
+      assert.ok(refused.success && refused.value?.type === "crossed");
       const rejected = refused.value.surface;
       assert.ok(!rejected.success && rejected.value === null);
       assert.equal(rejected.errors[0]?.cause, "over-budget");
@@ -94,9 +94,9 @@ test("confirms the side cut through a shared vertex map and refuses a short surf
 
       const shared = measureCameraFrameEdge(props, open);
       assert.deepEqual(shared, measureCameraFrameEdge(props));
-      assert.ok(shared.success && shared.value.type === "crossed");
+      assert.ok(shared.success && shared.value?.type === "crossed");
       const { surface, crossings } = shared.value;
-      assert.ok(surface.success && surface.value.type === "cut");
+      assert.ok(surface.success && surface.value?.type === "cut");
       assert.equal(surface.value.triangles, 192);
       assert.deepEqual(crossings.map(({ side }) => side), ["right"]);
       const [crossing] = crossings;

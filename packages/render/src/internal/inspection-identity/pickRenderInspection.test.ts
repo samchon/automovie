@@ -319,6 +319,7 @@ describe("sparse draw ranges", (): void => {
     assert.deepEqual(mesh.reads, []);
     const near: AutoMovieRenderInspectionCamera.INearSurfaceResult = measure(2);
     if (!near.success) throw new Error(near.errors[0]!.reason);
+    assert.ok(near.value !== null);
     assert.deepEqual([near.value.triangles, near.value.fraction],
       [2, 1],
     );

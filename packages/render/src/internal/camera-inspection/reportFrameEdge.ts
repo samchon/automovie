@@ -23,13 +23,14 @@ export function reportFrameEdge(
       type: "unsupported",
       reason: result.errors[0]!.reason,
     };
+  const measured = result.value!;
   if (
-    result.value.type === "inside" ||
-    (result.value.surface.success && result.value.surface.value.type === "clear")
+    measured.type === "inside" ||
+    (measured.surface.success && measured.surface.value?.type === "clear")
   )
     return { ...row, success: true };
-  const { crossings, surface } = result.value;
-  const cut = surface.success && surface.value.type === "cut" ? surface.value : undefined;
+  const { crossings, surface } = measured;
+  const cut = surface.success && surface.value?.type === "cut" ? surface.value : undefined;
   const extents: number[] = crossings.flatMap(
     (crossing: AutoMovieRenderInspectionCamera.IFrameEdgeCrossing): number[] =>
       crossing.extent === undefined ? [] : [crossing.extent],
