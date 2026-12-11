@@ -71,7 +71,7 @@ export async function renderDrawnVideo(
   // list.
   const filmSound: IAutoMovieFilmSound | undefined =
     subject.sound ??
-    (subject.soundEvents === undefined
+    (subject.soundEvents === undefined && subject.soundEventPreparation === undefined
       ? undefined
       : { lines: [], cues: [], speakers: [] });
   if (filmSound !== undefined && props.audio !== null)
@@ -149,6 +149,9 @@ export async function renderDrawnVideo(
           ...(subject.soundEvents === undefined
             ? {}
             : { events: subject.soundEvents }),
+          ...(subject.soundEventPreparation === undefined
+            ? {}
+            : { eventPreparation: subject.soundEventPreparation }),
         });
         warnings.push(...(mixing.warnings ?? []).map(audioFinding));
         if (!mixing.success)

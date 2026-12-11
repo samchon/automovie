@@ -343,5 +343,22 @@ describe("stable identities", (): void => {
     assert.equal(describeDrawScene("film", subject).soundEvents, events);
     assert.equal(lowered, 1);
     assert.equal("soundEvents" in describeDrawScene("film", silent), false);
+    const prepared: IAutoMovieMixFilmSound.IEventPreparation = {
+      success: false, value: events, errors: [{
+        domain: "constraint", kind: "coverage", severity: "error",
+        path: '$input.shots["missing"]', value: "missing",
+        expected: "A source for the played shot", reason: "The shot has no sound source",
+        fix: "Supply the sound source.",
+      }],
+    };
+    const described: ReturnType<typeof describeDrawScene> = describeDrawScene("film", {
+      ...silent,
+      prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation => {
+        ++lowered;
+        return prepared;
+      },
+    });
+    assert.equal(described.soundEventPreparation, prepared);
+    assert.equal(lowered, 2);
   });
 });

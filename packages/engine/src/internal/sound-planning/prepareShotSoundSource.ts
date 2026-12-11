@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCamera,
   IAutoMovieCompiledShotSource,
+  IAutoMovieConstraintError,
   IAutoMovieFootfall,
   IAutoMovieLowerFilmSoundEvents,
   IAutoMovieModel,
   IAutoMoviePreparedSpace,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieResult,
   IAutoMovieSampledChannel,
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
@@ -15,10 +17,10 @@ import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { deriveProductionSoundContact } from "../contact-foley/deriveProductionSoundContact";
 import { prepareDeriveProductionSoundFootfall } from "../contact-foley/prepareDeriveProductionSoundFootfall";
 import type { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
-import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 import type { IShotSoundSource } from "./IShotSoundSource";
 import type { ISoundOccurrence } from "./ISoundOccurrence";
 import { resolveSourceMass } from "./resolveSourceMass";
@@ -30,23 +32,26 @@ import { resolveSourceMass } from "./resolveSourceMass";
  *
  * An occurrence derives its source mass and contact only when read.
  *
- * @throws When the shot's camera is missing, or a sample names an event the
- *   contract does not declare.
+ * Missing cameras prevent spatial sampling. Undeclared samples leave the
+ * independent occurrences in the prepared shot.
  */
 export function prepareShotSoundSource(
   shot: string,
   declared: IAutoMovieLowerFilmSoundEvents.IShot,
   modelSize: (model: IAutoMovieModel) => number | null,
-): IShotSoundSource {
+): IAutoMovieResult<IShotSoundSource, IAutoMovieConstraintError, IShotSoundSource | null> {
   const compiled: IAutoMovieCompiledShotSource = declared.compiled;
   const camera: IAutoMovieCamera | undefined = compiled.scene.cameras.find(
     (candidate: IAutoMovieCamera): boolean =>
       candidate.id === compiled.shot.camera,
   );
   if (camera === undefined)
-    throw new Error(
+    return { success: false, value: null, errors: [productionSoundFinding(
+      "coverage", "$input.compiled.shot.camera", compiled.shot.camera,
+      "A staged camera to serve as the listener",
       `Sound lowering cannot find shot "${shot}" camera "${compiled.shot.camera}".`,
-    );
+      "Bind the shot to one of its staged cameras.",
+    )] };
   const objects: ISampleClipSequence = prepareSampleClipSequence(
     compiled.shot.objectMotions,
   );
@@ -64,26 +69,30 @@ export function prepareShotSoundSource(
     return read;
   }
 
-  const occurrences: ISoundOccurrence[] = compiled.eventSamples.map(
-    (
-      sample: IAutoMovieCompiledShotSource["eventSamples"][number],
-    ): ISoundOccurrence => {
-      const event: IAutoMovieShotEventContract | undefined =
-        declared.contract.events.find(
-          (candidate: IAutoMovieShotEventContract): boolean =>
-            candidate.id === sample.id,
-        );
-      if (event === undefined)
-        throw new Error(
+  const errors: IAutoMovieConstraintError[] = [];
+  const occurrences: ISoundOccurrence[] = [];
+  for (const [index, sample] of compiled.eventSamples.entries()) {
+      const path: string = `$input.compiled.eventSamples[${index}]`;
+      const eventIndex: number = declared.contract.events.findIndex(
+        (candidate: IAutoMovieShotEventContract): boolean => candidate.id === sample.id,
+      );
+      if (eventIndex < 0) {
+        errors.push(productionSoundFinding("type", `${path}.id`, sample.id,
+          "An event declared in the shot contract",
           `Compiled shot "${shot}" sampled undeclared event "${sample.id}".`,
-        );
+          "Recompile the shot from the contract that declares the performed event.",
+        ));
+        continue;
+      }
+      const event: IAutoMovieShotEventContract = declared.contract.events[eventIndex]!;
       const subjects: ReturnType<typeof prepareSampleSoundSubject>[] =
         event.subjects.map(reader);
-      return {
+      occurrences.push({
         id: event.id,
         kind: event.kind,
         time: sample.time,
-        read: (): IReadSoundOccurrence => {
+        path,
+        read: (): ReturnType<ISoundOccurrence["read"]> => {
           const channels: readonly (IAutoMovieSampledChannel | undefined)[] =
             objects.sample(sample.time);
           const current: (ISoundSubjectSample | undefined)[] = subjects.map(
@@ -91,8 +100,12 @@ export function prepareShotSoundSource(
               read: ReturnType<typeof prepareSampleSoundSubject>,
             ): ISoundSubjectSample | undefined => read(sample.time, channels),
           );
-          return {
-            mass: resolveSourceMass(compiled, event.subjects, current),
+          const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(
+            compiled, event.subjects, current, `$input.contract.events[${eventIndex}].subjects`,
+          );
+          if (!mass.success) return mass;
+          return { success: true, value: {
+            mass: mass.value,
             ...(event.kind === "contact"
               ? {
                   contact: (): IAutoMovieProductionSoundEvent.IContact =>
@@ -107,11 +120,10 @@ export function prepareShotSoundSource(
                     ),
                 }
               : {}),
-          };
+          } };
         },
-      };
-    },
-  );
+      });
+  }
 
   const footfalls: readonly IAutoMovieFootfall[] =
     compiled.shot.footfalls ?? [];
@@ -127,20 +139,21 @@ export function prepareShotSoundSource(
       footfall: IAutoMovieFootfall,
     ) => IAutoMovieProductionSoundEvent.IContact =
       prepareDeriveProductionSoundFootfall(compiled, prepared);
-    for (const footfall of footfalls)
+    for (const [index, footfall] of footfalls.entries())
       occurrences.push({
         id: footfall.id,
         kind: "contact",
         time: footfall.time,
-        read: (): IReadSoundOccurrence => ({
+        path: `$input.compiled.shot.footfalls[${index}]`,
+        read: (): ReturnType<ISoundOccurrence["read"]> => ({ success: true, value: {
           mass: { centroid: footfall.point, count: 1, variance: 0 },
           contact: (): IAutoMovieProductionSoundEvent.IContact =>
             contact(footfall),
-        }),
+        } }),
       });
   }
 
-  return {
+  const value: IShotSoundSource = {
     occurrences,
     listenerAt: prepareResolveCameraAt(
       camera.transform,
@@ -148,4 +161,5 @@ export function prepareShotSoundSource(
       camera.id,
     ),
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }

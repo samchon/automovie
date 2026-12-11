@@ -87,9 +87,11 @@ export function describeDrawScene(
     height: scene.height,
     ...(scene.delivery === undefined ? {} : { delivery: scene.delivery }),
     ...(scene.sound === undefined ? {} : { sound: scene.sound }),
-    ...(scene.soundEvents === undefined
-      ? {}
-      : { soundEvents: scene.soundEvents() }),
+    ...(scene.prepareSoundEvents !== undefined
+      ? { soundEventPreparation: scene.prepareSoundEvents() }
+      : scene.soundEvents === undefined
+        ? {}
+        : { soundEvents: scene.soundEvents() }),
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [...new Set<string>([
       ...Object.keys(scene.views ?? {}),

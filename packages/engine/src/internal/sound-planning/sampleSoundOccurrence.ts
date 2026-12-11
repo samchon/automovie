@@ -1,5 +1,7 @@
 import type {
   IAutoMovieResolvedCamera,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,9 +25,11 @@ import type { ISoundOccurrenceSample } from "./ISoundOccurrenceSample";
 export function sampleSoundOccurrence(
   occurrence: ISoundOccurrence,
   listenerAt: (time: number) => IAutoMovieResolvedCamera,
-): ISoundOccurrenceSample {
+): IAutoMovieResult<ISoundOccurrenceSample, IAutoMovieConstraintError, null> {
+  const read: ReturnType<ISoundOccurrence["read"]> = occurrence.read();
+  if (!read.success) return read;
   const listener: IAutoMovieResolvedCamera = listenerAt(occurrence.time);
-  const { mass, contact }: IReadSoundOccurrence = occurrence.read();
+  const { mass, contact }: IReadSoundOccurrence = read.value;
   const delta: IAutoMovieVector3 = subtract(mass.centroid, listener.position);
   const distanceMeters: number = length(delta);
   const local: IAutoMovieVector3 = rotateVector(
@@ -37,7 +41,7 @@ export function sampleSoundOccurrence(
     distanceMeters,
     spreadRadiusMeters,
   );
-  return {
+  return { success: true, value: {
     emitter: mass.centroid,
     listener: listener.position,
     distanceMeters,
@@ -48,5 +52,5 @@ export function sampleSoundOccurrence(
     pan: clamp(local.x / Math.max(rmsDistanceMeters, 1e-9), -1, 1),
     attenuation: 1 / (1 + 0.08 * rmsDistanceMeters * rmsDistanceMeters),
     ...(contact === undefined ? {} : { contact: contact() }),
-  };
+  } };
 }

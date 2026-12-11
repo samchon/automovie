@@ -21,12 +21,24 @@ import { createSoundPropagationTestInputs } from "../test/engine/audio/createSou
 import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";
 import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
 import { productionSoundContract } from "../test/engine/productionSoundContract";
-import { productionSoundRefused } from "../test/engine/productionSoundRefused";
 import { shotContractFixture } from "../test/engine/shotContractFixture";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
-import { lowerFilmSoundEvents } from "./lowerFilmSoundEvents";
+import { lowerFilmSoundEvents as prepareFilmSoundEvents } from "./lowerFilmSoundEvents";
 
 const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
+
+function lowerFilmSoundEvents(
+  input: IAutoMovieLowerFilmSoundEvents.IProps,
+): IAutoMovieMixFilmSound.IEvents {
+  const prepared: ReturnType<typeof prepareFilmSoundEvents> = prepareFilmSoundEvents(input);
+  assert.ok(prepared.success);
+  return prepared.value;
+}
+
+function refusesLowering(read: () => ReturnType<typeof prepareFilmSoundEvents>, reason: string): boolean {
+  const prepared: ReturnType<typeof prepareFilmSoundEvents> = read();
+  return !prepared.success && prepared.errors.some((finding): boolean => finding.reason.includes(reason));
+}
 
 /** The 20 fps, three-second film the sound shot plays in. */
 const CLOCK: Pick<IAutoMovieLowerFilmSoundEvents.IProps, "fps" | "totalFrames"> =
@@ -338,34 +350,34 @@ describe("lowerFilmSoundEvents", (): void => {
         [
           "refusedUndeclaredShot",
           (): boolean =>
-            productionSoundRefused(
+            refusesLowering(
               () =>
-                lowerFilmSoundEvents({ ...soundFilm(), shots: new Map() }),
+                prepareFilmSoundEvents({ ...soundFilm(), shots: new Map() }),
               'plays shot "sound-shot", which its sound lowering does not declare',
             ),
         ],
         [
           "refusedFps",
           (): boolean =>
-            productionSoundRefused(
-              () => lowerFilmSoundEvents({ ...soundFilm(), fps: 0 }),
+            refusesLowering(
+              () => prepareFilmSoundEvents({ ...soundFilm(), fps: 0 }),
               "positive fps",
             ),
         ],
         [
           "refusedFrameCount",
           (): boolean =>
-            productionSoundRefused(
-              () => lowerFilmSoundEvents({ ...soundFilm(), totalFrames: 1.5 }),
+            refusesLowering(
+              () => prepareFilmSoundEvents({ ...soundFilm(), totalFrames: 1.5 }),
               "whole frame count",
             ),
         ],
         [
           "refusedCamera",
           (): boolean =>
-            productionSoundRefused(
+            refusesLowering(
               () =>
-                lowerFilmSoundEvents(
+                prepareFilmSoundEvents(
                   soundFilm({
                     contract: productionSoundContract(),
                     compiled: {
@@ -380,9 +392,9 @@ describe("lowerFilmSoundEvents", (): void => {
         [
           "refusedUndeclaredEvent",
           (): boolean =>
-            productionSoundRefused(
+            refusesLowering(
               () =>
-                lowerFilmSoundEvents(
+                prepareFilmSoundEvents(
                   soundFilm({
                     contract: { ...productionSoundContract(), events: [] },
                     compiled: source,
@@ -394,9 +406,9 @@ describe("lowerFilmSoundEvents", (): void => {
         [
           "refusedSubject",
           (): boolean =>
-            productionSoundRefused(
+            refusesLowering(
               () =>
-                lowerFilmSoundEvents(
+                prepareFilmSoundEvents(
                   soundFilm({
                     contract: {
                       ...productionSoundContract(),
@@ -423,6 +435,17 @@ describe("lowerFilmSoundEvents", (): void => {
         refusedUndeclaredEvent: true,
         refusedSubject: true,
       }, "sound lowering refuses missing and inconsistent inputs");
+  });
+
+  test("retains a played shot's realized sounds and locates an independently missing shot", (): void => {
+    const input: IAutoMovieLowerFilmSoundEvents.IProps = soundFilm();
+    const prepared: ReturnType<typeof prepareFilmSoundEvents> = prepareFilmSoundEvents({
+      ...input,
+      entries: [...input.entries, { entry: 1, shot: "missing", start: 2, played: 1, offset: 0 }],
+    });
+    assert.equal(prepared.success, false);
+    assert.equal(prepared.errors[0]?.path, '$input.shots["missing"]');
+    assert.deepEqual(prepared.value, lowerFilmSoundEvents(input));
   });
 
   test("a contact's foley follows from what touched what, how large each body is and how fast they met", (): void => {

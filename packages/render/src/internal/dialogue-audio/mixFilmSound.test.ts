@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { requireVideoValue } from "../test/requireVideoValue";
@@ -73,6 +73,7 @@ describe("mixFilmSound", (): void => {
     patch: Partial<IAutoMovieFilmSound> = {},
     reads: string[] = [],
     events?: IAutoMovieMixFilmSound.IEvents,
+    eventPreparation?: IAutoMovieMixFilmSound.IEventPreparation,
   ): ReturnType<typeof mixFilmSound> {
     return mixFilmSound({
       sound: { lines: [dialogue], cues: [effect], speakers: [], ...patch },
@@ -85,8 +86,27 @@ describe("mixFilmSound", (): void => {
         return bytes;
       },
       ...(events === undefined ? {} : { events }),
+      ...(eventPreparation === undefined ? {} : { eventPreparation }),
     });
   }
+
+  test("keeps the admitted mix and the source finding when a scheduled event is refused", async (): Promise<void> => {
+    const events: IAutoMovieMixFilmSound.IEvents = { events: [knock] };
+    const finding: IAutoMovieConstraintError = {
+      domain: "constraint", kind: "coverage", severity: "error",
+      path: '$input.shots["missing"]', value: "missing",
+      expected: "A source for each played shot", reason: "The shot has no sound source",
+      fix: "Supply that shot's sound source.",
+    };
+    const actual: Awaited<ReturnType<typeof attempt>> = await attempt({}, [], undefined,
+      { success: false, value: events, errors: [finding] });
+    const admitted: IAutoMovieMixFilmSound.IResult = await mix({}, [], events);
+    assert.equal(actual.success, false);
+    assert.equal(actual.errors[0], finding);
+    assert.ok(actual.value !== null && "wav" in actual.value);
+    assert.equal(actual.value.sha256, admitted.sha256);
+    assert.deepEqual(actual.value.plan.events, admitted.plan.events);
+  });
 
   /** Sum of squared PCM16 samples of both channels over frames `[from, to)` at 2000 samples a frame. */
   function energy(wav: Uint8Array, from: number, to: number): number {

@@ -134,6 +134,15 @@ export namespace AutoMovieEngineSound {
   export function lowerFilmSoundEvents(
     props: IAutoMovieLowerFilmSoundEvents.IProps,
   ): IAutoMovieMixFilmSound.IEvents {
+    const lowered: ReturnType<typeof lowerFilmSoundEventsInternal> = lowerFilmSoundEventsInternal(props);
+    if (lowered.success) return lowered.value;
+    throw new Error(lowered.errors[0]!.reason);
+  }
+
+  /** Lower independent played events and retain findings from refused sounds. */
+  export function prepareFilmSoundEvents(
+    props: IAutoMovieLowerFilmSoundEvents.IProps,
+  ): ReturnType<typeof lowerFilmSoundEventsInternal> {
     return lowerFilmSoundEventsInternal(props);
   }
 

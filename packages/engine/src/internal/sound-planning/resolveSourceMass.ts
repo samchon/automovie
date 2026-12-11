@@ -1,9 +1,12 @@
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieVector3,
+  type IAutoMovieConstraintError,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
+import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { add } from "../vectors/vector3/add";
 import { create } from "../vectors/vector3/create";
 import { length } from "../vectors/vector3/length";
@@ -28,15 +31,14 @@ import type { ISoundMass } from "./ISoundMass";
  * @param current Each subject's current sample, or undefined where it has no
  *   spatial resolution.
  * @returns The combined centroid, member count and variance.
- * @throws When no member resolves, including a subject table that names only
- *   empty sets: no source is silence, which contradicts an event the contract
- *   says is audible.
+ * A subject table with no resolved member produces a coverage finding.
  */
 export function resolveSourceMass(
   compiled: IAutoMovieCompiledShotSource,
   subjects: readonly string[],
   current: readonly (ISoundSubjectSample | undefined)[],
-): ISoundMass {
+  path: string,
+): IAutoMovieResult<ISoundMass, IAutoMovieConstraintError, null> {
   const resolved: ISoundSubjectSample[] = current.filter(
     (source) => source !== undefined,
   );
@@ -45,9 +47,11 @@ export function resolveSourceMass(
     0,
   );
   if (count === 0)
-    throw new Error(
+    return { success: false, value: null, errors: [productionSoundFinding(
+      "coverage", path, subjects, "At least one spatially resolved source member",
       `Sound event in shot "${compiled.shot.id}" has no spatially resolved subject among ${subjects.join(", ")}.`,
-    );
+      "Place a sound-producing subject or choose a subject present in the shot.",
+    )] };
   const centroid: IAutoMovieVector3 = scale(
     resolved.reduce(
       (sum: IAutoMovieVector3, mass: ISoundMass): IAutoMovieVector3 =>
@@ -63,5 +67,5 @@ export function resolveSourceMass(
       );
       return sum + mass.count * (mass.variance + offset * offset);
     }, 0) / count;
-  return { centroid, count, variance };
+  return { success: true, value: { centroid, count, variance } };
 }

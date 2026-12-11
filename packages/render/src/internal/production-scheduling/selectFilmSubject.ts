@@ -179,7 +179,7 @@ export function selectFilmSubject<VerdictSource>(
         ...(eventSound === undefined
           ? {}
           : {
-              soundEvents: (): IAutoMovieMixFilmSound.IEvents =>
+              prepareSoundEvents: (): IAutoMovieMixFilmSound.IEventPreparation =>
                 lowerFilmEventSound(
                   name,
                   film,

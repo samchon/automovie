@@ -1,4 +1,4 @@
-import { IAutoMovieShotEventContract } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieShotEventContract } from "@automovie/interface";
 
 import type { IReadSoundOccurrence } from "./IReadSoundOccurrence";
 
@@ -17,6 +17,9 @@ export interface ISoundOccurrence {
   /** Shot-local second. */
   time: number;
 
+  /** Source address inside the prepared shot. */
+  path: string;
+
   /** Derive the source mass and contact, once an entry plays the instant. */
-  read: () => IReadSoundOccurrence;
+  read: () => IAutoMovieResult<IReadSoundOccurrence, IAutoMovieConstraintError, null>;
 }

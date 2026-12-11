@@ -76,6 +76,9 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    */
   soundEvents?: () => IAutoMovieMixFilmSound.IEvents;
 
+  /** Prepare the film's placed sounds and return findings with the admitted events. */
+  prepareSoundEvents?: () => IAutoMovieMixFilmSound.IEventPreparation;
+
   /** Supply the sequence entries on the output clock for delivery records. */
   cut?: IAutoMoviePlaybackTimeline;
 

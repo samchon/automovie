@@ -37,6 +37,9 @@ export interface IAutoMovieCaptureSubject
    */
   soundEvents?: IAutoMovieMixFilmSound.IEvents;
 
+  /** Scheduled sound and the findings of occurrences the subject could not schedule. */
+  soundEventPreparation?: IAutoMovieMixFilmSound.IEventPreparation;
+
   /**
    * The film's cut on the output clock: its sequence entries with their starts
    * and played spans. The delivery host records it against the frames it draws.

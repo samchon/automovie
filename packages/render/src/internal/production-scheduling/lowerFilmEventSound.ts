@@ -20,8 +20,8 @@ export function lowerFilmEventSound(
   film: Pick<IAutoMovieRenderFilm, "durationSeconds" | "fps">,
   eventSound: IAutoMovieRenderFilmProduction.IEventSound,
   entries: readonly IAutoMoviePlaybackEntry[] | undefined,
-): IAutoMovieMixFilmSound.IEvents {
-  return AutoMovieEngineSound.lowerFilmSoundEvents({
+): IAutoMovieMixFilmSound.IEventPreparation {
+  return AutoMovieEngineSound.prepareFilmSoundEvents({
     film: name,
     fps: film.fps,
     totalFrames: countEncodedFrames(film.fps, film.durationSeconds),

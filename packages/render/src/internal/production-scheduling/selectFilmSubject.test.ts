@@ -520,7 +520,9 @@ describe("selectFilmSubject", (): void => {
     ).create();
     let lowered: IAutoMovieMixFilmSound.IEvents;
     try {
-      lowered = subject.soundEvents!();
+      const prepared: IAutoMovieMixFilmSound.IEventPreparation = subject.prepareSoundEvents!();
+      assert.ok(prepared.success);
+      lowered = prepared.value;
     } finally {
       subject.dispose();
     }
@@ -545,7 +547,9 @@ describe("selectFilmSubject", (): void => {
       film({ eventSound }).film,
     ).create();
     try {
-      assert.deepEqual(whole.soundEvents!().events.map(
+      const prepared: IAutoMovieMixFilmSound.IEventPreparation = whole.prepareSoundEvents!();
+      assert.ok(prepared.success);
+      assert.deepEqual(prepared.value.events.map(
           (event: IAutoMovieProductionSoundEvent): number => event.frame,
         ), [12, 48]);
     } finally {

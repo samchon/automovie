@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieFilmSound } from "../production/IAutoMovieFilmSound";
 import type { IAutoMovieLoudnessIntent } from "../production/IAutoMovieLoudnessIntent";
 import type { IAutoMovieProductionFrameRate } from "../production/IAutoMovieProductionFrameRate";
@@ -47,6 +49,9 @@ export namespace IAutoMovieMixFilmSound {
      * subject's `soundEvents`; absent, the plan has no event.
      */
     events?: IAutoMovieMixFilmSound.IEvents | undefined;
+
+    /** Prepared event sound with the findings of any omitted occurrences. */
+    eventPreparation?: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   }
 
   /**
@@ -58,6 +63,9 @@ export namespace IAutoMovieMixFilmSound {
     IAutoMovieProductionSoundPlan,
     "events" | "propagationProfile"
   >;
+
+  /** The sound that could be placed and its original authored findings. */
+  export type IEventPreparation = IAutoMovieResult<IEvents, IAutoMovieConstraintError, IEvents | null>;
 
   /** The mixed soundtrack, the plan it was mixed from, and the adopted lines. */
   export interface IResult {
