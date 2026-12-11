@@ -18,7 +18,7 @@ export function solveRecoveryFeasibleDirection(
   rows: readonly IAutoMovieSimplexAtom[],
   tolerance: number,
   budget: IAutoMovieSimplexBudget,
-  charge: AutoMovieRecoveryBudgetCallback.Charge = (): void => {},
+  charge: AutoMovieRecoveryBudgetCallback.Charge = (): undefined => undefined,
 ): IAutoMovieResult<IAutoMovieRecoveryFeasibleDirection, IAutoMovieRecoveryError.ISceneBudget, null> {
   const metadataWork: number = 4 * rows.length;
   if (metadataWork >= budget.maxWork)

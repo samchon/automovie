@@ -33,7 +33,7 @@ export function refineRecoveryFeasibleState<State>(
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   charge: AutoMovieRecoveryBudgetCallback.Charge,
   acceleration?: IAutoMovieRecoverySqpOptions,
-): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.IInterruption, null> {
   if (maxTrials < 1 || tolerance <= 0 || tolerance >= 1)
     throw new Error("camera-feasible: termination and trial limits required");
   if (

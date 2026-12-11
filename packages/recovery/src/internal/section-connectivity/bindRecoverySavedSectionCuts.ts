@@ -89,7 +89,8 @@ export function bindRecoverySavedSectionCuts(
     rawContours: [],
   };
   for (const [contourIndex, contour] of input.contours.entries()) {
-    input.checkpoint();
+    const polled: ReturnType<typeof input.checkpoint> = input.checkpoint();
+    if (polled?.success === false) return polled;
     const saved: IAutoMovieRecoverySourceLineage = records.get(contourIndex)!;
     const support: Set<number> = collectRecoveryContourFaceSupport(
       contour.pts,

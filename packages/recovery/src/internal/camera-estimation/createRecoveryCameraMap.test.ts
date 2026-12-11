@@ -11,6 +11,7 @@ import type {
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("createRecoveryCameraMap", (): void => {
   // Three prescribed cameras in the first camera's unit-baseline gauge see
@@ -40,7 +41,7 @@ describe("createRecoveryCameraMap", (): void => {
     });
   }
   function create(seedMatches: number): IAutoMovieRecoveryCameraMapEstimate {
-    return createRecoveryCameraMap(fixture.input, fixture.features, charts, pairs(seedMatches), 0, (): void => {});
+    return requireRecoveryValue(createRecoveryCameraMap(fixture.input, fixture.features, charts, pairs(seedMatches), 0, (): undefined => undefined));
   }
   function near(actual: readonly number[], expected: readonly number[], tolerance: number): boolean {
     return actual.length === expected.length && actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= tolerance);

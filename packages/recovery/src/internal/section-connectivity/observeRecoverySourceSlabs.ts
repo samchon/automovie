@@ -1,4 +1,7 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryEventRegion,
@@ -16,8 +19,8 @@ import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBracke
 /** Attach measured source components to observed section port identities. */
 export function observeRecoverySourceSlabs(
   input: IAutoMovieRecoverySourceSlabsObservation.IInput,
-): IAutoMovieRecoverySlabObservation[] {
-  if (!input.pairs.length) return [];
+): IAutoMovieResult<IAutoMovieRecoverySlabObservation[], IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoverySlabObservation[] | null> {
+  if (!input.pairs.length) return { success: true, value: [] };
   const region: (
     query: IAutoMovieRecoveryEventRegion.IQuery,
   ) => IAutoMovieRecoveryEventRegion.IResult = createRecoveryEventRegion({
@@ -56,7 +59,8 @@ export function observeRecoverySourceSlabs(
   }
   const records: IAutoMovieRecoverySlabObservation[] = [];
   for (const pair of input.pairs) {
-    input.checkpoint?.();
+    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
+    if (polled?.success === false) return { ...polled, value: records.length === 0 ? null : records };
     const ports: Array<IObserveRecoverySourceSlabsPort> = [];
     const portById: Map<string, IObserveRecoverySourceSlabsPort> = new Map();
     for (const side of ["before", "after"] as const) {
@@ -302,9 +306,10 @@ export function observeRecoverySourceSlabs(
       });
     }
     records.push(record);
-    input.observe?.(record);
+    const observed: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(record);
+    if (observed?.success === false) return { ...observed, value: records };
   }
-  return records;
+  return { success: true, value: records };
 }
 
 interface IObserveRecoverySourceSlabsPort {

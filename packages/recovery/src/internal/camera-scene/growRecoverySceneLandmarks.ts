@@ -32,7 +32,7 @@ export function growRecoverySceneLandmarks(
   budget: IAutoMovieRecoveryCameraSceneBudget,
   work: IAutoMovieRecoverySceneWork,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ISceneBudget, null> {
+): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.IInterruption, null> {
   const activeCount: number = poses.reduce(
     (sum: number, pose: IAutoMovieRecoveryMapPose | null): number =>
       sum + (pose === null ? 0 : 1),

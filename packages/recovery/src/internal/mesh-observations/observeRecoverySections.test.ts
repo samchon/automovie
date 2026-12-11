@@ -758,6 +758,9 @@ describe("observeRecoverySections", (): void => {
       "slab callback cancellation accepted",
     );
     assert.equal(delivered, 1, "cancellation stops slab delivery");
+    assert.equal(cancelled.success, false);
+    assert.equal(cancelled.errors[0]?.path, "source-slabs");
+    assert.equal(cancelled.value?.summary.sections, 3);
     for (const slabPairs of [
       [{ beforeMm: 1.5, afterMm: 0.5 }],
       [{ beforeMm: 0.5, afterMm: 1 }],

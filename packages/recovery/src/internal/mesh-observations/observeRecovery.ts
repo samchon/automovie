@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryDefaultObservationOptions,
@@ -14,6 +15,8 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
@@ -67,29 +70,40 @@ export function observeRecovery(
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(operator, "cancelled", ["Cancelled before observation"]);
+      return interruptedRecovery(operator, recoveryCancellation("mesh-observation"));
 
-    const value: IAutoMovieRecoveryMeshSections =
+    const extracted: ReturnType<typeof extractRecoveryMeshSections> =
       extractRecoveryMeshSections(
         input,
-        (phase: string, completed: number, total: number): void => {
+        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           if (pollRecoveryCancellation(cancellation))
-            throw new Error("Observation cancelled");
+            return recoveryCancellation(phase);
           options.onProgress?.(phase, completed, total);
+          return pollRecoveryCancellation(cancellation) ? recoveryCancellation(phase) : undefined;
         },
         options.sectionLimit,
         options.onSourceLineage === undefined
           ? undefined
-          : (observation: IAutoMovieRecoverySourceLineage): void => {
+          : (observation: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
               if (pollRecoveryCancellation(cancellation))
-                throw new Error("Observation cancelled");
+                return recoveryCancellation("source-lineage");
               options.onSourceLineage!(observation);
-              if (pollRecoveryCancellation(cancellation))
-                throw new Error("Observation cancelled");
+              return pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-lineage") : undefined;
             },
       );
+    function coefficients(value: IAutoMovieRecoveryMeshSections): unknown {
+      return options.curveFormat === undefined || options.curveFormat === "bezier"
+        ? value
+        : convertRecoveryCurveBundle(value, options.curveFormat);
+    }
+    if (!extracted.success)
+      return interruptedRecovery(operator, {
+        ...extracted,
+        value: extracted.value === null ? null : coefficients(extracted.value),
+      });
+    const value: IAutoMovieRecoveryMeshSections = extracted.value;
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(operator, "cancelled", ["Cancelled before publication"]);
+      return interruptedRecovery(operator, { ...recoveryCancellation("mesh-publication"), value: coefficients(value) });
     const partial: boolean =
       value.coverage?.complete === false ||
       value.topologyGaps.length > 0 ||
@@ -103,15 +117,13 @@ export function observeRecovery(
     return completeRecovery(
       operator,
       partial ? "partial" : "complete",
-      options.curveFormat === undefined || options.curveFormat === "bezier"
-          ? value
-          : convertRecoveryCurveBundle(value, options.curveFormat),
+      coefficients(value),
       value.diagnostics.slice(),
     );
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,
-      cancellation.requested ? "cancelled" : "failed",
+      "failed",
       [
         failure instanceof Error ? failure.message : String(failure),
       ],

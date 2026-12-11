@@ -36,7 +36,7 @@ export function refineRecoveryCameraMap(
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  charge: AutoMovieRecoveryBudgetCallback.Charge = (): void => {},
+  charge: AutoMovieRecoveryBudgetCallback.Charge = (): undefined => undefined,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
 ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {

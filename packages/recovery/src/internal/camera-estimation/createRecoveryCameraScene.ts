@@ -55,7 +55,7 @@ export function createRecoveryCameraScene(
   charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
   pairs: readonly IAutoMovieRecoveryTrackPair[],
   descriptorComparisons: number,
-  checkpoint: (phase: string, completed: number, total: number) => void,
+  checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoveryCameraSceneEstimate,
@@ -88,23 +88,23 @@ export function createRecoveryCameraScene(
   let routing: IAutoMovieRecoverySceneFeasibleRouting | null = routed?.value ?? null;
   let callbackFailed: boolean = false;
   const notify: AutoMovieRecoveryBudgetCallback.Progress =
-    routing === null
-      ? checkpoint
-      : (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.IStatus => {
+    (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+      if (routing !== null) {
           const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(
             routingWork!,
-            routing!.execution,
+            routing.execution,
             "linearWork",
             32,
           );
           if (!charged.success) return charged;
-          try {
-            checkpoint(phase, completed, total);
-          } catch (error: unknown) {
-            callbackFailed = true;
-            throw error;
-          }
-        };
+      }
+      try {
+        return checkpoint(phase, completed, total);
+      } catch (error: unknown) {
+        callbackFailed = true;
+        throw error;
+      }
+    };
   const linked: IAutoMovieRecoveryTrackLinkage = linkRecoveryCameraTracks(
     features,
     pairs,
@@ -117,7 +117,7 @@ export function createRecoveryCameraScene(
       ): [number, (typeof linked.tracks)[number]] => [track.id, track],
     ),
   );
-  const seed: IAutoMovieRecoveryCameraPairEstimate =
+  const seeded: ReturnType<typeof initializeRecoverySceneSeed> =
     initializeRecoverySceneSeed(
       input,
       features,
@@ -126,6 +126,8 @@ export function createRecoveryCameraScene(
       linked.tracks,
       checkpoint,
     );
+  if (!seeded.success && seeded.value === null) return { ...seeded, value: null };
+  const seed: IAutoMovieRecoveryCameraPairEstimate = seeded.value!;
   const result: IAutoMovieRecoveryCameraSceneEstimate = {
     schema: "automovie-recovery-camera-scene-estimate-v1",
     objectId: input.objectId,
@@ -206,6 +208,8 @@ export function createRecoveryCameraScene(
     errors: readonly IAutoMovieRecoveryError[],
     attempt?: IAutoMovieRecoverySceneAttempt,
   ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError> {
+    if (errors.some(({ kind }): boolean => kind === "cancelled"))
+      return { success: false, value: publish(), errors };
     const reasons: string[] = errors.map(({ reason }): string => reason);
     if (attempt !== undefined) {
       attempt.outcome = "budget-exhausted";
@@ -243,6 +247,7 @@ export function createRecoveryCameraScene(
       input.views.length,
     );
   }
+  if (!seeded.success) return { ...seeded, value: publish() };
   if (seed.pose === null) {
     result.refusalReasons.push("seed-pair-refused");
     return finish();
@@ -336,11 +341,12 @@ export function createRecoveryCameraScene(
       );
     let grew: boolean = false;
     for (const item of queue) {
-      checkpoint(
+      const polled: ReturnType<typeof checkpoint> = checkpoint(
         "scene-camera-attempt",
         result.registeredViews.length,
         input.views.length,
       );
+      if (polled?.success === false) return { ...polled, value: publish() };
       const attempt: IAutoMovieRecoverySceneAttempt = {
         viewIndex: item.view,
         revision: result.revision,
@@ -464,6 +470,8 @@ export function createRecoveryCameraScene(
           attempt.proposedObservations = proposal.proposedObservations;
         }
         if (!checkpointResult.success) {
+          if (checkpointResult.errors.some(({ kind }): boolean => kind === "cancelled"))
+            return { ...checkpointResult, value: publish() };
           if (checkpointResult.errors.some(({ kind }): boolean => kind === "scene-budget"))
             return budgetRefusal(checkpointResult.errors, attempt);
           attempt.errors = checkpointResult.errors;

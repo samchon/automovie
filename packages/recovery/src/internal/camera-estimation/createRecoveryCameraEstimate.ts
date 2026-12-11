@@ -1,15 +1,18 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarConsensusFitting,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageFeaturesMatching,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -47,8 +50,8 @@ export function createRecoveryCameraEstimate(
     IAutoMovieRecoveryCameraChartCreation.IResult,
     IAutoMovieRecoveryCameraChartCreation.IResult,
   ],
-  checkpoint: (phase: string, completed: number, total: number) => void,
-): IAutoMovieRecoveryCameraPairEstimate {
+  checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraPairEstimate | null> {
   const identity: Pick<
     IAutoMovieRecoveryCameraPairEstimate.IObservations,
     "schema" | "objectId" | "cohort"
@@ -110,13 +113,31 @@ export function createRecoveryCameraEstimate(
   };
   if (matches.length < 8)
     return {
-      ...identity,
-      success: false,
-      refusalReasons: ["insufficient-appearance-matches"],
-      ...observations,
-      consensus: null,
-      pose: null,
+      success: true,
+      value: {
+        ...identity,
+        success: false,
+        refusalReasons: ["insufficient-appearance-matches"],
+        ...observations,
+        consensus: null,
+        pose: null,
+      },
     };
+  function interrupted(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption>,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption> {
+    return {
+      ...failure,
+      value: {
+        ...identity,
+        ...observations,
+        success: false,
+        refusalReasons: [failure.errors.map(({ reason }) => reason).join("; ")],
+        consensus: null,
+        pose: null,
+      },
+    };
+  }
   const refusalReasons: string[] = [];
   const first: [number, number][] = matches.map(
     (match: (typeof matches)[number]): [number, number] => match.first,
@@ -126,7 +147,7 @@ export function createRecoveryCameraEstimate(
   );
   const p: typeof input.policy = input.policy,
     b: typeof input.budget = input.budget;
-  const epipolar: IAutoMovieRecoveryEpipolarConsensusFitting.IResult =
+  const fitted: ReturnType<typeof fitRecoveryEpipolarConsensus> =
     fitRecoveryEpipolarConsensus(
       first,
       second,
@@ -134,9 +155,11 @@ export function createRecoveryCameraEstimate(
       charts[1],
       p,
       b,
-      (completed: number, total: number): void =>
+      (completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
         checkpoint("epipolar-consensus", completed, total),
     );
+  if (!fitted.success) return interrupted(fitted);
+  const epipolar: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = fitted.value;
   const indices: number[] = epipolar.score.indices;
   for (const at of indices) observations.matches[at]!.epipolarInlier = true;
   const consensus: NonNullable<
@@ -192,7 +215,8 @@ export function createRecoveryCameraEstimate(
     (at: number): [number, number] => second[at]!,
   );
   let pose: IAutoMovieRecoveryCameraPoseSelection.IResult | null = null;
-  checkpoint("camera-qualification", 0, 1);
+  const qualifying: ReturnType<typeof checkpoint> = checkpoint("camera-qualification", 0, 1);
+  if (qualifying?.success === false) return interrupted(qualifying);
   if (epipolar.matrix !== null && indices.length >= 8) {
     try {
       consensus.finalDesignSingularRatio = fitRecoveryEpipolarMatrix(
@@ -298,15 +322,17 @@ export function createRecoveryCameraEstimate(
     consensus.inlierImageHullFractions = [fractions[0]!, fractions[1]!];
   } else refusalReasons.push("insufficient-calibrated-support");
   if (indices.length >= 4) {
-    const homography: IAutoMovieRecoveryHomographyConsensusFitting.IResult =
+    const homographyFit: ReturnType<typeof fitRecoveryHomographyConsensus> =
       fitRecoveryHomographyConsensus(
         inlierFirst,
         inlierSecond,
         p,
         b,
-        (completed: number, total: number): void =>
+        (completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint("homography-consensus", completed, total),
       );
+    if (!homographyFit.success) return interrupted(homographyFit);
+    const homography: IAutoMovieRecoveryHomographyConsensusFitting.IResult = homographyFit.value;
     consensus.homography = {
       population: homography.population,
       support: homography.score.indices.length,
@@ -355,6 +381,7 @@ export function createRecoveryCameraEstimate(
       consensus,
       pose: null,
     };
-  checkpoint("camera-qualification", 1, 1);
-  return result;
+  const finished: ReturnType<typeof checkpoint> = checkpoint("camera-qualification", 1, 1);
+  if (finished?.success === false) return { ...finished, value: result };
+  return { success: true, value: result };
 }

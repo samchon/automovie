@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryOperator,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
@@ -12,6 +13,8 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
@@ -36,10 +39,6 @@ export function estimateRecoveryCameraScene(
   options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
   const operator: AutoMovieRecoveryOperator = "calibrated-camera-scene-v1";
-  const cancellation: Error = new Error(
-    "Camera scene cancelled at a cooperative checkpoint",
-  );
-  cancellation.name = "RecoverySceneCancellation";
   let admitted: boolean = false,
     callback: boolean = false;
   const polling: IRecoveryCancellation = {
@@ -48,7 +47,8 @@ export function estimateRecoveryCameraScene(
     callback: false,
   };
   try {
-    if (pollRecoveryCancellation(polling)) throw cancellation;
+    if (pollRecoveryCancellation(polling))
+      return interruptedRecovery(operator, recoveryCancellation("camera-scene-admission"));
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
       admitRecoveryCameraScene(input);
     const stable: IAutoMovieRecoveryCameraSceneInput = {
@@ -69,30 +69,24 @@ export function estimateRecoveryCameraScene(
       ),
     };
     admitted = true;
-    function checkpoint(phase: string, completed: number, total: number): void {
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+    function checkpoint(phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+      if (pollRecoveryCancellation(polling)) return recoveryCancellation(phase);
       callback = true;
-      try {
-        options.onProgress?.(phase, completed, total);
-      } catch (error: unknown) {
-        const failure: Error = new Error(
-          error instanceof Error ? error.message : String(error),
-        );
-        failure.name = "RecoverySceneObserverFailure";
-        throw failure;
-      }
+      options.onProgress?.(phase, completed, total);
       callback = false;
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
     }
-    const observed: IAutoMovieRecoveryCameraSetObservation =
+    const observation: ReturnType<typeof observeRecoveryCameraSet> =
       observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
         stable.seedBudget,
         stable.budget.maxDescriptorPairs,
-        (phase: string, completed: number, total: number): void =>
+        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint(`scene-${phase}`, completed, total),
       );
+    if (!observation.success) return interruptedRecovery(operator, { ...observation, value: null });
+    const observed: IAutoMovieRecoveryCameraSetObservation = observation.value;
     const scene: ReturnType<typeof createRecoveryCameraScene> =
       createRecoveryCameraScene(
         stable,
@@ -103,11 +97,12 @@ export function estimateRecoveryCameraScene(
         checkpoint,
       );
     if (!scene.success)
-      return scene.value !== null && scene.value.registeredViews.length > 0
-        ? { ...scene, value: scene.value, operator, type: "partial" }
-        : { ...scene, operator, type: "refused" };
+      return scene.value?.registeredViews.length === 0 && !scene.errors.some(({ kind }) => kind === "cancelled")
+        ? { ...scene, operator, type: "refused" }
+        : interruptedRecovery(operator, scene);
     const value: IAutoMovieRecoveryCameraSceneEstimate = scene.value;
-    checkpoint("camera-scene-ready", 1, 1);
+    const finished: ReturnType<typeof checkpoint> = checkpoint("camera-scene-ready", 1, 1);
+    if (finished?.success === false) return interruptedRecovery(operator, { ...finished, value });
     return completeRecovery(
       operator,
       "partial",
@@ -119,8 +114,6 @@ export function estimateRecoveryCameraScene(
       ],
     );
   } catch (error: unknown) {
-    if (error === cancellation && !callback && !polling.callback)
-      return terminateRecovery(operator, "cancelled", [cancellation.message]);
     return terminateRecovery(
       operator,
       admitted || callback || polling.callback ? "failed" : "refused",

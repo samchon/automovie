@@ -84,8 +84,26 @@ describe("observeRecoverySlabs", (): void => {
 
   test("stops before work when cancelled and fails on an unresolved plane", (): void => {
     const cancelled = observeRecoverySlabs(input, { cancelled: (): boolean => true });
-    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Cancelled before source slab observation"]]);
+    assert.equal(cancelled.success, false);
+    assert.equal(cancelled.value, null);
+    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Recovery cancelled at source-slab-admission"]]);
+    assert.equal(cancelled.errors[0]?.path, "source-slab-admission");
     const parallel = observeRecoverySlabs({ ...input, reference: [0, 0, 2] });
     assert.deepEqual([parallel.type, recoveryReasons(parallel)], ["failed", ["Plane reference is parallel to its normal"]]);
+  });
+
+  test("retains a bound cut when cancelled before observing slabs", (): void => {
+    const controller: AbortController = new AbortController();
+    const cancelled: ReturnType<typeof observeRecoverySlabs> = observeRecoverySlabs(input, {
+      cancelled: (): boolean => controller.signal.aborted,
+      onProgress: (phase: string, completed: number): void => {
+        if (phase === "source-slab-cuts" && completed === 1) controller.abort();
+      },
+    });
+    assert.equal(cancelled.success, false);
+    assert.equal(cancelled.type, "cancelled");
+    assert.equal(cancelled.errors[0]?.path, "source-slab-cuts");
+    assert.deepEqual(cancelled.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+    assert.deepEqual(cancelled.value?.slabs, []);
   });
 });

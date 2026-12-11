@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryOperator,
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
@@ -14,6 +15,8 @@ import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   extractRecoveryImageFeatures,
 } from "../image-descriptors/extractRecoveryImageFeatures";
@@ -31,8 +34,8 @@ import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
  *
  * A completed operation is partial: the artifact may accept a conditional
  * relative pose or record every camera refusal, and neither outcome recovers a
- * surface or physical scale. Cancelled, invalid and failed computations publish
- * no artifact. Cancellation is cooperative at progress checkpoints; a blocked
+ * surface or physical scale. A cancellation preserves any usable observations.
+ * Cancellation is cooperative at progress checkpoints; a blocked
  * synchronous event loop cannot receive a later event-loop cancellation. Caller
  * callbacks may request cancellation but cannot change the admitted policy or
  * provenance.
@@ -44,16 +47,14 @@ export function estimateRecoveryCameraPair(
   const operator: AutoMovieRecoveryOperator = "calibrated-image-pair-v1";
   let admitted: boolean = false,
     callback: boolean = false;
-  const cancellation: Error = new Error(
-    "Camera observation cancelled at a cooperative checkpoint",
-  );
   const polling: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,
     callback: false,
   };
   try {
-    if (pollRecoveryCancellation(polling)) throw cancellation;
+    if (pollRecoveryCancellation(polling))
+      return interruptedRecovery(operator, recoveryCancellation("camera-observation"));
     const prepared: IAutoMovieRecoveryCameraPairAdmission.IResult =
       admitRecoveryCameraPair(input);
     const stable: IAutoMovieRecoveryCameraPairInput = {
@@ -72,22 +73,25 @@ export function estimateRecoveryCameraPair(
       ),
     };
     admitted = true;
-    function checkpoint(phase: string, completed: number, total: number): void {
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+    function checkpoint(phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+      if (pollRecoveryCancellation(polling)) return recoveryCancellation(phase);
       callback = true;
       options.onProgress?.(phase, completed, total);
       callback = false;
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
     }
     const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
-    checkpoint("image-features", 0, 2);
+    const start: ReturnType<typeof checkpoint> = checkpoint("image-features", 0, 2);
+    if (start?.success === false) return interruptedRecovery(operator, start);
     for (const view of stable.views) {
       features.push(
         extractRecoveryImageFeatures(view, stable.policy, stable.budget),
       );
-      checkpoint("image-features", features.length, 2);
+      const polled: ReturnType<typeof checkpoint> = checkpoint("image-features", features.length, 2);
+      if (polled?.success === false) return interruptedRecovery(operator, polled);
     }
-    checkpoint("descriptor-matching", 0, 1);
+    const matching: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", 0, 1);
+    if (matching?.success === false) return interruptedRecovery(operator, matching);
     const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
       matchRecoveryImageFeatures(
         features[0]!.points,
@@ -95,8 +99,9 @@ export function estimateRecoveryCameraPair(
         stable.policy.descriptorDistanceRatio,
         stable.budget.maxDescriptorPairs,
       );
-    checkpoint("descriptor-matching", 1, 1);
-    const value: IAutoMovieRecoveryCameraPairEstimate =
+    const matched: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", 1, 1);
+    if (matched?.success === false) return interruptedRecovery(operator, matched);
+    const estimated: ReturnType<typeof createRecoveryCameraEstimate> =
       createRecoveryCameraEstimate(
         stable,
         features,
@@ -104,7 +109,10 @@ export function estimateRecoveryCameraPair(
         prepared.charts,
         checkpoint,
       );
-    checkpoint("observations-ready", 1, 1);
+    if (!estimated.success) return interruptedRecovery(operator, estimated);
+    const value: IAutoMovieRecoveryCameraPairEstimate = estimated.value;
+    const finished: ReturnType<typeof checkpoint> = checkpoint("observations-ready", 1, 1);
+    if (finished?.success === false) return interruptedRecovery(operator, { ...finished, value });
     return completeRecovery(
       operator,
       "partial",
@@ -118,8 +126,6 @@ export function estimateRecoveryCameraPair(
       ],
     );
   } catch (error: unknown) {
-    if (error === cancellation && !callback && !polling.callback)
-      return terminateRecovery(operator, "cancelled", [cancellation.message]);
     return terminateRecovery(
       operator,
       admitted || callback || polling.callback ? "failed" : "refused",

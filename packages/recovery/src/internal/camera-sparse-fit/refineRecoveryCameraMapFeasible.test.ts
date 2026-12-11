@@ -34,7 +34,7 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
   }
   function refine(offset: number): IAutoMovieRecoveryMapJointResult {
     const result: ReturnType<typeof refineRecoveryCameraMapFeasible> =
-      refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): void => {}, (): void => {});
+      refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): undefined => undefined, (): undefined => undefined);
     assert.ok(result.success);
     return result.value;
   }
@@ -82,8 +82,8 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
           policy,
           budget,
           { ...options, laggedLagrangianMetric: true },
-          (): void => {},
-          (): void => {},
+          (): undefined => undefined,
+          (): undefined => undefined,
         ),
       /lagged metric requires explicit SQP acceleration/u,
     );

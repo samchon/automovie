@@ -4,6 +4,7 @@ import type {
 } from "..";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
+import type { AutoMovieRecoveryBudgetCallback } from "./AutoMovieRecoveryBudgetCallback";
 import type { IAutoMovieMeshPlaneContour } from "./IAutoMovieMeshPlaneContour";
 import type { IAutoMovieRecoverySlabs } from "./IAutoMovieRecoverySlabs";
 
@@ -31,7 +32,7 @@ export namespace IAutoMovieRecoverySavedSectionCutsBinding {
     prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult;
 
     /** Synchronous checkpoint called when comparing the raw contour records. */
-    checkpoint: () => void;
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint;
   }
 
   /**

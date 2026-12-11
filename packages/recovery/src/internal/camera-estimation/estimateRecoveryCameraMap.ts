@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryOperator,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapEstimate,
@@ -12,6 +13,8 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
@@ -35,9 +38,6 @@ export function estimateRecoveryCameraMap(
   options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate> {
   const operator: AutoMovieRecoveryOperator = "calibrated-three-camera-map-v1";
-  const cancellation: Error = new Error(
-    "Camera map cancelled at a cooperative checkpoint",
-  );
   let admitted: boolean = false,
     callback: boolean = false;
   const polling: IRecoveryCancellation = {
@@ -46,7 +46,8 @@ export function estimateRecoveryCameraMap(
     callback: false,
   };
   try {
-    if (pollRecoveryCancellation(polling)) throw cancellation;
+    if (pollRecoveryCancellation(polling))
+      return interruptedRecovery(operator, recoveryCancellation("camera-map-admission"));
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] =
       admitRecoveryCameraMap(input);
     const stable: IAutoMovieRecoveryCameraMapInput = {
@@ -67,23 +68,25 @@ export function estimateRecoveryCameraMap(
       ),
     };
     admitted = true;
-    function checkpoint(phase: string, completed: number, total: number): void {
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+    function checkpoint(phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+      if (pollRecoveryCancellation(polling)) return recoveryCancellation(phase);
       callback = true;
       options.onProgress?.(phase, completed, total);
       callback = false;
-      if (pollRecoveryCancellation(polling)) throw cancellation;
+      return pollRecoveryCancellation(polling) ? recoveryCancellation(phase) : undefined;
     }
-    const observed: IAutoMovieRecoveryCameraSetObservation =
+    const observation: ReturnType<typeof observeRecoveryCameraSet> =
       observeRecoveryCameraSet(
         stable.views,
         stable.seedPolicy,
         stable.seedBudget,
         stable.budget.maxDescriptorPairs,
-        (phase: string, completed: number, total: number): void =>
+        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint(`map-${phase}`, completed, total),
       );
-    const value: IAutoMovieRecoveryCameraMapEstimate = createRecoveryCameraMap(
+    if (!observation.success) return interruptedRecovery(operator, { ...observation, value: null });
+    const observed: IAutoMovieRecoveryCameraSetObservation = observation.value;
+    const mapped: ReturnType<typeof createRecoveryCameraMap> = createRecoveryCameraMap(
       stable,
       observed.features,
       charts,
@@ -91,7 +94,10 @@ export function estimateRecoveryCameraMap(
       observed.descriptorComparisons,
       checkpoint,
     );
-    checkpoint("camera-map-ready", 1, 1);
+    if (!mapped.success) return interruptedRecovery(operator, mapped);
+    const value: IAutoMovieRecoveryCameraMapEstimate = mapped.value;
+    const finished: ReturnType<typeof checkpoint> = checkpoint("camera-map-ready", 1, 1);
+    if (finished?.success === false) return interruptedRecovery(operator, { ...finished, value });
     return completeRecovery(
       operator,
       "partial",
@@ -105,8 +111,6 @@ export function estimateRecoveryCameraMap(
       ],
     );
   } catch (error: unknown) {
-    if (error === cancellation && !callback && !polling.callback)
-      return terminateRecovery(operator, "cancelled", [cancellation.message]);
     return terminateRecovery(
       operator,
       admitted || callback || polling.callback ? "failed" : "refused",

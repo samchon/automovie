@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
@@ -21,10 +22,8 @@ import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySectionObservation,
-  IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
-  IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -155,10 +154,10 @@ export namespace AutoMovieRecoveryShape {
    */
   export function extractMeshSections(
     input: IAutoMovieRecoveryInput,
-    progress?: (phase: string, completed: number, total: number) => void,
+    progress?: AutoMovieRecoveryBudgetCallback.Progress,
     sectionLimit?: number,
-    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => void,
-  ): IAutoMovieRecoveryMeshSections {
+    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  ): ReturnType<typeof extractRecoveryMeshSections> {
     return extractRecoveryMeshSections(
       input,
       progress,
@@ -188,7 +187,7 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSection(
     input: IAutoMovieRecoverySectionObservation.IInput,
-  ): IAutoMovieRecoverySectionObservation.IResult {
+  ): ReturnType<typeof observeRecoverySection> {
     return observeRecoverySection(input);
   }
 
@@ -200,7 +199,7 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSourceSlabs(
     input: IAutoMovieRecoverySourceSlabsObservation.IInput,
-  ): IAutoMovieRecoverySlabObservation[] {
+  ): ReturnType<typeof observeRecoverySourceSlabs> {
     return observeRecoverySourceSlabs(input);
   }
 
@@ -212,7 +211,7 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSourceTerminals(
     input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
-  ): IAutoMovieRecoverySourceTerminal[] {
+  ): ReturnType<typeof observeRecoverySourceTerminals> {
     return observeRecoverySourceTerminals(input);
   }
 

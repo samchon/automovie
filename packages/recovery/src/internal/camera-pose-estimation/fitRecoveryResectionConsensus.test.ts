@@ -24,7 +24,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
       chart.inverse,
       fixture.input.policy,
       fixture.input.budget,
-      (): void => {},
+      (): undefined => undefined,
     ));
   }
 
@@ -64,10 +64,10 @@ describe("fitRecoveryResectionConsensus", (): void => {
       chart.inverse,
       fixture.input.policy,
       fixture.input.budget,
-      (): void => {
+      (): undefined => {
         checkpoints++;
       },
-      (): void => {
+      (): undefined => {
         proposals++;
       },
     ));

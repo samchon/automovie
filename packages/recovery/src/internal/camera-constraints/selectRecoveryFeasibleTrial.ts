@@ -22,7 +22,7 @@ export function selectRecoveryFeasibleTrial<State>(
   trials: IAutoMovieRecoveryFeasibleTrials,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   charge: AutoMovieRecoveryBudgetCallback.Charge,
-): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.IInterruption, null> {
   if (
     remaining < 1 ||
     baseline.length < 1 ||
@@ -45,7 +45,7 @@ export function selectRecoveryFeasibleTrial<State>(
     correction: readonly number[] | null,
     slope: number,
     path: "baseline" | "nominal" | "numerical" | "corrected" | "half",
-  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleCandidate<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleCandidate<State>, IAutoMovieRecoveryError.IInterruption, null> {
     if (used >= remaining)
       throw new Error("camera-feasible: actual comparison horizon exceeded");
     const polled: ReturnType<typeof checkpoint> = checkpoint();

@@ -1,5 +1,6 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
@@ -9,12 +10,10 @@ import type {
   IAutoMovieRecoveryCameraPoseRefinement,
   IAutoMovieRecoveryCameraPoseSelection,
   IAutoMovieRecoveryCameraResidualsScore,
-  IAutoMovieRecoveryEpipolarConsensusFitting,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryEpipolarMatrixCalibrate,
   IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryEpipolarModelRefinement,
-  IAutoMovieRecoveryHomographyConsensusFitting,
   IAutoMovieRecoveryHomographyErrorsMeasurement,
   IAutoMovieRecoveryHomographyFitting,
   IAutoMovieRecoveryImagePointsNormalization,
@@ -281,8 +280,8 @@ export namespace AutoMovieRecoveryCameraGeometry {
     second: IAutoMovieRecoveryCameraChartCreation.IResult,
     policy: IAutoMovieRecoveryCameraPairInput["policy"],
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
-    checkpoint: (completed: number, total: number) => void,
-  ): IAutoMovieRecoveryEpipolarConsensusFitting.IResult {
+    checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  ): ReturnType<typeof fitRecoveryEpipolarConsensus> {
     return fitRecoveryEpipolarConsensus(
       firstPoints,
       secondPoints,
@@ -305,8 +304,8 @@ export namespace AutoMovieRecoveryCameraGeometry {
     second: readonly (readonly [number, number])[],
     policy: IAutoMovieRecoveryCameraPairInput["policy"],
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
-    checkpoint: (completed: number, total: number) => void,
-  ): IAutoMovieRecoveryHomographyConsensusFitting.IResult {
+    checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+  ): ReturnType<typeof fitRecoveryHomographyConsensus> {
     return fitRecoveryHomographyConsensus(
       first,
       second,

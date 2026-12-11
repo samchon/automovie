@@ -26,6 +26,6 @@ describe("copyRecoveryUntiltedEstimate", (): void => {
       ["a negative multiplier", { ...estimate, multipliers: [0.5, -1] }, 2],
       ["a changed width", estimate, 3],
     ] as const)
-      assert.throws(() => copyRecoveryUntiltedEstimate(wrong, width, 4, (): void => {}), name);
+      assert.throws(() => copyRecoveryUntiltedEstimate(wrong, width, 4, (): undefined => undefined), name);
   });
 });

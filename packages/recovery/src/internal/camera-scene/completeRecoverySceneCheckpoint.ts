@@ -44,7 +44,7 @@ export function completeRecoverySceneCheckpoint(
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   onProposal:
     | AutoMovieRecoveryBudgetCallback.Proposal
-    | undefined = (): void => {},
+    | undefined = (): undefined => undefined,
   onTrace?:
     | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
     | undefined,

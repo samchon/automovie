@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraResidualsScore,
@@ -6,6 +7,8 @@ import type {
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryEpipolarModelRefinement,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -42,8 +45,8 @@ export function fitRecoveryEpipolarConsensus(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   policy: IAutoMovieRecoveryCameraPairInput["policy"],
   budget: IAutoMovieRecoveryCameraPairInput["budget"],
-  checkpoint: (completed: number, total: number) => void,
-): IAutoMovieRecoveryEpipolarConsensusFitting.IResult {
+  checkpoint: (completed: number, total: number) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+): IAutoMovieResult<IAutoMovieRecoveryEpipolarConsensusFitting.IResult, IAutoMovieRecoveryError.IInterruption, null> {
   if (firstPoints.length !== secondPoints.length || firstPoints.length < 8)
     throw new Error("camera-design: at least eight tentative pairs required");
   let matrix: number[] | null = null;
@@ -65,7 +68,8 @@ export function fitRecoveryEpipolarConsensus(
       trials < budget.maxRansacTrials &&
       (trials < budget.minimumRansacTrials || trials < required)
     ) {
-      checkpoint(trials, budget.maxRansacTrials);
+      const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+      if (polled?.success === false) return polled;
       // ASCII FUND gives this model a reproducible domain distinct from HOMO.
       const sample: number[] = sampleRecoveryCameraIndices(
         firstPoints.length,
@@ -167,7 +171,8 @@ export function fitRecoveryEpipolarConsensus(
       );
     }
     if (matrix === null || score.indices.length < 8) break;
-    checkpoint(trials, budget.maxRansacTrials);
+    const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+    if (polled?.success === false) return polled;
     finalReestimations++;
     try {
       finalRefinement = refineRecoveryEpipolarModel(
@@ -200,8 +205,9 @@ export function fitRecoveryEpipolarConsensus(
     )
       break;
   }
-  checkpoint(trials, budget.maxRansacTrials);
-  return {
+  const polled: ReturnType<typeof checkpoint> = checkpoint(trials, budget.maxRansacTrials);
+  if (polled?.success === false) return polled;
+  const value: IAutoMovieRecoveryEpipolarConsensusFitting.IResult = {
     matrix,
     score,
     trials,
@@ -214,4 +220,5 @@ export function fitRecoveryEpipolarConsensus(
     finalReestimations,
     finalRefinement,
   };
+  return { success: true, value };
 }

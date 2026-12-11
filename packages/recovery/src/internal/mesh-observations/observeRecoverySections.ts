@@ -1,8 +1,10 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryMeshIncidencePreparation,
   IAutoMovieRecoveryObservationOptions,
   IAutoMovieRecoveryResult,
@@ -16,12 +18,15 @@ import type {
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieRecoveryTerminalSeed,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -74,7 +79,7 @@ export function observeRecoverySections<
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(operator, "cancelled", ["Cancelled before section observation"]);
+      return interruptedRecovery(operator, recoveryCancellation("section-admission"));
     if (
       input.coordinatesMm.length === 0 ||
       new Set(input.coordinatesMm).size !== input.coordinatesMm.length ||
@@ -124,7 +129,7 @@ export function observeRecoverySections<
       throw new Error("Section frame has no nonzero axis");
     options.onProgress?.("fixed-sections", 0, input.coordinatesMm.length);
     if (pollRecoveryCancellation(cancellation))
-      throw new Error("Section observation cancelled");
+      return interruptedRecovery(operator, recoveryCancellation("fixed-sections"));
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
@@ -160,6 +165,36 @@ export function observeRecoverySections<
       spans: number = 0;
     const coordinates: number[] = [...input.coordinatesMm];
     let terminals: IAutoMovieRecoverySourceTerminal[] | undefined;
+    function observation(): AutoMovieRecoveryCurveData<IAutoMovieRecoverySections, Format> {
+      const value: IAutoMovieRecoverySections = {
+        name: input.name,
+        axis: [...input.axis],
+        reference: [...input.reference],
+        frame: {
+          originMm: [...frame.origin],
+          n: [...frame.n],
+          u: [...frame.u],
+          v: [...frame.v],
+        },
+        sections,
+        reports,
+        policy: {
+          toleranceMm: input.toleranceMm,
+          maxSpans: input.maxSpans,
+          exactCoordinateAliases: input.exactCoordinateAliases,
+          sourceOrientationSign: input.sourceOrientationSign,
+          cornerDegrees: input.cornerDegrees,
+        },
+        summary: { sections: sections.length, observations, spans },
+        ...(terminals === undefined ? {} : { terminals }),
+      };
+      return convertRecoveryCurveBundle(value, options.curveFormat);
+    }
+    function interrupted(
+      failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
+    ): IAutoMovieRecoveryResult<AutoMovieRecoveryCurveData<IAutoMovieRecoverySections, Format>> {
+      return interruptedRecovery(operator, { ...failure, value: sections.length === 0 ? null : observation() });
+    }
     for (
       let planeIndex: number = 0;
       planeIndex < coordinates.length;
@@ -167,7 +202,7 @@ export function observeRecoverySections<
     ) {
       const coordinateMm: number = coordinates[planeIndex]!;
       if (pollRecoveryCancellation(cancellation))
-        throw new Error("Section observation cancelled");
+        return interrupted(recoveryCancellation("fixed-sections"));
       const plane: IAutoMoviePlaneFrame = {
         ...frame,
         origin: [
@@ -176,7 +211,7 @@ export function observeRecoverySections<
           frame.n[2] * coordinateMm,
         ],
       };
-      const observed: IAutoMovieRecoverySectionObservation.IResult =
+      const observation: ReturnType<typeof observeRecoverySection> =
         observeRecoverySection({
           coordinateMm,
           plane,
@@ -190,9 +225,9 @@ export function observeRecoverySections<
             options.onSourceLineage === undefined &&
             input.slabPairs === undefined
               ? undefined
-              : (record: IAutoMovieRecoverySourceLineage): void => {
+              : (record: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
                   if (pollRecoveryCancellation(cancellation))
-                    throw new Error("Section observation cancelled");
+                    return recoveryCancellation("source-lineage");
                   if (input.slabPairs !== undefined)
                     publications.push({
                       ...record,
@@ -207,10 +242,13 @@ export function observeRecoverySections<
                       publication: { ...record.publication },
                     });
                   options.onSourceLineage?.(record);
-                  if (pollRecoveryCancellation(cancellation))
-                    throw new Error("Section observation cancelled");
+                  return pollRecoveryCancellation(cancellation)
+                    ? recoveryCancellation("source-lineage")
+                    : undefined;
                 },
         });
+      if (!observation.success) return interrupted(observation);
+      const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
       sections.push(observed.section);
       reports.push(observed.report);
       observations += observed.observations;
@@ -239,16 +277,19 @@ export function observeRecoverySections<
         input.terminalSeeds !== undefined &&
         planeIndex === input.coordinatesMm.length - 1
       ) {
-        terminals = observeRecoverySourceTerminals({
+        const observedTerminals: ReturnType<typeof observeRecoverySourceTerminals> = observeRecoverySourceTerminals({
           prepared,
           heights,
           axis: frame.n,
           seeds: seedObservations,
-          checkpoint: (): void => {
-            if (pollRecoveryCancellation(cancellation))
-              throw new Error("Terminal observation cancelled");
-          },
+          checkpoint: (): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+            pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-terminals") : undefined,
         });
+        if (!observedTerminals.success) {
+          terminals = observedTerminals.value ?? undefined;
+          return interrupted(observedTerminals);
+        }
+        terminals = observedTerminals.value;
         const present: Set<number> = new Set(coordinates);
         const extra: number[] = [];
         for (const terminal of terminals)
@@ -263,7 +304,7 @@ export function observeRecoverySections<
     }
     let slabPartial: boolean = false;
     if (input.slabPairs !== undefined) {
-      observeRecoverySourceSlabs({
+      const observedSlabs: ReturnType<typeof observeRecoverySourceSlabs> = observeRecoverySourceSlabs({
         prepared,
         heights,
         axis: frame.n,
@@ -272,13 +313,11 @@ export function observeRecoverySections<
         pairs: input.slabPairs,
         sectionCoordinatesMm: coordinates,
         publications,
-        checkpoint: (): void => {
+        checkpoint: (): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+          pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-slabs") : undefined,
+        observe: (slab: IAutoMovieRecoverySlabObservation): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           if (pollRecoveryCancellation(cancellation))
-            throw new Error("Source slab observation cancelled");
-        },
-        observe: (slab: IAutoMovieRecoverySlabObservation): void => {
-          if (pollRecoveryCancellation(cancellation))
-            throw new Error("Source slab observation cancelled");
+            return recoveryCancellation("source-slabs");
           slabPartial ||=
             slab.issues.length > 0 ||
             slab.events.some(
@@ -295,13 +334,13 @@ export function observeRecoverySections<
                 component.topology.orientable !== true,
             );
           options.onSourceSlab?.(slab);
-          if (pollRecoveryCancellation(cancellation))
-            throw new Error("Source slab observation cancelled");
+          return pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-slabs") : undefined;
         },
       });
+      if (!observedSlabs.success) return interrupted(observedSlabs);
     }
     if (pollRecoveryCancellation(cancellation))
-      throw new Error("Section observation cancelled");
+      return interrupted(recoveryCancellation("section-publication"));
     const partial: boolean =
       slabPartial ||
       reports.some(
@@ -315,32 +354,10 @@ export function observeRecoverySections<
           !terminal.singleTipQualified,
       ) ??
         false);
-    const value: IAutoMovieRecoverySections = {
-      name: input.name,
-      axis: [...input.axis],
-      reference: [...input.reference],
-      frame: {
-        originMm: [...frame.origin],
-        n: [...frame.n],
-        u: [...frame.u],
-        v: [...frame.v],
-      },
-      sections,
-      reports,
-      policy: {
-        toleranceMm: input.toleranceMm,
-        maxSpans: input.maxSpans,
-        exactCoordinateAliases: input.exactCoordinateAliases,
-        sourceOrientationSign: input.sourceOrientationSign,
-        cornerDegrees: input.cornerDegrees,
-      },
-      summary: { sections: sections.length, observations, spans },
-      ...(terminals === undefined ? {} : { terminals }),
-    };
     return completeRecovery(
       operator,
       partial ? "partial" : "complete",
-      convertRecoveryCurveBundle(value, options.curveFormat),
+      observation(),
       [
         "Selected plane observations only; no intervening topology, source surface fidelity or anatomical correspondence is established",
         ...reports.flatMap(
@@ -356,7 +373,7 @@ export function observeRecoverySections<
   } catch (error: unknown) {
     return terminateRecovery(
       operator,
-      cancellation.requested ? "cancelled" : "failed",
+      "failed",
       [error instanceof Error ? error.message : String(error)],
     );
   }

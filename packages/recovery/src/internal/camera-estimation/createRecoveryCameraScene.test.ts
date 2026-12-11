@@ -19,7 +19,7 @@ describe("createRecoveryCameraScene", (): void => {
       admitRecoveryCameraScene(fixture.input),
       fixture.pairs,
       fixture.comparisons,
-      (): void => {},
+      (): undefined => undefined,
     ));
     assert.ok(
       result.status === "accepted-sparse-component" &&
@@ -83,7 +83,7 @@ describe("createRecoveryCameraScene", (): void => {
       admitRecoveryCameraScene(fixture.input),
       fixture.pairs,
       fixture.comparisons,
-      (): void => {},
+      (): undefined => undefined,
     ));
     assert.ok(
       result.seed.matches.length === 23 &&
@@ -123,7 +123,7 @@ describe("createRecoveryCameraScene", (): void => {
       charts,
       fixture.pairs,
       fixture.comparisons,
-      (): void => {},
+      (): undefined => undefined,
       request(),
     ));
     assert.ok(
@@ -159,7 +159,7 @@ describe("createRecoveryCameraScene", (): void => {
       charts,
       fixture.pairs,
       fixture.comparisons,
-      (): void => {
+      (): undefined => {
         if (!mutated) {
           mutated = true;
           boundedOptions.directionBudget.maxEntries = 1;
@@ -215,7 +215,7 @@ describe("createRecoveryCameraScene", (): void => {
       charts,
       fixture.pairs,
       fixture.comparisons,
-      (): void => {},
+      (): undefined => undefined,
       { ...request(), maxResidentLinearEntries: 1 },
     ));
     assert.ok(
@@ -239,7 +239,7 @@ describe("createRecoveryCameraScene", (): void => {
       charts,
       fixture.pairs,
       fixture.comparisons,
-      (): void => {},
+      (): undefined => undefined,
       { ...request(), directionBudget: { maxIterations: 10000, maxEntries: 25000, maxWork: 256 } },
     );
     assert.ok(

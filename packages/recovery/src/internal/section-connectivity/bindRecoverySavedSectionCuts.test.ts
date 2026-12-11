@@ -48,7 +48,7 @@ describe("bindRecoverySavedSectionCuts", (): void => {
       exactCoordinateAliases: false,
       sourceLineage: lineage,
     };
-    return bindRecoverySavedSectionCuts({ saved, contours: raw, prepared, checkpoint: (): void => {} });
+    return bindRecoverySavedSectionCuts({ saved, contours: raw, prepared, checkpoint: (): undefined => undefined });
   }
   function refusal(lineage: IAutoMovieRecoverySourceLineage[], raw?: IAutoMovieMeshPlaneContour[]): string {
     const result = bind(lineage, raw);

@@ -22,6 +22,6 @@ describe("admitRecoveryMapCurvature", (): void => {
   });
 
   test("refuses a zero base", (): void => {
-    assert.throws(() => admitRecoveryMapCurvature(6, 2, 4, 0, 100000, 100000, (): void => {}));
+    assert.throws(() => admitRecoveryMapCurvature(6, 2, 4, 0, 100000, 100000, (): undefined => undefined));
   });
 });

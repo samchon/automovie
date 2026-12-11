@@ -10,6 +10,7 @@ import type {
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySourceSlabs } from "./observeRecoverySourceSlabs";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("observeRecoverySourceSlabs", (): void => {
   /** A closed right tetrahedron with heights along z; its apex (0, 0, 3) is the only interior-free maximum. */
@@ -30,7 +31,7 @@ describe("observeRecoverySourceSlabs", (): void => {
     publications: IAutoMovieRecoverySourceLineage[] = [lineage(1), lineage(2)],
     seen: IAutoMovieRecoverySlabObservation[] = [],
   ): IAutoMovieRecoverySlabObservation[] {
-    return observeRecoverySourceSlabs({
+    return requireRecoveryValue(observeRecoverySourceSlabs({
       prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
       heights,
       axis: [0, 0, 1],
@@ -39,10 +40,10 @@ describe("observeRecoverySourceSlabs", (): void => {
       pairs,
       sectionCoordinatesMm: [1, 2, 3],
       publications,
-      observe: (record: IAutoMovieRecoverySlabObservation): void => {
+      observe: (record: IAutoMovieRecoverySlabObservation): undefined => {
         seen.push(record);
       },
-    });
+    }));
   }
 
   test("attaches both bounding loops of an event-free slab to its one band", (): void => {
@@ -128,7 +129,7 @@ describe("observeRecoverySourceSlabs", (): void => {
         (_, i: number): IAutoMovieRecoverySlabPair =>
           i % 2 === 0 ? { beforeMm: 1, afterMm: 2 } : { beforeMm: 2, afterMm: 3 },
       );
-      const result = observeRecoverySourceSlabs({
+      const result: IAutoMovieRecoverySlabObservation[] = requireRecoveryValue(observeRecoverySourceSlabs({
         prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
         heights,
         axis: [0, 0, 1],
@@ -137,7 +138,7 @@ describe("observeRecoverySourceSlabs", (): void => {
         pairs,
         sectionCoordinatesMm: trackedSections,
         publications: trackedPublications,
-      });
+      }));
       assert.equal(result.length, pairCount);
       return { sectionReads, pubReads };
     }

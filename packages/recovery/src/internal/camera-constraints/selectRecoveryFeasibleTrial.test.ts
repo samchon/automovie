@@ -158,10 +158,10 @@ describe("selectRecoveryFeasibleTrial", (): void => {
           mixed === null ? 0 : 2 * scale * mixed,
           remaining,
           trials,
-          (): void => {
+          (): undefined => {
             if (++checkpoints === 2 && mode === "checkpoint-throw") throw marker;
           },
-          (amount: number): void => {
+          (amount: number): undefined => {
             if (mode === "charge-throw" && work > 256) throw marker;
             work += amount;
           },
@@ -455,8 +455,8 @@ describe("selectRecoveryFeasibleTrial", (): void => {
         -mixture[0] + s * mixture[1],
         2,
         sideTrials,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
       ));
     const tiltedState: number[] = [tilted[0], e + tilted[1]];
     checks.push(

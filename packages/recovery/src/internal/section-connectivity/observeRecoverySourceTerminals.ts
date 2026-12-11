@@ -1,12 +1,15 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieMeshCriticalVertex,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -21,8 +24,8 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
  */
 export function observeRecoverySourceTerminals(
   input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
-): IAutoMovieRecoverySourceTerminal[] {
-  if (!input.seeds.length) return [];
+): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoverySourceTerminal[] | null> {
+  if (!input.seeds.length) return { success: true, value: [] };
   const { prepared, heights }: typeof input = input;
   const uniqueHeights: number[] = [...new Set(heights)].sort(
     (a: number, b: number): number => a - b,
@@ -53,7 +56,8 @@ export function observeRecoverySourceTerminals(
     });
   const results: IAutoMovieRecoverySourceTerminal[] = [];
   for (const seed of input.seeds) {
-    input.checkpoint?.();
+    const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
+    if (polled?.success === false) return { ...polled, value: results.length === 0 ? null : results };
     const record: IAutoMovieRecoverySourceTerminal = {
       seed: {
         coordinateMm: seed.coordinateMm,
@@ -204,5 +208,5 @@ export function observeRecoverySourceTerminals(
         "A single point cap is not qualified: preserve the observed extrema, branches, plateaus and unresolved source links",
       );
   }
-  return results;
+  return { success: true, value: results };
 }

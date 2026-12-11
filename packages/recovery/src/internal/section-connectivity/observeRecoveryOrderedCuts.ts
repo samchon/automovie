@@ -152,7 +152,7 @@ export function observeRecoveryOrderedCuts(
         saved: { ...saved, sourceLineage },
         contours: raw,
         prepared,
-        checkpoint: (): void => {},
+        checkpoint: (): undefined => undefined,
       });
     if (!bound.success) return refuse(bound.errors);
     const section = bound.value;

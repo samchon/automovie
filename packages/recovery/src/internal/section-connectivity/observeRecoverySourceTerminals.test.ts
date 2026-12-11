@@ -4,6 +4,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieRecoverySourceTerminal } from "@a
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { observeRecoverySourceTerminals } from "./observeRecoverySourceTerminals";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("observeRecoverySourceTerminals", (): void => {
   /** A closed right tetrahedron with outward faces; its apex (0, 0, 3) is the only distal vertex. */
@@ -15,12 +16,12 @@ describe("observeRecoverySourceTerminals", (): void => {
     coordinateMm: number,
     support: number[],
   ): IAutoMovieRecoverySourceTerminal[] {
-    return observeRecoverySourceTerminals({
+    return requireRecoveryValue(observeRecoverySourceTerminals({
       prepared: prepareRecoveryMeshIncidence({ triangles: faces, exactCoordinateAliases: false }, vertices),
       heights,
       axis: [0, 0, 1],
       seeds: [{ coordinateMm, loopIndex: 0, curveName: "tip", faces: new Set(support) }],
-    });
+    }));
   }
 
   test("qualifies the apex as a single tip with its critical bracket", (): void => {

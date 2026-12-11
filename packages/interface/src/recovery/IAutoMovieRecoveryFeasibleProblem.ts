@@ -40,5 +40,5 @@ export interface IAutoMovieRecoveryFeasibleProblem<State> {
     oldCost: number,
     newCost: number,
     estimate?: IAutoMovieRecoveryUntiltedEstimate | null,
-  ) => AutoMovieRecoveryBudgetCallback.IStatus;
+  ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus;
 }

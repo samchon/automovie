@@ -1,9 +1,12 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryCameraView,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
@@ -23,14 +26,16 @@ export function observeRecoveryCameraSet(
   policy: IAutoMovieRecoveryCameraPolicy,
   budget: IAutoMovieRecoveryCameraBudget,
   maximumComparisons: number,
-  checkpoint: (phase: string, completed: number, total: number) => void,
-): IAutoMovieRecoveryCameraSetObservation {
+  checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+): IAutoMovieResult<IAutoMovieRecoveryCameraSetObservation, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraSetObservation | null> {
   const features: IAutoMovieRecoveryImageFeaturesExtraction.IResult[] = [];
   for (const view of views) {
-    checkpoint("image-features", features.length, views.length);
+    const polled: ReturnType<typeof checkpoint> = checkpoint("image-features", features.length, views.length);
+    if (polled?.success === false) return polled;
     features.push(extractRecoveryImageFeatures(view, policy, budget));
   }
-  checkpoint("image-features", views.length, views.length);
+  const extracted: ReturnType<typeof checkpoint> = checkpoint("image-features", views.length, views.length);
+  if (extracted?.success === false) return extracted;
   let descriptorComparisons: number = 0;
   for (let first: number = 0; first < views.length; first++)
     for (let second: number = first + 1; second < views.length; second++) {
@@ -46,7 +51,8 @@ export function observeRecoveryCameraSet(
   const pairs: IAutoMovieRecoveryCameraSetObservation["pairs"] = [];
   for (let first: number = 0; first < views.length; first++)
     for (let second: number = first + 1; second < views.length; second++) {
-      checkpoint("descriptor-matching", pairs.length, pairCount);
+      const polled: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", pairs.length, pairCount);
+      if (polled?.success === false) return polled;
       pairs.push({
         first,
         second,
@@ -64,6 +70,7 @@ export function observeRecoveryCameraSet(
         ),
       });
     }
-  checkpoint("descriptor-matching", pairCount, pairCount);
-  return { features, pairs, descriptorComparisons };
+  const value: IAutoMovieRecoveryCameraSetObservation = { features, pairs, descriptorComparisons };
+  const finished: ReturnType<typeof checkpoint> = checkpoint("descriptor-matching", pairCount, pairCount);
+  return finished?.success === false ? { ...finished, value } : { success: true, value };
 }

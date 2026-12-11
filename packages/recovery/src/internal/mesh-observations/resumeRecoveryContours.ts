@@ -1,4 +1,7 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
   AutoMovieRecoveryCurveFormat,
   IAutoMovieMeshPlaneContour,
   IAutoMoviePlaneFrame,
@@ -19,6 +22,8 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -59,16 +64,16 @@ export function resumeRecoveryContours<
   };
   try {
     if (pollRecoveryCancellation(cancellation))
-      return terminateRecovery(operator, "cancelled", ["Cancelled before contour resume"]);
+      return interruptedRecovery(operator, recoveryCancellation("contour-resume-admission"));
 
-    function checkpoint(): void {
-      if (pollRecoveryCancellation(cancellation))
-        throw new Error("Contour resume cancelled");
+    function checkpoint(phase: string = "contour-resume-cuts"): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+      return pollRecoveryCancellation(cancellation) ? recoveryCancellation(phase) : undefined;
     }
-    function progress(phase: string, done: number, total: number): void {
-      checkpoint();
+    function progress(phase: string, done: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+      const before: ReturnType<typeof checkpoint> = checkpoint(phase);
+      if (before?.success === false) return before;
       options.onProgress?.(phase, done, total);
-      checkpoint();
+      return checkpoint(phase);
     }
     const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
       [0, 0, 0],
@@ -101,7 +106,8 @@ export function resumeRecoveryContours<
             `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           ],
         );
-    progress("contour-resume-cuts", 0, input.savedSections.length);
+    let stopped: ReturnType<typeof progress> = progress("contour-resume-cuts", 0, input.savedSections.length);
+    if (stopped?.success === false) return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
@@ -121,9 +127,33 @@ export function resumeRecoveryContours<
       true,
     );
     const cuts: Map<number, IAutoMovieMeshPlaneContour[]> = new Map();
-    const sections: IAutoMovieRecoveryContourResume["sections"] = [];
+    const value: IAutoMovieRecoveryContourResume<Format> = {
+      name: input.name,
+      sourceIdentity: input.sourceIdentity,
+      sourceSelectionIdentity: input.sourceSelectionIdentity,
+      axis: [...input.axis],
+      reference: [...input.reference],
+      frame: physicalFrame,
+      bindingAuthority: "raw-cut-addresses-and-closure-only",
+      callerBindingRequired: true,
+      originalCurveCoefficientsRead: false,
+      sections: [],
+      preservedOriginals: [],
+      fits: [],
+      targets: [],
+    };
+    const { sections, fits }: IAutoMovieRecoveryContourResume<Format> = value;
+    function interrupted(
+      failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
+    ): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
+      return interruptedRecovery(operator, {
+        ...failure,
+        value: sections.length === 0 ? null : value,
+      });
+    }
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
-      checkpoint();
+      stopped = checkpoint();
+      if (stopped?.success === false) return interrupted(stopped);
       const origin: [number, number, number] = [
         frame.n[0] * saved.coordinateMm,
         frame.n[1] * saved.coordinateMm,
@@ -141,16 +171,16 @@ export function resumeRecoveryContours<
           prepared,
           checkpoint,
         });
-      if (!bound.success)
-        return { ...bound, value: null, operator, type: "refused" };
+      if (!bound.success) return interrupted(bound);
       if (bound.value === null) throw new Error("Saved section binding produced no section.");
       cuts.set(saved.coordinateMm, contours);
       sections.push(bound.value);
-      progress(
+      stopped = progress(
         "contour-resume-cuts",
         sectionIndex + 1,
         input.savedSections.length,
       );
+      if (stopped?.success === false) return interrupted(stopped);
     }
     const sectionMap: Map<number, (typeof sections)[number]> = new Map(
       sections.map(
@@ -243,7 +273,7 @@ export function resumeRecoveryContours<
         "refused",
         ["Unused original artifact policies are not admitted"],
       );
-    const preservedOriginals: IAutoMovieRecoveryContourResume["preservedOriginals"] =
+    value.preservedOriginals =
       sections.flatMap(
         (
           section: (typeof sections)[number],
@@ -266,7 +296,6 @@ export function resumeRecoveryContours<
               }),
             ),
       );
-    const fits: IAutoMovieRecoveryContourResume<Format>["fits"] = [];
     const orientations: Map<
       1 | -1,
       (
@@ -274,9 +303,11 @@ export function resumeRecoveryContours<
         polyline: IAutoMovieMeshPlaneContour,
       ) => number
     > = new Map();
-    progress("contour-resume-fit", 0, targets.length);
+    stopped = progress("contour-resume-fit", 0, targets.length);
+    if (stopped?.success === false) return interrupted(stopped);
     for (const [targetIndex, target] of targets.entries()) {
-      checkpoint();
+      stopped = checkpoint("contour-resume-fit");
+      if (stopped?.success === false) return interrupted(stopped);
       const raw: IAutoMovieMeshPlaneContour = cuts.get(target.coordinateMm)![
         target.originalRawContourIndex
       ]!;
@@ -291,7 +322,7 @@ export function resumeRecoveryContours<
         const sign: 1 | -1 = target.originalPolicy.sourceOrientationSign;
         if (!orientations.has(sign))
           orientations.set(sign, findRecoverySourceOrientation(prepared.mesh, sign));
-        const observed: IAutoMovieRecoverySectionObservation.IResult =
+        const observation: ReturnType<typeof observeRecoverySection> =
           observeRecoverySection({
             coordinateMm: target.coordinateMm,
             plane: {
@@ -313,7 +344,10 @@ export function resumeRecoveryContours<
             },
             name: `${input.name}.patch.${targetIndex}.raw.${target.originalRawContourIndex}`,
           });
-        checkpoint();
+        if (!observation.success) return interrupted(observation);
+        const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
+        stopped = checkpoint("contour-resume-fit");
+        if (stopped?.success === false) return interrupted(stopped);
         const loop: (typeof observed.section.loops)[number] | undefined =
           observed.section.loops[0];
         const quality: (typeof observed.report.fits)[number] | undefined =
@@ -340,9 +374,12 @@ export function resumeRecoveryContours<
             diagnostics: [...observed.report.diagnostics],
           };
       }
-      progress("contour-resume-fit", targetIndex + 1, targets.length);
+      value.targets.push(target);
+      stopped = progress("contour-resume-fit", targetIndex + 1, targets.length);
+      if (stopped?.success === false) return interrupted(stopped);
     }
-    checkpoint();
+    stopped = checkpoint("contour-resume-publication");
+    if (stopped?.success === false) return interrupted(stopped);
     const partial: boolean = targets.some(
       (target: (typeof targets)[number]): boolean =>
         !target.outcome.success ||
@@ -351,21 +388,7 @@ export function resumeRecoveryContours<
     return completeRecovery<IAutoMovieRecoveryContourResume<Format>>(
       operator,
       partial ? "partial" : "complete",
-      {
-        name: input.name,
-        sourceIdentity: input.sourceIdentity,
-        sourceSelectionIdentity: input.sourceSelectionIdentity,
-        axis: [...input.axis],
-        reference: [...input.reference],
-        frame: physicalFrame,
-        bindingAuthority: "raw-cut-addresses-and-closure-only",
-        callerBindingRequired: true,
-        originalCurveCoefficientsRead: false,
-        sections,
-        preservedOriginals,
-        fits,
-        targets,
-      },
+      value,
       [
         "Caller source/selection/artifact identities were compared, not hashed; actual original policies remain caller-attested",
         "Original publication indices remain in original artifacts; patchCurveIndex addresses only the new fits array",
@@ -376,7 +399,7 @@ export function resumeRecoveryContours<
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,
-      cancellation.requested ? "cancelled" : "failed",
+      "failed",
       [
         failure instanceof Error ? failure.message : String(failure),
       ],

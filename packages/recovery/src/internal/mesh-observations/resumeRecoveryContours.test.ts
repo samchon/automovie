@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMoviePlaneFrame,
+  IAutoMovieRecoveryContourResume,
   IAutoMovieRecoveryContourResumeInput,
   IAutoMovieRecoveryContourResumePolicy,
   IAutoMovieRecoverySavedSection,
@@ -86,6 +87,31 @@ describe("resumeRecoveryContours", (): void => {
     assert.deepEqual([result.value.targets, result.value.fits], [[], []]);
   });
 
+  test("retains the verified cut and completed fit on cancellation", (): void => {
+    for (const stopAt of ["contour-resume-cuts", "contour-resume-fit"]) {
+      const controller: AbortController = new AbortController();
+      const result: ReturnType<typeof resumeRecoveryContours<"bezier">> = resumeRecoveryContours(input, {
+        curveFormat: "bezier",
+        cancelled: (): boolean => controller.signal.aborted,
+        onProgress: (phase: string, completed: number): void => {
+          if (phase === stopAt && completed === 1) controller.abort();
+        },
+      });
+      assert.equal(result.success, false);
+      assert.equal(result.type, "cancelled");
+      assert.equal(result.errors[0]?.path, stopAt);
+      assert.deepEqual(result.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+      const fitted: boolean = stopAt === "contour-resume-fit";
+      assert.equal(result.value?.fits.length, fitted ? 1 : 0);
+      assert.equal(result.value?.targets.length, fitted ? 1 : 0);
+      if (fitted) {
+        const outcome: IAutoMovieRecoveryContourResume["targets"][number]["outcome"] | undefined = result.value?.targets[0]?.outcome;
+        assert.ok(outcome?.success);
+        assert.equal(outcome.patchCurveIndex, 0);
+      }
+    }
+  });
+
   test("refuses unfailed targets, unbound or unused policies and cancels before work", (): void => {
     const diagnostics = (request: IAutoMovieRecoveryContourResumeInput): string[] =>
       recoveryReasons(resumeRecoveryContours(request, { curveFormat: "bezier" }));
@@ -100,6 +126,9 @@ describe("resumeRecoveryContours", (): void => {
     );
     assert.deepEqual(diagnostics({ ...input, targets: [] }), ["Unused original artifact policies are not admitted"]);
     const cancelled = resumeRecoveryContours(input, { curveFormat: "bezier", cancelled: (): boolean => true });
-    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Cancelled before contour resume"]]);
+    assert.equal(cancelled.success, false);
+    assert.equal(cancelled.value, null);
+    assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Recovery cancelled at contour-resume-admission"]]);
+    assert.equal(cancelled.errors[0]?.path, "contour-resume-admission");
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieDiagnosticNumber,
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
@@ -23,7 +24,6 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
-  IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryChartAreaObservations,
   IAutoMovieRecoveryChartAssembly,
@@ -292,8 +292,8 @@ export namespace AutoMovieRecoveryObservation {
     policy: IAutoMovieRecoveryCameraPolicy,
     budget: IAutoMovieRecoveryCameraBudget,
     maximumComparisons: number,
-    checkpoint: (phase: string, completed: number, total: number) => void,
-  ): IAutoMovieRecoveryCameraSetObservation {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  ): ReturnType<typeof observeRecoveryCameraSet> {
     return observeRecoveryCameraSet(
       views,
       policy,

@@ -16,6 +16,23 @@ describe("estimateRecoveryCameraMap", (): void => {
   function createInput(): IAutoMovieRecoveryCameraMapInput {
     return createRecoveryMapInput(1, 1);
   }
+
+  test("retains the completed observation when cancelled at the map checkpoint", (): void => {
+    const controller: AbortController = new AbortController();
+    const result: IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate> = estimateRecoveryCameraMap(createInput(), {
+      cancelled: (): boolean => controller.signal.aborted,
+      onProgress: (phase: string): void => {
+        if (phase === "camera-map-ready") controller.abort();
+      },
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.type, "cancelled");
+    assert.equal(result.errors[0]?.kind, "cancelled");
+    assert.equal(result.errors[0]?.path, "camera-map-ready");
+    assert.deepEqual(result.value?.poses, [null, null, null]);
+    assert.deepEqual(result.value?.refusalReasons, ["seed-refused"]);
+    assert.equal(result.value?.sources.length, 3);
+  });
   function value(result: IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate>): IAutoMovieRecoveryCameraMapEstimate {
     if (!result.success || result.type !== "partial" || result.value === null)
       throw new Error(`completed partial value required: ${recoveryReasons(result).join()}`);

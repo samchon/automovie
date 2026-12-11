@@ -328,8 +328,8 @@ export namespace AutoMovieRecoveryCameraMap {
       IAutoMovieRecoveryCameraChartCreation.IResult,
       IAutoMovieRecoveryCameraChartCreation.IResult,
     ],
-    checkpoint: (phase: string, completed: number, total: number) => void,
-  ): IAutoMovieRecoveryCameraPairEstimate {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraPairEstimate | null> {
     return createRecoveryCameraEstimate(
       input,
       features,
@@ -352,8 +352,8 @@ export namespace AutoMovieRecoveryCameraMap {
     charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     descriptorComparisons: number,
-    checkpoint: (phase: string, completed: number, total: number) => void,
-  ): IAutoMovieRecoveryCameraMapEstimate {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraMapEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraMapEstimate | null> {
     return createRecoveryCameraMap(
       input,
       features,
@@ -377,7 +377,7 @@ export namespace AutoMovieRecoveryCameraMap {
     charts: readonly IAutoMovieRecoveryCameraChartCreation.IResult[],
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     descriptorComparisons: number,
-    checkpoint: (phase: string, completed: number, total: number) => void,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   ): IAutoMovieResult<
     IAutoMovieRecoveryCameraSceneEstimate,
@@ -701,7 +701,7 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraSceneBudget,
     work: IAutoMovieRecoverySceneWork,
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  ): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ISceneBudget, null> {
+  ): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.IInterruption, null> {
     return growRecoverySceneLandmarks(
       tracks,
       initial,
@@ -1324,7 +1324,7 @@ export namespace AutoMovieRecoveryCameraMap {
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     charge: AutoMovieRecoveryBudgetCallback.Charge,
     acceleration?: IAutoMovieRecoverySqpOptions,
-  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.IInterruption, null> {
     return refineRecoveryFeasibleState<State>(
       problem,
       maxTrials,
@@ -1354,7 +1354,7 @@ export namespace AutoMovieRecoveryCameraMap {
     trials: IAutoMovieRecoveryFeasibleTrials,
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     charge: AutoMovieRecoveryBudgetCallback.Charge,
-  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.IInterruption, null> {
     return selectRecoveryFeasibleTrial<State>(
       problem,
       state,

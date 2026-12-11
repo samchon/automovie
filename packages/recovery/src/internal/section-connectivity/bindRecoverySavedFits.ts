@@ -159,7 +159,7 @@ export function bindRecoverySavedFits(
             t: p.t,
           }),
         );
-        const observed: IAutoMovieRecoverySectionObservation.IResult =
+        const observation: ReturnType<typeof observeRecoverySection> =
           observeRecoverySection({
             coordinateMm: target.coordinateMm,
             plane,
@@ -173,6 +173,14 @@ export function bindRecoverySavedFits(
               traces.push(trace);
             },
           });
+        if (!observation.success)
+          return {
+            ...base,
+            status: "unavailable",
+            diagnostic: observation.errors.map(({ reason }) => reason).join("\n"),
+            completedStages: [...completedStages],
+          };
+        const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
         const fitted: IAutoMovieCubicBezierCurve64 | undefined =
           observed.section.loops[0]?.curve ?? observed.report.open[0]?.curve;
         if (fitted !== undefined) {

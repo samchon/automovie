@@ -22,7 +22,7 @@ describe("describeRecoverySceneRegistration", (): void => {
     admitRecoveryCameraScene(fixture.input),
     fixture.pairs,
     fixture.comparisons,
-    (): void => {},
+    (): undefined => undefined,
   ));
   const minimum: number = scene.policy.minimumResectionInliers;
   const candidate: IAutoMovieRecoverySceneCandidate = { landmark: 0, observation: { viewIndex: 0, featureIndex: 0, pixel: [0, 0] } };

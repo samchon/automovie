@@ -84,8 +84,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         2,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -125,8 +125,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         2,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -148,8 +148,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -166,8 +166,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     assert.equal(
@@ -186,8 +186,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     const refused: NonNullable<ReturnType<typeof refineRecoveryFeasibleState<number>>["value"]> =
@@ -199,8 +199,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     evaluations = 0;
@@ -211,8 +211,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     } catch {
@@ -238,10 +238,10 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {
+        (): undefined => {
           checkpointed = true;
         },
-        (work: number): void => {
+        (work: number): undefined => {
           if (checkpointed && work === 32) throw marker;
         },
         auxiliary,
@@ -260,8 +260,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         direction,
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
         auxiliary,
       ));
     } catch (error: unknown) {
@@ -468,10 +468,10 @@ describe("refineRecoveryFeasibleState", (): void => {
           100,
           1e-8,
           { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-          (): void => {
+          (): undefined => {
             row.checkpoints++;
           },
-          (work: number): void => {
+          (work: number): undefined => {
             row.work += work;
           },
         ));
@@ -489,10 +489,10 @@ describe("refineRecoveryFeasibleState", (): void => {
           100,
           1e-8,
           { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-          (): void => {
+          (): undefined => {
             row.checkpoints++;
           },
-          (work: number): void => {
+          (work: number): undefined => {
             row.work += work;
           },
           {
@@ -573,8 +573,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         100,
         1e-8,
         { maxIterations: 100, maxEntries: 1000, maxWork: 10000 },
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
       ));
     const exhausted: IAutoMovieRecoveryFeasibleFit<number[]> =
       requireRecoveryValue(refineRecoveryFeasibleState(
@@ -582,8 +582,8 @@ describe("refineRecoveryFeasibleState", (): void => {
         1,
         1e-8,
         { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-        (): void => {},
-        (): void => {},
+        (): undefined => undefined,
+        (): undefined => undefined,
       ));
     const incompleteCheck: boolean =
       !abnormal.converged &&
@@ -691,10 +691,10 @@ describe("refineRecoveryFeasibleState", (): void => {
               limit,
               1e-8,
               { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-              (): void => {
+              (): undefined => {
                 count++;
               },
-              (): void => {},
+              (): undefined => undefined,
               {
                 maxSweeps: 64,
                 minimumSingularRatio: 1e-8,
@@ -816,10 +816,10 @@ describe("refineRecoveryFeasibleState", (): void => {
             100,
             1e-8,
             { maxIterations: 10000, maxEntries: 10000, maxWork: 10000000 },
-            (): void => {
+            (): undefined => {
               trials++;
             },
-            (): void => {},
+            (): undefined => undefined,
             accelerated
               ? {
                   maxSweeps: 64,

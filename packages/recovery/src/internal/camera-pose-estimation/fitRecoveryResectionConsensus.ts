@@ -35,9 +35,9 @@ export function fitRecoveryResectionConsensus(
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraMapBudget,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
-  onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint = (): void => {},
+  onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint = (): undefined => undefined,
   onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ISceneBudget> {
+): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
   if (points.length !== pixels.length)
     throw new Error("camera-map: paired resection population required");
   const emit: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined =
@@ -99,8 +99,8 @@ export function fitRecoveryResectionConsensus(
     };
   }
   function refuse(
-    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ISceneBudget>,
-  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ISceneBudget> {
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IInterruption>,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
     return { ...failure, value: finish(failure.errors.map(({ reason }): string => reason)) };
   }
   while (

@@ -40,10 +40,10 @@ describe("refineRecoveryCameraMap", (): void => {
       intrinsics,
       policy,
       budget,
-      (): void => {
+      (): undefined => {
         checkpoints++;
       },
-      (work: number): void => {
+      (work: number): undefined => {
         charged += work;
       },
     );
@@ -62,7 +62,7 @@ describe("refineRecoveryCameraMap", (): void => {
     // Six points leave a nearly flat valley in depth, so all forty condition it.
     // The cost rule stops once a step gains at most 1e-8 of the unit cost floor,
     // which leaves the weakly observed depth within 0.1 mm of the 5 mm offset.
-    const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): void => {});
+    const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): undefined => undefined);
     assert.ok(fit.success);
     const result: IAutoMovieRecoveryMapJointResult = fit.value;
     assert.equal(result.report.converged, true, result.report.termination);
@@ -84,18 +84,18 @@ describe("refineRecoveryCameraMap", (): void => {
 
   test("refuses a broken gauge, sparse population and a budget overrun", (): void => {
     const moved: IAutoMovieRecoveryMapPose[] = [{ ...fixture.poses[0], translation: [0, 0, 1] }, ...fixture.poses.slice(1)];
-    assert.throws(() => refineRecoveryCameraMap(moved, landmarks(), intrinsics, policy, budget, (): void => {}), /identity first-camera gauge required/u);
+    assert.throws(() => refineRecoveryCameraMap(moved, landmarks(), intrinsics, policy, budget, (): undefined => undefined), /identity first-camera gauge required/u);
     assert.throws(
-      () => refineRecoveryCameraMap(fixture.poses, landmarks(0, 5), intrinsics, policy, budget, (): void => {}),
+      () => refineRecoveryCameraMap(fixture.poses, landmarks(0, 5), intrinsics, policy, budget, (): undefined => undefined),
       /at least two cameras and bounded landmarks required/u,
     );
     const single: IAutoMovieRecoveryMapLandmark[] = landmarks().map((landmark, at) => (at === 0 ? { ...landmark, observations: landmark.observations.slice(0, 1) } : landmark));
     assert.throws(
-      () => refineRecoveryCameraMap(fixture.poses, single, intrinsics, policy, budget, (): void => {}),
+      () => refineRecoveryCameraMap(fixture.poses, single, intrinsics, policy, budget, (): undefined => undefined),
       /distinct registered observations required per landmark/u,
     );
     assert.throws(
-      () => refineRecoveryCameraMap(fixture.poses, landmarks(), intrinsics, policy, { ...budget, maxObservations: 17 }, (): void => {}),
+      () => refineRecoveryCameraMap(fixture.poses, landmarks(), intrinsics, policy, { ...budget, maxObservations: 17 }, (): undefined => undefined),
       /joint observation budget exceeded/u,
     );
   });

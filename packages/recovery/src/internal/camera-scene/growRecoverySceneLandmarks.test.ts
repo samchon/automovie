@@ -34,7 +34,7 @@ describe("growRecoverySceneLandmarks", (): void => {
     return fixture.identities[first.viewIndex][first.featureIndex];
   }
   function grow(initial: IAutoMovieRecoveryMapLandmark[], work: IAutoMovieRecoverySceneWork = ledger()): IAutoMovieRecoverySceneGrowth {
-    return requireRecoveryValue(growRecoverySceneLandmarks(tracks, initial, poses, charts, fixture.input.policy, fixture.input.budget, work, (): void => {}));
+    return requireRecoveryValue(growRecoverySceneLandmarks(tracks, initial, poses, charts, fixture.input.policy, fixture.input.budget, work, (): undefined => undefined));
   }
 
   test("triangulates every track with two registered observations at its generating point", (): void => {
@@ -48,7 +48,7 @@ describe("growRecoverySceneLandmarks", (): void => {
       fixture.input.policy,
       fixture.input.budget,
       work,
-      (): void => {
+      (): undefined => {
         checkpoints++;
       },
     ));
@@ -86,7 +86,7 @@ describe("growRecoverySceneLandmarks", (): void => {
     assert.throws(() => grow([landmark, landmark]), /duplicate accepted track identity/u);
     assert.throws(
       () =>
-        growRecoverySceneLandmarks(tracks, [], poses, charts, fixture.input.policy, { ...fixture.input.budget, maxTracks: 47 }, ledger(), (): void => {}),
+        growRecoverySceneLandmarks(tracks, [], poses, charts, fixture.input.policy, { ...fixture.input.budget, maxTracks: 47 }, ledger(), (): undefined => undefined),
       /proposed retained support exceeds/u,
     );
   });

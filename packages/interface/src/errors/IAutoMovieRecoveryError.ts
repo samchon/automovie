@@ -26,6 +26,14 @@ export namespace IAutoMovieRecoveryError {
     readonly value: null;
   }
 
+  /** A caller stopped recovery at a cooperative checkpoint. */
+  export interface ICancelled extends IDiagnostic {
+    readonly kind: "cancelled";
+  }
+
+  /** A caller or work ledger stopped a bounded recovery step. */
+  export type IInterruption = ICancelled | ISceneBudget;
+
   /** Resource ceiling that prevented admission of a feasible camera fit. */
   export interface IFeasibleCapacity extends IAutoMovieErrorBase<"recovery", "feasible-capacity"> {
     /** Demand and declared capacity for the same resource. */

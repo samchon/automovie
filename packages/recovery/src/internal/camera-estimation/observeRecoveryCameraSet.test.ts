@@ -7,6 +7,7 @@ import type {
 
 import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("observeRecoveryCameraSet", (): void => {
   // An 8 px block pattern hashed per block keeps one detectable feature in a
@@ -40,15 +41,15 @@ describe("observeRecoveryCameraSet", (): void => {
     ];
     for (const [first, second, counts, expected] of cases) {
       const phases: string[] = [];
-      const result: IAutoMovieRecoveryCameraSetObservation = observeRecoveryCameraSet(
+      const result: IAutoMovieRecoveryCameraSetObservation = requireRecoveryValue(observeRecoveryCameraSet(
         [first, second],
         set.seedPolicy,
         seedBudget,
         Math.max(1, expected),
-        (phase: string, completed: number, total: number): void => {
+        (phase: string, completed: number, total: number): undefined => {
           phases.push(`${phase} ${completed}/${total}`);
         },
-      );
+      ));
       assert.deepEqual(
         [result.features.map((feature) => feature.points.length), result.descriptorComparisons, result.pairs.map((pair) => [pair.first, pair.second])],
         [[...counts], expected, [[0, 1]]],
@@ -57,7 +58,7 @@ describe("observeRecoveryCameraSet", (): void => {
       assert.deepEqual(phases, ["image-features 0/2", "image-features 1/2", "image-features 2/2", "descriptor-matching 0/1", "descriptor-matching 1/1"]);
       if (expected > 0)
         assert.throws(
-          () => observeRecoveryCameraSet([first, second], set.seedPolicy, seedBudget, expected - 1, (): void => {}),
+          () => observeRecoveryCameraSet([first, second], set.seedPolicy, seedBudget, expected - 1, (): undefined => undefined),
           /aggregate descriptor pair budget exhausted/u,
           `one fewer comparison than required for ${counts.join("/")}`,
         );
