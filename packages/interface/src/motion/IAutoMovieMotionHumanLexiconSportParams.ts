@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanAthletics } from "./IAutoMovieMotionHumanAthl
 import type { IAutoMovieMotionHumanBallSport } from "./IAutoMovieMotionHumanBallSport";
 import type { IAutoMovieMotionHumanBallet } from "./IAutoMovieMotionHumanBallet";
 import type { IAutoMovieMotionHumanBaseball } from "./IAutoMovieMotionHumanBaseball";
+import type { IAutoMovieMotionHumanChestTrap } from "./IAutoMovieMotionHumanChestTrap";
 import type { IAutoMovieMotionHumanBend } from "./IAutoMovieMotionHumanBend";
 import type { IAutoMovieMotionHumanCrouch } from "./IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanDance } from "./IAutoMovieMotionHumanDance";
@@ -100,6 +101,9 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
 
   /** A football header, the ball driven off the forehead. */
   header: IAutoMovieMotionHumanHeader.IParams;
+
+  /** A football received against the chest and damped in its normal direction. */
+  chestTrap: IAutoMovieMotionHumanChestTrap;
 
   /** A catcher's crouch behind the plate, the glove presented where given. */
   catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove"> &

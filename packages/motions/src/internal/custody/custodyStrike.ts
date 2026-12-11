@@ -61,7 +61,7 @@ export function custodyStrike<Instant extends string>(
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   const rebound: ReturnType<typeof prepareCustodyStrikeRebound> | undefined =
     aim.type === "deflect"
-      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time)
+      ? prepareCustodyStrikeRebound(context, reader, props.effector, aim, time, sphere)
       : undefined;
   const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
   const velocity: IAutoMovieVector3 = aim.type === "deflect"
@@ -70,6 +70,7 @@ export function custodyStrike<Instant extends string>(
       context, aim,
     )(time, launchAimPoint(frame, sphere, aim.type)).velocity;
   return prepareHumanPart({
+    ...(rebound?.contact === undefined ? {} : { defaults: [rebound.contact] }),
     events: props.phases.events().some((event) => event.name === props.time)
       ? []
       : [{ name: props.time, time }],

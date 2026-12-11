@@ -6,12 +6,15 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyDeflect,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -23,7 +26,16 @@ export function prepareCustodyStrikeRebound(
   effector: IAutoMovieMotionHumanEffector,
   aim: IAutoMovieMotionHumanCustodyDeflect,
   time: number,
+  sphere: IAutoMovieMotionPropLaunch.ISphere | undefined,
 ): IRebound {
+  if (aim.contact === "sphere" && sphere === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "aim.contact",
+      value: reader.prop.subject,
+      reason: "the struck prop needs a single portable sphere collider",
+      fix: "strike a loose ball with one spherical collider",
+    });
   const restitution: number | undefined =
     aim.restitution ?? reader.prop.body?.restitution;
   if (restitution === undefined)
@@ -68,6 +80,16 @@ export function prepareCustodyStrikeRebound(
     impact.rotation,
     { x: 0, y: 1, z: 0 },
   );
+  const contact: IAutoMovieMotionHumanDefault.IUse | undefined =
+    aim.contact === "sphere" && sphere !== undefined
+      ? admitSphereContact(
+          context,
+          approach.frame,
+          impact.position,
+          normal,
+          sphere,
+        )
+      : undefined;
   const toward: number = AutoMovieEngineVector3.dot(velocity, normal);
   if (toward >= 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -81,6 +103,7 @@ export function prepareCustodyStrikeRebound(
   // reverses the incoming normal speed and scales that component by restitution.
   return {
     frame: approach.frame,
+    ...(contact === undefined ? {} : { contact }),
     velocity: AutoMovieEngineVector3.addScaled(
       velocity,
       normal,
@@ -92,6 +115,39 @@ export function prepareCustodyStrikeRebound(
 interface IRebound {
   frame: IAutoMovieRigidTransform;
   velocity: IAutoMovieVector3;
+  contact?: IAutoMovieMotionHumanDefault.IUse;
+}
+
+/** A tangent sphere's centre is exactly one radius out along the face normal. */
+function admitSphereContact(
+  context: IAutoMovieMotionHumanActionContext,
+  frame: IAutoMovieRigidTransform,
+  point: IAutoMovieVector3,
+  normal: IAutoMovieVector3,
+  sphere: IAutoMovieMotionPropLaunch.ISphere,
+): IAutoMovieMotionHumanDefault.IUse {
+  const tolerance: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    frame.position,
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+  );
+  const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    point,
+    normal,
+    sphere.radius,
+  );
+  const error: number = AutoMovieEngineVector3.distance(centre, expected);
+  if (!(error <= tolerance.value))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "aim.contact",
+      value: error,
+      feasible: { kind: "range", minimum: 0, maximum: tolerance.value, unit: "m" },
+      reason: "the ball's collider is away from the effector's tangent point",
+      fix: "bring the ball and effector together at the authored impact second",
+    });
+  return tolerance.use;
 }
 
 /** Name the surface on the same posed frame the motion reads elsewhere. */

@@ -1,0 +1,13 @@
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.strike
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+A loose prop starts its outgoing path at its displayed frame and the named second. For a deflection, the incoming flight must travel into the effector. Contact with a sphere can be required within the film's point tolerance.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+A deflection replaces the inward speed with the restitution-scaled outward speed and preserves tangent speed. The ball's tangent centre is one collider radius out along the displayed contact normal. The optional check compares that point with the collider centre in the incoming prop's rotated frame and refuses a miss without shifting the prop.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The writer reads one effector position and normal, the borrowed approach at two instants, and the portable sphere data already used by the outgoing flight. It checks optional tangency once before publishing a launch. Playback does not refit the contact.

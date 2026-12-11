@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
+  IAutoMovieMotionHumanChestTrap,
   IAutoMovieMotionHumanCrossingVault,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHeader,
@@ -12,15 +14,20 @@ import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanRelayPass,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
+import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareBaseballPosition } from "../internal/baseball/prepareBaseballPosition";
@@ -208,6 +215,94 @@ export namespace AutoMovieMotionHumanSport {
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       ...planHeader(context),
       family: "header",
+    });
+  }
+
+  /**
+   * Cushion an incoming football on the sternum while the feet stay planted.
+   *
+   * The trunk hinges to the authored point and unwinds on the same entered
+   * base. The loose ball must meet the displayed surface as it moves into it.
+   * The contact takes away the ball's inward velocity and gravity carries it
+   * down. `trap` is the contact cue and `relax` marks the recovered stance.
+   *
+   * @param context The occurrence, ball, world contact point and action seconds.
+   * @returns The prepared reception with `trap` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} For nonpositive timing, a trunk
+   *   target outside the entered stance, an absent foot plant, or a missing
+   *   or misaligned ball approach.
+   * @mechanics delegated
+   */
+  export function chestTrap(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap>,
+  ): IAutoMovieMotionHumanPrepared {
+    const p: IAutoMovieMotionHumanChestTrap = context.params;
+    AutoMovieMotionHumanEntry.planted(context);
+    const impact: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "impact",
+      p.impact,
+      0,
+      "s",
+    );
+    const recovery: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "recovery",
+      p.recovery,
+      0,
+      "s",
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "prepare", length: impact, fixed: true },
+        { name: "trap", length: recovery, fixed: true },
+      ],
+      names: { end: "relax" },
+    });
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases });
+    const effector = { type: "chest" } as const;
+    const trunk: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanTrunk.lean(
+        AutoMovieMotionHumanAuthoring.over(context, [base]),
+        {
+          phases,
+          start: "start",
+          end: "end",
+          rise: impact,
+          fall: recovery,
+          within: [
+            {
+              effector,
+              target: {
+                type: "world",
+                transform: {
+                  position: p.point,
+                  rotation: AutoMovieEngineQuaternion.identity(),
+                },
+              },
+            },
+          ],
+        },
+      );
+    const ball: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanCustody.strike(
+        AutoMovieMotionHumanAuthoring.over(context, [base, trunk]),
+        {
+          phases,
+          prop: p.ball,
+          effector,
+          time: "trap",
+          aim: { type: "deflect", restitution: 0, contact: "sphere" },
+        },
+      );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [trunk, ball],
+      family: "chestTrap",
+      decisive: "trap",
+      interrupts: AutoMovieMotionHumanCut.table({
+        rows: [{ target: "stand", window: "fromRelax", blend: "deliberate" }],
+      }),
     });
   }
 
