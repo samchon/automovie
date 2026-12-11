@@ -33,9 +33,9 @@ export type IAutoMovieError =
   | IAutoMovieTrajectoryIntegrationError;
 
 export namespace IAutoMovieError {
+/** Domains of SDK findings. */
+  export type Domain = IAutoMovieError["domain"];
+
   /** SDK findings keyed by their domain. */
   export type Mapper = { [ErrorT in IAutoMovieError as ErrorT["domain"]]: ErrorT };
-
-  /** Domains of SDK findings. */
-  export type Domain = keyof Mapper;
 }
