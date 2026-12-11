@@ -1,10 +1,15 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { GLANCE_LISTENING } from "./GLANCE_LISTENING";
 import { GLANCE_SPEAKING } from "./GLANCE_SPEAKING";
 import type { IGlanceDraws } from "./IGlanceDraws";
@@ -12,7 +17,6 @@ import type { IGlanceMeans } from "./IGlanceMeans";
 import type { IGlancesPlanned } from "./IGlancesPlanned";
 import { drawAversion } from "./drawAversion";
 import { glanceAway } from "./glanceAway";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * One turn's glances on the partner's face and away, until the turn ends, after
@@ -23,16 +27,20 @@ export function planTurnGlances(
   turn: IAutoMovieMotionHumanConversation.ITurn,
   draws: IGlanceDraws,
   before: number,
-): IGlancesPlanned {
+  startFloor: number,
+): IAutoMovieResult<IGlancesPlanned, IAutoMovieMotionError, null> {
+  function decline(finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion({ ...finding, performer: props.subject });
+  }
   // A span must end: its glances are drawn until its end.
-  HumanMotionBound.within(
-    "turns.end",
-    turn.end,
-    turn.start,
-    Infinity,
-    "s",
-    "both",
-  );
+  if (!(turn.end > turn.start && turn.end < Infinity))
+    return createHumanRangeRefusal("turns.end", turn.end, {
+      kind: "range", minimum: turn.start === -Infinity ? null : turn.start, maximum: null, unit: "s", open: "both",
+    }, decline);
+  if (!(turn.start >= startFloor))
+    return createHumanRangeRefusal("turns.start", turn.start, {
+      kind: "range", minimum: startFloor, maximum: null, unit: "s",
+    }, decline);
   const speaking: boolean = turn.speaker === props.subject;
   const mean: IGlanceMeans = speaking ? GLANCE_SPEAKING : GLANCE_LISTENING;
   const face: IAutoMovieMotionTarget = {
@@ -75,5 +83,5 @@ export function planTurnGlances(
     if (last) break;
     start = next;
   }
-  return { layers, drawn };
+  return { success: true, value: { layers, drawn } };
 }

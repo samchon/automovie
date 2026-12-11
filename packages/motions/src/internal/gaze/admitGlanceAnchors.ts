@@ -1,11 +1,11 @@
-import type { IAutoMovieMotionHumanConversation } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanConversation, IAutoMovieResult } from "@automovie/interface";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** Every anchor is nonempty and names one turn. */
 export function admitGlanceAnchors(
   turns: readonly IAutoMovieMotionHumanConversation.ITurn[],
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const anchors: readonly string[] = turns.flatMap(
     (turn: IAutoMovieMotionHumanConversation.ITurn): string[] =>
       turn.anchor === undefined ? [] : [turn.anchor],
@@ -15,7 +15,7 @@ export function admitGlanceAnchors(
       anchor.length === 0 || anchors.indexOf(anchor) !== i,
   );
   if (refused !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "turns.anchor",
       value: refused,
@@ -23,4 +23,5 @@ export function admitGlanceAnchors(
         "a turn anchor must be nonempty and unique within the conversation",
       fix: "give this turn a distinct anchor",
     });
+  return { success: true, value: undefined };
 }

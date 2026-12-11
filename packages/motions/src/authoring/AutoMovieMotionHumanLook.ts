@@ -334,14 +334,13 @@ export namespace AutoMovieMotionHumanLook {
    *
    * @param props The participant, the turns, each turn's partner, the stream,
    *   the eye height and whether the last glance releases.
-   * @returns The gaze layers, in time order.
-   * @throws {Error} `parameter` on `turns.start` below
+   * @returns The gaze layers in time order, or a `parameter` finding on `turns.start` below
    *   zero, `turns.end` outside the finite seconds after the turn's start, or
    *   `turns.anchor` for an empty or repeated anchor.
    */
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
-  ): IAutoMovieMotionHumanGaze.ILayer[] {
+  ): ReturnType<typeof prepareHumanGlances> {
     return prepareHumanGlances(props);
   }
 
@@ -353,15 +352,14 @@ export namespace AutoMovieMotionHumanLook {
    * releases its last glance at the turn's end.
    *
    * @param props The participant, group roster, ordered spans, stream and eye height.
-   * @returns Time-ordered gaze requests on the film clock.
-   * @throws {Error} `participant` when the viewer,
+   * @returns Time-ordered gaze requests on the film clock, or a `participant` finding when the viewer,
    *   speaker or addressee is outside the roster. `parameter` for an empty
    *   or repeated participant id, a self-addressed turn, a nonpositive eye
    *   height, an unordered or overlapping turn, an invalid end or anchor.
    */
   export function groupGlances(
     props: IAutoMovieMotionHumanConversation.IGroupGaze,
-  ): IAutoMovieMotionHumanGaze.ILayer[] {
+  ): ReturnType<typeof planGroupGlances> {
     return planGroupGlances(props);
   }
 
@@ -375,11 +373,12 @@ export namespace AutoMovieMotionHumanLook {
    * nothing.
    *
    * @param props The layers and the window.
-   * @returns The share, in [0, 1].
-   * @throws {Error} `parameter` on a nonfinite `start`
+   * @returns The share in [0, 1], or a `parameter` finding on a nonfinite `start`
    *   or an `end` outside the finite seconds after `start`.
    */
-  export function share(props: IAutoMovieMotionHumanLook.IShare): number {
+  export function share(
+    props: IAutoMovieMotionHumanLook.IShare,
+  ): ReturnType<typeof readHumanGazeShare> {
     return readHumanGazeShare(props);
   }
 }

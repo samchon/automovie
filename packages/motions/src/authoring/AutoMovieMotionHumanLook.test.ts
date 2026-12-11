@@ -640,14 +640,14 @@ describe("sdk published mz", () => {
       },
     ];
     assert.ok(nclose(
-        AutoMovieMotionHumanLook.share({ layers, start: 0, end: 2 }),
+        requireMotionValue(AutoMovieMotionHumanLook.share({ layers, start: 0, end: 2 })),
         0.5,
         0,
       ), "one of two seconds is on the partner");
 
     /** Plan both turns from the same stream. */
     function glances(): IAutoMovieMotionHumanGaze.ILayer[] {
-      return AutoMovieMotionHumanLook.glances({
+      return requireMotionValue(AutoMovieMotionHumanLook.glances({
         subject: "a",
         turns: [
           { speaker: "a", start: 0, end: 4 },
@@ -658,7 +658,7 @@ describe("sdk published mz", () => {
           AutoMovieEngineRandom.deriveSeed("glances"),
         ),
         eyes: 1.6,
-      });
+      }));
     }
 
     const first: IAutoMovieMotionHumanGaze.ILayer[] = glances();

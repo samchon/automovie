@@ -4,7 +4,7 @@ import { AutoMovieEngineRandom } from "@automovie/engine";
 
 import { planGlances } from "./planGlances";
 import { prepareHumanGlances } from "./prepareHumanGlances";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("human-glances"));
 const props = (start: number) => ({
@@ -16,12 +16,9 @@ const props = (start: number) => ({
 });
 
 test("plans the glances of turns that start on the film", () => {
-  assert.deepEqual(prepareHumanGlances(props(0.5)), planGlances(props(0.5)));
+  assert.deepEqual(prepareHumanGlances(props(0.5)), planGlances(props(0.5), "independent"));
 });
 
 test("refuses a turn that starts before the film on its start", () => {
-  assert.throws(
-    () => prepareHumanGlances(props(-0.5)),
-    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "turns.start",
-  );
+  assert.equal(readMotionFinding(prepareHumanGlances(props(-0.5))).path, "turns.start");
 });
