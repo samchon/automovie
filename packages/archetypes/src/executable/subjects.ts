@@ -2,12 +2,14 @@ import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
+  IAutoMovieModelPart,
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import {
   AutoMovieRenderInspection,
   AutoMovieRenderSceneLayout,
+  AutoMovieRenderSceneMotion,
   AutoMovieRenderThreeKind,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
@@ -186,7 +188,7 @@ function build(
     depth += box.max.z - box.min.z + GAP * scale;
   }
 
-  // The models at a second: rebuilt on every seek, because articulation moves parts and a ride moves the root.
+  // A still retains its bound parts. A timed subject can move the root and rebuild its parts.
   const diagnostics: ReturnType<typeof archetypeQuadrupedMarks>[] =
     entry.members.map(
       (
@@ -197,6 +199,10 @@ function build(
   let current: IAutoMovieRenderModelObject[] = [];
   let marks: IAutoMovieMark[] = [];
   function place(seconds: number): THREE.Object3D[] {
+    if (entry.duration === undefined && current.length > 0)
+      return current.map(
+        (built: IAutoMovieRenderModelObject): THREE.Object3D => built.object,
+      );
     for (const built of current) release(built);
     current = [];
     marks = [];
@@ -228,7 +234,9 @@ function build(
             ),
           ];
           const built: IAutoMovieRenderModelObject =
-            AutoMovieRenderSceneLayout.buildModel(posed.archetype);
+            geometry === undefined
+              ? AutoMovieRenderSceneLayout.buildModel(posed.archetype)
+              : buildArticulatedMember(posed.archetype);
           built.object.name = member.name;
           built.object.position.set(
             placement.translation.x,
@@ -349,6 +357,33 @@ function build(
       for (const material of [grid.material].flat()) material.dispose();
     },
   };
+}
+
+/** Draw a fixed member with its collision assembly bound before posing. */
+function buildArticulatedMember(
+  posed: ReturnType<IArchetypeCaptureMember["at"]>["archetype"],
+): IAutoMovieRenderModelObject {
+  const neutral: typeof posed = posed.articulate({});
+  if (
+    posed.parts.length !== neutral.parts.length ||
+    posed.parts.some(
+      (part: IAutoMovieModelPart, index: number): boolean =>
+        part.id !== neutral.parts[index]!.id ||
+        part.geometry !== neutral.parts[index]!.geometry,
+    )
+  )
+    throw new Error(
+      "Placed capture requires fixed geometry across articulation",
+    );
+  const built: IAutoMovieRenderModelObject =
+    AutoMovieRenderSceneLayout.buildModel(neutral);
+  for (const part of posed.parts)
+    if (part.transform !== null)
+      AutoMovieRenderSceneMotion.applyTransform(
+        built.parts.get(part.id)!,
+        part.transform,
+      );
+  return built;
 }
 
 /*

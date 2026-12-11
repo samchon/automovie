@@ -27,10 +27,21 @@ test("stock seats sound as their struck surfaces and homogeneous bins as their m
 });
 
 /**
- * @evidence contracts/development/testing.md#behavioral-verification The stock draw factory supplies a placed collision packet for the same rest and articulated bird objects a camera sees.
+ * @evidence contracts/development/testing.md#behavioral-verification The stock draw factory observes the displayed rest and articulated variant at the same sample time.
+ * @evidence contracts/development/testing.md#independent-expectations Turning a declared part in a rigid model must split it from its rest assembly so it can be tested against the parts it moved relative to.
  */
-test("inspects the displayed stock bird pair on the capture clock", async (): Promise<void> => {
-  const draw: IAutoMovieRenderDrawScene = await subjects().bird!.create();
+test.each([
+  ["aircraft", "aircraft-turned"],
+  ["bird", "bird-raised"],
+  ["fish", "fish-curled"],
+  ["flower", "flower-bent"],
+  ["grass", "grass-bent"],
+  ["helicopter", "helicopter-turned"],
+  ["insect", "insect-folded"],
+  ["shrub", "shrub-bent"],
+  ["snake", "snake-bent"],
+] as const)("inspects the displayed stock %s pair on the capture clock", async (name, variant): Promise<void> => {
+  const draw: IAutoMovieRenderDrawScene = await subjects()[name]!.create();
   try {
     await draw.seek(0);
     const tick: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 0, outputFrame: 0 };
@@ -48,6 +59,17 @@ test("inspects the displayed stock bird pair on the capture clock", async (): Pr
       (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
         row.check === "collision" && row.success && row.required,
     ));
+    const groups: string[] = packet.coverage.flatMap(
+      (row: IAutoMovieInspectionDiagnostics.ICoverage): string[] =>
+        row.success || row.type !== "excluded" || row.reason !== "rigid-assembly"
+          ? []
+          : [row.key],
+    );
+    assert.ok(groups.some((key: string): boolean => key.endsWith(`"${name}"]`)));
+    assert.ok(
+      groups.some((key: string): boolean => key.includes(`"${variant}#`)),
+      "articulated parts must undergo collision checks against their rest groups",
+    );
   } finally {
     draw.dispose?.();
   }
