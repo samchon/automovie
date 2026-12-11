@@ -13,17 +13,22 @@ import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
 import { safeThrownDescription } from "./safeThrownDescription";
 
+interface IReferencedModel {
+  model: IAutoMovieModel;
+  index: number;
+  extent?: IAutoMovieSubjectBox | null;
+  radius?: number | null;
+  refused?: true;
+}
+
 /**
  * Validate and bound every staged node once, pushing a refusal for each node
  * whose model is absent, invalid, empty or unboundable.
  */
 export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstacle[] {
-  const models: Map<string, IAutoMovieModel> = new Map(
-    props.models.map((model: IAutoMovieModel): [string, IAutoMovieModel] => [
-      model.id,
-      model,
-    ]),
-  );
+  const models = new Map<string, IReferencedModel>();
+  for (const [index, model] of props.models.entries())
+    models.set(model.id, { model, index });
   const animated = new Set(Object.keys(props.motions));
   for (const clip of props.objectMotions)
     for (const track of clip.tracks)
@@ -32,52 +37,60 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
   const measured: IMeasuredObstacle[] = [];
   props.scene.nodes.forEach(
     (node: IAutoMovieScene["nodes"][number], index: number): void => {
-      const model: IAutoMovieModel | undefined = models.get(node.model);
-      const path: string = `$staged.scene.nodes[${index}].model`;
-      if (model === undefined) {
+      const entry = models.get(node.model);
+      if (entry === undefined) {
         props.out.push(
           "type",
-          path,
+          `$staged.scene.nodes[${index}].model`,
           `camera clearance cannot measure current obstacle "${node.id}" because model "${node.model}" is absent or has no geometry`,
           node.model,
         );
         return;
       }
-      const validation: IAutoMovieConstraintValidation = validateModel({ model });
-      if (!validation.success || validation.warnings !== undefined) {
-        const modelPath = `$input.models[${props.models.lastIndexOf(model)}]`;
+      if (entry.refused === true) return;
+      if (entry.extent === undefined) {
+        const validation: IAutoMovieConstraintValidation = validateModel({ model: entry.model });
         const findings = validation.success ? validation.warnings ?? []
           : [...validation.errors, ...(validation.warnings ?? [])];
         props.out.items.push(...findings.map((finding) => ({
           ...finding,
-          path: modelPath + finding.path.slice("$input".length),
+          path: `$input.models[${entry.index}]${finding.path.slice("$input".length)}`,
         })));
-        if (!validation.success) return;
+        if (!validation.success) {
+          entry.refused = true;
+          return;
+        }
+        try {
+          entry.extent = modelRestExtent(entry.model);
+        } catch (error) {
+          entry.refused = true;
+          refuseBound(props.out, entry, node.id, error);
+          return;
+        }
       }
-      let extent: IAutoMovieSubjectBox | null;
-      let radius: number = 0;
-      const moving = animated.has(node.id);
-      try {
-        extent = modelRestExtent(model);
-        if (extent !== null && moving)
-          radius = cameraClearanceDeformationRadius(model, extent);
-      } catch (error) {
-        props.out.push(
-          "type",
-          path,
-          `camera clearance cannot derive a conservative current bound for obstacle "${node.id}": ${safeThrownDescription(error)}`,
-          node.model,
-        );
-        return;
-      }
+      const extent = entry.extent;
       if (extent === null) {
         props.out.push(
           "type",
-          path,
+          `$staged.scene.nodes[${index}].model`,
           `camera clearance cannot measure current obstacle "${node.id}" because model "${node.model}" is absent or has no geometry`,
           node.model,
         );
         return;
+      }
+      const moving = animated.has(node.id);
+      let radius = 0;
+      if (moving) {
+        if (entry.radius === undefined) {
+          try {
+            entry.radius = cameraClearanceDeformationRadius(entry.model, extent);
+          } catch (error) {
+            entry.radius = null;
+            refuseBound(props.out, entry, node.id, error);
+          }
+        }
+        if (entry.radius === null) return;
+        radius = entry.radius;
       }
       measured.push({
         node,
@@ -89,4 +102,18 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
     },
   );
   return measured;
+}
+
+function refuseBound(
+  out: IMeasureObstaclesProps["out"],
+  entry: IReferencedModel,
+  node: string,
+  error: unknown,
+): void {
+  out.push(
+    "type",
+    `$input.models[${entry.index}]`,
+    `camera clearance cannot derive a conservative current bound for obstacle "${node}": ${safeThrownDescription(error)}`,
+    entry.model.id,
+  );
 }
