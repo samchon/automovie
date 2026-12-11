@@ -11,7 +11,6 @@ import { preparePoseArticulationArchetype } from "../internal/articulated-placem
 import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
@@ -99,7 +98,7 @@ export namespace AutoMovieArchetypeArticulation {
     rest: IPosed,
     state: ReadonlyMap<string, number>,
   ): AutoMovieArchetype.IAdmission<IResult> {
-    return prepareArchetypeOperation(() => preparePose(archetype, rest)(state));
+    return preparePose(archetype, rest)(state);
   }
 
   /** Prepare a rest model's complete posed representation. */
@@ -113,10 +112,10 @@ export namespace AutoMovieArchetypeArticulation {
   /** Full and selected reads backed by the same prepared rest model. */
   export interface IPreparedPose {
     /** Pose the articulation at a travel state, with every contact frame. */
-    (state: ReadonlyMap<string, number>): IResult;
+    (state: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IResult>;
 
     /** Admit a travel state and defer its contact frames to selected reads. */
-    project: (state: ReadonlyMap<string, number>) => IProjection;
+    project: Project;
   }
 
   /** Copies supplied absolute travel entries into a new map for admission. */
@@ -138,6 +137,11 @@ export namespace AutoMovieArchetypeArticulation {
     frame: (id: string) => IAutoMovieTransform | undefined;
   }
 
+  /** Admits a travel state before exposing its selected contact reads. */
+  export type Project = (
+    state: ReadonlyMap<string, number>,
+  ) => AutoMovieArchetype.IAdmission<IProjection>;
+
   /**
    * Prepares a rest model to evaluate independent travel states and contacts.
    *
@@ -149,13 +153,12 @@ export namespace AutoMovieArchetypeArticulation {
    * @param archetype Name used in structured refusals.
    * @param rest The admitted rest parts and affordances.
    * @returns A projector for this rest model that validates each travel state.
-   * @throws {IAutoMovieArchetypeError} From a projector call for the invalid
-   *   states described by `pose`.
+   * A projector call returns the input findings that `pose` describes.
    */
   export function prepare(
     archetype: string,
     rest: IPosed,
-  ): (state: ReadonlyMap<string, number>) => IProjection {
+  ): Project {
     return prepareArticulationArchetype(archetype, rest);
   }
 

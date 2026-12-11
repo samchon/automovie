@@ -172,7 +172,7 @@ export class AutoMovieArchetype<
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
-    const posed = this.#pose(travelsArticulationArchetype(state));
+    const posed = readArchetypeOperation(this.#pose(travelsArticulationArchetype(state)));
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;
