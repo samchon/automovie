@@ -42,9 +42,8 @@ import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 export function generateContourLoft64(
   input: IAutoMovieContourLoft64,
   sink: IAutoMovieContourLoftSink64,
+  document: IAutoMoviePrepareContourDocument64Document = prepareContourDocument64(input),
 ): IAutoMovieContourLoftEmission64 {
-  const document: IAutoMoviePrepareContourDocument64Document =
-    prepareContourDocument64(input);
   const events: IAutoMovieContourLoft64.IEvent[] = document.declaredEvents;
   let vertexCount: number = 0,
     triangleCount: number = 0,

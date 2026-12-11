@@ -619,6 +619,17 @@ export namespace AutoMovieEngineCurve {
     return implementation.tessellateContourLoft64(input);
   }
 
+  /** Realize a contour loft and retain independent tiled sections and curves. */
+  export function realizeContourLoft64(
+    input: IAutoMovieContourLoft64,
+  ): IAutoMovieResult<
+    IAutoMovieContourLoft64.IResult,
+    IAutoMovieGeometryError,
+    IAutoMovieContourLoft64.IResult | null
+  > {
+    return implementation.realizeContourLoft64(input);
+  }
+
   /**
    * Build indexed strips from saved millimetre rings and their walks.
    *
