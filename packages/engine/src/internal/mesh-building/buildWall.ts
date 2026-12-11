@@ -17,8 +17,8 @@ export function buildWall(
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   for (const dimension of ["width", "height", "depth"] as const) {
     const value: number = props[dimension];
-    if (!Number.isFinite(value) || value <= 0)
-      return refuse(dimension, value, `wall ${dimension} must be > 0`, "Use a finite, positive wall dimension.");
+    if (value <= 0)
+      return refuse(dimension, value, `wall ${dimension} must be > 0`, "Use a positive wall dimension.");
   }
   const ids: Set<string> = new Set();
   const openings: IWallOpeningBounds[] = [];
@@ -34,19 +34,17 @@ export function buildWall(
     ids.add(opening.id);
     for (const dimension of ["width", "height"] as const) {
       const value: number = opening[dimension];
-      if (!Number.isFinite(value) || value <= 0)
+      if (value <= 0)
         return refuse(
           `${path}.${dimension}`,
           value,
           `wall opening[${index}] ${dimension} must be > 0`,
-          "Use a finite, positive opening dimension.",
+          "Use a positive opening dimension.",
         );
     }
     const maxX: number = opening.x + opening.width;
     const maxY: number = opening.y + opening.height;
     if (
-      !Number.isFinite(opening.x) ||
-      !Number.isFinite(opening.y) ||
       opening.x < 0 ||
       opening.y < 0 ||
       maxX > props.width ||

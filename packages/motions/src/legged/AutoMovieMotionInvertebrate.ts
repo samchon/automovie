@@ -83,9 +83,7 @@ export namespace AutoMovieMotionInvertebrate {
   export type StrideRefusal =
     | AutoMovieEngineMotionCycle.MetachronalRefusal
     | "frequency"
-    | "start"
-    | "end"
-    | "offset";
+    | "end";
 
   /** A prepared stride or the gait and clock findings. */
   export type IStrideResult = IAutoMovieResult<

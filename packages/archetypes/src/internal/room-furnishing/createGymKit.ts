@@ -12,6 +12,7 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 
 /**
  * Furnish a room with bench and free-weight stations.
@@ -29,11 +30,13 @@ import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 export function createGymKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IGymKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout = prepareFurnishRoomLayout(params);
   const stations: number = params.stations;
+  const layout = prepareFurnishRoomLayout(params, { count: stations, capacity: "stations" });
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
+    if (layout.refusal !== undefined)
+      return refuseFurnishRoomLayout(context.id, layout.refusal);
     const seed: number | undefined = context.seed;
     const benchResult = createBenchArchetype(
       { kind: "flat" },

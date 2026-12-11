@@ -138,37 +138,6 @@ export function furnishRoom(
 function planRoom(id: string, params: IFurnishRoomParams): IAutoMovieResult<IFurnishRoomPlan, IAutoMovieArchetypeError, null> {
   const { layout, grid } = params;
   const { aisle, room } = layout;
-  if (layout.invalidDimensions)
-    return refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: id,
-      axis: "room",
-      value: { width: layout.width, depth: layout.depth, aisle },
-      reason: `${id} room and aisle need positive dimensions`,
-      fix: "Give the room and its aisle positive dimensions.",
-    });
-  if (grid !== undefined && grid.count < 1)
-    return refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: id,
-      axis: grid.capacity,
-      value: grid.count,
-      feasible: { kind: "range", minimum: 1, maximum: null, unit: "" },
-      reason: "the count needs a positive integer",
-      fix: `set ${grid.capacity} to 1 or more`,
-    });
-  if (layout.invalidArea !== undefined) {
-    const { name, area } = layout.invalidArea;
-    return refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: id,
-      axis: `keepClear.${name}`,
-      value: area,
-      reason: "the area needs a positive rectangle within the room",
-      fix: `give it a positive width and depth with x from ${room.minX} to ${room.maxX} and z from ${room.minZ} to ${room.maxZ}, the useful room's bounds`,
-    });
-  }
-
   const blocked: Map<string, IFurnishingRectRect> = new Map(layout.keepClear);
   const prototype: IFurnishRoomGroupPart[] = (grid?.group ?? []).map(
     (item: IFurnishRoomItem): IFurnishRoomGroupPart => ({

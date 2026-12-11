@@ -12,6 +12,7 @@ import type {
 import { furnishRoom } from "./furnishRoom";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
 
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
@@ -60,9 +61,13 @@ function anchor(result: IAutoMovieEnvironmentContribution, role: string): IAutoM
   return frame.translation;
 }
 function furnish(layout: IAutoMovieFurnishingLayout, count?: number) {
+  const groups = count === undefined ? undefined : grid(count);
+  const prepared = prepareFurnishRoomLayout(layout, groups);
+  if (prepared.refusal !== undefined)
+    return refuseFurnishRoomLayout(CONTEXT.id, prepared.refusal);
   return furnishRoom(CONTEXT, {
-    layout: prepareFurnishRoomLayout(layout),
-    ...(count === undefined ? {} : { grid: grid(count) }),
+    layout: prepared,
+    grid: groups,
   });
 }
 const at = (layout: IAutoMovieFurnishingLayout, count: number, role: string): [number, number] => {

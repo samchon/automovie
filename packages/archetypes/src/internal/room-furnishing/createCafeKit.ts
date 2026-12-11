@@ -13,6 +13,7 @@ import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two
@@ -33,11 +34,13 @@ import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
 export function createCafeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
 ): IAutoMovieEnvironmentItem["use"] {
-  const layout = prepareFurnishRoomLayout(params);
   const tables: number = params.tables;
+  const layout = prepareFurnishRoomLayout(params, { count: tables, capacity: "tables" });
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
+    if (layout.refusal !== undefined)
+      return refuseFurnishRoomLayout(context.id, layout.refusal);
     const seed: number | undefined = context.seed;
     const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "serviceCounter" },

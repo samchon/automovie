@@ -72,13 +72,6 @@ export function buildingPlans(
     );
     if (!admittedHeight.success) return admittedHeight;
     const height: number = admittedHeight.value;
-    if (!Number.isFinite(elevation))
-      return refuseBuildingInput(
-        `${path}.elevation`,
-        elevation,
-        `${path}.elevation must be finite`,
-        "Give the storey elevation in finite metres.",
-      );
     if (previous !== undefined && elevation < minimum)
       return refuseBuildingInput(`${path}.elevation`, elevation,
         `${path}.elevation must clear the previous storey and both slabs`,

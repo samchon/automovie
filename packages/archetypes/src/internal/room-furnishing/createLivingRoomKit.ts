@@ -15,6 +15,7 @@ import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
@@ -59,6 +60,8 @@ export function createLivingRoomKit(
         reason: `${context.id} tableGap needs a nonnegative distance: ${gap}`,
         fix: "Give the sofa-to-table gap in nonnegative metres.",
       });
+    if (layout.refusal !== undefined)
+      return refuseFurnishRoomLayout(context.id, layout.refusal);
     const sofa: IAutoMovieModel = requireStockArchetype(createSeat({ kind: "sofa" }, draw("sofa")));
     const coffee: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "coffee" },

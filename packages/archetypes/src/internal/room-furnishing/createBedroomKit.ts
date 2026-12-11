@@ -16,6 +16,7 @@ import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
@@ -75,6 +76,8 @@ export function createBedroomKit(
         reason: `${context.id} chestGap needs a nonnegative distance: ${chestGap}`,
         fix: "Give the wardrobe-to-chest gap in nonnegative metres.",
       });
+    if (layout.refusal !== undefined)
+      return refuseFurnishRoomLayout(context.id, layout.refusal);
     const bed: IAutoMovieModel = requireStockArchetype(createPlatformBedArchetype(
       { kind: bedKind },
       draw("bed"),

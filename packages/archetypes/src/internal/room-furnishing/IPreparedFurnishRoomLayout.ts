@@ -1,6 +1,6 @@
 import type { IAutoMovieFurnishingLayout } from "@automovie/interface";
 
-import type { IFurnishRoomInvalidArea } from "./IFurnishRoomInvalidArea";
+import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
 import type { IFurnishRoomOverrideEntry } from "./IFurnishRoomOverrideEntry";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 
@@ -9,10 +9,9 @@ export interface IPreparedFurnishRoomLayout {
   width: number;
   depth: number;
   aisle: number;
-  invalidDimensions: boolean;
+  refusal?: Omit<IArchetypeErrorInput, "archetype">;
   room: IFurnishingRectRect;
   keepClear: ReadonlyMap<string, IFurnishingRectRect>;
-  invalidArea: IFurnishRoomInvalidArea | undefined;
   overrides: IAutoMovieFurnishingLayout["overrides"];
   overrideEntries: readonly IFurnishRoomOverrideEntry[];
 }

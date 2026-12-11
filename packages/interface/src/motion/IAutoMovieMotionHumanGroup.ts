@@ -155,6 +155,9 @@ export namespace IAutoMovieMotionHumanGroup {
     /**
      * How far the claps fall into step, from 0, each alone, to 1, all on one
      * beat; 0 when absent.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     sync?: number;
   }

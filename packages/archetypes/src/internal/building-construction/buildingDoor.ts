@@ -52,10 +52,7 @@ export function buildingDoor(
   const swing = opening.swing;
   if (
     swing !== undefined &&
-    (!Number.isFinite(swing.from) ||
-      !Number.isFinite(swing.to) ||
-      !Number.isFinite(swing.degrees) ||
-      swing.from < 0 ||
+    (swing.from < 0 ||
       swing.to <= swing.from ||
       swing.degrees <= 0 ||
       swing.degrees >= 180 ||
@@ -65,7 +62,7 @@ export function buildingDoor(
       `${id}.swing`,
       swing,
       `door "${id}" needs increasing nonnegative shot seconds and a swing within hinge travel below 180 degrees`,
-      "Use increasing finite shot times and a positive swing within the hinge travel.",
+      "Use increasing shot times and a positive swing within the hinge travel.",
     );
     return { ...failure, warnings: admitted.warnings };
   }

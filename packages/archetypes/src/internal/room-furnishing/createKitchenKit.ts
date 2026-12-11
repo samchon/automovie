@@ -18,6 +18,7 @@ import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 
 /**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
@@ -58,6 +59,8 @@ export function createKitchenKit(
         reason: `${context.id} cooks must be 1 or 2: ${cooks}`,
         fix: "Use the aisle for one cook or the shared aisle for two cooks.",
       });
+    if (layout.refusal !== undefined)
+      return refuseFurnishRoomLayout(context.id, layout.refusal);
     const seed: number | undefined = context.seed;
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);

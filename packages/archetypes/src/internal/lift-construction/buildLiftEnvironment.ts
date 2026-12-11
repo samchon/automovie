@@ -54,7 +54,7 @@ export function buildLiftEnvironment(
     .depth;
   const side: ReturnType<typeof boxPart> = boxPart(car, "side-left");
   const wallThickness: number = side.geometry.shape.width;
-  if (!Number.isFinite(gap) || gap <= leafThickness)
+  if (gap <= leafThickness)
     return refuseArchetypeOperation({
       archetype: "lift",
       axis: "gap",
@@ -62,7 +62,7 @@ export function buildLiftEnvironment(
       value: gap,
       reason: `Lift ${context.id} gap must exceed the cab leaf thickness of ${leafThickness} metres.`,
       fix: "Increase the gap beyond the cab leaf thickness.",
-      feasible: { kind: "range", minimum: leafThickness, maximum: null, unit: "m" },
+      feasible: { kind: "range", minimum: leafThickness, maximum: null, open: "minimum", unit: "m" },
     });
   const shaftWidth: number =
     2 * (Math.max(width / 2 + wallThickness, aperture) + gap + wallThickness);

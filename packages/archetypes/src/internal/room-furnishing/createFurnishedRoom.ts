@@ -9,6 +9,7 @@ import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPi
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { prepareFurnishRoomLayout } from "./prepareFurnishRoomLayout";
+import { refuseFurnishRoomLayout } from "./refuseFurnishRoomLayout";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a
@@ -31,6 +32,10 @@ export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,
 ): IAutoMovieEnvironmentItem["use"] {
   const layout = prepareFurnishRoomLayout(params);
+  const refusal = layout.refusal;
+  if (refusal !== undefined)
+    return (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult =>
+      refuseFurnishRoomLayout(context.id, refusal);
   const bounds = new Map<IAutoMovieFurnishingPiece["model"], IResolveFurnishingPiecesPiece["bounds"]>();
   const pieces: Readonly<Record<string, IResolveFurnishingPiecesPiece>> = Object.fromEntries(
     Object.entries(params.pieces).map(

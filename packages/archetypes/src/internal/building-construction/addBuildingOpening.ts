@@ -64,10 +64,6 @@ export function addBuildingOpening(
   const shift: number = opening.offset ?? 0;
   const center: number = wallWidth / 2 + (turn ? -shift : shift);
   if (
-    !Number.isFinite(width) ||
-    !Number.isFinite(height) ||
-    !Number.isFinite(sill) ||
-    !Number.isFinite(shift) ||
     width <= 0 ||
     height <= 0 ||
     sill < 0 ||
