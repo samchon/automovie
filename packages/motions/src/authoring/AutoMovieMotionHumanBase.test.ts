@@ -3880,11 +3880,23 @@ describe("base keyed support", () => {
           phases,
           contacts: [{ ...feet[0]!, start: "hold", end: "start" }],
         })), ["parameter", "contacts[0].end"], "reversed contact window");
-    const invalid = AutoMovieMotionHumanBase.support({ ...context, offset: 3 }, {
+  });
+
+  test("reports independent contact findings at their own film seconds", async () => {
+    const body = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {}, { offset: 3 });
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "brace", length: 1, fixed: true },
+        { name: "hold", length: 1, fixed: true },
+      ],
+    });
+    const target = plane(ZERO, UP);
+    const invalid = AutoMovieMotionHumanBase.support(context, {
       phases,
       contacts: [
-        { ...feet[0]!, start: "hold", end: "start" },
-        { ...feet[1]!, start: "hold", lift: -0.01 },
+        { effector: { type: "foot", side: "left" }, target, start: "hold", end: "start" },
+        { effector: { type: "foot", side: "right" }, target, start: "hold", lift: -0.01 },
       ],
     });
     assert.equal(invalid.success, false);
