@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
@@ -157,11 +158,14 @@ export function planHeader(
     toward: behind(2 * shape.radius),
     roll: UPRIGHT,
   };
-  const effector = { type: "head", point: "forehead" } as const;
+  const effector: IAutoMovieMotionHumanEffector = {
+    type: "head",
+    point: "forehead",
+  };
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const motion: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
-    readHumanValidation(context, () => AutoMovieMotionHumanWeapon.strike(context, {
+  const motion: ReturnType<typeof AutoMovieMotionHumanWeapon.strike> =
+    AutoMovieMotionHumanWeapon.strike(context, {
       phases,
       effector,
       target: contact,
@@ -169,7 +173,7 @@ export function planHeader(
       start: "start",
       time: "stroke",
       end: "end",
-    }), phases.time("stroke"));
+    });
   const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
   if (motion.success && p.speed !== undefined)
     parts.push(

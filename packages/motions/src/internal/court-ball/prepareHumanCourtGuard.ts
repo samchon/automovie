@@ -144,7 +144,7 @@ export function prepareHumanCourtGuard(
       headings.find((heading): boolean =>
         Math.abs(AutoMovieEngineMath.wrapDegrees(heading.yaw - yaw)) > limit);
     if (misaligned !== undefined) {
-      const facing = refuseHumanMotion({
+      const facing: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
         kind: "base",
         axis: "facing",
         value: { yaw, required: misaligned.yaw, time: misaligned.time },

@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
@@ -191,9 +192,13 @@ export function planKickBall(
   const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const effector = { type: "foot", side: foot, point: "instep" } as const;
-  const motion: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
-    readHumanValidation(context, () => AutoMovieMotionHumanWeapon.strike(context, {
+  const effector: IAutoMovieMotionHumanEffector = {
+    type: "foot",
+    side: foot,
+    point: "instep",
+  };
+  const motion: ReturnType<typeof AutoMovieMotionHumanWeapon.strike> =
+    AutoMovieMotionHumanWeapon.strike(context, {
       phases,
       limb: `${foot}Leg`,
       effector,
@@ -228,7 +233,7 @@ export function planKickBall(
           },
         },
       },
-    }), phases.time("stroke"));
+    });
   const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
   if (motion.success && p.speed !== undefined)
     parts.push(
