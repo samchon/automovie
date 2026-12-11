@@ -77,7 +77,9 @@ export function climb<Instant extends string>(
   );
   // The feet leave the floor from the entry; the treads repeat the settled
   // stance's flat feet (`stand.footprints`).
-  const stood: IStandFootprints = standFootprints(context);
+  const opening: ReturnType<typeof standFootprints> = standFootprints(context);
+  if (!opening.success) return opening;
+  const stood: IStandFootprints = opening.value;
   const standing: IAutoMovieMotionHumanPosture = stood.standing;
   const entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     stood.entered;

@@ -58,10 +58,8 @@ export function planHumanTravelPassing<Instant extends string>(
   }
   if (secondLeg === undefined) {
     if (walks.success) throw new Error("An admitted passing route must have both legs.");
-    return {
-      ...walks,
-      value: placeHumanTravelLeg(context, first, start, duration, firstLeg.complete, false),
-    };
+    const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(context, first, start, duration, firstLeg.complete, false);
+    return failed(placed.value, placed.success ? [] : placed.errors, placed.warnings);
   }
   const second: IHumanPlan = secondLeg.plan;
   const two: number = second.end;
@@ -74,12 +72,13 @@ export function planHumanTravelPassing<Instant extends string>(
       reason: `the walk on from the passed frame takes ${two.toFixed(3)} s, but "${String(props.end)}" falls ${(end - at).toFixed(3)} s after "${String(pass.time)}"`,
       fix: "arrive later, or size its phase by AutoMovieMotionHumanBase.route with pass (its second leg)",
     }], end);
-    return failed(placeHumanTravelLeg(context, first, start, duration, true, false), timing.errors);
+    const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(context, first, start, duration, true, false);
+    return failed(placed.value, placed.success ? timing.errors : [...timing.errors, ...placed.errors], placed.warnings);
   }
   const arrival: number = at + two;
   const rest: number = duration - arrival;
   const held: IAutoMovieMotionHumanPosture = first.posture(one);
-  const settled: IAutoMovieMotionHumanActionPlan | undefined =
+  const rested: ReturnType<ReturnType<typeof prepareStand>> | undefined =
     secondLeg.complete && rest > 0
       ? prepareStand({
           ...context,
@@ -88,6 +87,7 @@ export function planHumanTravelPassing<Instant extends string>(
           params: {},
         })(rest)
       : undefined;
+  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ?? undefined;
   // A leg's ratio as a ratio of the act.
   function leg(opening: number, length: number): (ratio: number) => number {
     return (ratio: number): number => (opening + ratio * length) / duration;
@@ -183,17 +183,24 @@ export function planHumanTravelPassing<Instant extends string>(
         : { start: arrival, end: duration, plan: settled },
     ),
   };
-  return { ...walks, value };
+  if (rested?.success === false) return failed(value, rested.errors, rested.warnings);
+  return {
+    ...walks,
+    value,
+    ...(rested?.warnings === undefined ? {} : { warnings: [...(walks.warnings ?? []), ...rested.warnings] }),
+  };
 
   function failed(
     value: IHumanPlan | null,
     errors: readonly IAutoMovieMotionError[],
+    additional?: readonly IAutoMovieMotionError[],
   ): IAutoMovieResult.IFailure<IHumanPlan | null, IAutoMovieMotionError> {
+    const warnings: readonly IAutoMovieMotionError[] = [...(walks.warnings ?? []), ...(additional ?? [])];
     return {
       success: false,
       value,
       errors: walks.success ? errors : [...walks.errors, ...errors],
-      ...(walks.warnings === undefined ? {} : { warnings: walks.warnings }),
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
 }

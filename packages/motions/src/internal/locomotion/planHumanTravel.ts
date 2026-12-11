@@ -43,8 +43,14 @@ export function planHumanTravel<Instant extends string>(
       ...(walked.warnings === undefined ? {} : { warnings: walked.warnings }),
     };
   }
+  const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(context, plan, start, props.phases.end, walked.success);
+  const warnings: readonly IAutoMovieMotionError[] = [...(walked.warnings ?? []), ...(placed.warnings ?? [])];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (walked.success) return { ...placed, ...notes };
   return {
     ...walked,
-    value: placeHumanTravelLeg(context, plan, start, props.phases.end, walked.success),
+    value: placed.value,
+    errors: placed.success ? walked.errors : [...walked.errors, ...placed.errors],
+    ...notes,
   };
 }

@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
@@ -18,10 +20,10 @@ export function placeHumanTravelLeg(
   duration: number,
   complete: boolean,
   arrived: boolean = complete,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError> {
   const arrival: number = start + walked.end;
   const rest: number = duration - arrival;
-  const settled: IAutoMovieMotionHumanActionPlan | undefined =
+  const rested: ReturnType<ReturnType<typeof prepareStand>> | undefined =
     arrived && rest > 0
       ? prepareStand({
           ...context,
@@ -30,6 +32,7 @@ export function placeHumanTravelLeg(
           params: {},
         })(rest)
       : undefined;
+  const settled: IAutoMovieMotionHumanActionPlan | undefined = rested?.value ?? undefined;
   const variations: NonNullable<IHumanPlan["variations"]> = [
     ...(walked.variations ?? []),
     ...(settled?.variations ?? []),
@@ -37,7 +40,7 @@ export function placeHumanTravelLeg(
   function shifted(ratio: number): number {
     return (start + ratio * walked.end) / duration;
   }
-  return {
+  const value: IHumanPlan = {
     end: duration,
     events: walked.events
       .filter((event: IAutoMovieMotionEvent): boolean => arrived || event.name !== "arrive")
@@ -61,4 +64,6 @@ export function placeHumanTravelLeg(
       settled === undefined ? undefined : { start: arrival, end: duration, plan: settled },
     ),
   };
+  if (rested === undefined) return { success: true, value };
+  return { ...rested, value };
 }

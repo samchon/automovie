@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
@@ -20,17 +22,18 @@ import { settleStand } from "./settleStand";
 export function prepareStandKeys(
   context: IAutoMovieMotionHumanActionContext,
   duration: number,
-): IStandKeys {
+): IAutoMovieResult<IStandKeys, IAutoMovieMotionError, null> {
   const stand: IHumanStandSettle = settleStand({
     ...context,
     params: { sway: 0 },
   });
-  prepareStandClock(context, stand)(duration);
+  const timed: ReturnType<ReturnType<typeof prepareStandClock>> = prepareStandClock(context, stand)(duration);
+  if (!timed.success) return timed;
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
   );
-  return {
+  return { ...timed, value: {
     supports: stand.supports,
     entry: (): IAutoMovieMotionHumanPosture =>
       prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),
@@ -40,5 +43,5 @@ export function prepareStandKeys(
         NO_SWAY,
         prepareStandCarry(context, stand.on)?.(context.offset + duration),
       ),
-  };
+  } };
 }

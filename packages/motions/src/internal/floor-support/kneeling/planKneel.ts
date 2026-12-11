@@ -87,8 +87,10 @@ export function planKneel(
     { ...context, params: {} },
     k,
   );
+  const opened: ReturnType<typeof standAtDuration> = standAtDuration(1);
+  if (!opened.success) return opened;
   const standing: IAutoMovieMotionHumanPosture =
-    standAtDuration(1).posture(0);
+    opened.value.posture(0);
   const yaw: number = standing.yaw;
   const solved: IKneelKeys = solveKneelKeys(
     body,
@@ -364,7 +366,9 @@ export function planKneel(
     display,
     k,
   );
-  const base: IAutoMovieMotionHumanActionPlan = standAtDuration(duration);
+  const rested: ReturnType<typeof standAtDuration> = standAtDuration(duration);
+  if (!rested.success) return rested;
+  const base: IAutoMovieMotionHumanActionPlan = rested.value;
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).

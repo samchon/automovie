@@ -2,10 +2,12 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStand,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +27,7 @@ import { prepareStandDisplacement } from "./prepareStandDisplacement";
 export function prepareStandReading(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide,
-): (duration: number) => IStandReading {
+): (duration: number) => IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> {
   const stand: IHumanStandSettle = settleStand(context);
   const { on }: IHumanStandSettle = stand;
   const settleAt: ReturnType<typeof prepareStandClock> =
@@ -34,20 +36,23 @@ export function prepareStandReading(
     context.body,
     stand,
   );
-  const prepareDisplacement: ReturnType<typeof prepareStandDisplacement> | undefined =
+  const prepared: ReturnType<typeof prepareStandDisplacement> | undefined =
     stand.sway === 0
       ? undefined
       : prepareStandDisplacement(context, stand, side);
+  if (prepared?.success === false) return (): typeof prepared => prepared;
   const clear: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
     context.body,
     SIDES,
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (duration: number): IStandReading => {
-    const settle: number = settleAt(duration);
+  return (duration: number): IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> => {
+    const timed: ReturnType<typeof settleAt> = settleAt(duration);
+    if (!timed.success) return timed;
+    const settle: number = timed.value;
     const displacement: ((t: number) => IAutoMovieVector3) | undefined =
-      prepareDisplacement?.(duration);
+      prepared?.value(duration);
     const carry: ReturnType<typeof humanSupportCarryPrepareOf> | undefined =
       prepareStandCarry(context, on);
     function write(t: number): IAutoMovieMotionHumanPosture {
@@ -62,7 +67,7 @@ export function prepareStandReading(
       const written: IAutoMovieMotionHumanPosture = write(t);
       return t >= settle ? written : clear(written);
     }
-    return {
+    const value: IStandReading = {
       stand,
       settle,
       posture: cleared,
@@ -73,5 +78,7 @@ export function prepareStandReading(
           ? cleared
           : write,
     };
+    const warnings: readonly IAutoMovieMotionError[] = [...(prepared?.warnings ?? []), ...(timed.warnings ?? [])];
+    return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
   };
 }
