@@ -255,7 +255,7 @@ function fixture(rig: IAutoMovieEntity<Link>): {
     startSpeed: 0.25,
     endSpeed: 0.25,
   });
-  assert.ok(trajectory.success && trajectory.value !== null);
+  assert.ok(trajectory.success);
   const footfalls: IAutoMovieMotionLegged.IPlan<"walk", "foot"> = {
     cycle: AutoMovieEngineMotionCycle.prepareFromTime({
       name: "stride",

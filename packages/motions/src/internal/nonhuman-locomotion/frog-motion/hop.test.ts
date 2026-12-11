@@ -44,7 +44,6 @@ describe("legged frog hop", () => {
     const result: ReturnType<typeof frogHop> =
       frogHop(props);
     if (!result.success) throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
-    assert.ok(result.value !== null);
 
     const plan: typeof result.value = result.value;
     const preparedReads: number = groundReads;

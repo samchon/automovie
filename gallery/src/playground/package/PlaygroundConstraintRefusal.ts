@@ -22,10 +22,8 @@ export class PlaygroundConstraintRefusal extends Error {
   public static read<T>(
     result: IAutoMovieResult<T, PlaygroundConstraintRefusal.IFinding, unknown>,
     subject: string,
-  ): NonNullable<T> {
+  ): T {
     if (!result.success) throw new PlaygroundConstraintRefusal(subject, result.errors);
-    if (result.value === null || result.value === undefined)
-      throw new Error(`${subject}: Successful preparation returned no value`);
     return result.value;
   }
 }

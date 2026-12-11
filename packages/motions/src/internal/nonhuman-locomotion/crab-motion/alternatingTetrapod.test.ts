@@ -21,7 +21,7 @@ const CLOCK: AutoMovieMotionCrab.IAlternatingTetrapod = {
 describe("alternatingTetrapod", () => {
   test("alternates the two diagonal sets of four every half stride", () => {
     const result: AutoMovieMotionCrab.IResult = alternatingTetrapod(CLOCK);
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     const plan = result.value;
     const set = (phase: number): string[] =>
       plan

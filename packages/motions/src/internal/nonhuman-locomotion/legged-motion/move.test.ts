@@ -76,7 +76,6 @@ describe("legged mirrored pose", () => {
       endSpeed: speed,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     const moved = leggedMove({
       table: AutoMovieArchetypeQuadruped.species(model).table,
       body: {
@@ -264,7 +263,6 @@ describe("legged move", () => {
         deceleration: 1,
       });
     if (!planned.success) throw new Error(planned.errors[0]!.reason);
-    assert.ok(planned.value !== null);
     const trajectory: IAutoMovieMotionTrajectory.IPlan = planned.value;
     let sampledTimes: number[] | undefined;
     const props: IAutoMovieMotionLegged.IMove<
@@ -573,7 +571,6 @@ describe("legged move", () => {
         endSpeed: 5,
       });
     if (!circled.success) throw new Error(circled.errors[0]!.reason);
-    assert.ok(circled.value !== null);
     const leaning: IAutoMovieMotionLeggedMoved<
       AutoMovieArchetypeQuadrupedGait.Gait,
       string,
@@ -719,7 +716,6 @@ describe("legged moving end", () => {
       endSpeed: speed,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     const ending: number = trajectory.value.knots[trajectory.value.knots.length - 1]!;
     const moved = leggedMove({
       table: AutoMovieArchetypeQuadruped.species(model).table,
@@ -883,7 +879,6 @@ describe("legged paw contact", () => {
         endSpeed: speed,
       });
       if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-      assert.ok(trajectory.value !== null);
       const moved = leggedMove({
         table: AutoMovieArchetypeQuadruped.species(dog).table,
         body: {
@@ -989,7 +984,6 @@ describe("legged planted soles", () => {
       endSpeed: speed,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     const moved = leggedMove({
       table: AutoMovieArchetypeQuadruped.species(model).table,
       body: {
@@ -1109,7 +1103,6 @@ describe("legged swing fold", () => {
       endSpeed: 1.5,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     for (const [label, change] of [
       [
         "a fold on the chain's first link",
@@ -1177,7 +1170,6 @@ describe("legged swing fold", () => {
       endSpeed: speed,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     const props = {
       table: AutoMovieArchetypeQuadruped.species(model).table,
       body: { withers, hip, mass: model.properties.mass },
@@ -1404,7 +1396,6 @@ describe("legged terrain contacts", () => {
         endSpeed: 1.5,
       });
     if (!motion.success) throw new Error(motion.errors[0]!.reason);
-    assert.ok(motion.value !== null);
     const props = {
       table: AutoMovieArchetypeEquineGait.TABLE,
       body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },

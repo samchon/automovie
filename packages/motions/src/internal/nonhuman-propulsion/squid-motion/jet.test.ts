@@ -51,7 +51,6 @@ describe("entity aquatic jets reverse", () => {
     const result: ReturnType<typeof squidJet> =
       squidJet(props);
     if (!result.success) throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
-    assert.ok(result.value !== null);
     const plan: typeof result.value = result.value;
     const time: number = start + period;
     const inlet: number = (Math.sqrt(13) - 1) / 6;

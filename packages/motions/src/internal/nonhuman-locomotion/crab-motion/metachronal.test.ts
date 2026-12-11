@@ -63,6 +63,6 @@ describe("metachronal", () => {
 /** The admitted plan of a wave. */
 function planned(props: AutoMovieMotionCrab.IMetachronal): IAutoMovieMotionCycle.IPlanned {
   const result: AutoMovieMotionCrab.IResult = metachronal(props);
-  assert.ok(result.success && result.value !== null);
+  assert.ok(result.success);
   return result.value;
 }

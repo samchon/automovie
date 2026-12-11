@@ -228,7 +228,6 @@ export function planLeggedPose<
         placed.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "),
       );
     const stride = placed.value;
-    if (stride === null) throw new Error("Successful legged stride preparation returned no foot path");
     let orientation: ILeggedPoseLimb<Link>["orientation"];
     try {
       orientation = prepareLeggedGround(
@@ -656,7 +655,7 @@ export function planLeggedPose<
     let placement: IAutoMovieTransform = state.placement;
     if (fitted !== null) {
       const fit: ReturnType<typeof fitted> = fitted(placement);
-      if (fit.success && fit.value !== null) placement = fit.value.placement;
+      if (fit.success) placement = fit.value.placement;
     }
     if (leaned !== null)
       placement = {

@@ -52,7 +52,6 @@ describe("entity vehicle wheel tracks", () => {
       }),
     });
     if (!drive.success) throw new Error(drive.errors[0]!.reason);
-    assert.ok(drive.value !== null);
     const wheels: readonly [Link, Link] = ["rearLeftSpin", "rearRightSpin"];
     const placed = AutoMovieEngineEntity.prepare(entity).links!(wheels);
     for (const t of [2, 3]) {
@@ -85,7 +84,6 @@ describe("entity vehicle wheel tracks", () => {
     };
     const result = vehicleImprint(props);
     if (!result.success) throw new Error(`${result.errors[0]!.path}: ${result.errors[0]!.fix}`);
-    assert.ok(result.value !== null);
     const { at, prints, sunk } = result.value;
     equals(
       "pair presses follow the drive's clock",

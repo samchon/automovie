@@ -371,7 +371,6 @@ describe("entity aircraft flight", () => {
       legs: [{ kind: "turn", radius: 10, angle: 90 }],
     });
     if (!route.success) throw new Error(route.errors[0]!.reason);
-    assert.ok(route.value !== null);
     return route.value;
   }
 
@@ -386,7 +385,6 @@ describe("entity aircraft flight", () => {
       legs: [{ kind: "turn", radius: 10, angle: 90 }],
     });
     if (!route.success) throw new Error(route.errors[0]!.reason);
-    assert.ok(route.value !== null);
     const flight = aircraftAlong({
       entity: AIRCRAFT,
       plan: route.value,

@@ -144,7 +144,6 @@ describe("legged footfalls", () => {
         endSpeed: speed,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     const planned:
       | ILeggedPlanAdmitted
       | ILeggedRefusal = leggedPlan({
@@ -402,7 +401,6 @@ describe("legged metamorphic", () => {
         ...(props.time === undefined ? {} : { time: props.time }),
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -421,7 +419,6 @@ describe("legged metamorphic", () => {
         endSpeed: 5,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -506,7 +503,6 @@ describe("legged named pairs", () => {
       endSpeed: 0.25,
     });
     if (!path.success) throw new Error(path.errors[0]!.reason);
-    assert.ok(path.value !== null);
 
     const gait: IAutoMovieGaitTable.IGait<Foot, Pair> = {
       rows: [{ speed: 0.25, stride: 1, deviation: 0, stance: 0.5 }],
@@ -735,7 +731,6 @@ describe("legged rein back", () => {
         speeds: [0, 0],
       });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
-    assert.ok(trajectory.value !== null);
     const planned:
       | ILeggedPlanAdmitted
       | ILeggedRefusal = leggedPlan({
@@ -997,7 +992,6 @@ describe("legged rider cues", () => {
     const result: IAutoMovieMotionTrajectory.IResult =
       AutoMovieEngineMotionTrajectoryPlanner.plan(props);
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -1181,7 +1175,6 @@ describe("legged transitions", () => {
         deceleration: props.rate,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -1200,7 +1193,6 @@ describe("legged transitions", () => {
         endSpeed: 5,
       });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    assert.ok(result.value !== null);
     return result.value;
   }
 

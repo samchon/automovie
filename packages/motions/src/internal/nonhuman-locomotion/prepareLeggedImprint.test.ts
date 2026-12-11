@@ -99,7 +99,7 @@ describe("prepareLeggedImprint", () => {
       material: MATERIAL,
       contacts: [{ stance, load: 120, outline: patch(stance) }],
     });
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     // 120 N over 0.125 m by 0.1875 m is 5120 Pa, so 5 mm at 1/1,024,000 m/Pa.
     const print = result.value.prints[0]!;
     assert.equal(result.value.prints.length, 1);
@@ -139,7 +139,7 @@ describe("prepareLeggedImprint", () => {
         material,
         contacts: [{ stance, load, outline: patch(stance, 1) }],
       });
-      assert.ok(result.success && result.value !== null);
+      assert.ok(result.success);
       assert.deepEqual(counts, { entity: 0, poses: [] });
       assert.equal(result.value.prints.length, 0);
     }

@@ -14,7 +14,7 @@ const PAIRS = [
 describe("prepareStride", () => {
   test("times the gait's footfalls on a stride clock over the window", () => {
     const result = prepareStride(CLOCK, { pairs: PAIRS, duty: 0.75, lag: 0.25, opposition: 0.5 });
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     const stride = result.value;
     assert.equal(stride.name, "stride");
     assert.deepEqual(
@@ -32,7 +32,7 @@ describe("prepareStride", () => {
 
   test("holds the clock before and after its window", () => {
     const result = prepareStride(CLOCK, { pairs: PAIRS, duty: 0.5, lag: 0.5, opposition: 0.5 });
-    assert.ok(result.success && result.value !== null);
+    assert.ok(result.success);
     const stride = result.value;
     assert.deepEqual([stride.turns(1), stride.turns(4)], [0, 2.5]);
     assert.deepEqual([stride.period(1), stride.period(4)], [Infinity, Infinity]);

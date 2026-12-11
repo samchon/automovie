@@ -318,7 +318,6 @@ describe("entity vehicle ackermann", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -470,7 +469,6 @@ describe("entity vehicle hull", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    assert.ok(result.value !== null);
     return result.value;
   }
 });
@@ -515,7 +513,6 @@ describe("entity vehicle hull wave longitudinal", () => {
       ],
     });
     if (!ocean.success) throw new Error(ocean.errors.map(({ reason }) => reason).join("\n"));
-    assert.ok(ocean.value !== null);
 
     const { entity, vehicle } = vehicleEntities.boat();
     const trajectory = vehicleEntities.plan({
@@ -534,7 +531,6 @@ describe("entity vehicle hull wave longitudinal", () => {
       surface,
     });
     if (!ride.success) throw new Error(ride.errors[0]!.reason);
-    assert.ok(ride.value !== null);
 
     for (const step of [2, 0, 1, 2]) {
       const second: number = start + step * encounterQuarter;
@@ -711,7 +707,6 @@ describe("entity vehicle metamorphic", () => {
       vehicleDrive({ entity, vehicle, trajectory });
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -827,7 +822,6 @@ describe("entity vehicle settled rut", () => {
       }),
     });
     if (!earlier.success) throw new Error(earlier.errors[0]!.reason);
-    assert.ok(earlier.value !== null);
     let earlierPoseReads: number = 0;
     const imprint: AutoMovieMotionVehicle.IImprint<Link> = {
       plan: {
@@ -863,13 +857,11 @@ describe("entity vehicle settled rut", () => {
     };
     const rut = vehicleImprint(imprint);
     if (!rut.success) throw new Error(`${rut.errors[0]!.path}: ${rut.errors[0]!.fix}`);
-    assert.ok(rut.value !== null);
     const rigid = vehicleImprint({
       ...imprint,
       material: { ...imprint.material, compliance: 0 },
     });
     if (!rigid.success) throw new Error(`${rigid.errors[0]!.path}: ${rigid.errors[0]!.fix}`);
-    assert.ok(rigid.value !== null);
 
     // 6000 N over 5 square metres at 10 micrometres per pascal.
     const depth: number = 0.012;
@@ -899,13 +891,11 @@ describe("entity vehicle settled rut", () => {
     };
     const bearing = vehicleDrive(following);
     if (!bearing.success) throw new Error(bearing.errors[0]!.reason);
-    assert.ok(bearing.value !== null);
     const level = vehicleDrive({
       ...following,
       surface: rigid.value.at,
     });
     if (!level.success) throw new Error(level.errors[0]!.reason);
-    assert.ok(level.value !== null);
 
     const wheels = [
       "frontLeftSpin",
@@ -1070,7 +1060,6 @@ describe("entity vehicle suspension", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -1337,7 +1326,6 @@ describe("entity vehicle tracked", () => {
         vehicle,
       });
       if (!result.success) throw new Error(result.errors[0]!.path + ": " + result.errors[0]!.reason);
-      assert.ok(result.value !== null);
       return result.value;
     }
     function local(
@@ -2013,7 +2001,6 @@ describe("entity vehicle two wheel", () => {
       vehicleDrive(props);
     if (!result.success)
       throw new Error(`the ride is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`);
-    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -2081,7 +2068,6 @@ describe("entity vehicle wheel sampling", () => {
           },
         });
       if (!drive.success) throw new Error(drive.errors[0]!.reason);
-      assert.ok(drive.value !== null);
 
       const wheels = ([
         ["frontLeftSpin", side, vehicle.wheelbase],

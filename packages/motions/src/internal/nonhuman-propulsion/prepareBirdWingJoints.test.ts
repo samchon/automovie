@@ -72,7 +72,7 @@ describe("prepareBirdWingJoints", () => {
         right: { link: "rightTip", folded: -50 },
       },
     });
-    assert.ok(fitted.success && fitted.value !== null);
+    assert.ok(fitted.success);
 
     const travels = fitted.value({ elevation: -30, sweep: 0, pitch: 0, fold: 0.5, heave: 0 });
     assert.ok(nclose(travels.leftShoulder!, -30, 1e-12));

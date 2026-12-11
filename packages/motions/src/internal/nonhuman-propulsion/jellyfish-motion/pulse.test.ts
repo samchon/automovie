@@ -83,7 +83,6 @@ describe("entity aquatic jets", () => {
     for (const { name, prepare, props, axis } of rows) {
       const result: ReturnType<typeof prepare> = prepare(props);
       if (!result.success) throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
-      assert.ok(result.value !== null);
       const plan: typeof result.value = result.value;
       equals(
         `${name} pulse cues`,

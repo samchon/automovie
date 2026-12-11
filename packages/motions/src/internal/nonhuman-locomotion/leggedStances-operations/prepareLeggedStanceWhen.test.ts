@@ -20,7 +20,7 @@ const PLAN = (() => {
     startSpeed: 1,
     endSpeed: 1,
   });
-  assert.ok(planned.success && planned.value !== null);
+  assert.ok(planned.success);
   return planned.value;
 })();
 

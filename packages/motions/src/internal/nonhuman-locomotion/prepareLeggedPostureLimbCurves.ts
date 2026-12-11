@@ -92,9 +92,7 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
             : goalFix;
     return refuseLeggedPosture("keys", limb.id, fix, fix, null, prepared.errors);
   }
-  const channelsAt = prepared.value;
-  if (channelsAt === null) throw new Error("Successful posture preparation returned no channels");
-  const at = channelsAt.prepareRead([
+  const at = prepared.value.prepareRead([
     { channel: 0, demand: "value" },
     { channel: 1, demand: "value" },
     ...links.map(
@@ -110,7 +108,6 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   if (!at.success)
     return refuseLeggedPosture("keys", limb.id, goalFix, goalFix, null, at.errors);
   const read = at.value;
-  if (read === null) throw new Error("Successful posture preparation returned no channel reader");
   const guideEnd: number = 2 + links.length;
   return {
     parent,

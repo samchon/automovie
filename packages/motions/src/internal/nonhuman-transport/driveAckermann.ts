@@ -178,7 +178,6 @@ export function driveAckermann<Link extends string>(
       // The lock admitted every bend, so the geometry admits every state.
       const steering = bicycle(state);
       if (!steering.success) throw new RangeError(steering.errors[0]!.reason);
-      if (steering.value === null) throw new Error("Successful steering preparation returned no angles");
       const steer: IAutoMovieMotionVehicle.ISteer = steering.value;
       travels[vehicle.column] =
         vehicle.ratio * (steer.mean + (slide?.mean ?? 0));

@@ -48,7 +48,7 @@ function belt(count: number): {
     orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
     travel: (displacement: number): number => displacement,
   });
-  assert.ok(prepared.success && prepared.value !== null);
+  assert.ok(prepared.success);
   const conveyor: IAutoMovieMotionConveyor.IPrepared = prepared.value;
   const rests: readonly IAutoMovieTransform[] = conveyor.prepareStations(
     Array.from({ length: count }, (_, i: number): number => (6 * i) / count),

@@ -11,10 +11,8 @@ export class PlaygroundMotionRefusal extends Error {
   /** Read the admitted motion or propagate all of its findings. */
   public static read<T>(
     result: IAutoMovieResult<T, IAutoMovieMotionError, unknown>,
-  ): NonNullable<T> {
+  ): T {
     if (!result.success) throw new PlaygroundMotionRefusal(result.errors);
-    if (result.value === null || result.value === undefined)
-      throw new Error("Successful motion preparation returned no value");
     return result.value;
   }
 }

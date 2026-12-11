@@ -59,8 +59,6 @@ export function bindWings<Link extends string>(
     return { ...bindEntityRootMotion(entity, course), ...advice };
   const stroke = wing.value;
   const write = joints.value;
-  if (stroke === null)
-    throw new Error("Successful wing preparation returned no pose reader");
   const travels: (t: number) => IAutoMovieMotionPose<Link>["travels"] =
     stroke.frequency === 0
       ? (): IAutoMovieMotionPose<Link>["travels"] => ({})

@@ -76,7 +76,7 @@ describe("bindWings", () => {
       },
       course.value,
     );
-    assert.ok(bound.success && bound.value !== null);
+    assert.ok(bound.success);
 
     assert.equal(bound.value.cycles.length, 1);
     assert.equal(bound.value.cycles[0]!.name, "wingbeat");
@@ -101,7 +101,7 @@ describe("bindWings", () => {
       },
       course.value,
     );
-    assert.ok(bound.success && bound.value !== null);
+    assert.ok(bound.success);
 
     assert.deepEqual(bound.value.cycles, []);
     assert.deepEqual(bound.value.pose(5).travels, {});

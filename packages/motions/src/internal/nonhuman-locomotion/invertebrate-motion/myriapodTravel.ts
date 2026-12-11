@@ -44,11 +44,8 @@ export function myriapodTravel(props: AutoMovieMotionInvertebrate.IMyriapodTrave
   }
   const warnings = [...(body.warnings?.map(bodyPath) ?? []), ...(stride.warnings?.map(stridePath) ?? [])];
   const advice = warnings.length === 0 ? {} : { warnings };
-  if (body.success && stride.success) {
-    if (body.value === null || stride.value === null)
-      throw new Error("Successful myriapod preparation returned incomplete playback");
+  if (body.success && stride.success)
     return { success: true, value: { body: body.value, stride: stride.value }, ...advice };
-  }
   const value: AutoMovieMotionInvertebrate.IMyriapodAttempt | null =
     body.value === null && stride.value === null ? null : { body: body.value, stride: stride.value };
   return {

@@ -41,8 +41,7 @@ export function standingLariatArchetype(
       reason: prepared.errors.map(({ reason }) => reason).join(" "),
       fix: prepared.errors.map(({ fix }) => fix).join(" "),
     });
-  const curve: AutoMovieEngineMotionCatenary.ICurve | null = prepared.value;
-  if (curve === null) throw new Error("Successful rope preparation returned no curve");
+  const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
   const points: IAutoMovieVector3[] = [];
   for (let k: number = 0; k <= segments; ++k)
     points.push(curve.point((k * length) / segments));

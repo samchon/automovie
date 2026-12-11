@@ -53,7 +53,6 @@ export function readVehicleFittedRide(
   ): ISupport => {
     const shown: ReturnType<typeof at> = at(state, t);
     if (!shown.success) throw new Error(shown.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "));
-    if (shown.value === null) throw new Error("Successful ground fit returned no placement");
     return shown.value;
   };
 }

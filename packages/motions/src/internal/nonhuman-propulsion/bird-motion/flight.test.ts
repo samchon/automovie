@@ -256,7 +256,6 @@ describe("entity bird", () => {
     const result: AutoMovieMotionBird.IFlightResult<Link> =
       birdFlight(props);
     if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-    assert.ok(result.value !== null);
     return result.value;
   }
 

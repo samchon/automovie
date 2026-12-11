@@ -52,7 +52,6 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
     endSpeed: 0.9,
   });
   if (!course.success) assert.fail(course.errors[0]!.reason);
-  assert(course.value !== null);
   const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }, 73));
   const tow = {
     entity: AutoMovieEngineEntity.fromModel(cart),
@@ -75,7 +74,6 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
     cart: tow,
   });
   if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
-  assert(result.value !== null && result.value.cart !== null);
   const { animal: { plan }, cart: drawn } = result.value;
   assert.ok(nclose(drawn.start, plan.start));
   assert.ok(nclose(drawn.end, plan.end));
