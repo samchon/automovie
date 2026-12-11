@@ -2,10 +2,12 @@ import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -19,6 +21,8 @@ import { contactFrame as operateDriveContactFrame } from "./contactFrame";
 import { place as operateDrivePlace } from "./place";
 import { surface as operateDriveSurface } from "./surface";
 import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /*
@@ -55,17 +59,19 @@ export function preparePart(
   at: IAutoMovieMotionTarget,
   amount: number,
   kind: Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
-): IOperateDrivePart | undefined {
-  if (at.kind !== "prop") return undefined;
+): IAutoMovieResult<IOperateDrivePart | undefined, IAutoMovieMotionError, null> {
+  if (at.kind !== "prop") return { success: true, value: undefined };
   const subject: string = at.subject;
-  const held: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  if (held.prop.articulate === undefined) return undefined;
+  const binding: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> = readHumanValidation(undefined, () => context.prop(subject));
+  if (!binding.success) return binding;
+  const held: IAutoMovieMotionHumanPropReader = binding.value;
+  if (held.prop.articulate === undefined) return { ...binding, value: undefined };
   const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
   const contactSite: ReturnType<
     typeof prepareHumanObjectAffordance
   > = prepareHumanObjectAffordance(held.prop, at.point);
   const contact: IAutoMovieAffordance | undefined = contactSite.rest;
-  if (contact === undefined) return undefined;
+  if (contact === undefined) return { ...binding, value: undefined };
   const contactId: string = contact.id;
   // The articulation the mechanism moves: the contact itself or the first
   // one of the mechanism's kinds up the chain it rides, so a door's lever
@@ -89,7 +95,7 @@ export function preparePart(
     if (operated === undefined && kinds.includes(link.kind)) operated = link;
     link = link.rides === undefined ? undefined : named(link.rides);
   }
-  if (operated === undefined) return undefined;
+  if (operated === undefined) return { ...binding, value: undefined };
   const articulation: string = operated.id;
   const before: Readonly<Record<string, number>> =
     held.state?.(context.offset) ?? {};
@@ -99,13 +105,13 @@ export function preparePart(
     articulation,
   );
   if (initial === null)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "kind",
       value: articulation,
       reason: `the current state of "${at.subject}" does not determine a valid travel of "${articulation}"`,
       fix: "give one valid input per coupled degree of freedom in the prop's current state",
-    });
+    }, context.offset);
   const base: number = initial;
   const degree: string =
     AutoMovieEngineAffordanceArticulation.leader(sites, articulation) ??
@@ -155,9 +161,10 @@ export function preparePart(
           source,
         }, source.location?.filmTime ?? time, source.location?.point ?? shown.position, source.severity));
       }
-      const found = site.posed(posed.value.affordances);
+      const found: IAutoMovieAffordance | undefined = site.posed(posed.value.affordances);
       if (found === undefined)
         throw createHumanMotionAbort({
+          structural: true,
           kind: "affordance",
           axis: "at",
           value: id,
@@ -211,7 +218,7 @@ export function preparePart(
     }
     return operateDriveContactFrame(shown, contactAt(state, shown, t ?? context.offset));
   }
-  return {
+  const value: IOperateDrivePart = {
     prop: at.subject,
     contact: contactId,
     articulation,
@@ -221,4 +228,5 @@ export function preparePart(
     frame: read,
     place: (ratio, t) => operateDriveSurface(read(ratio, t)),
   };
+  return { ...binding, value };
 }

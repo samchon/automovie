@@ -10,6 +10,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -54,7 +56,8 @@ import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -89,12 +92,12 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function operateLongInsert(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   props: IOperateLongInsertProps,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism =
     props.mechanism;
   if (mechanism.withdraw !== true)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "mechanism.withdraw",
       value: false,
@@ -102,7 +105,7 @@ export function operateLongInsert(
       reason:
         "a staff driven deeper than one grip reaches is regripped along its length, and left in the bore it would leave the carrying hand off the grip it took",
       fix: "draw it back out (withdraw), or insert no deeper than the grip reaches",
-    });
+    }, context.offset);
   const A: AutoMovieHumanSide = props.side;
   const B: AutoMovieHumanSide = A === "left" ? "right" : "left";
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = props.tool;
@@ -126,19 +129,24 @@ export function operateLongInsert(
       ? AutoMovieEngineVector3.normalize(level)
       : humanFrameForward(yaw);
   const breadth: number = OPERATE_LONG_INSERT_BREADTH * body.measure.hand;
-  const run: IOperateLongInsertStaffRun = operateLongInsertStaff(
+  const shaft: ReturnType<typeof operateLongInsertStaff> = operateLongInsertStaff(
     context,
     mechanism,
+    context.offset,
   );
+  if (!shaft.success) return shaft;
+  const run: IOperateLongInsertStaffRun = shaft.value;
   // The hands' attitudes on the staff's line: the carrying hand's at the
   // presentation, the steadying hand's a power grip from its side (its
   // approach, square to the bore's line from its shoulder, is the same
   // wherever along the line it holds).
-  const presentation: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-    operateInsertPrepareGrip(context, mechanism, tool, props.socket)(
+  const presented: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanStrikingHeld.IHandFrame>> =
+    readHumanValidation(context, () => operateInsertPrepareGrip(context, mechanism, tool, props.socket)(
       context.entry.posture,
       0,
-    );
+    ));
+  if (!presented.success) return presented;
+  const presentation: IAutoMovieMotionHumanStrikingHeld.IHandFrame = presented.value;
   const shoulderA: IAutoMovieVector3 =
     bones[
       A === "left"
@@ -186,7 +194,7 @@ export function operateLongInsert(
     "grip",
     "relaxed",
   )().point;
-  const trajectory: IOperateLongInsertTrajectoryResult =
+  const traced: ReturnType<typeof operateLongInsertTrajectory> =
     operateLongInsertTrajectory({
       mouth: props.socket.point,
       normal: n,
@@ -208,13 +216,15 @@ export function operateLongInsert(
       gap: breadth,
       depth: mechanism.depth!,
       withdraw: true,
-    });
+    }, context.offset);
+  if (!traced.success) return traced;
+  const trajectory: IOperateLongInsertTrajectoryResult = traced.value;
   // The phases' lengths: a stroke at the pace, a slide in its aimed time, a
   // step for its walk; the first stance, when it is not the entry's, is
   // stepped to before the hands present the staff. Each step's walk starts
   // from the entry for the first, then from the legs the walk before it ended
   // on (`operateLongInsertStep`).
-  const opening: IAutoMovieMotionHumanActionPlan | undefined =
+  const opened: ReturnType<typeof operateLongInsertStep> | undefined =
     Math.abs(trajectory.presented.x) > 1e-6
       ? operateLongInsertStep(
           context,
@@ -224,6 +234,9 @@ export function operateLongInsert(
           undefined,
         )
       : undefined;
+  if (opened?.success === false) return opened;
+  const opening: IAutoMovieMotionHumanActionPlan | undefined = opened?.value;
+  const warnings: IAutoMovieMotionError[] = [...(shaft.warnings ?? []), ...(presented.warnings ?? []), ...(traced.warnings ?? []), ...(opened?.warnings ?? [])];
   const openedAt: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
     opening.end,
   );
@@ -247,13 +260,17 @@ export function operateLongInsert(
       });
       continue;
     }
-    const walk: IAutoMovieMotionHumanActionPlan = operateLongInsertStep(
+    const step: ReturnType<typeof operateLongInsertStep> = operateLongInsertStep(
       context,
       toward,
       segment.from.x,
       segment.to.x,
       ended,
     );
+    warnings.push(...(step.warnings ?? []));
+    if (!step.success)
+      return { ...step, value: opening ?? null, ...(warnings.length === 0 ? {} : { warnings }) };
+    const walk: IAutoMovieMotionHumanActionPlan = step.value;
     ended = walk.posture(walk.end);
     planned.push({ segment, length: walk.end, walk, ended });
   }
@@ -518,12 +535,15 @@ export function operateLongInsert(
       support: { kind: "prop", subject: mechanism.prop, carries: false },
     };
   }
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base,
     clock,
     contact: "strokeEnd",
     primitives: [carrying, steadying],
   });
+  warnings.push(...(composed.warnings ?? []));
+  const metadata: Pick<typeof composed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (!composed.success) return { ...composed, ...metadata };
   // The carrying hand holds the staff throughout, the staff moving in it as
   // it slides; the steadying hand bears on it without carrying it wherever
   // it keeps its place on the staff, and lets go of it as it slides along.
@@ -550,7 +570,7 @@ export function operateLongInsert(
     },
     ...bears,
   ];
-  return prepareCustody(composed);
+  return { ...composed, value: prepareCustody(composed.value), ...metadata };
 
   function prepareCustody(
     source: IAutoMovieMotionHumanActionPlan,

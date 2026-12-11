@@ -116,14 +116,20 @@ export function articulate<Link extends string>(
       period: pendulum?.period,
     });
     if (known === undefined) moved.push(tracks);
-    if (pendulum !== undefined)
-      cycles.push(
+    if (pendulum !== undefined) {
+      const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> =
         AutoMovieEngineMotionCycle.prepareFromTime({
           name: `swing:${track.link}`,
           start: plan.start,
           frequency: 1 / pendulum.period,
-        }),
-      );
+        });
+      if (!cycle.success) {
+        const finding: (typeof cycle.errors)[number] = cycle.errors[0]!;
+        const axis: string = `tracks[${i}].profile.${finding.path.replace(/^\$input\./, "")}`;
+        return refuseTrack({ ...finding, axis, path: `$input.${axis}` }, plan.start);
+      }
+      cycles.push(cycle.value);
+    }
     if (track.launch !== undefined) {
       const t: number = launch(
         track.profile,

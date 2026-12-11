@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanOperate,
 } from "@automovie/interface";
+import type { operateLongInsert } from "../operateLongInsert";
 
 /**
  * A routed operation.
@@ -16,5 +16,5 @@ export interface IRouted {
   /**
    * The long insertion's plan, when it applies.
    */
-  plan?: IAutoMovieMotionHumanActionPlan;
+  plan?: ReturnType<typeof operateLongInsert>;
 }

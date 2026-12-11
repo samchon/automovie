@@ -55,7 +55,9 @@ export function prepareGripDrive<Instant extends string>(
       back,
       duration,
     });
-  const driven: IDriven | undefined = articulationInternal(context, props);
+  const articulated: ReturnType<typeof articulationInternal> = articulationInternal(context, props);
+  if (!articulated.success) return articulated;
+  const driven: IDriven | undefined = articulated.value;
   if (
     driven === undefined &&
     (props.mechanism.type === "swing" ||

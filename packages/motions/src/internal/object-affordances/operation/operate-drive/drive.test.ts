@@ -15,6 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import type { IContext as IOperateDriveContext } from "./IContext";
+import { requireMotionValue } from "../../../test/motions/requireMotionValue";
 import { preparePart as operateDrivePreparePart } from "./preparePart";
 import { drive as operateDriveDrive } from "./drive";
 
@@ -83,12 +84,12 @@ function nested(): void {
     }),
   };
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrivePreparePart(
+    requireMotionValue(operateDrivePreparePart(
       { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => reader },
       { kind: "prop", subject: "door", point: grip.id },
       90,
       "knob",
-    );
+    ));
   if (part === undefined) throw new Error("Expected nested latch");
   for (const [seconds, expected] of [
     [2.5, { x: -1, y: 0, z: -1 }],
@@ -193,12 +194,12 @@ describe("drive", () => {
       prop: (): IAutoMovieMotionHumanPropReader => reader,
     };
     const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-      operateDrivePreparePart(
+      requireMotionValue(operateDrivePreparePart(
         context,
         { kind: "prop", subject: "cabinet", point: "pull" },
         0.5,
         "slider",
-      );
+      ));
     if (part === undefined) throw new Error("Expected a posed slider contact");
     const late: IAutoMovieMotionHumanOperateDrive.IPlace = part.place(0.75, 6);
     const early: IAutoMovieMotionHumanOperateDrive.IPlace = part.place(0.75, 4);
@@ -225,12 +226,12 @@ describe("drive", () => {
         nclose(drive.start, 0.25, ROUNDING) &&
         nclose(drive.end, 0.75, ROUNDING) &&
         nclose(drive.travel(2), 0.5, ROUNDING) &&
-        operateDrivePreparePart(
+        requireMotionValue(operateDrivePreparePart(
           context,
           { kind: "prop", subject: "cabinet", point: "pull" },
           0.5,
           "hinge",
-        ) === undefined, "publish the same slider's stroke between the declared clock instants");
+        )) === undefined, "publish the same slider's stroke between the declared clock instants");
     nested();
   });
 });

@@ -2,20 +2,25 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateInsert,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
 import type { IConstants as IOperateInsertRouteConstants } from "./operate-insert-route/IConstants";
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 import { operateLongInsert } from "./operateLongInsert";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not
@@ -36,30 +41,27 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function operateInsertRoute(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
   constants: IOperateInsertRouteConstants,
-): IOperateInsertRouteRouted {
+): IAutoMovieResult<IOperateInsertRouteRouted, IAutoMovieMotionError, null> {
   const mechanism: IAutoMovieMotionHumanOperate.IMechanism = context.params.kind;
-  if (mechanism.kind !== "insert") return { context };
+  if (mechanism.kind !== "insert") return { success: true, value: { context } };
   const into: IAutoMovieMotionTarget = mechanism.into;
-  const socket: string | undefined =
-    into.kind === "prop" ? into.point : undefined;
-  const declared: number | undefined =
-    into.kind === "prop"
-      ? context
-          .prop(into.subject)
-          .prop.affordances?.find(
-            (a: IAutoMovieAffordance): boolean => a.id === socket,
-          )?.depth
+  const declared: ReturnType<typeof readHumanValidation<number | undefined>> | undefined =
+    mechanism.depth === undefined && into.kind === "prop"
+      ? readHumanValidation(context, () => context.prop(into.subject).prop.affordances?.find(
+          (a: IAutoMovieAffordance): boolean => a.id === into.point,
+        )?.depth)
       : undefined;
-  const depth: number | undefined = mechanism.depth ?? declared;
+  if (declared?.success === false) return declared;
+  const depth: number | undefined = mechanism.depth ?? declared?.value;
   if (depth === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "mechanism.depth",
       value: "absent",
       feasible: null,
       reason: "the insertion names no depth, and its socket declares none",
       fix: "give the depth, or insert into a socket that declares its depth",
-    });
+    }, context.offset);
   const resolved: IAutoMovieMotionHumanOperateInsert.IMechanism = {
     ...mechanism,
     depth,
@@ -70,11 +72,11 @@ export function operateInsertRoute(
     context,
     context.params.hand,
   );
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = operateInsertTool(
-    routed,
-    resolved,
-    side,
-  );
+  const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(routed, side, resolved.prop);
+  if (!held.success) return held;
+  const staged: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(held.value, { tip: resolved.tip ?? "tip" }, context.offset);
+  if (!staged.success) return staged;
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool = staged.value;
   // The hand meets the mouth only where it holds the tool on its working
   // line, as a staff is held: a grip that lies off the line by more than
   // the hand's half breadth (a pistol's, under its barrel) stays beside the
@@ -90,15 +92,21 @@ export function operateInsertRoute(
       ),
     ),
   );
-  if (across > half || depth <= tool.length - half) return { context: routed };
+  if (across > half || depth <= tool.length - half)
+    return { success: true, value: { context: routed } };
+  const aimed: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPerformanceAim.IResult>> = readHumanValidation(context, () => context.prepareAim(into)(context.offset));
+  if (!aimed.success) return aimed;
   return {
-    context: routed,
-    plan: operateLongInsert(routed, {
-      mechanism: resolved,
-      side,
-      tool,
-      socket: context.prepareAim(into)(context.offset),
-      ...constants,
-    }),
+    success: true,
+    value: {
+      context: routed,
+      plan: operateLongInsert(routed, {
+        mechanism: resolved,
+        side,
+        tool,
+        socket: aimed.value,
+        ...constants,
+      }),
+    },
   };
 }

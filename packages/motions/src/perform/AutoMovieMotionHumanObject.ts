@@ -1,7 +1,6 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
   IAutoMovieResult,
-  IAutoMovieAffordance,
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -329,14 +328,14 @@ export namespace AutoMovieMotionHumanObject {
    *
    * @param context The occurrence's context.
    * @param props The prop, its site, the kinds and the axis.
-   * @returns The affordance, in the prop's own space at rest.
-   * @throws {Error} `affordance` on `axis` when the prop
+   * @returns The affordance in the prop's own space at rest, or `affordance`
+   *   on `axis` when the prop
    *   declares no such site or declares it as another kind.
    */
   export function site(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ISite,
-  ): IAutoMovieAffordance {
+  ): ReturnType<typeof readHumanObjectSite> {
     return readHumanObjectSite(context, props);
   }
 

@@ -19,6 +19,7 @@ import { SLIDER } from "./sheatheProp-operations/SLIDER";
 import { find } from "./sheatheProp-operations/find";
 import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanObjectArticulation } from "../object-articulation/readHumanObjectArticulation";
 
 /**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat
@@ -104,14 +105,15 @@ export function sheatheProp(
   // from each pose of its mouth.
   function posed(
     state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed {
+  ): IAutoMovieMotionHumanProp.ArticulationResult {
     // The carrier's own model poses only its own articulations, not the
     // slider's travel.
     const { [SLIDER]: slid, ...own } = state;
-    const shown: IAutoMovieMotionHumanProp.IPosed =
+    const prepared: IAutoMovieMotionHumanProp.ArticulationResult =
       carrier.articulate === undefined
-        ? { affordances: carrier.affordances ?? [] }
-        : carrier.articulate(own);
+        ? { success: true, value: { affordances: carrier.affordances ?? [] } }
+        : readHumanObjectArticulation(carrier, own);
+    const shown: IAutoMovieMotionHumanProp.IPosed = prepared.value;
     // An articulated carrier moves its mouth, so its sockets are derived from
     // the mouth it shows.
     const sockets: (travel: number) => IAutoMovieAffordance[] =
@@ -124,10 +126,7 @@ export function sheatheProp(
             ) ?? mouth,
           );
     const travel: number = Math.min(withdrawal, Math.max(0, slid ?? 0));
-    return {
-      ...shown,
-      affordances: [...shown.affordances, ...sockets(travel)],
-    };
+    return { ...prepared, value: { ...shown, affordances: [...shown.affordances, ...sockets(travel)] } };
   }
   // The carrier's points are keyed by id, as its contract states them.
   const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {

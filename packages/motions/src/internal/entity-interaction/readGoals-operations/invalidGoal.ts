@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -7,13 +7,13 @@ import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refus
  */
 export function invalidGoal(
   goal: IAutoMovieMotionHumanProp,
-): HumanMotionAbort {
-  return createHumanMotionAbort({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "affordance",
     axis: "goal",
     value: goal.subject,
     reason:
       "a goal needs a fixed, upright mouth aperture at the waterline",
     fix: "bind the goal as a fixed prop with its mouth facing into the field",
-  });
+  }, 0);
 }
