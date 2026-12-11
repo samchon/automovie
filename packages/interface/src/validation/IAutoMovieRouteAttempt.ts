@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /** A planned route and the progress available to preview. */
 export type IAutoMovieRouteAttempt<Route> =
   | IAutoMovieRouteAttempt.IComplete<Route>
-  | IAutoMovieRouteAttempt.IPartial<Route>
-  | IAutoMovieRouteAttempt.IUnavailable;
+  | IAutoMovieRouteAttempt.IFallback<Route>;
 
 /** Traversable routes and requests without sampled progress. */
 export namespace IAutoMovieRouteAttempt {
@@ -24,14 +23,14 @@ export namespace IAutoMovieRouteAttempt {
     readonly route: Route;
   }
 
-  /** A route request with no sampled progress. */
+  /** A placed origin without a traversable route. */
   export interface IUnavailable {
     /** Preview has no traversable route. */
     readonly type: "unavailable";
-    /** The placed origin, or null when placement failed. */
-    readonly origin: IAutoMovieVector3 | null;
+    /** The admitted origin in world metres. */
+    readonly origin: IAutoMovieVector3;
   }
 
-  /** Progress available when the requested destination cannot be reached. */
-  export type IFallback<Route> = IPartial<Route> | IUnavailable;
+  /** Preview progress, or null when no placement was admitted. */
+  export type IFallback<Route> = IPartial<Route> | IUnavailable | null;
 }

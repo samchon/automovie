@@ -1,4 +1,5 @@
 import type { AutoMovieViolationKind } from "../validation/AutoMovieViolationKind";
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A located authoring finding with its effect on the compiled shot. */
@@ -28,6 +29,9 @@ export interface IAutoMovieAuthoringDiagnostic
 
   /** Why the finding affects confidence in the authored shot. */
   impact: string;
+
+  /** The original finding when a constraint gate reports this phase diagnostic. */
+  readonly cause?: IAutoMovieConstraintError;
 
   /** Signed distance beyond the underlying constraint. */
   readonly overshoot?: number;

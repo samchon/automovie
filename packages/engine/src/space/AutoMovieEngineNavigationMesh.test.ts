@@ -92,7 +92,7 @@ describe("AutoMovieEngineNavigationMesh routes", (): void => {
     const offGoal: IAutoMovieVector3 = elevated;
     const bothOutside = blocked.value.route(offStart, offGoal);
     assert.equal(bothOutside.success, false);
-    assert.deepEqual(bothOutside.value, { type: "unavailable", origin: null });
+    assert.equal(bothOutside.value, null);
     assert.deepEqual(
       bothOutside.errors.map((error) => [error.kind, error.path, error.location?.point]),
       [
@@ -100,6 +100,13 @@ describe("AutoMovieEngineNavigationMesh routes", (): void => {
         ["offFloor", "$input.to", offGoal],
       ],
     );
+    const aboveStart: IAutoMovieVector3 = { ...from, y: 1 };
+    const stationary: AutoMovieEngineNavigationMesh.IRouteResult =
+      blocked.value.route(from, aboveStart);
+    assert.equal(stationary.success, false);
+    assert.deepEqual(stationary.value, { type: "unavailable", origin: from });
+    assert.equal(stationary.errors[0]?.kind, "offFloor");
+    assert.deepEqual(stationary.errors[0]?.location?.point, aboveStart);
 
     const barrier: readonly IAutoMovieVector3[] = rectangle(4, 0, 6, 10);
     const link: AutoMovieEngineNavigationMesh.ILink = {
@@ -328,7 +335,7 @@ describe("AutoMovieEngineNavigationMesh numeric admission", (): void => {
     assert.deepEqual(mesh.clear(nonfinite, end), false, "nonfinite segment");
     const route = mesh.route(nonfinite, end);
     if (route.success) throw new Error("accepted a nonfinite departure");
-    assert.deepEqual(route.value, { type: "unavailable", origin: null });
+    assert.equal(route.value, null);
     assert.deepEqual(
       route.errors.map((error) => [error.kind, error.path]),
       [["offFloor", "$input.from"]],

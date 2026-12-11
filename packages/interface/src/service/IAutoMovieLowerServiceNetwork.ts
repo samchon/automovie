@@ -1,4 +1,7 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieSubjectContribution } from "../production/IAutoMovieSubjectContribution";
 import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
 
 /**
@@ -6,6 +9,9 @@ import type { IAutoMovieServiceNetwork } from "./IAutoMovieServiceNetwork";
  * geometry.
  */
 export namespace IAutoMovieLowerServiceNetwork {
+  /** The staged runs, or null when the service network cannot be staged. */
+  export type IResult = IAutoMovieResult<IAutoMovieSubjectContribution, IAutoMovieConstraintError, null>;
+
   /**
    * Service graph, served building and polygon resolution for generated run
    * geometry.
@@ -45,9 +51,8 @@ export namespace IAutoMovieLowerServiceNetwork {
     environment: IAutoMovieBuiltEnvironment;
 
     /**
-     * Regular polygon vertex count per swept ring; undefined defaults to 8,
-     * integers below 3 and non-integers throw, and no upper allocation cap is
-     * imposed.
+     * Regular polygon vertex count per ring, a safe integer of at least 3.
+     * Omit it to use 8 vertices.
      */
     sides?: number | undefined;
   }

@@ -46,6 +46,7 @@ describe("AutoMovieEngineStage.stageScene", (): void => {
       ],
     );
     assert.equal("data" in staged, false);
+    assert.equal(staged.value, null);
   });
 
   /**

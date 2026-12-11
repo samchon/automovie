@@ -14,6 +14,7 @@ export function fromViolations(
     (finding: IAutoMovieConstraintError): IAutoMovieAuthoringDiagnostic => ({
       ...finding,
       domain: "authoring",
+      cause: finding,
       phase,
       code: `${phase}-${finding.severity === "error" ? "invalid" : "warning"}`,
       reason: `${finding.reason}; received ${describeInvalidValue(finding.value)}.`,

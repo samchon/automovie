@@ -1,3 +1,5 @@
+import type { IAutoMovieError } from "../errors/IAutoMovieError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieEnvironmentContribution } from "./IAutoMovieEnvironmentContribution";
 
@@ -6,14 +8,17 @@ import type { IAutoMovieEnvironmentContribution } from "./IAutoMovieEnvironmentC
  *
  * @param context The occurrence's world frame, stable namespace and reference
  *   access.
- * @returns The canonical records this occurrence contributes.
+ * @returns The admitted records or the findings that prevent this contribution.
  */
 export type IAutoMovieEnvironmentModule = (
   context: IAutoMovieEnvironmentModule.IContext,
-) => IAutoMovieEnvironmentContribution;
+) => IAutoMovieEnvironmentModule.IResult;
 
-/** What a module receives when it builds one instance. */
+/** The inputs and outcome of placing a module instance. */
 export namespace IAutoMovieEnvironmentModule {
+  /** The occurrence contribution or null when it cannot be constructed. */
+  export type IResult = IAutoMovieResult<IAutoMovieEnvironmentContribution, IAutoMovieError, null>;
+
   /** The assigned instance identity, placement and dependency access. */
   export interface IContext {
     /** Stable occurrence namespace, including the environment id. */
@@ -33,10 +38,11 @@ export namespace IAutoMovieEnvironmentModule {
      * construction.
      *
      * @param id Environment-relative item key or `item/anchor` path.
-     * @returns The named rigid frame, in world metres.
+     * @returns The named rigid frame in world metres, or the findings from a
+     *   dependency that could not be constructed.
      * @throws If the referenced name is absent or the requested dependency
      *   creates a cycle.
      */
-    anchor(id: string): IAutoMovieTransform;
+    anchor(id: string): IAutoMovieResult<IAutoMovieTransform, IAutoMovieError, null>;
   }
 }

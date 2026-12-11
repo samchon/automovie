@@ -55,6 +55,14 @@ import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
 
+/** Read a fixture's admitted stage contribution before checking its contents. */
+function stageBuiltEnvironment(environment: IAutoMovieBuiltEnvironment): IAutoMovieSubjectContribution {
+  const result: ReturnType<typeof AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment> =
+    AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(environment);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return result.value;
+}
+
 test("bounds compact placements with variation and incomplete rows", (): void => {
   function set(
     input: Partial<IAutoMovieInstanceSetDesign> &
@@ -1010,7 +1018,7 @@ describe("AutoMovieEngineBuiltEnvironment connectors", (): void => {
     }
     assert.deepEqual(builtConnectorTestRefusalPaths((): void => {}), [], "the untouched level graph produces no violation path at all");
 
-    assert.deepEqual(AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(source).set?.map(
+    assert.deepEqual(stageBuiltEnvironment(source).set?.map(
         (piece: IAutoMovieStageSetPiece): string => piece.node,
       ), ["levels/stair-flight"], "the scalar-section record lowers to the same staged set as before");
   });
@@ -1143,9 +1151,7 @@ describe("AutoMovieEngineBuiltEnvironment connector operation", (): void => {
 
     assert.ok(((): boolean => {
         function node(environment: IAutoMovieBuiltEnvironment): number {
-          return AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
-            environment,
-          ).set!.find(
+          return stageBuiltEnvironment(environment).set!.find(
             (piece: IAutoMovieStageSetPiece): boolean =>
               piece.node === "runs/car",
           )!.position.y;
@@ -1507,7 +1513,7 @@ describe("AutoMovieEngineBuiltEnvironment spaces and buildings", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtEnvironmentTestBuilding();
     assert.deepEqual(AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: source }).success, true, "a multi-level connected building validates");
     const contribution: IAutoMovieSubjectContribution =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(source);
+      stageBuiltEnvironment(source);
     assert.deepEqual({
         models: contribution.models?.map(
           (model: IAutoMovieModel): string => model.id,
@@ -1887,7 +1893,7 @@ describe("AutoMovieEngineBuiltEnvironment spaces and buildings", (): void => {
     reversed.elements.reverse();
     assert.ok(((): boolean => {
         const observed: number | undefined =
-          AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(reversed).set?.length;
+          stageBuiltEnvironment(reversed).set?.length;
         return typeof observed === "number" && nclose(observed, 4);
       })(), "lowering composes parents independently of declaration order");
 
@@ -2202,11 +2208,13 @@ describe("AutoMovieEngineBuiltEnvironment spaces and buildings", (): void => {
         );
     }
     assert.deepEqual(builtEnvironmentTestRefusalPaths((): void => {}), [], "the untouched fixture produces no violation path at all");
-    assert.ok(throwsError((): void => {
-        const value: IAutoMovieBuiltEnvironment = builtEnvironmentTestBuilding();
-        value.elements[0]!.parent = "missing";
-        AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(value);
-      }), "lowering refuses an invalid building");
+    const malformed: IAutoMovieBuiltEnvironment = builtEnvironmentTestBuilding();
+    malformed.elements[0]!.parent = "missing";
+    const refused: ReturnType<typeof AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment> =
+      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(malformed);
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.ok(refused.errors.some(({ path, value }) => path === "$input.elements[0].parent" && value === "missing"));
   });
 });
 
@@ -4373,11 +4381,9 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
       }, { empty: null, populatedFidelity: "exact", bareFidelity: "exact" }, "empty content remains null and population content does not alter fidelity");
 
     const lowered: IAutoMovieSubjectContribution =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(work);
+      stageBuiltEnvironment(work);
     const loweredBare: IAutoMovieSubjectContribution =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
-        unpopulated(),
-      );
+      stageBuiltEnvironment(unpopulated());
     assert.ok(((): boolean => {
         const observed: {
           sets: string[];
@@ -4558,7 +4564,7 @@ describe("AutoMovieEngineBuiltEnvironment topology", (): void => {
       }, { keep: true, annex: true }, "the sky-bridge is reported from both of its ends");
 
     const pieces: readonly IAutoMovieStageSetPiece[] =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(citadel).set ?? [];
+      stageBuiltEnvironment(citadel).set ?? [];
     const wing: IAutoMovieStageSetPiece = pieces.find(
       (piece: IAutoMovieStageSetPiece): boolean =>
         piece.node === "citadel/keep-wing-slab",
@@ -4853,12 +4859,12 @@ describe("AutoMovieEngineBuiltEnvironment openings", (): void => {
       })(), "panel placement answers for the record's state and for another");
 
     const staged: readonly IAutoMovieStageSetPiece[] =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(source).set ??
+      stageBuiltEnvironment(source).set ??
       [];
     const opened: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
     opened.openings[0]!.operation!.state = "open";
     const openedStaged: readonly IAutoMovieStageSetPiece[] =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(opened).set ??
+      stageBuiltEnvironment(opened).set ??
       [];
     assert.ok(((): boolean => {
         const shut: IAutoMovieStageSetPiece = staged.find(
@@ -4880,7 +4886,7 @@ describe("AutoMovieEngineBuiltEnvironment openings", (): void => {
       (opening: IAutoMovieBuiltOpening): boolean => delete opening.operation,
     );
     assert.ok(sameProductData(
-        AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(inert).set,
+        stageBuiltEnvironment(inert).set,
         staged,
       ), "a record with no operation lowers exactly as a rest-state record does");
 

@@ -81,7 +81,7 @@ export namespace AutoMovieEngineNavigationMesh {
     length: number;
   }
 
-  /** The complete route, prefix or origin available to preview. */
+  /** The available route or origin, or null if no placement was admitted. */
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A complete route or its preview attempt with findings. */

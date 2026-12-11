@@ -23,6 +23,7 @@ import {
   AutoMovieEnginePerformance,
   AutoMovieEngineShot,
   AutoMovieEngineShotContract,
+  AutoMovieEngineStage,
 } from "../index";
 import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
 import {
@@ -389,6 +390,34 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
 });
 
 describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
+  test("preserves both original staging causes in the registered shot result", (): void => {
+    const stage: IAutoMovieStage = makeStagingWrite({
+      set: [{
+        node: "chair",
+        model: "chair",
+        position: { x: 1, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 2 },
+        scale: 0,
+      }],
+    });
+    const source: ReturnType<typeof AutoMovieEngineStage.stageScene> =
+      AutoMovieEngineStage.stageScene(makeScriptWrite(), stage);
+    assert.equal(source.success, false);
+    assert.deepEqual(source.errors.map(({ domain, kind, path }) => [domain, kind, path]), [
+      ["constraint", "range", "$input.set[0].rotation"],
+      ["constraint", "range", "$input.set[0].scale"],
+    ]);
+
+    const compiled: ReturnType<typeof compileSupport> = compileSupport(stage, 0);
+    assert.equal(compiled.success, false);
+    assert.equal(compiled.value, null);
+    assert.deepEqual(compiled.errors.map(({ phase, code }) => [phase, code]), [
+      ["stage", "stage-invalid"],
+      ["stage", "stage-invalid"],
+    ]);
+    assert.deepEqual(compiled.errors.map(({ cause }) => cause), source.errors);
+  });
+
   /**
    * Actor ground follows a named floor and crossing on the normal shot path.
    *

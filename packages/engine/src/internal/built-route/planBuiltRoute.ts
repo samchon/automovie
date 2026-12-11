@@ -61,9 +61,8 @@ export function planBuiltRoute(
 
   const dimensions: IAutoMovieBuiltRouteDimensionError[] =
     checkBuiltRouteDimensions(environment.id, props);
-  const unavailable: IAutoMovieBuiltRoute.IRouteAttempt = { type: "unavailable", origin: null };
   if (dimensions.length > 0)
-    return { success: false, value: unavailable, errors: dimensions };
+    return { success: false, value: null, errors: dimensions };
 
   const radius: number = props.radius;
   const connectors: IAutoMovieBuiltConnector[] = [
@@ -87,7 +86,7 @@ export function planBuiltRoute(
   if (!("node" in start))
     return {
       success: false,
-      value: unavailable,
+      value: null,
       errors: "node" in goal ? [start] : [start, goal],
     };
   const first: IRouteNode = start.node;

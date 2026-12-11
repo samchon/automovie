@@ -5,8 +5,10 @@ import type { IAutoMovieBuiltRouteUnavailableEndpoint } from "./IAutoMovieBuiltR
 import type { IAutoMovieBuiltRouteUnreachable } from "./IAutoMovieBuiltRouteUnreachable";
 import type { IAutoMovieNavigationRouteOffFloor } from "./IAutoMovieNavigationRouteOffFloor";
 import type { IAutoMovieNavigationRouteUnreachable } from "./IAutoMovieNavigationRouteUnreachable";
+import type { IAutoMovieNavigationWalkCrossingError } from "./IAutoMovieNavigationWalkCrossingError";
+import type { IAutoMovieNavigationWalkStationaryError } from "./IAutoMovieNavigationWalkStationaryError";
 
-/** A finding that prevents a route from fitting or reaching its destination. */
+/** A finding that prevents the requested route or traversal. */
 export type IAutoMovieRouteError =
   | IAutoMovieBuiltRouteCramped
   | IAutoMovieBuiltRouteLowHeadroom
@@ -14,4 +16,6 @@ export type IAutoMovieRouteError =
   | IAutoMovieBuiltRouteUnreachable
   | IAutoMovieBuiltRouteUnavailableEndpoint
   | IAutoMovieNavigationRouteOffFloor
-  | IAutoMovieNavigationRouteUnreachable;
+  | IAutoMovieNavigationRouteUnreachable
+  | IAutoMovieNavigationWalkCrossingError
+  | IAutoMovieNavigationWalkStationaryError;

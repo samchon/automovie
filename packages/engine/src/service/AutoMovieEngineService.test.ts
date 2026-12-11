@@ -1574,11 +1574,13 @@ describe("AutoMovieEngineService.lowerServiceNetwork", (): void => {
   test("A run is drawn from the same centre line the validator measured, and from nothing else", (): void => {
     const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
     const network: IAutoMovieServiceNetwork = serviceNetwork();
-    const lowered: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+    const admitted: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
       AutoMovieEngineService.lowerServiceNetwork({
         network,
         environment,
       });
+    assert.ok(admitted.success);
+    const lowered: typeof admitted.value = admitted.value;
 
     assert.deepEqual(namedFacts([
         ["models", (): boolean => (lowered.models ?? []).length === 10],
@@ -1659,8 +1661,9 @@ describe("AutoMovieEngineService.lowerServiceNetwork", (): void => {
         environment,
         sides: 3,
       });
+    assert.ok(coarse.success);
     const coarseRun: IAutoMovieMesh = (
-      (coarse.models ?? [])[0]!.parts[0]!.geometry as IAutoMovieMeshGeometry
+      (coarse.value.models ?? [])[0]!.parts[0]!.geometry as IAutoMovieMeshGeometry
     ).mesh;
     assert.deepEqual(namedFacts([
         [
@@ -1672,77 +1675,41 @@ describe("AutoMovieEngineService.lowerServiceNetwork", (): void => {
           "coarse",
           (): boolean => coarseRun.positions.length === (2 * (3 + 1) + 2 * 3) * 3,
         ],
-        [
-          "tooCoarse",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-                AutoMovieEngineService.lowerServiceNetwork({
-                  network,
-                  environment,
-                  sides: 2,
-                }),
-              ["needs at least 3 sides"],
-            ),
-        ],
-        [
-          "fractional",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-                AutoMovieEngineService.lowerServiceNetwork({
-                  network,
-                  environment,
-                  sides: 4.5,
-                }),
-              ["needs at least 3 sides"],
-            ),
-        ],
-      ]), { turning: true, coarse: true, tooCoarse: true, fractional: true }, "the section rings every route point, at the resolution the caller asked for");
+      ]), { turning: true, coarse: true }, "the section rings every route point, at the resolution the caller asked for");
 
-    assert.deepEqual(namedFacts([
-        [
-          "graphDefect",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-                AutoMovieEngineService.lowerServiceNetwork({
-                  network: withSegment(
-                    network,
-                    "cold-run",
-                    (
-                      run: IAutoMovieServiceSegment,
-                    ): IAutoMovieServiceSegment => ({
-                      ...run,
-                      penetrations: [],
-                    }),
-                  ),
-                  environment,
-                }),
-              ["is invalid at $input.segments[0].penetrations"],
-            ),
-        ],
-        [
-          "zoneDefect",
-          (): boolean =>
-            throwsError(
-              (): ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =>
-                AutoMovieEngineService.lowerServiceNetwork({
-                  network: withZone(
-                    network,
-                    "bath-zone",
-                    (zone: IAutoMovieWetZone): IAutoMovieWetZone => ({
-                      ...zone,
-                      drains: [],
-                      slope: 0,
-                    }),
-                  ),
-                  environment,
-                }),
-              ["is invalid at $input.zones[0].drains"],
-            ),
-        ],
-      ]), { graphDefect: true, zoneDefect: true }, "a network that does not work is not drawn");
+    for (const sides of [2, 4.5]) {
+      const refused: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+        AutoMovieEngineService.lowerServiceNetwork({ network, environment, sides });
+      assert.equal(refused.success, false);
+      assert.equal(refused.value, null);
+      assert.ok(refused.errors.some(({ kind, path, value }) =>
+        kind === "range" && path === "$input.sides" && value === sides));
+    }
+
+    const graphDefect: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+      AutoMovieEngineService.lowerServiceNetwork({
+        network: withSegment(network, "cold-run", (run: IAutoMovieServiceSegment): IAutoMovieServiceSegment => ({
+          ...run,
+          penetrations: [],
+        })),
+        environment,
+      });
+    assert.equal(graphDefect.success, false);
+    assert.equal(graphDefect.value, null);
+    assert.ok(graphDefect.errors.some(({ path }) => path === "$input.segments[0].penetrations"));
+
+    const zoneDefect: ReturnType<typeof AutoMovieEngineService.lowerServiceNetwork> =
+      AutoMovieEngineService.lowerServiceNetwork({
+        network: withZone(network, "bath-zone", (zone: IAutoMovieWetZone): IAutoMovieWetZone => ({
+          ...zone,
+          drains: [],
+          slope: 0,
+        })),
+        environment,
+      });
+    assert.equal(zoneDefect.success, false);
+    assert.equal(zoneDefect.value, null);
+    assert.ok(zoneDefect.errors.some(({ path }) => path === "$input.zones[0].drains"));
   });
 });
 

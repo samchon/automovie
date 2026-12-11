@@ -4,11 +4,13 @@ import type {
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintError,
   IAutoMovieEnvironmentOpeningClearance,
   IAutoMovieEnvironmentSupportReport,
   IAutoMovieOpeningClearance,
   IAutoMoviePlanarPoint,
   IAutoMovieResolveBuiltPlacementBody,
+  IAutoMovieResult,
   IAutoMovieSetPieceSupport,
   IAutoMovieSpace,
   IAutoMovieSubjectContribution,
@@ -182,17 +184,15 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
    * pieces, in element order. Each stage space carries its own surfaces in
    * record order and the walkable ids among them in the record's walkable
    * order. The returned contribution shares the environment's own model,
-   * surface and population objects rather than copying them. A record that
-   * fails `validateBuiltEnvironment` throws an `Error` naming its first
-   * violation.
+   * surface and population objects rather than copying them. Validation findings
+   * retain the authored paths. Errors prevent the contribution from being built.
    *
    * @param environment Building record to lower.
-   * @returns The models, set pieces, stage spaces, building record and compact
-   *   populations the building contributes.
+   * @returns The contribution or null with the admission findings.
    */
   export function lowerBuiltEnvironment(
     environment: IAutoMovieBuiltEnvironment,
-  ): IAutoMovieSubjectContribution {
+  ): IAutoMovieResult<IAutoMovieSubjectContribution, IAutoMovieConstraintError, null> {
     return lowerBuiltEnvironmentImplementation(environment);
   }
 

@@ -22,6 +22,8 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
+  IAutoMovieNavigationWalkCrossingError,
+  IAutoMovieNavigationWalkStationaryError,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulationError,
@@ -121,7 +123,7 @@ export interface IValidationContract {
   >>;
   readonly builtRouteFallback: Assert<Equal<
     Extract<IAutoMovieBuiltRoute.IResult, FailureBranch>["value"],
-    IAutoMovieRouteAttempt.IFallback<IAutoMovieBuiltRoute.IRoute>
+    IAutoMovieRouteAttempt.IPartial<IAutoMovieBuiltRoute.IRoute> | IAutoMovieRouteAttempt.IUnavailable | null
   >>;
   readonly builtRouteAttempt: Assert<Equal<IAutoMovieBuiltRoute.IResult["value"], IAutoMovieBuiltRoute.IRouteAttempt>>;
   readonly sweptCapsuleSuccess: Assert<Equal<
@@ -158,7 +160,9 @@ export interface IValidationContract {
   readonly cameraShot: Assert<Equal<Extract<IAutoMovieError, ByDomain<"camera">>["shot"], string>>;
   readonly rhythmSpan: Assert<Equal<IAutoMovieError.Mapper["rhythm"]["span"], IAutoMovieInspectionDiagnostics.IInterval>>;
   readonly cameraSpan: Assert<Equal<IAutoMovieError.Mapper["camera"]["span"], IAutoMovieInspectionDiagnostics.IInterval | undefined>>;
-  readonly routeKinds: Assert<Equal<Extract<IAutoMovieError, ByDomain<"route">>["kind"], "cramped" | "lowHeadroom" | "offFloor" | "unavailable" | "unreachable">>;
+  readonly routeKinds: Assert<Equal<Extract<IAutoMovieError, ByDomain<"route">>["kind"], "cramped" | "crossing" | "lowHeadroom" | "offFloor" | "stationary" | "unavailable" | "unreachable">>;
+  readonly routeCrossing: Assert<Equal<Extract<IAutoMovieError.Mapper["route"], ByKind<"crossing">>, IAutoMovieNavigationWalkCrossingError>>;
+  readonly routeStationary: Assert<Equal<Extract<IAutoMovieError.Mapper["route"], ByKind<"stationary">>, IAutoMovieNavigationWalkStationaryError>>;
   readonly inspectionKinds: Assert<Equal<Extract<IAutoMovieError, ByDomain<"inspection">>["kind"],
     | "camera-record"
     | "view-request"

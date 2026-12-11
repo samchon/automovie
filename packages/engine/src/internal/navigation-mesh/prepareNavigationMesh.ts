@@ -497,16 +497,16 @@ function prepareRoute(
     const errors: ReturnType<typeof navigationRouteError>[] = [];
     if (!fromOnMesh) errors.push(navigationRouteError("offFloor", "from", from));
     if (!toOnMesh) errors.push(navigationRouteError("offFloor", "to", to));
+    if (!fromOnMesh) return { success: false, value: null, errors };
     const refused = (
       route: AutoMovieEngineNavigationMesh.IRoute | null = null,
     ): AutoMovieEngineNavigationMesh.IRouteResult => ({
       success: false,
       value: route !== null && route.length > 0
         ? { type: "partial", route }
-        : { type: "unavailable", origin: fromOnMesh ? { ...from } : null },
+        : { type: "unavailable", origin: { ...from } },
       errors,
     });
-    if (!fromOnMesh) return refused();
     const direct: boolean = toOnMesh && clear(from, to);
     const directLength: number = direct ? distance(from, to) : 0;
     if (direct && !hasShortcut)

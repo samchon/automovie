@@ -471,6 +471,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
       });
     assert.equal(refused.success, false);
     assert.equal("data" in refused, false);
+    assert.equal(refused.value, null);
     assert.deepEqual(refused.errors, [
       {
         domain: "constraint",
@@ -532,6 +533,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
           tolerance: 0,
         });
       assert.equal(result.success, false);
+      assert.equal(result.value, null);
       assert.deepEqual(
         result.errors.map((error) => [error.kind, error.path, error.location?.point]),
         [
@@ -775,6 +777,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
       },
     );
     assert.equal(rejected.success, false);
+    assert.equal(rejected.value, null);
     assert.deepEqual(
       rejected.errors.map(({ kind, path }) => [kind, path]),
       [["offFloor", "$input.from.point"], ["cramped", "$input.to.point"]],
@@ -794,7 +797,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
     assert.ok(outsideError?.kind === "offFloor" &&
         outsideError.end === "to" &&
         outsideError.space === "office", "a goal beyond the office floor is off-floor");
-    assert.ok(!outside.success && outside.value.type === "partial");
+    assert.ok(!outside.success && outside.value?.type === "partial");
     const officePrefix: IAutoMovieBuiltRoute.IRoute = outside.value.route;
     assert.ok(vclose(officePrefix.waypoints[0]!, office.point));
     assert.ok(vclose(officePrefix.waypoints.at(-1)!, { x: 14 - MOVER.radius, y: 0, z: 3 }, 1e-8));
@@ -861,7 +864,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
     });
     assert.deepEqual(blockersOf(split, ["office"]), [{ type: "floor-split", space: "office" }], "a partition leaving a 0.3 m gap splits the office floor");
     assert.equal(split.success, false);
-    assert.equal(split.value.type, "partial");
+    assert.ok(split.value?.type === "partial");
     const prefix: IAutoMovieBuiltRoute.IRoute = split.value.route;
     assert.ok(prefix.length > 0);
     assert.ok(vclose(prefix.waypoints[0]!, office.point));

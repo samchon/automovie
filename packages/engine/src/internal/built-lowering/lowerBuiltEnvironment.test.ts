@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBuiltEnvironment, IAutoMovieSubjectContribution } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieConstraintValidation,
+  IAutoMovieSubjectContribution,
+} from "@automovie/interface";
+
+import { validateBuiltEnvironment } from "../built-environment-validation/validateBuiltEnvironment";
 
 import { builtConnectorOperationTestRuns } from "../test/engine/builtConnectorOperationTestRuns";
 import { canonicalRectangularBuilding } from "../test/engine/canonicalRectangularBuilding";
@@ -9,7 +15,9 @@ import { lowerBuiltEnvironment } from "./lowerBuiltEnvironment";
 
 void test("lowers every modelled element to a set piece at its world placement", (): void => {
   const environment: IAutoMovieBuiltEnvironment = builtConnectorOperationTestRuns();
-  const lowered: IAutoMovieSubjectContribution = lowerBuiltEnvironment(environment);
+  const result: ReturnType<typeof lowerBuiltEnvironment> = lowerBuiltEnvironment(environment);
+  assert.equal(result.success, true);
+  const lowered: IAutoMovieSubjectContribution = result.value;
   assert.deepEqual(
     lowered.set!.map(({ node, model, position }) => [node, model, position.x + 0, position.y + 0, position.z + 0]),
     [
@@ -30,10 +38,20 @@ void test("lowers every modelled element to a set piece at its world placement",
   assert.equal("instanceSets" in lowered, false);
 });
 
-void test("refuses an invalid environment at its first violation", (): void => {
+void test("keeps the building and walkable reference failures before composing the set", (): void => {
   const record: IAutoMovieBuiltEnvironment = canonicalRectangularBuilding();
-  assert.throws(
-    () => lowerBuiltEnvironment({ ...record, buildings: [{ ...record.buildings[0]!, space: "ghost" }] }),
-    /built environment "hall-house" is invalid at /,
-  );
+  const environment: IAutoMovieBuiltEnvironment = {
+    ...record,
+    buildings: [{ ...record.buildings[0]!, space: "ghost" }],
+    walkable: [...record.walkable, "missing-floor"],
+  };
+  const admitted: IAutoMovieConstraintValidation = validateBuiltEnvironment({ environment });
+  assert.equal(admitted.success, false);
+  assert.ok(admitted.errors.some(({ path, value }) => path === "$input.buildings[0].space" && value === "ghost"));
+  assert.ok(admitted.errors.some(({ path, value }) => path.startsWith("$input.walkable") && value === "missing-floor"));
+  const refused: ReturnType<typeof lowerBuiltEnvironment> = lowerBuiltEnvironment(environment);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.deepEqual(refused.errors, admitted.errors);
+  assert.deepEqual(refused.warnings, admitted.warnings);
 });
