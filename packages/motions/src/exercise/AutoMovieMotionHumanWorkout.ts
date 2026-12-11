@@ -66,7 +66,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function cycling(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.ICycling>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareCycling> {
     return prepareCycling(context);
   }
 
@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function rowing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareMachineRowing> {
     return prepareMachineRowing(context);
   }
 

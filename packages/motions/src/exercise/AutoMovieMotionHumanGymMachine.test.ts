@@ -16,12 +16,11 @@ import {
 } from "../index";
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanFrame } from "../internal/reference-frames/prepareHumanFrame";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A mounted rider tracks real pedal or slider sites on the equipment clock.
@@ -67,12 +66,12 @@ test("The equipment plan shares one travel with the five material contacts", asy
     const posture = read(transfer.end, frames.map((frame) => frame.sample(transfer.end)), undefined, before.entry.posture);
     return motionActionContext(body, request, { posture, base: { kind: "seated", seat }, props: [prop] });
   }
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.cycling(seated(cycling, bike));
+  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.cycling(seated(cycling, bike)));
   assert.equal(plan.decisive, "pedalled");
   assert.ok(nclose(plan.end, 1.8, 1e-12));
   assert.ok(nclose(prepareReadPreparedScalar(plan.drives[0]!.travel)(plan.end), 360, 1e-8));
   const loaded = seated(rowing, erg);
-  const stroke: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.rowing(loaded);
+  const stroke: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.rowing(loaded));
   const rawSeat = prepareReadPreparedScalar(stroke.drives[0]!.travel);
   const rawHandle = prepareReadPreparedScalar(stroke.drives[1]!.travel);
   for (const [name, s, h] of [
@@ -85,7 +84,7 @@ test("The equipment plan shares one travel with the five material contacts", asy
   const materials = stroke.contacts.flatMap(({ support }) => support.kind === "prop" && support.subject === "erg" ? [support.point] : []);
   for (const site of ["seat", "leftFoot", "rightFoot", "leftGrip", "rightGrip"])
     assert.ok(materials.includes(site), site);
-  assert.equal(captureRefusal(isHumanMotionAbort, () =>
+  assert.equal(readMotionFinding(
     AutoMovieMotionHumanWorkout.rowing({ ...loaded, params: { ...rowing, seatStroke: 2, handleStroke: 2.5 } }),
   )?.axis, "seatTravel");
 });

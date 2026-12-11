@@ -3,31 +3,43 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareMachineRide } from "./prepareMachineRide";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Drive the machine's two sliders on one catch, drive, finish and recovery clock. */
 export function prepareMachineRowing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareMachineRide> {
   const { count, ready, legs, pull, handsAway, recover, seat, hands, seatTravel, handleTravel, seatStroke, handleStroke } = context.params;
-  const { above, integer } = HumanMotionBound;
-  for (const [name, seconds] of Object.entries({ ready, legs, pull, handsAway, recover })) above(name, seconds, 0, "s");
-  above("seatStroke", seatStroke, 0, "m");
-  above("handleStroke", handleStroke, seatStroke, "m");
+  const measures: readonly (readonly [string, number, number, string])[] = [
+    ...Object.entries({ ready, legs, pull, handsAway, recover }).map(
+      ([name, seconds]: [string, number]): readonly [string, number, number, string] => [name, seconds, 0, "s"],
+    ),
+    ["seatStroke", seatStroke, 0, "m"],
+    ["handleStroke", handleStroke, seatStroke, "m"],
+  ];
+  for (const [axis, value, minimum, unit] of measures) {
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum, maximum: null, unit, open: "minimum",
+    });
+    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+  }
   if (seatTravel === handleTravel)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance", axis: "handleTravel", value: handleTravel,
       reason: "the handle and seat use separate slides",
       fix: "name the independent seat and handle axes on the ergometer",
-    });
-  const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
+    }]);
+  const quantity: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", count, {
+    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+  });
+  if (!quantity.success) return humanValidationFailure(context, quantity.errors);
+  const reps: number[] = Array.from({ length: quantity.value }, (_, index: number): number => index + 1);
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "acquire", length: ready, fixed: true },
       { name: "ready", length: 0, fixed: true },
@@ -40,6 +52,8 @@ export function prepareMachineRowing(
       { name: "returned", length: 0, fixed: true },
     ],
   });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   function curve(stroke: number, pulled: number): AutoMovieEngineMotionKeyCurve.IKey[] {
     return [
       { type: "stop", time: 0, value: 0 },
@@ -52,8 +66,9 @@ export function prepareMachineRowing(
       ]),
     ];
   }
-  return prepareMachineRide(context, context.params, phases, [
+  const motion: ReturnType<typeof prepareMachineRide> = prepareMachineRide(context, context.params, phases, [
     { id: seatTravel, kind: "slider", keys: curve(seatStroke, seatStroke), followers: [seat] },
     { id: handleTravel, kind: "slider", keys: curve(handleStroke, seatStroke), followers: [hands.left, hands.right] },
   ], `finish${count}`);
+  return clock.warnings === undefined ? motion : { ...motion, warnings: [...clock.warnings, ...(motion.warnings ?? [])] };
 }

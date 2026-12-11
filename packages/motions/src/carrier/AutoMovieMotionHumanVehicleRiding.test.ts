@@ -136,12 +136,12 @@ describe("riding rows", () => {
     const plan: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(banking, {
         phases,
-        base: AutoMovieMotionHumanBase.ride(banking, {
+        base: requireMotionValue(AutoMovieMotionHumanBase.ride(banking, {
           phases,
           site: params.site,
           posture: "astride",
           feet: params.feet,
-        }),
+        })),
         parts: [],
       });
     checkContacts(
@@ -410,7 +410,7 @@ describe("riding rows", () => {
       props: runners,
     };
     const roller = motionActionContext(body, roll, rollerOptions);
-    const skate: IAutoMovieMotionHumanPrepared = Riding.rollerSkate(roller);
+    const skate: IAutoMovieMotionHumanPrepared = requireMotionValue(Riding.rollerSkate(roller));
     assert.ok(nclose(skate.end, 2, 1e-12));
     cue(skate, "push1", 0);
     cue(skate, "push2", 0.5);
@@ -472,13 +472,13 @@ describe("riding rows", () => {
       [Riding.kitesurf, "barHeld"],
       [Riding.waterSki, "towHeld"],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = prepare(glide);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(glide));
       checkTravel(
         glide,
         plan,
         name,
         0.75,
-        prepare(motionActionContext(body, water, standing)),
+        requireMotionValue(prepare(motionActionContext(body, water, standing))),
       );
       checkContacts(plan, ["leftFoot", "rightFoot"], ["leftHand", "rightHand"]);
     }
@@ -518,13 +518,13 @@ describe("riding rows", () => {
     const carrier: Riding.ISeatRide = { site: seat.seat, duration: 2, share: 0 };
     const astride = ["seat", "leftUpperLeg", "rightUpperLeg"];
     const elephant = motionActionContext(body, carrier, seated);
-    const animal: IAutoMovieMotionHumanPrepared = Riding.rideElephant(elephant);
+    const animal: IAutoMovieMotionHumanPrepared = requireMotionValue(Riding.rideElephant(elephant));
     checkTravel(
       elephant,
       animal,
       "riding",
       0,
-      Riding.rideElephant(motionActionContext(body, carrier, seated)),
+      requireMotionValue(Riding.rideElephant(motionActionContext(body, carrier, seated))),
     );
     checkContacts(animal, astride, []);
 
@@ -609,8 +609,8 @@ describe("riding rows", () => {
       prop: (subject: string): IAutoMovieMotionHumanPropReader =>
         subject === "carrier" ? movingProp : riderOnPedals.prop(subject),
     };
-    const pedals: IAutoMovieMotionHumanPrepared = Riding.unicycle(unicycle);
-    checkTravel(unicycle, pedals, "pedal", 0, Riding.unicycle(unicycle));
+    const pedals: IAutoMovieMotionHumanPrepared = requireMotionValue(Riding.unicycle(unicycle));
+    checkTravel(unicycle, pedals, "pedal", 0, requireMotionValue(Riding.unicycle(unicycle)));
     checkContacts(pedals, ["seat", "leftFoot", "rightFoot"], []);
     const read = vehicleRiderFixture.prepareRead(unicycle, pedals);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -635,7 +635,7 @@ describe("riding rows", () => {
       );
     }
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         Riding.unicycle(
           motionActionContext(body, pedalling, {
             ...seated,
