@@ -8,6 +8,8 @@ The actor walks with a staged floor aid and authored stations. The aid track use
 
 The support law owns the foot contacts and hand goals under the same action clock. The support pattern depends on the type of aid.
 
+A braced station plants and loads the aid before the paired steps. One material grip stays closed through both footfalls and through unloading.
+
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The authority fits the actor once to the aid path. The returned contacts and tracks are read at frame time.

@@ -47,9 +47,13 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * Stage the same aid with `prepareAidTrack`. The support contacts and
    * actor's grip use the timing of each authored station in seconds.
+   * A station's `brace` sets the aid down at `aidPlantN` before loading it
+   * at `aidLoadN`, then carries the same grip through both footfalls and
+   * unloads it at `aidUnloadN`.
    *
    * @param context The performer, aid and stations.
    * @returns The prepared gait with its foot, grip and aid contacts.
+   * @mechanics delegated
    */
   export function aidWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
