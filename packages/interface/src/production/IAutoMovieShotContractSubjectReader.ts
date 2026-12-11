@@ -76,14 +76,13 @@ export interface IAutoMovieShotContractSubjectReader {
     to: IAutoMovieShotSpatialSelector,
   ): (t: number) => [IAutoMovieVector3, IAutoMovieVector3];
 
-  /** Prepare the camera subjects and read their shared object channels once per shot second. */
+  /**
+   * Prepare camera subjects and read their shared object channels once per shot second.
+   *
+   * Each sampled subject resolves its placement before supplying the world box.
+   * Camera grading counts a resolved subject even when its box cannot be read.
+   */
   prepareCameraSubjects(
     subjects: readonly string[],
-  ): (t: number) => readonly IAutoMovieShotContractSubjectReader.ICameraSubject[];
-}
-
-/** The camera subject a shot contract reads. */
-export namespace IAutoMovieShotContractSubjectReader {
-  /** Resolve one subject's placement and return the reader for its world box. */
-  export type ICameraSubject = () => () => IAutoMovieSubjectBox;
+  ): (t: number) => readonly (() => () => IAutoMovieSubjectBox)[];
 }

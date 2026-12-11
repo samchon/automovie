@@ -64,11 +64,11 @@ test("realizes a shot camera after its prerequisites are available", (): void =>
   function prepareSubjects(
     subjects: readonly string[],
   ): ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]> {
-    const readers = subjects.map(
-      (subject: string): IAutoMovieShotContractSubjectReader.ICameraSubject =>
-        () => {
+    const readers: readonly (() => () => IAutoMovieSubjectBox)[] = subjects.map(
+      (subject: string) =>
+        (): (() => IAutoMovieSubjectBox) => {
           if (subject === "ghost") throw new Error("ghost is not staged");
-          return () => subjectBox(subject);
+          return (): IAutoMovieSubjectBox => subjectBox(subject);
         },
     );
     return () => readers;

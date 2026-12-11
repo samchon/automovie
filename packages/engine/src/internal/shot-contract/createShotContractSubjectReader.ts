@@ -346,23 +346,24 @@ export function createShotContractSubjectReader(
   function prepareCameraSubjects(
     subjects: readonly string[],
   ): ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]> {
-    const readingsById: { id: string; reading: ICameraSubjectReading }[] = [];
-    const prepared: ICameraSubjectReading[] = subjects.map((id) => {
-      const existing = readingsById.find((entry) => entry.id === id);
-      if (existing !== undefined) return existing.reading;
+    const readingsById: Map<string, ICameraSubjectReading> = new Map();
+    const prepared: ICameraSubjectReading[] = subjects.map((id: string): ICameraSubjectReading => {
+      const existing: ICameraSubjectReading | undefined = readingsById.get(id);
+      if (existing !== undefined) return existing;
       const subject: ICameraSubjectReading = prepareCameraSubject(id);
-      readingsById.push({ id, reading: subject });
+      readingsById.set(id, subject);
       return subject;
     });
     const nodes: INodeReading[] = prepared.flatMap((subject) => subject.nodes);
     const read: SampleObjects = prepareSampleObjects(nodes);
     const needsObjects: boolean = nodes.length !== 0;
-    return (t: number): IAutoMovieShotContractSubjectReader.ICameraSubject[] => {
+    return (t: number): readonly (() => () => IAutoMovieSubjectBox)[] => {
       const frameChannels: SampleObjects | undefined = needsObjects
         ? readSceneChannels(read, t)
         : undefined;
       return prepared.map(
-        (subject) => () => subject.placement(t, frameChannels),
+        (subject: ICameraSubjectReading) => (): (() => IAutoMovieSubjectBox) =>
+          subject.placement(t, frameChannels),
       );
     };
   }
