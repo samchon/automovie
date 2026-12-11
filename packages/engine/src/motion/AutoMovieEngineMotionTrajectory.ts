@@ -225,6 +225,7 @@ export namespace AutoMovieEngineMotionTrajectory {
    * and add velocity times global seconds to its root. Velocity uses the
    * receiving motion's metre frame, not necessarily the final staged world
    * frame; optional facing rotates base root translation and orientation.
+   * A nonadvancing baked clock retains the usable keyframe prefix.
    */
   export function travelMotion(
     id: string,
@@ -232,7 +233,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     cycles: number,
     velocity: IAutoMovieVector3,
     facing?: IAutoMovieQuaternion,
-  ): IAutoMovieMotion {
+  ): ReturnType<typeof prepareTravelMotion> {
     return prepareTravelMotion(id, base, cycles, velocity, facing);
   }
 
@@ -263,6 +264,7 @@ export namespace AutoMovieEngineMotionTrajectory {
    * direction at a requested positive speed. Whole cycles determine duration; a
    * trip shorter than half a nominal stride compresses one cycle, and optional
    * faceTravel aligns model +Z with the horizontal heading.
+   * Refused inputs and any baked prefix are carried by the trajectory result.
    */
   export function locomoteMotion(
     id: string,
@@ -271,7 +273,7 @@ export namespace AutoMovieEngineMotionTrajectory {
     speed: number,
     direction: IAutoMovieVector3,
     faceTravel: boolean | undefined = undefined,
-  ): IAutoMovieMotion {
+  ): ReturnType<typeof prepareLocomoteMotion> {
     return prepareLocomoteMotion(
       id,
       gait,

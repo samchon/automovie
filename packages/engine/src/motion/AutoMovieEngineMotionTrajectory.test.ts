@@ -1052,14 +1052,14 @@ describe("AutoMovieEngineMotionTrajectory.locomoteMotion", (): void => {
     assert.ok(
       cases.every(([distance, seconds]: readonly [number, number]): boolean => {
         const clip: IAutoMovieMotion =
-          AutoMovieEngineMotionTrajectory.locomoteMotion(
+          requireTrajectoryValue(AutoMovieEngineMotionTrajectory.locomoteMotion(
             "walk",
             gait,
             distance,
             1,
             DIRECTION,
             true,
-          );
+          ));
         const end: NonNullable<
           IAutoMovieMotion["keyframes"][number]["pose"]["root"]
         > = clip.keyframes.at(-1)!.pose.root!;
@@ -1090,13 +1090,13 @@ describe("AutoMovieEngineMotionTrajectory.locomoteMotion", (): void => {
 
     // 2. Not facing the travel.
     assert.deepEqual(
-      AutoMovieEngineMotionTrajectory.locomoteMotion(
+      requireTrajectoryValue(AutoMovieEngineMotionTrajectory.locomoteMotion(
         "walk",
         gait,
         1,
         1,
         DIRECTION,
-      ).keyframes.at(-1)!.pose.root!.rotation,
+      )).keyframes.at(-1)!.pose.root!.rotation,
       { x: 0, y: 0, z: 0, w: 1 },
       "the rest rotation without facing",
     );
@@ -1106,7 +1106,7 @@ describe("AutoMovieEngineMotionTrajectory.locomoteMotion", (): void => {
       distance: number,
       speed: number,
       direction: IAutoMovieVector3,
-    ): IAutoMovieMotion {
+    ): ReturnType<typeof AutoMovieEngineMotionTrajectory.locomoteMotion> {
       return AutoMovieEngineMotionTrajectory.locomoteMotion(
         "walk",
         gait,
@@ -1115,24 +1115,49 @@ describe("AutoMovieEngineMotionTrajectory.locomoteMotion", (): void => {
         direction,
       );
     }
-    assert.ok(
-      [0, -1].every(
-        (value: number): boolean =>
-          throwsError((): IAutoMovieMotion => walk(value, 1, DIRECTION)) &&
-          throwsError((): IAutoMovieMotion => walk(1, value, DIRECTION)) &&
-          throwsError(
-            (): IAutoMovieMotion =>
-              AutoMovieEngineMotionTrajectory.locomoteMotion(
-                "walk",
-                { ...gait, duration: value },
-                1,
-                1,
-                DIRECTION,
-              ),
-          ),
-      ) && throwsError((): IAutoMovieMotion => walk(1, 1, { x: 0, y: 0, z: 0 })),
-      "non-positive sizes and a zero direction are refused",
-    );
+    const zero = { x: 0, y: 0, z: 0 };
+    for (const value of [0, -1]) {
+      const invalid = [
+        ["distance", walk(value, 1, DIRECTION)],
+        ["speed", walk(1, value, DIRECTION)],
+        ["gait.duration", AutoMovieEngineMotionTrajectory.locomoteMotion(
+          "walk", { ...gait, duration: value }, 1, 1, DIRECTION,
+        )],
+      ] as const;
+      for (const [path, refusal] of invalid) {
+        assert.ok(!refusal.success && refusal.value === null);
+        assert.equal(refusal.errors[0]?.path, `$input.${path}`);
+        assert.equal(refusal.errors[0]?.value, value);
+      }
+    }
+    const direction = walk(1, 1, zero);
+    assert.ok(!direction.success && direction.value === null);
+    assert.equal(direction.errors[0]?.path, "$input.direction");
+    assert.deepEqual(direction.errors[0]?.value, zero);
+  });
+
+  test("travel retains only the keys baked before a regressive clock", () => {
+    const source = createValidMotion();
+    const opening = { ...source.keyframes[0]!, time: 0 };
+    const middle = { ...source.keyframes.at(-1)!, time: 0.5 };
+    const regressive = { ...middle, time: 0.25 };
+    const velocity = { x: 0, y: 0, z: 2 };
+    const bake = (keys: IAutoMovieMotion["keyframes"], cycles: number) =>
+      AutoMovieEngineMotionTrajectory.travelMotion(
+        "walk", { ...source, keyframes: keys }, cycles, velocity,
+      );
+    const partial = bake([opening, middle, regressive], 1);
+    assert.ok(!partial.success && partial.value !== null);
+    assert.equal(partial.value.duration, 0.5);
+    assert.deepEqual(partial.value.keyframes.map((key) => key.time), [0, 0.5]);
+    assert.equal(partial.errors[0]?.path, "$input.base.keyframes[2].time");
+    assert.equal(partial.errors[0]?.value, 0.25);
+    const first = bake([opening, { ...opening }], 1);
+    assert.ok(!first.success && first.value === null);
+    assert.equal(first.errors[0]?.kind, "temporal");
+    const fraction = bake([opening, middle], 1.5);
+    assert.ok(!fraction.success && fraction.value === null);
+    assert.equal(fraction.errors[0]?.path, "$input.cycles");
   });
 });
 
