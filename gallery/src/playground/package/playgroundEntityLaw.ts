@@ -82,7 +82,7 @@ export function playgroundEntityLaw(
         AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
         object.subject,
       );
-      const bird = model as ReturnType<typeof AutoMovieArchetypeBird.create>;
+      const bird = model as Parameters<typeof AutoMovieArchetypeBird.entity>[0];
       const entity: IAutoMovieEntity = {
         ...AutoMovieArchetypeBird.entity(bird),
         id: object.subject,

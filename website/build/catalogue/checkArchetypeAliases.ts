@@ -682,6 +682,8 @@ export function checkArchetypeAliases(): void {
   );
   for (const subject of ["createQuadruped", "createFoal", ...Object.values(animals)])
     assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
+  for (const subject of ["createBird", "createFish", "createSnake", "createInsect", "createFlower", "createGrass", "createShrub"])
+    assert.equal(GalleryCatalogue.producer(subject)?.validates, true, subject);
   assert.throws(
     () => ArchetypeRegistry.build("createQuadruped", { kind: "bird" }),
     (error: unknown): boolean =>
