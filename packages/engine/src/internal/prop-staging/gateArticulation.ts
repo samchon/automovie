@@ -7,6 +7,11 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { aimVectorFinding } from "../scene-graph/resolve/applyAim";
+import {
+  iterativeIKChainFinding,
+  iterativeIKIterationFinding,
+} from "../scene-graph/resolve/applyIterativeIK";
 import { bindProfile } from "../scene-graph/resolve/bindProfile";
 import { orderAuthoredValueDrivers } from "../scene-graph/resolve/orderValueDrivers";
 import { copyInfluenceFinding } from "../scene-graph/resolve/prepareApplyCopy";
@@ -194,6 +199,17 @@ export function gateArticulation(
       driver.influence,
     );
     if (finding !== null) out.items.push(finding);
+    if (driver.type === "aim") {
+      for (const axis of ["aimAxis", "upAxis", "worldUp"] as const) {
+        const vector = aimVectorFinding(axis, `${source}.${axis}`, driver[axis]);
+        if (vector !== null) out.items.push(vector);
+      }
+    } else if (driver.solver !== "twoBone") {
+      const iterations = iterativeIKIterationFinding(`${source}.iterations`, driver.iterations);
+      const chain = iterativeIKChainFinding(`${source}.chain`, driver.chain);
+      if (iterations !== null) out.items.push(iterations);
+      if (chain !== null) out.items.push(chain);
+    }
   }
   if (!canBind) return;
 
