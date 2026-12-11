@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -64,6 +65,7 @@ export function stages(
   reader: (
     goal: Omit<IHumanReachTrajectoryGoal, "bend">,
   ) => HumanReachTrajectoryRead,
+  entryRotation?: IAutoMovieQuaternion,
 ): IAutoMovieResult<ITrajectory, IAutoMovieMotionError, null> {
   const phases: IAutoMovieMotionHumanPhases<string> = props.phases;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -85,7 +87,8 @@ export function stages(
   const warnings: IAutoMovieMotionError[] = [];
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
-  const staged = props.stages.reduce<IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
+  const staged: IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =
+    props.stages.reduce<IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
       left,
       stage: IAutoMovieMotionHumanReach.IStage<string>,
@@ -190,7 +193,7 @@ export function stages(
             reason: `trace stage ${i} names no point that traces, and no goal stage before it names one`,
             fix: "name the effector on the trace stage, or bring the effector onto the path's start with a goal stage first",
           });
-        const trace = prepareHumanTraceTimed(
+        const trace: ReturnType<typeof prepareHumanTraceTimed> = prepareHumanTraceTimed(
           context,
           {
             path: stage.path,
@@ -322,8 +325,17 @@ export function stages(
       // A trace may open the instant this goal is reached (`trace` stage).
       const joined: boolean =
         !last && props.stages[i + 1]!.type === "trace" && leaveTime === next;
+      // A held item's first zero-length key can record the hand as entered.
+      // It cannot introduce an instantaneous change of wrist pose.
+      const enteredKey: boolean =
+        i === 0 &&
+        reachTime === start &&
+        leaveTime === start &&
+        stage.goal.effector.type === "held" &&
+        (stage.goal.setback ?? 0) === 0 &&
+        entryRotation !== undefined;
       const ordered: boolean =
-        previous < reachTime &&
+        (previous < reachTime || enteredKey) &&
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
@@ -364,7 +376,23 @@ export function stages(
       const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
       const before: IAutoMovieVector3 =
         held === undefined ? entry : held.read(posture, held.end).point;
-      const arrival: IAutoMovieVector3 = nominal(posture, reachTime).point;
+      const reachedGoal: IAutoMovieHumanLimbGoal = nominal(posture, reachTime);
+      const arrival: IAutoMovieVector3 = reachedGoal.point;
+      if (enteredKey && entryRotation !== undefined) {
+        const gap: number = AutoMovieEngineVector3.distance(entry, arrival);
+        const turns: boolean =
+          reachedGoal.rotation !== undefined &&
+          AutoMovieEngineQuaternion.angle(entryRotation, reachedGoal.rotation) *
+            (180 / Math.PI) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+        if (gap > AutoMovieEngineFilmTolerance.REFINEMENT || turns)
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: "stages",
+            value: `${i}: ${stage.start}`,
+            reason: "the first held key at the action start changes the entered wrist pose",
+            fix: "use the entered pose for this key or schedule time to reach it",
+          });
+      }
       const rotation: IAutoMovieQuaternion = prepareHumanFrame(
         context,
         stage.goal.target,

@@ -4941,8 +4941,10 @@ describe("reach thread glove", () => {
       garment,
       source,
     );
-    const cloth = displayed.softRim(garment.glove.subject, "cuff");
-    const original = source.softRim(garment.glove.subject, "cuff");
+    const cloth: (t: number) => IAutoMovieVector3[] =
+      requireMotionValue(displayed.softRim(garment.glove.subject, "cuff"));
+    const original: typeof cloth =
+      requireMotionValue(source.softRim(garment.glove.subject, "cuff"));
     const show = displayed.bones(wearer.subject);
     const hold = displayed.bones(garment.holder.subject);
     const skin: IAutoMovieVector3 = body.surfaces.sockets.palmLeft.point;
@@ -5553,7 +5555,8 @@ describe("reach thread material", () => {
       { prop, holder, guide }: IMaterialFixture,
       source?: AutoMovieMotionHumanPerformance,
     ): AutoMovieMotionHumanPerformance {
-      const rim = source?.softRim(prop.subject, "sleeve");
+      const rim: ((t: number) => IAutoMovieVector3[]) | undefined =
+        source === undefined ? undefined : requireMotionValue(source.softRim(prop.subject, "sleeve"));
       const wait = (context: IAutoMovieMotionHumanActionContext, length: number): IAutoMovieMotionHumanPrepared => {
         const phases = AutoMovieMotionHumanPhases.sequence(context, {
           phases: [{ name: "wait", length, fixed: true, event: false }],
@@ -5603,9 +5606,10 @@ describe("reach thread material", () => {
 
     const garment: IMaterialFixture = fixture(0.14, 0.10);
     const staged = place(garment);
-    const source = staged.softRim(garment.prop.subject, "sleeve");
+    const source: (t: number) => IAutoMovieVector3[] =
+      requireMotionValue(staged.softRim(garment.prop.subject, "sleeve"));
     const played: AutoMovieMotionHumanPerformance = place(garment, staged);
-    const rim = played.softRim(garment.prop.subject, "sleeve");
+    const rim: typeof source = requireMotionValue(played.softRim(garment.prop.subject, "sleeve"));
     const show = played.bones(wearer.subject);
     const land: IAutoMovieVector3 = grip(show(crossing), body, "left");
     const points: IAutoMovieVector3[] = rim(crossing);
@@ -6170,7 +6174,8 @@ describe("reach thread sock", () => {
     const holder = film.bones(garment.helper.subject);
     const read = requireMotionValue(film.soft(garment.sock.subject));
     const source = requireMotionValue(before.soft(garment.sock.subject));
-    const readRim = film.softRim(garment.sock.subject, "cuff");
+    const readRim: (t: number) => IAutoMovieVector3[] =
+      requireMotionValue(film.softRim(garment.sock.subject, "cuff"));
     const site: number = AutoMovieEngineFilmTolerance.SITE;
     const footShapes = body.colliders.segments.flatMap(
       ({ bone, offset, rotation, shapes }) => {
@@ -6261,7 +6266,8 @@ describe("reach thread sock", () => {
     const transferredBones = transferred.bones(wearer.subject);
     const transferredHolder = transferred.bones(garment.helper.subject);
     const transferredCloth = requireMotionValue(transferred.soft(garment.sock.subject));
-    const transferredRim = transferred.softRim(garment.sock.subject, "cuff");
+    const transferredRim: typeof readRim =
+      requireMotionValue(transferred.softRim(garment.sock.subject, "cuff"));
     const beforeRelease: readonly number[] = read(transferTime);
     const transferTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
     const incomingPin: IAutoMovieVector3 = readRim(transferTime)[0]!;
@@ -6337,7 +6343,7 @@ describe("reach thread sock", () => {
     const movingBones = moving.bones(wearer.subject);
     const movingHolder = moving.bones(garment.helper.subject);
     const movingCloth = requireMotionValue(moving.soft(garment.sock.subject));
-    const movingRim = moving.softRim(garment.sock.subject, "cuff");
+    const movingRim: typeof readRim = requireMotionValue(moving.softRim(garment.sock.subject, "cuff"));
     const exactPin: IAutoMovieVector3 = movingRim(transferTime)[0]!;
     const holdingHand = moving.preparePerformer(garment.helper.subject).prepareBones(
       ["rightHand"],
@@ -6740,8 +6746,9 @@ describe("reach thread trousers", () => {
     const film: AutoMovieMotionHumanPerformance = play(shorts, play(shorts));
     const show = film.bones(wearer.subject);
     const guide = film.bones(shorts.holder.subject);
-    const waistRim = film.softRim(shorts.prop.subject, "waist");
-    const cuffRim = film.softRim(shorts.prop.subject, "leftCuff");
+    const waistRim: (t: number) => IAutoMovieVector3[] =
+      requireMotionValue(film.softRim(shorts.prop.subject, "waist"));
+    const cuffRim: typeof waistRim = requireMotionValue(film.softRim(shorts.prop.subject, "leftCuff"));
     const cloth = shorts.prop.soft;
     assert.ok(cloth !== undefined && !("lattice" in cloth));
     const readCloth = requireMotionValue(film.soft(shorts.prop.subject));

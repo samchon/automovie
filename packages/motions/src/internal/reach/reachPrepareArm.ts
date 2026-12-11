@@ -70,6 +70,7 @@ export function reachPrepareArm<Instant extends string>(
         ...goal,
         ...(props.elbow === undefined ? {} : { bend: props.elbow }),
       }),
+    entry.rotation,
   );
   if (!planned.success) return planned;
   const trajectory: ITrajectory = planned.value;
