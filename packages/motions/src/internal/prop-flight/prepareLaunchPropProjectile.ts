@@ -15,6 +15,7 @@ import type {
 
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Construct the flight state from the displayed prop origin at release. An
@@ -116,7 +117,8 @@ function releaseVelocity(
         aim.duration / 2,
       ),
     );
-  if (aim.type === "angle") return aimHumanCustodyAngle(origin, aim);
+  if (aim.type === "angle")
+    return requireHumanValidation(aimHumanCustodyAngle(origin, aim));
   const solution: IAutoMovieBallisticSolution | null =
     AutoMovieEngineAir.prepareSolveBallisticLaunch(
       origin,

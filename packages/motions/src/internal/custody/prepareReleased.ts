@@ -57,7 +57,7 @@ export function prepareReleased<Instant extends string>(
   if (aim.type !== "rebound") {
     const aimed: ReturnType<typeof prepareAimed> = prepareAimed(context, aim);
     return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> =>
-      ({ success: true, value: aimed(release.time, release.point, release.shift) });
+      aimed(release.time, release.point, release.shift);
   }
   const surface: ((t: number) => IAutoMovieRigidTransform) | undefined =
     aim.surface === undefined

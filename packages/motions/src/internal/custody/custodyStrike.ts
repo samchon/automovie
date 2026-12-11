@@ -90,9 +90,12 @@ export function custodyStrike<Instant extends string>(
       : undefined;
   const velocity: IAutoMovieVector3 = aim.type === "deflect"
     ? rebound!.velocity
-    : prepareAimed(
-      context, aim,
-    )(time, launchAimPoint(frame, sphere, aim.type)).velocity;
+    : requireHumanValidation(
+        prepareAimed(context, aim)(
+          time,
+          launchAimPoint(frame, sphere, aim.type),
+        ),
+      ).velocity;
   return prepareHumanPart({
     ...(contact === undefined ? {} : { defaults: [contact] }),
     events: props.phases.events().some((event) => event.name === props.time)
