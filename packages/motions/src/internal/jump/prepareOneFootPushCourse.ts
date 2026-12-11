@@ -20,13 +20,15 @@ export function prepareOneFootPushCourse(
   const pushing: number = end - pivot;
   // These endpoint bounds keep the quintic's vertical derivative Bernstein
   // coefficients in the direction of travel.
-  const descent = admitHumanNumericRange("incoming descent", -v0.y, {
-    kind: "range", minimum: 0, maximum: 2.5 * depth / bearing, unit: "m/s",
-  });
+  const descent: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    admitHumanNumericRange("incoming descent", -v0.y, {
+      kind: "range", minimum: 0, maximum: 2.5 * depth / bearing, unit: "m/s",
+    });
   if (!descent.success) return descent;
-  const launch = admitHumanNumericRange("velocity.y", velocity.y, {
-    kind: "range", minimum: 0, maximum: 2.5 * (depth + rise) / pushing, unit: "m/s", open: "minimum",
-  });
+  const launch: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    admitHumanNumericRange("velocity.y", velocity.y, {
+      kind: "range", minimum: 0, maximum: 2.5 * (depth + rise) / pushing, unit: "m/s", open: "minimum",
+    });
   if (!launch.success) return launch;
   const mid: IAutoMovieVector3 = {
     x: (v0.x + velocity.x) / 2,

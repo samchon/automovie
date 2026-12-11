@@ -60,12 +60,10 @@ import { JUMP_PUSH_DESCENT } from "../internal/jump/JUMP_PUSH_DESCENT";
 import { jumpLandingHeading } from "../internal/jump/jumpLandingHeading";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { makeRng } from "../internal/test/motions/authoring/makeRng";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
@@ -1108,8 +1106,10 @@ describe("flight feet first immersion", () => {
  * @evidence contracts/development/testing.md#independent-expectations The foot socket's displayed offset and the analytic acceleration predict both the crossing and its tangent.
  */
 describe("flight feet first water entry", () => {
-  function refusal(run: () => IAutoMovieResult<unknown, IAutoMovieMotionError>): string {
-    return readMotionFinding(run()).path;
+  function refusal(run: () => IAutoMovieResult<unknown, IAutoMovieMotionError> | undefined): string {
+    const result: IAutoMovieResult<unknown, IAutoMovieMotionError> | undefined = run();
+    assert.ok(result, "the measured stage refuses the given input");
+    return readMotionFinding(result).path;
   }
 
   /** Use the engine gate to supply the independent trajectory for the marker stage. */
@@ -1227,7 +1227,7 @@ describe("flight feet first water entry", () => {
     ), "the crossing has the analytic incoming hip velocity");
 
     const early: number = release + duration / 2;
-    measured.certifyLineup(entry.hipsAt(early), early);
+    assert.equal(measured.certifyLineup(entry.hipsAt(early), early), undefined);
     assert.deepEqual(refusal(() => measured.certifyLineup(entry.hips, entry.time)), "line-up", "a late dry line-up is refused");
     assert.deepEqual(refusal(() =>
         prepareHumanFlightFeetFirstWaterEntry(
@@ -3403,11 +3403,11 @@ describe("perform flight rotation", () => {
         vclose(spin(at, after), { x: 2 * Math.PI, y: 0, z: 0 }, 0.02), "the cut retains the incoming angular rate and its direction");
 
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-    assert.deepEqual(jumpLandingHeading({ to, rotation: { somersault: 1 } }, 0), 0, "a two-foot landing accepts a full turn");
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    assert.equal(requireMotionValue(jumpLandingHeading({ to, rotation: { somersault: 1 } }, 0)), 0, "a two-foot landing accepts a full turn");
+    const refused: IAutoMovieMotionError = readMotionFinding(
       jumpLandingHeading({ to, rotation: { somersault: 0.5 } }, 0),
     );
-    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "turns"], "a half turn cannot plant upright");
+    assert.deepEqual([refused.kind, refused.axis], ["parameter", "turns"], "a half turn cannot plant upright");
   });
 });
 

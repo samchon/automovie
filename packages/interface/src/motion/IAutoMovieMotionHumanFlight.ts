@@ -306,11 +306,17 @@ export namespace IAutoMovieMotionHumanFlight {
     angularTolerance: number;
 
     /**
-     * Verify the actual rigid rotation received from the flight pass.
+     * Admit the actual rigid rotation received from the flight pass.
      *
      * @param rotation The rotation the flight hands back.
      */
-    check(rotation: IAutoMovieHumanPostureRotation): void;
+    check(
+      rotation: IAutoMovieHumanPostureRotation,
+    ): IAutoMovieResult<
+      IAutoMovieHumanPostureRotation,
+      IAutoMovieMotionError,
+      null
+    >;
   }
 
   /**

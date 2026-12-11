@@ -19,9 +19,10 @@ export function prepareOneFootLandingCourse(
   );
   const seconds: number = (3 * depth) / -incoming.y;
   const bottom: number = start + seconds;
-  const recovery = admitHumanNumericRange("end", end, {
-    kind: "range", minimum: bottom, maximum: null, unit: "s", open: "minimum",
-  });
+  const recovery: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    admitHumanNumericRange("end", end, {
+      kind: "range", minimum: bottom, maximum: null, unit: "s", open: "minimum",
+    });
   if (!recovery.success) return recovery;
   const lowest: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, travel);
   const rise: number = end - bottom;

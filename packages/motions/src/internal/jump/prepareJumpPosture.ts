@@ -1,11 +1,14 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,10 +89,17 @@ export function prepareJumpPosture(
    * articulation its placed solve reached, so a reader of the plan evaluates
    * it by forward kinematics alone.
    */
-  function prepareTurned(
-    turn: ((t: number) => IAutoMovieHumanPostureRotation) | undefined,
-  ): (t: number) => IAutoMovieMotionHumanPosture {
-    const { flown, landed }: IJumpAirborneTurningReaders = turning.turned(turn);
+  function preparePosture({
+    flown,
+    landed,
+  }: IJumpAirborneTurningReaders = {
+    flown: (
+      value: IHumanPosturePreparationPlaced,
+    ): IHumanPosturePreparationPlaced => value,
+    landed: (
+      value: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture => value,
+  }): IAutoMovieMotionHumanActionPlan.Read {
     return (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
       if (held < start) return ground.pushing(held);
@@ -98,8 +108,21 @@ export function prepareJumpPosture(
       return landed(ground.landed(held), held);
     };
   }
+  function prepareTurned(
+    turn: (t: number) => IAutoMovieHumanPostureRotation,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanActionPlan.Read,
+    IAutoMovieMotionError,
+    null
+  > {
+    const admitted: ReturnType<IJumpAirborneTurningTurning["turned"]> =
+      turning.turned(turn);
+    return admitted.success
+      ? { ...admitted, value: preparePosture(admitted.value) }
+      : admitted;
+  }
   return {
-    posture: prepareTurned(undefined),
+    posture: preparePosture(),
     declared:
       turning.flight === undefined
         ? {}

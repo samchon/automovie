@@ -1,6 +1,8 @@
 import type {
   IAutoMovieHumanPostureRotation,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
@@ -30,11 +32,10 @@ export interface IJumpAirborneTurningTurning {
   flight: IAutoMovieMotionHumanFlight | undefined;
 
   /**
-   * The readers with the rotation the flight pass hands back, unchanged
-   * postures without one. The turned landing's check runs as it is handed
-   * over.
+   * The readers with the rotation the flight pass hands back, or the
+   * finding that prevents the turned landing.
    */
-  turned: (
-    turn: ((t: number) => IAutoMovieHumanPostureRotation) | undefined,
-  ) => IJumpAirborneTurningReaders;
+  turned(
+    turn: (t: number) => IAutoMovieHumanPostureRotation,
+  ): IAutoMovieResult<IJumpAirborneTurningReaders, IAutoMovieMotionError, null>;
 }

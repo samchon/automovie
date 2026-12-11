@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -43,7 +44,6 @@ import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
  * flight.
  * Parameter scope: What the plan's phases are built from.
  * Returns: The plan.
- * When the requested rotating landing is incompatible.
  */
 export function jumpPhases(
   scope: IJumpPhasesScope,
@@ -296,6 +296,17 @@ export function jumpPhases(
   function landed(t: number): IAutoMovieMotionHumanPosture {
     return landingGround(landingDemand(t), undefined, landingArms(t));
   }
+  const touchdownRequirement: IAutoMovieMotionHumanFlight.ITouchdown | undefined =
+    rotates
+      ? prepareJumpTouchdownRotation(
+          body,
+          caught,
+          caughtCentre,
+          headingChange,
+          context.subject,
+          context.offset + touchdown,
+        )
+      : undefined;
   const prepared: IPrepareJumpPostureConstruction = prepareJumpPosture(
     body,
     model,
@@ -311,15 +322,7 @@ export function jumpPhases(
     },
     rotation,
     { pushing, landed },
-    rotates
-      ? prepareJumpTouchdownRotation(
-          body,
-          caught,
-          caughtCentre,
-          headingChange,
-          context.subject,
-        )
-      : undefined,
+    touchdownRequirement,
   );
   // The takeoff impulse and landing absorption end at settled. The remaining
   // ascent follows the authored return curve from zero velocity.
