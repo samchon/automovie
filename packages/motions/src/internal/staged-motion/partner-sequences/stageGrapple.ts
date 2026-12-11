@@ -16,8 +16,19 @@ import {
 } from "../../../authoring/index";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { isPerformer } from "../../bearing/isPerformer";
+import { prepareStageGrappleContact } from "./prepareStageGrappleContact";
 
-type Instant = "start" | "prepare" | "accent" | "seat" | "back" | "settled" | "end";
+type Instant =
+  | "start"
+  | "firstReach"
+  | "contact"
+  | "contactRelease"
+  | "prepare"
+  | "accent"
+  | "seat"
+  | "back"
+  | "settled"
+  | "end";
 
 /** Play one actor's independent posture cue on the scene clock. */
 export function stageGrapple(
@@ -45,9 +56,12 @@ export function stageGrapple(
   // and the final eighth of the scene displays the settled pose.
   const quarter: number = duration / 4;
   const eighth: number = quarter / 2;
+  const contact: ReturnType<typeof prepareStageGrappleContact> | undefined =
+    params.contact === undefined ? undefined : prepareStageGrappleContact(context, params.contact);
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
+        ...(contact?.phases ?? []),
         { name: "prepare", length: quarter, fixed: true, event: false },
         { name: "accent", length: quarter, fixed: true },
         { name: "seat", length: quarter, fixed: true, event: false },
@@ -77,11 +91,12 @@ export function stageGrapple(
       ? AutoMovieMotionHumanBase.entered(context, { phases })
       : AutoMovieMotionHumanBase.lieDown(context, { phases, start: "accent", route });
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+  if (contact !== undefined) parts.push(contact.prepare(phases, base));
   if (cue === "turn" || cue === "crouch") {
     const posed: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base]);
     const window: IAutoMovieMotionPhases.IInfluence<Instant> = {
-      start: "start",
+      start: "prepare",
       end: "back",
       rise: quarter,
       fall: quarter,

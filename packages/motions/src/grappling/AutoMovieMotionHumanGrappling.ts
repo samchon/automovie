@@ -20,20 +20,23 @@ export namespace AutoMovieMotionHumanGrappling {
    * Play an actor's posture cue on a paired stage clock. Cast both roles with
    * `AutoMovieMotionHumanSocial.grappling` or attach each role to the same
    * start with its own scene marks. Each actor turns, dips or settles on its
-   * own support. The pair acts without inter-performer contact.
+   * own support. With `contact`, both actors first bring an open palm to the
+   * same picture mark and return to their entry poses. The cue carries no load.
    *
    * The `seoiNage` screen beat pairs a chest turn with a settle on the back.
    * In `singleLeg` a shallow dip is answered by a settle on the chosen side.
    * A denied beat answers with a standing movement. Author two posture cues
    * for any other named story beat.
    *
-   * Events: the shared `accent` at a quarter of the scene (decisive) and
-   * `settled` at seven eighths.
+   * Events: `contact` and `contactRelease` when the palm cue is present.
+   * The shared `accent` (decisive) and `settled` are at one quarter and
+   * seven eighths of the blocking after that cue.
    *
    * @param context The occurrence, with its role, cast partner and shared scene.
    * @returns The actor's prepared posture cue.
    * @throws {AutoMovieMotionHumanRefusal} For an absent or repeated performer,
-   *   a nonpositive duration, missing blocking or an inadmissible entry base.
+   *   a nonpositive duration, missing blocking, a palm cue using an occupied
+   *   hand or unreachable mark, or an inadmissible entry base.
    * @mechanics delegated
    */
   export function grapple(

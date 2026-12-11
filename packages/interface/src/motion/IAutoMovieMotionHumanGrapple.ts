@@ -1,3 +1,4 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanClinch } from "./IAutoMovieMotionHumanClinch";
 
@@ -57,18 +58,38 @@ export namespace IAutoMovieMotionHumanGrapple {
     receiver: Blocking;
   }
 
+  /** A shared open-palm picture cue before the actors play their independent blocking. */
+  export interface IStageContact {
+    /** Which open palm each role brings to the cue. */
+    hands: Readonly<Record<Role, AutoMovieHumanSide>>;
+
+    /** Shared world mark in metres. Use the paired meeting's natural mark when absent. */
+    at?: IAutoMovieVector3;
+
+    /** Minimum seconds of approach, positive. The actors' shared reach can take longer. */
+    approach?: number;
+
+    /** Positive seconds the open palms stay at the mark. Use the meeting's dwell when absent. */
+    hold?: number;
+
+    /** Positive seconds to return to each actor's entry before the next beat. */
+    recover: number;
+  }
+
   /** Clock and screen direction shared across the scene. */
   export interface IClock {
-
     /** Lead side of the staged scene, right when absent. */
     side?: AutoMovieHumanSide;
 
     /**
-     * Total scene duration in seconds, positive. Absent, each kind takes its
-     * provisional screen duration from `Kind`. The shared accent opens one
-     * quarter of the way through the scene.
+     * Seconds of blocking after any palm cue, positive. Absent, each kind
+     * takes its provisional length from `Kind`. The accent opens a quarter
+     * of the way into the blocking.
      */
     duration?: number;
+
+    /** Optional open-palm picture cue on a shared mark before the blocking. */
+    contact?: IStageContact;
   }
 
   /** Scene with stock blocking and an optional authored replacement. */
