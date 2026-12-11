@@ -1,15 +1,23 @@
 import type { AutoMovieRecoverySceneWorkKind } from "../recovery/AutoMovieRecoverySceneWorkKind";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /** A refusal, interruption or incomplete measurement reported by recovery. */
 export type IAutoMovieRecoveryError =
   | IAutoMovieRecoveryError.IAdmission
   | IAutoMovieRecoveryError.IDiagnostic
   | IAutoMovieRecoveryError.IFeasibleCapacity
+  | IAutoMovieRecoveryError.IGeometry
   | IAutoMovieRecoveryError.ISceneBudget;
 
 /** Recovery findings grouped by the data each one carries. */
 export namespace IAutoMovieRecoveryError {
+  /** Finding owned by the geometry operation that recovery used. */
+  export interface IGeometry extends IAutoMovieErrorBase<"recovery", "geometry"> {
+    /** Complete original geometry finding. */
+    readonly source: IAutoMovieGeometryError;
+  }
+
   /** Source address, policy or measured range that prevented recovery admission. */
   export interface IAdmission extends IAutoMovieErrorBase<"recovery", "admission"> {
     /** The offending address, supplied policy or observed physical measurement. */

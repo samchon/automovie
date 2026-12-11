@@ -2,7 +2,7 @@ import { AutoMovieEngineConvexSupportLoft } from "@automovie/engine";
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMoviePhysicalYInterval,
-  IAutoMovieRealizeConvexSupportLoft,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
   IAutoMovieRecoverySupportLoft,
   IAutoMovieRecoverySupportLoftBudget,
@@ -10,6 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
@@ -85,16 +87,17 @@ export function compileRecoverySupportLoft(
         }),
       ),
     };
-    const generated: IAutoMovieRealizeConvexSupportLoft.IResult =
+    const realized: ReturnType<typeof AutoMovieEngineConvexSupportLoft.realize> =
       AutoMovieEngineConvexSupportLoft.realize({
         ...budget,
         loft,
         topologyDomain: `support-loft:${recipe.objectId}`,
       });
-    return completeRecovery<IAutoMovieRecoverySupportRealization>(
-      operator,
-      "partial",
-      {
+    const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
+    if (!realized.success && realized.value === null)
+      return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
+    const generated: NonNullable<(typeof realized)["value"]> = realized.value;
+    const value: IAutoMovieRecoverySupportRealization = {
         model: {
           id: recipe.objectId,
           name: null,
@@ -123,11 +126,16 @@ export function compileRecoverySupportLoft(
           faceChordBoundMeters: generated.faceChordBoundMeters,
           eventQualification: generated.eventQualification,
         },
-      },
+    };
+    if (!realized.success)
+      return interruptedRecovery(operator, { ...realized, value, errors: realized.errors.map(recoveryGeometryFinding), warnings });
+    const completed: IAutoMovieRecoveryResult<IAutoMovieRecoverySupportRealization> = completeRecovery(
+      operator, "partial", value,
       [
         "Finite-view convex support approximation; physical concavity, end caps and interior remain unobserved, and enclosure is not certified",
       ],
     );
+    return { ...completed, warnings: [...(completed.warnings ?? []), ...warnings] };
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,

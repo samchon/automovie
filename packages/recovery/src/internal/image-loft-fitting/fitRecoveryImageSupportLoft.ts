@@ -5,7 +5,7 @@ import {
 import type {
   IAutoMovieConvexSupportLoft,
   IAutoMovieCreateSupportSectionQuery,
-  IAutoMovieRealizeConvexSupportLoft,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageProfileSample,
   IAutoMovieRecoveryImageSource,
@@ -19,9 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
+import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import {
   prepareRecoveryImageSupports,
 } from "../image-observations/prepareRecoveryImageSupports";
@@ -166,7 +169,13 @@ export function fitRecoveryImageSupportLoft(
           const q: number[] = span.offsets[plane];
           offsets[plane] = q[0] * w0 + q[1] * w1 + q[2] * w2 + q[3] * w3;
         }
-        const section: IAutoMovieSupportSectionVertex[] = query(offsets);
+        const admitted: ReturnType<typeof query> = query(offsets);
+        if (!admitted.success)
+          return interruptedRecovery(operator, {
+            ...admitted, value: null, errors: admitted.errors.map(recoveryGeometryFinding),
+            warnings: admitted.warnings?.map(recoveryGeometryFinding) ?? [],
+          });
+        const section: IAutoMovieSupportSectionVertex[] = admitted.value;
         for (let vertex: number = 0; vertex < section.length; vertex++) {
           coordinates[2 * vertex] = section[vertex].point[0];
           coordinates[2 * vertex + 1] = section[vertex].point[1];
@@ -205,22 +214,16 @@ export function fitRecoveryImageSupportLoft(
         last = `Implied support residual at least ${residual} px`;
         continue;
       }
-      const generated: IAutoMovieRealizeConvexSupportLoft.IResult =
+      const realized: ReturnType<typeof AutoMovieEngineConvexSupportLoft.realize> =
         AutoMovieEngineConvexSupportLoft.realize({
           ...policy.generation,
           loft,
           topologyDomain: `support-fit:${observation.objectId}`,
         });
-      if (pollRecoveryCancellation(cancellation))
-        return terminateRecovery(
-          operator,
-          "cancelled",
-          ["Cancelled before support fit transfer"],
-        );
-      return completeRecovery<IAutoMovieRecoverySupportFit>(
-        operator,
-        "partial",
-        {
+      const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
+      const errors: IAutoMovieRecoveryError[] = realized.success ? [] : realized.errors.map(recoveryGeometryFinding);
+      const generated: (typeof realized)["value"] = realized.value;
+      const value: IAutoMovieRecoverySupportFit | null = generated === null ? null : {
           recipe: {
             family: policy.family,
             objectId: observation.objectId,
@@ -259,13 +262,21 @@ export function fitRecoveryImageSupportLoft(
             vertices: generated.mesh.positions.length / 3,
             maximumBoundaryDefectMeters: generated.maximumBoundaryDefectMeters,
           },
-        },
+      };
+      if (pollRecoveryCancellation(cancellation))
+        return interruptedRecovery(operator, { success: false, value,
+          errors: [...recoveryCancellation("support-fit-transfer").errors, ...errors], warnings });
+      if (!realized.success || value === null)
+        return interruptedRecovery(operator, { success: false, value, errors, warnings });
+      const completed: IAutoMovieRecoveryResult<IAutoMovieRecoverySupportFit> = completeRecovery(
+        operator, "partial", value,
         [
           "Finite-view convex section approximation with supplied cameras and asserted rigidity; hidden concavity, caps and interior remain unobserved",
           "Common-domain interpolation and fitted supports are conditional on segmentation/calibration; true enclosure is not certified",
           "Boundary events and canonical incidence are binary64 numerical constructions, not interval certificates",
         ],
       );
+      return { ...completed, warnings: [...(completed.warnings ?? []), ...warnings] };
     }
     throw new Error(`support-fit-budget-exhausted: ${last}`);
   } catch (failure: unknown) {
