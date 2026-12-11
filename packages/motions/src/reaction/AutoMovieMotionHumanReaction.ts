@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
   IAutoMovieMotionHumanGive,
@@ -16,6 +17,7 @@ import { prepareStagger } from "../internal/human-reaction/balance/stagger/prepa
 import { flinch as flinchImplementation } from "../internal/human-reaction/contact-response/flinch";
 import { give as giveImplementation } from "../internal/human-reaction/contact-response/give";
 import { preparePerturb } from "../internal/human-reaction/contact-response/perturb/preparePerturb";
+import { slipOnIce as slipOnIceImplementation } from "../internal/human-reaction/environment/slipOnIce";
 import {
   balanceRecovery as balanceRecoveryImplementation,
   knockdown as knockdownImplementation,
@@ -45,6 +47,41 @@ export namespace AutoMovieMotionHumanReaction {
 
     /** Seconds after the disturbance for any capture steps and the hold. */
     recover: number;
+  }
+
+  /** One released heel followed by a supported recovery on level ground. */
+  export interface IIceSlip {
+    /** The heel that slides forward. The other foot keeps its ground plant. */
+    side: AutoMovieHumanSide;
+    /** Heel travel along the entered heading, in metres. */
+    travel: number;
+    /** Seconds from loss of traction to the heel's new plant. */
+    slip: number;
+    /** Seconds to return upright over the two new plants. */
+    recover: number;
+    /** Peak backward lean, in positive degrees. */
+    lean: number;
+  }
+
+  /**
+   * Lose traction at one heel on level ground and recover over both feet.
+   * The entered heel bears while it slides forward. The trunk leans back
+   * until `caught` replants that heel, then returns upright by `recovered`.
+   * The other foot stays planted across the action. All travel, angle and
+   * timing come from the authored incident.
+   *
+   * @param context The entered standing performer and the slip's staging.
+   * @returns The prepared foot travel and balancing lean, decisive at `slipped`.
+   * @throws {AutoMovieMotionHumanRefusal} For unsupported feet, invalid timing
+   *   or travel, a heel above the surface, or a destination outside leg reach.
+   * @see AutoMovieMotionHumanFoot.slide
+   * @see AutoMovieMotionHumanTrunk.lean
+   * @mechanics delegated
+   */
+  export function slipOnIce(
+    context: IAutoMovieMotionHumanActionContext<IIceSlip>,
+  ): IAutoMovieMotionHumanPrepared {
+    return slipOnIceImplementation(context);
   }
 
   /**
