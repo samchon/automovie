@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -236,9 +237,9 @@ describe("everyday gesture chin lift tracks", () => {
         ],
       });
     const bound: IAutoMovieMotionHumanGesture.IBoundStroke =
-      AutoMovieMotionHumanGesture.prepareStroke(context, context.params).bind(
+      requireMotionValue(requireMotionValue(AutoMovieMotionHumanGesture.prepareStroke(context, context.params)).bind(
         phases,
-      );
+      ));
     checkHeadTrack(bound.part);
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -513,7 +514,7 @@ describe("everyday gesture standalone chin lift", () => {
   /* The existing public native commands as a candidate stance replacement. */
   function keyedLift(context: GestureContext): IAutoMovieMotionHumanPrepared {
     const { phases }: IAutoMovieMotionHumanGesture.IPreparedStroke =
-      AutoMovieMotionHumanGesture.prepareStroke(context, context.params);
+      requireMotionValue(AutoMovieMotionHumanGesture.prepareStroke(context, context.params));
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: passiveJoints(AutoMovieMotionHumanBase.stand(context, { phases })),
@@ -576,9 +577,9 @@ describe("everyday gesture standalone chin lift", () => {
         ],
       });
     const bound: IAutoMovieMotionHumanGesture.IBoundStroke =
-      AutoMovieMotionHumanGesture.prepareStroke(context, context.params).bind(
+      requireMotionValue(requireMotionValue(AutoMovieMotionHumanGesture.prepareStroke(context, context.params)).bind(
         phases,
-      );
+      ));
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases: { ...phases, events: () => [] },
@@ -667,11 +668,11 @@ describe("gesture stroke over parts beneath", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
     const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
-      AutoMovieMotionHumanGesture.prepareStroke(context, {
+      requireMotionValue(AutoMovieMotionHumanGesture.prepareStroke(context, {
         kind: "raiseHand",
         hand: "right",
         hold: 1,
-      });
+      }));
     const natural = stroke.phases;
     function span(
       from: IAutoMovieMotionHumanGesture.Instant,
@@ -700,7 +701,7 @@ describe("gesture stroke over parts beneath", () => {
         pivot: "right",
       },
     );
-    const bound: IAutoMovieMotionHumanPreparedPart = stroke.bind(phases, [base]).part;
+    const bound: IAutoMovieMotionHumanPreparedPart = requireMotionValue(stroke.bind(phases, [base])).part;
     const written: readonly string[] = bound.tracks.flatMap(
       (track: IAutoMovieMotionHumanPreparedTrack): readonly string[] =>
         track.type === "posture" ? track.channels : [],

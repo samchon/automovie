@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGesture,
@@ -9,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -62,7 +60,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function prepareDanceTurn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDanceTurn>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { kind, count, bpm = 120 }: AutoMovieMotionHumanWorkout.IDanceTurn =
@@ -175,12 +173,14 @@ export function prepareDanceTurn(
   }
   // The hand stays raised for the whole turn: the gesture's hold is the
   // turn's beats, which the pivot steps fill from the stroke's end.
-  const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
+  const prepared: ReturnType<typeof AutoMovieMotionHumanGesture.prepareStroke> =
     AutoMovieMotionHumanGesture.prepareStroke(context, {
       kind: "raiseHand",
       hand: pivot,
       hold: count * beat,
     });
+  if (!prepared.success) return prepared;
+  const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = prepared.value;
   const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
     stroke.phases;
   function span(
@@ -210,13 +210,14 @@ export function prepareDanceTurn(
       turn,
       pivot,
     });
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const bound: ReturnType<typeof stroke.bind> = stroke.bind(phases);
+  const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // The bound stroke publishes the phase events, which `prepare` would
     // otherwise list a second time.
     phases: { ...phases, events: () => [] },
     base,
     parts: [
-      stroke.bind(phases).part,
+      bound.success ? { ...bound, value: bound.value.part } : bound,
       reported(
         AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {
           phases,
@@ -240,7 +241,7 @@ export function prepareDanceTurn(
       rows: [{ target: "any", window: { start: "retract", end: 1 }, blend: "smooth" }],
     }),
   });
-  return { success: true, value };
+  return prepared.warnings === undefined ? value : { ...value, warnings: [...prepared.warnings, ...(value.warnings ?? [])] };
 }
 
 /** The spin's instants. */

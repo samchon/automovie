@@ -1,4 +1,6 @@
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanArmPhrase } from "./IAutoMovieMotionHumanArmPhrase";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort";
@@ -64,7 +66,7 @@ export namespace IAutoMovieMotionHumanGesture {
     bind(
       phases: IAutoMovieMotionHumanPhases<Instant>,
       beneath?: readonly IAutoMovieMotionHumanPreparedPart[],
-    ): IBoundStroke;
+    ): IAutoMovieResult<IBoundStroke, IAutoMovieMotionError, null>;
   }
 
   /** A gesture's channel writes and the balance window they use. */

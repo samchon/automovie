@@ -24,7 +24,7 @@ export namespace AutoMovieMotionHumanGesture {
   export function prepareStroke(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGesture.IParams,
-  ): IAutoMovieMotionHumanGesture.IPreparedStroke {
+  ): ReturnType<typeof gesturePrepareStroke> {
     return gesturePrepareStroke(context, props);
   }
 }

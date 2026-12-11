@@ -1,3 +1,4 @@
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanBody,
@@ -31,10 +32,10 @@ test("retimes the stop-palm transports while preserving its expressive stroke", 
     manner: { variation: 0 },
   };
   const planned = (params: IAutoMovieMotionHumanGesture.IParams, tempo: number): Phases =>
-    AutoMovieMotionHumanGesture.prepareStroke(
+    requireMotionValue(AutoMovieMotionHumanGesture.prepareStroke(
       motionActionContext(body, params, { seed: "halt", tempo }),
       params,
-    ).phases;
+    )).phases;
   const natural: Phases = planned(varied, 1);
   const replanned: Phases = planned(varied, 1.35);
   const baseline: Phases = planned(unvaried, 1);

@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
@@ -16,20 +18,24 @@ import { prepareStroke as humanGestureStrokePrepareStroke } from "../human-gestu
 export function gesturePrepareStroke(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGesture.IParams,
-): IAutoMovieMotionHumanGesture.IPreparedStroke {
-  const stroke: IHumanGestureStrokeStroke = humanGestureStrokePrepareStroke({
+): IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> {
+  const prepared: ReturnType<typeof humanGestureStrokePrepareStroke> = humanGestureStrokePrepareStroke({
     ...context,
     params: props,
   });
-  return {
+  if (!prepared.success) return prepared;
+  const stroke: IHumanGestureStrokeStroke = prepared.value;
+  const value: IAutoMovieMotionHumanGesture.IPreparedStroke = {
     phases: stroke.natural,
     bind(
       phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
       beneath?: readonly IAutoMovieMotionHumanPreparedPart[],
-    ): IAutoMovieMotionHumanGesture.IBoundStroke {
-      const plan: ReturnType<typeof stroke.bind> = stroke.bind(phases, beneath);
-      if ("part" in plan) return plan;
-      return {
+    ): ReturnType<IAutoMovieMotionHumanGesture.IPreparedStroke["bind"]> {
+      const bound: ReturnType<typeof stroke.bind> = stroke.bind(phases, beneath);
+      if (!bound.success) return bound;
+      const plan: typeof bound.value = bound.value;
+      if ("part" in plan) return { ...bound, value: plan };
+      return { ...bound, value: {
         part: prepareHumanPlan(
           plan,
           plan.channels === undefined
@@ -44,7 +50,8 @@ export function gesturePrepareStroke(
         ...(plan.balanceWindow === undefined
           ? {}
           : { balanceWindow: plan.balanceWindow }),
-      };
+      } };
     },
   };
+  return { ...prepared, value };
 }

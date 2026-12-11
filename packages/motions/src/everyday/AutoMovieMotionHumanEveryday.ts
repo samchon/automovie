@@ -170,7 +170,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function gesture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayGesture> {
     return everydayGesture(context);
   }
 

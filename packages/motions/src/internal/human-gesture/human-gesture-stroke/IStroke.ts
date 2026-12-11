@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IBound } from "./IBound";
@@ -15,5 +17,5 @@ export interface IStroke {
   bind(
     phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
     beneath?: readonly IAutoMovieMotionHumanPreparedPart[],
-  ): IBound;
+  ): IAutoMovieResult<IBound, IAutoMovieMotionError, null>;
 }

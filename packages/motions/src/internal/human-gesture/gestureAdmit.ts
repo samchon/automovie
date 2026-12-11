@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanGesture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { GESTURE_STROKE_HANDS } from "./GESTURE_STROKE_HANDS";
@@ -9,8 +11,10 @@ import type { IAdmittedGesture } from "./IAdmittedGesture";
 import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import { BOW } from "./gesture-admit/BOW";
 import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * A gesture's admitted counts and the hands it moves: its stroke count (the
@@ -31,25 +35,30 @@ export function gestureAdmit(
   p: IAutoMovieMotionHumanGesture.IParams,
   rhythm: IGestureStrokeRhythm,
   dominant: AutoMovieHumanSide,
-): IAdmittedGesture {
-  const cycles: number = HumanMotionBound.whole(
-    "count",
-    p.count ?? rhythm.cycles,
-  );
+): IAutoMovieResult<IAdmittedGesture, IAutoMovieMotionError, null> {
+  const given: number = p.count ?? rhythm.cycles;
+  const cycles: number = Math.round(given);
+  if (!(cycles >= 1)) return {
+    success: false,
+    value: null,
+    errors: [createHumanRangeRefusal("count", given, {
+      kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+    }, toHumanMotionError)],
+  };
   const hold: number = p.hold ?? 0;
-  HumanMotionBound.least("hold", hold, 0, "s");
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("hold", hold, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!held.success) return held;
   const depth: number = p.depth ?? BOW;
-  if (p.kind === "bow")
-    HumanMotionBound.within(
-      "depth",
-      depth,
-      0,
-      DEEPEST_BOW,
-      "degrees",
-      "minimum",
-    );
+  if (p.kind === "bow") {
+    const bowed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("depth", depth, {
+      kind: "range", minimum: 0, maximum: DEEPEST_BOW, unit: "degrees", open: "minimum",
+    });
+    if (!bowed.success) return bowed;
+  }
   if (p.kind === "point" && p.target === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "target",
       value: undefined,
@@ -58,7 +67,7 @@ export function gestureAdmit(
     });
   if (p.kind === "fistPump") {
     if (p.count === undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "count",
         value: undefined,
@@ -66,22 +75,20 @@ export function gestureAdmit(
         fix: "give the fistPump gesture a count of pumps",
       });
     if (p.pump === undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "pump",
         value: undefined,
         reason: "A fist pump has no measured place or drop of its own",
         fix: "give the fistPump gesture a pump with its place and drop",
       });
-    HumanMotionBound.above(
-      "pump.drop",
-      p.pump.drop,
-      0,
-      "arm lengths",
-    );
+    const drop: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("pump.drop", p.pump.drop, {
+      kind: "range", minimum: 0, maximum: null, unit: "arm lengths", open: "minimum",
+    });
+    if (!drop.success) return drop;
   }
   if (p.aim !== undefined && p.shape === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "aim",
       value: p.aim,
@@ -97,5 +104,5 @@ export function gestureAdmit(
         ? [p.hand ?? dominant]
         : [];
   })();
-  return { cycles, hold, depth, sides };
+  return { success: true, value: { cycles, hold, depth, sides } };
 }
