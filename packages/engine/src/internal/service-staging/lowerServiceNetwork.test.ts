@@ -81,6 +81,25 @@ test("honors the requested polygon sides and rejects nonintegral or open section
   }
 });
 
+test("refuses a graph whose legal port route reverses at a sweep point", (): void => {
+  const environment = serviceEnvironment();
+  const network = withSegment(plantRoomNetwork(), "west", (segment) => ({
+    ...segment,
+    route: [segment.route[0]!, { x: 7.25, y: 2, z: 1.25 }, segment.route[1]!],
+  }));
+  assert.ok(validateServiceNetwork({ environment, network }).success);
+
+  const result = lowerServiceNetwork({ environment, network });
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.equal(result.errors.length, 1);
+  const finding = result.errors[0]!;
+  assert.equal(finding.domain, "geometry");
+  assert.equal(finding.path, "$input.segments[0].route[1]");
+  assert.deepEqual(finding.value, [7.25, 2, 1.25]);
+  assert.match(finding.reason, /doubles back at point 1/);
+});
+
 test("keeps the independent section, crossing and drainage findings", (): void => {
   const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
   const network: IAutoMovieServiceNetwork = serviceNetwork();

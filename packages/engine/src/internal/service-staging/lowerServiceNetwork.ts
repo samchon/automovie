@@ -1,12 +1,15 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
+  IAutoMovieGeometryError,
   IAutoMovieLowerServiceNetwork,
+  IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieServiceSegment,
   IAutoMovieStageSetPiece,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSweep } from "../../geometry/AutoMovieEngineSweep";
+import { prepareMeshSweep } from "../mesh-sweep/prepareMeshSweep";
 import { validateWetZones } from "../service-drainage/validateWetZones";
 import {
   validateServiceNetwork,
@@ -21,7 +24,7 @@ export function lowerServiceNetwork(
 ): IAutoMovieLowerServiceNetwork.IResult {
   const { network, environment }: typeof props = props;
   const sides: number = props.sides ?? DEFAULT_SIDES;
-  const errors: IAutoMovieConstraintError[] = [];
+  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   if (
     sides < 3 ||
     sides > Number.MAX_SAFE_INTEGER ||
@@ -41,10 +44,49 @@ export function lowerServiceNetwork(
     validateServiceNetwork({ network, environment }),
     validateWetZones({ network, environment }),
   ];
-  const warnings: IAutoMovieConstraintError[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   for (const check of checks) {
     if (!check.success) for (const error of check.errors) errors.push(error);
     for (const warning of check.warnings ?? []) warnings.push(warning);
+  }
+  if (errors.length !== 0)
+    return {
+      success: false,
+      value: null,
+      errors,
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
+
+  const runs: { segment: IAutoMovieServiceSegment; mesh: () => IAutoMovieMesh }[] = [];
+  for (const [index, segment] of network.segments.entries()) {
+    const prepared = prepareMeshSweep({
+      sweep: {
+        spine: {
+          points: segment.route,
+          normal: across(segment.route),
+        },
+        stations: [
+          {
+            at: 0,
+            section: { type: "polygon", points: section(segment.radius, sides) },
+          },
+        ],
+        correspondence: "parameter",
+      },
+      shading: "smooth",
+    });
+    const locate = (finding: IAutoMovieGeometryError): IAutoMovieGeometryError => {
+      const point = /^\$input\.(?:sweep\.)?spine\.points(.*)$/.exec(finding.path);
+      return {
+        ...finding,
+        path: point === null
+          ? `$input.segments[${index}]${finding.path.slice("$input".length)}`
+          : `$input.segments[${index}].route${point[1]}`,
+      };
+    };
+    warnings.push(...(prepared.warnings ?? []).map(locate));
+    if (!prepared.success) errors.push(...prepared.errors.map(locate));
+    else runs.push({ segment, mesh: prepared.value });
   }
   const advice: Pick<IAutoMovieLowerServiceNetwork.IResult, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
@@ -53,7 +95,7 @@ export function lowerServiceNetwork(
 
   const models: IAutoMovieModel[] = [];
   const set: IAutoMovieStageSetPiece[] = [];
-  for (const segment of network.segments) {
+  for (const { segment, mesh } of runs) {
     const id: string = `${network.id}/${segment.id}`;
     models.push({
       id,
@@ -69,25 +111,7 @@ export function lowerServiceNetwork(
           name: null,
           geometry: {
             type: "mesh",
-            mesh: AutoMovieEngineSweep.meshSweep({
-              sweep: {
-                spine: {
-                  points: segment.route,
-                  normal: across(segment.route),
-                },
-                stations: [
-                  {
-                    at: 0,
-                    section: {
-                      type: "polygon",
-                      points: section(segment.radius, sides),
-                    },
-                  },
-                ],
-                correspondence: "parameter",
-              },
-              shading: "smooth",
-            }),
+            mesh: mesh(),
           },
           material: null,
           attachedBone: null,

@@ -231,7 +231,8 @@ export namespace AutoMovieEngineService {
    * Each route sweeps a capped polygon of its radius, eight sides by default
    * and at least three. Output ids are the network id followed by the segment
    * id. Meshes use world coordinates, and each piece is placed at the origin.
-   * Network, wet-zone and section findings are collected before any mesh is drawn.
+   * Network, wet-zone, section and route sweep findings are collected before any
+   * mesh is drawn.
    */
   export function lowerServiceNetwork(
     props: IAutoMovieLowerServiceNetwork.IProps,
