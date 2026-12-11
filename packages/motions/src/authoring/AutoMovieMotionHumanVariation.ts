@@ -1,9 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
-  IAutoMovieMotionHumanVariationProfiled,
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";
@@ -174,14 +172,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The key, the bounds and their source.
-   * @returns The value and its report entry.
-   * @throws {Error} `parameter` (axis `maximum`) for a
+   * @returns The value and its report entry, or a `parameter` finding on `maximum` for a
    *   maximum below the minimum.
    */
   export function between(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IBetween,
-  ): IAutoMovieMotionHumanVariation.IQuantified {
+  ): ReturnType<typeof drawHumanVariationBetween> {
     return drawHumanVariationBetween(context, props);
   }
 
@@ -192,14 +189,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The options and their weights.
-   * @returns The value and its report entry.
-   * @throws {Error} `parameter` with no option or a
+   * @returns The value and its report entry, or a `parameter` finding with no option or a
    *   weight that is not positive (axis `options`).
    */
   export function choice(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IChoice,
-  ): IAutoMovieMotionHumanVariation.IQuantified {
+  ): ReturnType<typeof chooseHumanVariation> {
     return chooseHumanVariation(context, props);
   }
 
@@ -282,8 +278,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context, whose discipline declares the
    *   fault.
    * @param props The fault's key and shape.
-   * @returns The weighed part.
-   * @throws {Error} `parameter` on a key the discipline
+   * @returns The weighed part, or a `parameter` finding on a key the discipline
    *   does not declare (axis `key`; declare the fault in the discipline's
    *   `faults`), or a part with anything but tracks and their inputs (events,
    *   contacts, claims, holds, wears, mounts, drives, launches, cues, weapons,
@@ -294,7 +289,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function fault(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IFaultProps,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof varyHumanFault> {
     return varyHumanFault(context, props);
   }
 
@@ -343,15 +338,14 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The number of segments and the movement's duration.
-   * @returns The gains, onsets and coupling.
-   * @throws {Error} `parameter` on fewer than one
+   * @returns The gains, onsets and coupling, or a `parameter` finding on fewer than one
    *   segment (axis `segments`) or a duration that is not positive (axis
    *   `duration`).
    */
   export function coordination(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ICoordination,
-  ): IAutoMovieMotionHumanVariation.ICoordinated {
+  ): ReturnType<typeof varyHumanCoordination> {
     return varyHumanCoordination(context, props);
   }
 
@@ -482,14 +476,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence whose body supplies the rig measurements.
    * @param props The body type and its details.
-   * @returns The gait, posture and proportions.
-   * @throws {Error} `parameter` on `age`, `week` or `bmi`
+   * @returns The gait, posture and proportions, or a `parameter` finding on `age`, `week` or `bmi`
    *   outside the supported cohorts. Give a value in a listed cohort.
    */
   export function profile(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
-  ): IAutoMovieMotionHumanVariationProfiled {
+  ): ReturnType<typeof variationProfile> {
     return variationProfile(context, props);
   }
 }
