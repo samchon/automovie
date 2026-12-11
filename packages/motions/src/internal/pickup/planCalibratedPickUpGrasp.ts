@@ -1,7 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
@@ -20,7 +25,7 @@ export function planCalibratedPickUpGrasp(
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
 ): ReturnType<typeof planPickUpGrasp> {
-  const { params, entry } = context;
+  const { params, entry }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> = context;
   if (
     context.carrier !== undefined ||
     entry.base.kind !== "standing" ||
@@ -29,8 +34,8 @@ export function planCalibratedPickUpGrasp(
     entry.holds.right === params.prop
   )
     return { success: true, value: undefined };
-  const reader = context.prop(params.prop);
-  const { prop } = reader;
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
+  const prop: IAutoMovieMotionHumanProp = reader.prop;
   if (
     prop.shapes?.length !== 1 ||
     prop.shapes[0]?.kind !== "capsule" ||
@@ -46,16 +51,22 @@ export function planCalibratedPickUpGrasp(
     reader.launchAt?.(context.offset) !== undefined
   )
     return { success: true, value: undefined };
-  const aperture = prop.affordances?.find((site) => site.id === params.handle);
+  const aperture: IAutoMovieAffordance | undefined = prop.affordances?.find(
+    (site: IAutoMovieAffordance): boolean => site.id === params.handle,
+  );
   if (aperture === undefined || (aperture.grip ?? "power") !== "power")
     return { success: true, value: undefined };
   const material: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop, aperture, context.offset);
   if (!material.success) return material;
-  const target: ReturnType<typeof placePickUpTargetAlongGrip> = placePickUpTargetAlongGrip(
+  const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(
     context,
     material.value.at(reader.frame(context.offset)),
   );
-  if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
-    return { ...material, value: undefined };
-  return planPickUpGrasp(context, side, lift, { type: "stationary", target });
+  if (!target.success) return material.warnings === undefined ? target
+    : { ...target, warnings: [...material.warnings, ...(target.warnings ?? [])] };
+  const warnings: readonly IAutoMovieMotionError[] = [...(material.warnings ?? []), ...(target.warnings ?? [])];
+  if (Math.abs(target.value.width - 2 * prop.shapes[0].radius) >= 1e-8)
+    return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(context, side, lift, { type: "stationary", target: target.value });
+  return warnings.length === 0 ? plan : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };
 }

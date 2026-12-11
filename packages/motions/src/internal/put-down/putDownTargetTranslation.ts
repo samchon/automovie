@@ -76,7 +76,7 @@ export function putDownTargetTranslation(
   for (let index: number = 0; index <= samples; ++index) {
     const t: number = (index / samples) * duration;
     const filmTime: number = context.offset + t;
-    const sampled: typeof entered = index === 0 ? entered : index === samples ? finished : socket(filmTime);
+    const sampled: ReturnType<typeof socket> = index === 0 ? entered : index === samples ? finished : socket(filmTime);
     if (index > 0 && index < samples) warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return { ...sampled, warnings };
     const frame: IAutoMovieRigidTransform = sampled.value;

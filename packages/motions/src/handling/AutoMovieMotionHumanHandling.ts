@@ -31,7 +31,8 @@ import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
 import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
-import { preparePutDownAction, preparePutDownActionResult } from "../internal/put-down/preparePutDownAction";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
+import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
 import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
@@ -165,19 +166,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return preparePutDownAction(context);
-  }
-
-  /**
-   * Prepare a held prop's placement with its authored destination findings.
-   *
-   * @param context The performer, held prop, hand and placement destination.
-   * @returns The admitted placement and release, or the findings on its fit.
-   */
-  export function preparePutDown(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-  ): ReturnType<typeof preparePutDownActionResult> {
-    return preparePutDownActionResult(context);
+    return requireHumanValidation(preparePutDownAction(context));
   }
 
   /**
@@ -219,7 +208,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDownPlaying(
     params: IAutoMovieMotionHumanPutDown.IParams,
   ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPutDown.IParams> {
-    return bindPutDownPlaying(params, preparePutDown);
+    return bindPutDownPlaying(params, preparePutDownAction);
   }
 
   /**

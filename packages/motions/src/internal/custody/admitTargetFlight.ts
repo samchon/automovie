@@ -7,7 +7,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function admitTargetFlight(
   aim: IAutoMovieMotionHumanCustody.IAim<string> | IAutoMovieMotionHumanCustody.IStrikeAim,
   filmTime?: number,
-): IAutoMovieResult<void, IAutoMovieMotionError, null> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (aim.type !== "target" || aim.duration > 0) return { success: true, value: undefined };
   return refuseHumanMotion({
     kind: "parameter",

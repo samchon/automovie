@@ -55,10 +55,10 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
     handlingGraspBottle.position(shoulder, measure.upperArm + measure.forearm, desk),
   );
   const context = motionActionContext(body, params, { props: [glass] });
-  const target = placePickUpTargetAlongGrip(
+  const target: IAutoMovieMotionHumanGrasp.ITarget = requireMotionValue(placePickUpTargetAlongGrip(
     context,
     HumanGraspTarget(glass, "handle").at(glass.frame),
-  );
+  ));
   const chosen: IAutoMovieMotionHumanGrasp.IReach =
     requireMotionValue(pickUpStance(context, "right", 0, target)).found.chosen;
   const angles = prepareHumanArmAnglesAngles("right");

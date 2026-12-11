@@ -11,6 +11,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanColliders,
@@ -156,16 +157,16 @@ export function prepareHandToFaceHeldPhone(
     side,
     subject,
   );
-  return (prepareBones, interval): void => {
+  return (prepareBones, interval): readonly IAutoMovieMotionError[] | undefined => {
     const start: number = Math.max(ready, interval?.start ?? ready);
     const end: number = Math.min(relax, interval?.end ?? relax);
     if (start > end) return;
-    const bones = prepareBones(requested);
+    const bones: ReturnType<typeof prepareBones> = prepareBones(requested);
     const mid: number = (start + end) / 2;
     const witnesses: number[] = [start, mid, end];
     if (start < strokeEnd && strokeEnd < end && strokeEnd !== mid)
       witnesses.push(strokeEnd);
-    for (const t of [...witnesses].sort((a, b) => a - b)) {
+    for (const t of [...witnesses].sort((a: number, b: number): number => a - b)) {
       const shown: ReturnType<typeof bones> = bones(t);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
       const skin: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = place(
@@ -182,14 +183,14 @@ export function prepareHandToFaceHeldPhone(
         skull === undefined ||
         skull.shapes.length === 0
       )
-        throw refuse(
+        return refuse(
           t,
           "the displayed ear has no supporting head collider",
           null,
         );
 
       if (shown[socketAt] === undefined)
-        throw refuse(t, "the acquired grip has no displayed wrist", null);
+        return refuse(t, "the acquired grip has no displayed wrist", null);
       const grip: IAutoMovieRigidTransform = frameOf(shown);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         grip.position,
@@ -205,13 +206,13 @@ export function prepareHandToFaceHeldPhone(
         earPlace.point,
       );
       if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
-        throw refuse(
+        return refuse(
           t,
           `the displayed screen misses the ear by ${heldPhoneMillimetres(miss)} mm`,
           miss,
         );
       if (AutoMovieEngineVector3.dot(facing, earPlace.normal) >= 0)
-        throw refuse(
+        return refuse(
           t,
           "the displayed screen faces away from the anatomical ear",
           null,
@@ -229,7 +230,7 @@ export function prepareHandToFaceHeldPhone(
           facing,
         );
         if (clearance < -HELD_PHONE_ROUNDING)
-          throw refuse(
+          return refuse(
             t,
             `the displayed case crosses the head's supporting plane by ${heldPhoneMillimetres(-clearance)} mm`,
             clearance,
@@ -241,7 +242,7 @@ export function prepareHandToFaceHeldPhone(
               skull.pose,
             );
             if (gap < -HELD_PHONE_ROUNDING)
-              throw refuse(
+              return refuse(
                 t,
                 `the displayed ${part.bone} crosses the head by ${heldPhoneMillimetres(-gap)} mm`,
                 gap,

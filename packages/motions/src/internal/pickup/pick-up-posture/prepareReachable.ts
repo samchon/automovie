@@ -25,16 +25,16 @@ export function prepareReachable(
   side: AutoMovieHumanSide,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-) => (wrist: IAutoMovieVector3) => IAutoMovieResult<void, IAutoMovieMotionError, null> {
+) => (wrist: IAutoMovieVector3) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, side);
   const limit: number =
     context.body.measure.upperArm + context.body.measure.forearm;
   return (
     posture: IAutoMovieMotionHumanPosture,
-  ): ((wrist: IAutoMovieVector3) => IAutoMovieResult<void, IAutoMovieMotionError, null>) => {
+  ): ((wrist: IAutoMovieVector3) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>) => {
     const from: IAutoMovieVector3 = shoulder(posture);
-    return (wrist: IAutoMovieVector3): IAutoMovieResult<void, IAutoMovieMotionError, null> => {
+    return (wrist: IAutoMovieVector3): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
       const distance: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(wrist, from),
       );

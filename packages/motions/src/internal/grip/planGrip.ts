@@ -350,8 +350,8 @@ export function planGrip<Instant extends string>(
   const approached: ReturnType<typeof arm> = arm(stages);
   if (!approached.success) return finish(approached);
   warnings.push(...(approached.warnings ?? []));
-  const approach: AutoMovieMotionHumanReach.IPreparedArm = approached.value;
-  const joined: (arm: AutoMovieMotionHumanReach.IPreparedArm) => IAutoMovieMotionHumanPreparedPart = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
+  const approach: IAutoMovieMotionHumanReach.IPreparedArm = approached.value;
+  const joined: (arm: IAutoMovieMotionHumanReach.IPreparedArm) => IAutoMovieMotionHumanPreparedPart = ({ base, part }: IAutoMovieMotionHumanReach.IPreparedArm): IAutoMovieMotionHumanPreparedPart =>
     joinHumanParts([...base, part]);
   let fitted = joined(approach);
   if (

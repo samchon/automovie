@@ -13,7 +13,7 @@ export function keepHeldAngles(
   before: Angles,
   after: Angles,
   filmTime: number,
-): IAutoMovieResult<void, IAutoMovieMotionError, null> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   for (const contact of contacts)
     if (
       contact.digit.bones.some((bone: AutoMovieHumanoidBone): boolean => {

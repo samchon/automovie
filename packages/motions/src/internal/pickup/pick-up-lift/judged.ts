@@ -45,7 +45,7 @@ export function judged(
   plan: IAutoMovieMotionHumanActionPlan,
   closed: number,
   lifted: number,
-): IAutoMovieResult<void, IAutoMovieMotionError, null> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (lift <= 0) return { success: true, value: undefined };
   const body: IAutoMovieMotionHumanBody = context.body;
   const requested: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];

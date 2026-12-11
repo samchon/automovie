@@ -186,11 +186,12 @@ export function prepareSelectiveSetDownGrip(
     ...gripBones("Little"),
   ];
 
-  const palmBody: IHumanColliderPlacementPlaced | undefined = restParts.find(
+  const palmPart: IHumanColliderPlacementPlaced | undefined = restParts.find(
     (p): boolean => p.bone === wristName,
   );
-  if (palmBody === undefined)
+  if (palmPart === undefined)
     return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  const palmBody: IHumanColliderPlacementPlaced = palmPart;
   const palm: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
     side,

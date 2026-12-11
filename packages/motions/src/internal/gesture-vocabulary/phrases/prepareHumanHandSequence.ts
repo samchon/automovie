@@ -40,6 +40,7 @@ import type { HeldWristWindow } from "./human-hand-sequence/HeldWristWindow";
 import type { IBoundContact } from "./human-hand-sequence/IBoundContact";
 import type { IDigit } from "./human-hand-sequence/IDigit";
 import type { IKey } from "./human-hand-sequence/IKey";
+import type { ISequenceDigit } from "./human-hand-sequence/ISequenceDigit";
 import type { IStagedKey } from "./human-hand-sequence/IStagedKey";
 import { MIN_FACING } from "./human-hand-sequence/MIN_FACING";
 import { admitKeys } from "./human-hand-sequence/admitKeys";

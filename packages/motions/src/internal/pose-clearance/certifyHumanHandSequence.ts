@@ -43,7 +43,7 @@ export function certifyHumanHandSequence(
   start: number,
   end: number,
   tolerance: number,
-): IAutoMovieResult<void, IAutoMovieMotionError, null> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] = body.colliders.segments;
   const sides: number[] = segments.map(
     (segment: IAutoMovieMotionHumanColliders.ISegment): number =>

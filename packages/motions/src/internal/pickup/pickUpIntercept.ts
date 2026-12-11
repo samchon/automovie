@@ -198,16 +198,16 @@ export function pickUpIntercept(
   }
   const grasp: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(prop.prop, context.params.handle, context.offset + closeAt);
   if (!grasp.success) return grasp;
+  const target: ReturnType<typeof placePickUpTargetAlongGrip<IAutoMovieMotionHumanGrasp.ITarget>> = placePickUpTargetAlongGrip(context, grasp.value.at(to));
+  const warnings: readonly IAutoMovieMotionError[] = [...(grasp.warnings ?? []), ...(target.warnings ?? [])];
+  if (!target.success) return warnings.length === 0 ? target : { ...target, warnings };
   const value: IPickUpInterceptResult = {
-    target: placePickUpTargetAlongGrip(
-      context,
-      grasp.value.at(to),
-    ),
+    target: target.value,
     frame: to,
     time: closeAt,
     velocity: { ...velocity, y: 0 },
   };
-  return { ...grasp, value };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }
 
 /**

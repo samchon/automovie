@@ -23,7 +23,7 @@ export function requireHeldStrokeReach(
   side: AutoMovieHumanSide,
   points: readonly IAutoMovieVector3[],
   lever: IAutoMovieVector3,
-): IAutoMovieResult<void, IAutoMovieMotionError, null> {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (points.length === 0) return { success: true, value: undefined };
   const check: ReturnType<ReturnType<typeof prepareReachable>> =
     prepareReachable(context, side)(context.entry.posture);
