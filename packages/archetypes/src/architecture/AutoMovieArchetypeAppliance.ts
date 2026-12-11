@@ -125,6 +125,6 @@ export namespace AutoMovieArchetypeAppliance {
     microwave: AutoMovieArchetypeMicrowave.create,
     washingMachine: AutoMovieArchetypeWashingMachine.create,
   } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
+    Record<Kind, (...args: never[]) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
   >;
 }

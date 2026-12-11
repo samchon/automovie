@@ -55,8 +55,8 @@ export function prepareSlackEquineHarness(
         archetype: "horse",
         axis: "length",
         value: length,
-        reason: "the trace's catenary between these ends is not representable",
-        fix: prepared.fix,
+        reason: prepared.errors.map(({ reason }) => reason).join(" "),
+        fix: prepared.errors.map(({ fix }) => fix).join(" "),
       });
     const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
     const equal: IAutoMovieVector3[] = Array.from(

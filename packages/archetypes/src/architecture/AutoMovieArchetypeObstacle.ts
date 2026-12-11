@@ -173,7 +173,7 @@ export namespace AutoMovieArchetypeObstacle {
     crowdBarrier: AutoMovieArchetypeCrowdBarrier.create,
     ropeAndPosts: AutoMovieArchetypeRopeStanchions.create,
   } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
+    Record<Kind, (...args: never[]) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
   >;
 
   /** The obstacles' estimated construction sizes, the shape of `ESTIMATES`. */

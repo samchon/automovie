@@ -25,7 +25,7 @@ import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
  */
 export function liftObjectMotion(
   environment: IAutoMovieBuiltEnvironment,
-  car: ReturnType<typeof AutoMovieArchetypeElevator.create>,
+  car: Extract<ReturnType<typeof AutoMovieArchetypeElevator.create>, { success: true }>["value"],
   stops: readonly ILiftStopHeightsStop[],
   schedule: readonly AutoMovieArchetypeEnvironment.ILiftKey[],
   gap: number,

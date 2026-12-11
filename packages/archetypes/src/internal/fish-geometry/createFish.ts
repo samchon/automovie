@@ -30,10 +30,8 @@ export function createFish(
       params,
       errors,
     );
-  const d: Readonly<Record<AutoMovieArchetypeFish.Dimension, number>> =
-    draw.dimensions(FISH_BANDS);
+  const { length } = draw.dimensions(FISH_BANDS);
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const length: number = d.length;
   const count: number = FISH_SEGMENTS;
   const step: number = (PEDUNCLE * length) / count;
   const depth: number = (DEPTH * length) / 2;
