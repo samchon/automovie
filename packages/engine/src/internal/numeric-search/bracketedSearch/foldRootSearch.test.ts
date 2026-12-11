@@ -46,7 +46,9 @@ describe("foldRootSearch", () => {
       1e-9,
       8,
     );
-    assert.deepEqual(folded, { search: { success: false, type: "evaluation", at: 1 }, carried: 2 });
+    assert.ok(!folded.search.success);
+    assert.deepEqual(folded.search.value, { type: "evaluation", at: 1 });
+    assert.equal(folded.carried, 2);
     assert.throws(() => foldRootSearch<null>((x: number) => [x * x + 1, null], null, -1, 1, 1e-9, 8));
     assert.throws(() => foldRootSearch<null>((x: number) => [x, null], null, -1, 1, -1, 8));
   });

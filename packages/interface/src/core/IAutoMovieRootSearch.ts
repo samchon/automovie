@@ -1,7 +1,8 @@
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "./IAutoMovieResult";
 import type { IAutoMovieRootSearchBracket } from "./IAutoMovieRootSearchBracket";
 import type { IAutoMovieRootSearchEvaluation } from "./IAutoMovieRootSearchEvaluation";
 import type { IAutoMovieRootSearchLimit } from "./IAutoMovieRootSearchLimit";
-import type { IAutoMovieRootSearchSuccess } from "./IAutoMovieRootSearchSuccess";
 
 /**
  * Outcome of a bracketed root search whose function may fail to evaluate.
@@ -11,7 +12,25 @@ import type { IAutoMovieRootSearchSuccess } from "./IAutoMovieRootSearchSuccess"
  * chord. A search whose function cannot fail keeps its plain numeric return.
  */
 export type IAutoMovieRootSearch =
-  | IAutoMovieRootSearchSuccess
-  | IAutoMovieRootSearchBracket
-  | IAutoMovieRootSearchEvaluation
-  | IAutoMovieRootSearchLimit;
+  | IAutoMovieRootSearch.ISuccess
+  | IAutoMovieResult.IFailure<IAutoMovieRootSearch.IFailureValue, IAutoMovieConstraintError>;
+
+/** Checked root and search progress when it could not be found. */
+export namespace IAutoMovieRootSearch {
+  /** Root argument in the bracket's own unit. */
+  export type ISuccess = IAutoMovieResult.ISuccess<number, IAutoMovieConstraintError>;
+
+  /** The cause and retained search progress. */
+  export type IFailureValue =
+    | IAutoMovieRootSearchBracket
+    | IAutoMovieRootSearchEvaluation
+    | IAutoMovieRootSearchLimit;
+
+  /** Outcome of a search that throws when its ends share one sign. */
+  export type ILimitedResult =
+    | ISuccess
+    | IAutoMovieResult.IFailure<
+        IAutoMovieRootSearchEvaluation | IAutoMovieRootSearchLimit,
+        IAutoMovieConstraintError
+      >;
+}

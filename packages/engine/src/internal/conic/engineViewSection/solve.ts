@@ -76,7 +76,7 @@ export function solve(
       ITERATIONS,
     );
     const localRefusal: boolean =
-      !found.success && found.type === "evaluation";
+      !found.success && found.value.type === "evaluation";
     const value: Measured | null = found.success
       ? family.at(found.value).source
       : null;

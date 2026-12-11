@@ -1,8 +1,5 @@
 /** The step limit ran out before the search met its tolerance. */
 export interface IAutoMovieRootSearchLimit {
-  /** Discriminator of a refusal. */
-  success: false;
-
   /** The refusal kind: the search did not converge. */
   type: "limit";
 

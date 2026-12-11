@@ -220,12 +220,15 @@ describe("bracketed searches", () => {
       visited.push(x);
       return x !== 0 && x !== 2 ? null : square(x);
     }, 0, 2, tolerance);
-    assert.deepEqual(evaluation, { success: false, type: "evaluation", at: 1 });
+    assert.ok(!evaluation.success);
+    assert.deepEqual(evaluation.value, { type: "evaluation", at: 1 });
     assert.deepEqual(visited, [0, 2, 1]);
     const exhausted: IAutoMovieRootSearchLimit = {
-      success: false, type: "limit", at: 1, low: 1, high: 2,
+      type: "limit", at: 1, low: 1, high: 2,
     };
-    assert.deepEqual(MathEngine.bracketedRootSearch(square, 2, 0, tolerance, 1), exhausted);
+    const limited = MathEngine.bracketedRootSearch(square, 2, 0, tolerance, 1);
+    assert.ok(!limited.success);
+    assert.deepEqual(limited.value, exhausted);
     assert.throws(() => MathEngine.bracketedRoot(square, 0, 2, tolerance, 1));
   });
 });

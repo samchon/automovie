@@ -34,7 +34,7 @@ export function bracketedRoot(
   );
   if (!found.success)
     throw new Error(
-      found.type === "limit"
+      found.value.type === "limit"
         ? "A bracketed root did not reach its requested width"
         : "A bracketed root lost its reading",
     );
