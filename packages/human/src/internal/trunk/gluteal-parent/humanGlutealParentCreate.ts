@@ -170,7 +170,7 @@ function legReader(
         HUMAN_GLUTEAL_PARENT_TOLERANCE,
         100,
       );
-      if (!found.success && found.value.type === "evaluation")
+      if (typeof found.value !== "number" && found.value.type === "evaluation")
         return humanResultFailure(
           `${field.part.name}: AP contact has no admitted source residual.`,
           "$input.z",
@@ -178,7 +178,7 @@ function legReader(
           "an admitted AP residual inside the bracket",
           "construction",
         );
-      if (!found.success)
+      if (!found.success || typeof found.value !== "number")
         return humanResultFailure(
           `${field.part.name}: AP contact root did not converge.`,
           "$input.z",

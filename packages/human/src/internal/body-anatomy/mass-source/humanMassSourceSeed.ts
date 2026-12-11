@@ -158,7 +158,7 @@ export function humanMassSourceSeed(
     100,
   );
   if (failure !== undefined) return failure;
-  if (!found.success)
+  if (!found.success || typeof found.value !== "number")
     return humanResultFailure(
       "The lower source parent exit did not converge",
       "$input.part",

@@ -145,7 +145,7 @@ export function humanGlutealCutRecords(
           );
           if (refusal !== undefined)
             return humanResultContext(refusal, `${part.name}: original level cut`);
-          if (!root.success)
+          if (!root.success || typeof root.value !== "number")
             return humanResultFailure(
               `${part.name}: level cut did not converge at phase ${phi}.`,
               "$input.y",
