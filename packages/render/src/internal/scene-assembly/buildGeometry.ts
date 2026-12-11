@@ -1,9 +1,11 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieGeometry,
+  IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -28,8 +30,11 @@ import { writeTessellationGeometry } from "./writeTessellationGeometry";
  */
 export function buildGeometry(
   geometry: IAutoMovieGeometry,
-): THREE.BufferGeometry {
-  return constructOwnedSceneResources(
+): IAutoMovieResult<THREE.BufferGeometry, IAutoMovieGeometryError, THREE.BufferGeometry | null> {
+  const atlas: ReturnType<typeof AutoMovieEngineGeometry.realizeBicubicAtlas64> | undefined =
+    geometry.type === "bicubic-atlas" ? AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry) : undefined;
+  if (atlas !== undefined && !atlas.success && atlas.value === null) return atlas;
+  const built: THREE.BufferGeometry = constructOwnedSceneResources(
     (
       own: <Resource extends IOwnedResource>(
         resource: Resource,
@@ -52,9 +57,7 @@ export function buildGeometry(
       }
       let mesh: IAutoMovieMesh;
       if (geometry.type === "bicubic-atlas") {
-        const realized: ReturnType<
-          typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
-        > = AutoMovieEngineGeometry.realizeBicubicAtlas64(geometry);
+        const realized: NonNullable<NonNullable<typeof atlas>["value"]> = atlas!.value!;
         mesh = realized.mesh;
         geo.userData.automovieAtlasRealization = {
           complete: realized.complete,
@@ -141,4 +144,5 @@ export function buildGeometry(
       return geo;
     },
   );
+  return atlas === undefined ? { success: true, value: built } : { ...atlas, value: built };
 }

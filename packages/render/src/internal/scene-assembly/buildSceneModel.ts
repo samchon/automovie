@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
+  IAutoMovieGeometryError,
   IAutoMovieMaterial,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshPartSkin,
@@ -29,6 +30,7 @@ import type { IPartSkinBinding } from "./IPartSkinBinding";
 import { bindPartSkins } from "./bindPartSkins";
 import { buildGeometry } from "./buildGeometry";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
+import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 
 /**
  * Build a renderable `three.js` object from an {@link IAutoMovieModel}.
@@ -209,11 +211,19 @@ export function buildSceneModel(
         THREE.Object3D<THREE.Object3DEventMap>
       > = new Map<string, THREE.Object3D>();
       const partSkins: IPartSkinBinding[] = [];
+      const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> = new Map();
       for (const part of model.parts) {
+        const built: ReturnType<typeof buildGeometry> = buildGeometry(part.geometry);
+        const findings: readonly IAutoMovieGeometryError[] = [...(built.success ? [] : built.errors), ...(built.warnings ?? [])];
+        if (findings.length !== 0) geometryFindings.set(part.id, findings);
+        if (built.value === null) {
+          placeUndrawnModelPart(part, group, bones, parts);
+          continue;
+        }
         let geo: THREE.BufferGeometry<
           THREE.NormalBufferAttributes,
           THREE.BufferGeometryEventMap
-        > = own(buildGeometry(part.geometry));
+        > = own(built.value);
         const colored: boolean = geo.hasAttribute("color");
         // a mesh with relief weights takes its own variant, whose normal map's
         // slopes they scale; one without keeps the material as authored
@@ -428,6 +438,7 @@ export function buildSceneModel(
         object: group,
         bones,
         parts,
+        ...(geometryFindings.size === 0 ? {} : { geometryFindings }),
         ...(rollHelpers.length === 0 ? {} : { rollHelpers }),
         ...(model.lookAt === undefined ? {} : { lookAt: model.lookAt }),
       };

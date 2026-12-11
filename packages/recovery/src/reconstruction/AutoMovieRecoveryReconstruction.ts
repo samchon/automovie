@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryAnalyticRealizationInput,
   IAutoMovieRecoveryAnnularChart,
-  IAutoMovieRecoveryAtlasCompilation,
   IAutoMovieRecoveryChartPatchBudgetFailure,
   IAutoMovieRecoveryDomainLedger,
   IAutoMovieRecoveryEventChartInput,
@@ -100,7 +99,7 @@ export namespace AutoMovieRecoveryReconstruction {
    */
   export function compileAtlas(
     geometry: IAutoMovieBicubicAtlasGeometry,
-  ): IAutoMovieRecoveryAtlasCompilation {
+  ): ReturnType<typeof compileRecoveryAtlas> {
     return compileRecoveryAtlas(geometry);
   }
 
