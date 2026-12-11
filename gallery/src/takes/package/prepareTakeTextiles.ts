@@ -13,7 +13,7 @@ export function prepareTakeTextiles(
 ): IAutoMovieResult<ITextileSampler, IAutoMovieConstraintError> {
   const errors: IAutoMovieConstraintError[] = [];
   const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
-    if (soft === undefined) return [];
+    if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const columns = "lattice" in soft ? soft.lattice.columns : undefined;
     const cordRadius = columns === 1 ? soft.contact?.thickness : undefined;

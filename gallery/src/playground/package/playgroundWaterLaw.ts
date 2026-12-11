@@ -37,14 +37,7 @@ export function playgroundWaterLaw(
   if (!model.success) return model;
   const { width, length } = model.value.dimensions;
   if (width === undefined || length === undefined)
-    return {
-      ...PlaygroundConstraintRefusal.unavailable(
-        object.subject, "water.footprint", object.producer,
-        "The water archetype did not declare its footprint.",
-        "Use a stock water archetype with a length and width.",
-      ),
-      warnings: model.warnings,
-    };
+    throw new Error("The water archetype did not declare its footprint");
   const cellCount: number = law.name === "AutoMovieMotionSail.prepareWake" ? 41 : 17;
   // The wave mesh resolves at least four cells per shortest authored wave.
   const spacing: number | undefined =

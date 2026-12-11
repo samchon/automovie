@@ -168,14 +168,8 @@ export function takeEntityMotion(
     if (!preparedGroup.success) errors.push(...preparedGroup.errors);
     if (preparedGroup.value === null) continue;
     const group = preparedGroup.value;
-    if (group.length !== law.subjects.length) {
-      errors.push(PlaygroundConstraintRefusal.finding(
-        law.subjects[0] ?? "composition", `entityMotion.groups[${index}].subjects`, law.subjects,
-        `${law.name} prepared ${group.length} plans for ${law.subjects.length} subjects.`,
-        "Place one subject for every member that the group describes.",
-      ));
-      continue;
-    }
+    if (group.length !== law.subjects.length)
+      throw new Error(`${law.name} did not prepare one plan per admitted subject`);
     const usable = group.map((plan, member) => plan === null || withinStudy(law.name, law.subjects[member]!, plan));
     if (usable.every(Boolean))
       group.forEach((plan, member) => {

@@ -20,6 +20,14 @@ export function playgroundEntityGroupLaw(
   law: IPlaygroundEntityGroupLaw,
   models: readonly SceneArchetype.Model[],
 ): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly (playgroundEntityLaw.IPlan | null)[] | null> {
+  if (law.name === "AutoMovieMotionFlock.plan" || law.name === "AutoMovieMotionFlock.birds" ||
+      law.name === "AutoMovieMotionFlock.school" || law.name === "AutoMovieMotionFlock.swarm")
+    if (!Array.isArray(law.params.agents) || law.params.agents.length !== models.length)
+      return PlaygroundConstraintRefusal.unavailable(
+        law.subjects[0] ?? "composition", "entityMotion.groups.params.agents", law.params.agents,
+        `${law.name} needs one agent per placed subject.`,
+        "Describe one agent for each subject, in the same order.",
+      );
   switch (law.name) {
     case "AutoMovieMotionVehicle.tow": {
       if (models.length !== 2)
