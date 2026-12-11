@@ -3,17 +3,6 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieEnvironmentContribution } from "./IAutoMovieEnvironmentContribution";
 
-/**
- * A reusable definition that emits a module after the environment places it.
- *
- * @param context The occurrence's world frame, stable namespace and reference
- *   access.
- * @returns The admitted records or the findings that prevent this contribution.
- */
-export type IAutoMovieEnvironmentModule = (
-  context: IAutoMovieEnvironmentModule.IContext,
-) => IAutoMovieEnvironmentModule.IResult;
-
 /** The inputs and outcome of placing a module instance. */
 export namespace IAutoMovieEnvironmentModule {
   /** The occurrence contribution or null when it cannot be constructed. */
