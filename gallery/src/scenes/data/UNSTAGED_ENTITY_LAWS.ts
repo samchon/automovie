@@ -1,5 +1,6 @@
 /** Why a public operation has no standalone entity take. */
 export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
+  "AutoMovieMotionAnimalDraft.prepare": "Dog and Ox renders the ox from its existing gait plan and uses Vehicle.tow on that same plan for the cart. The combined preparation helper would plan the gait again.",
   "AutoMovieMotionFixture.conveyor": "The stock walkway has a rider-placement track and a rigid belt slab. It has no loop of moving pallets.",
   "AutoMovieMotionFixture.elevator": "The stock lift car articulates the doors. Its own root has no prismatic car link to ride between landings.",
   "AutoMovieMotionFixture.hammock": "There is no stock hammock rig.",
