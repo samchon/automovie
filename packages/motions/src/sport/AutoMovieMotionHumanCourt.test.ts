@@ -61,6 +61,7 @@ import {
   stockCourtPassFixture,
 } from "../internal/test/motions/fixtures/stockCourtPassFixture";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Reads projected poses and plants of an authored attacker and defender on their shared film clock.
@@ -541,10 +542,10 @@ describe("sport court stage catch template plan", () => {
     const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "palm", "flat")(
       initial.entry.pose,
     );
-    const ball = AutoMovieArchetypeSphericalBall.create({
+    const ball = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: params.ball,
       kind: "tennis",
-    });
+    }));
     const shapes = ball.shapes();
     const [shape] = shapes;
     const site = ball.affordances.find(({ id }) => id === "grip");

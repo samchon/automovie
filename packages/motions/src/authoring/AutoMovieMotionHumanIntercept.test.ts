@@ -71,6 +71,7 @@ import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import { variationBand } from "../internal/test/motions/variationBand";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
@@ -621,10 +622,10 @@ describe("intercept take", () => {
       "flat",
     );
     const palm: IAutoMovieMotionHumanHand.IFrame = readPalm(initial.entry.pose);
-    const ball = AutoMovieArchetypeSphericalBall.create({
+    const ball = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const shapes = ball.shapes();
     const shape = shapes[0];
     assert.ok(shape?.kind === "sphere");
