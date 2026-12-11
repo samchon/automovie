@@ -36,6 +36,20 @@ describe("swing", () => {
     assert.ok(Math.abs(plan.pose(plan.end + 5).travels.hanger! - 32) < 1e-9);
   });
 
+  test("retains the installed swing when float precision collapses its clock", () => {
+    const epoch = 2 ** 60;
+    const input = { ...props(), epoch };
+    const planned = swing(input);
+    assert.ok(!planned.success);
+    assert.deepEqual(planned.value.pose(epoch).root, input.placement);
+    assert.deepEqual(planned.value.cycles, []);
+    assert.deepEqual(planned.value.instants, []);
+    const finding = planned.errors[0];
+    assert.ok(finding?.source?.domain === "constraint");
+    assert.equal(finding.source.axis, "end");
+    assert.equal(finding.source.value, epoch);
+  });
+
   test("refuses an empty pendulum, a start past 60 degrees, an increment of 15 degrees, more pumps than half swings and a fixed hanger", () => {
     for (const [change, axis, minimum, maximum] of [
       [{ length: 0 }, "length", 0, null],

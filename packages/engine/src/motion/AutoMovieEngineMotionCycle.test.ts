@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import { requireTrajectoryValue } from "../internal/test/engine/motion/requireTrajectoryValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -48,14 +48,15 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     }
 
     // 1. A time cycle.
-    const flap: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromTime({
+    const timeCycle = AutoMovieEngineMotionCycle.prepareFromTime({
         name: "flap",
         start: 1,
         end: 4,
         frequency: 2,
         offset: 0.25,
       });
+    assert.ok(timeCycle.success);
+    const flap = timeCycle.value;
     close(flap.turns(0), 0.25, 0, "time cycle before its start");
     close(flap.turns(2.3), 0.25 + 2 * 1.3, 1e-15, "time cycle turns");
     close(flap.phase(2.3), 0.85, 1e-12, "time cycle phase");
@@ -80,7 +81,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
         stretches: [{ kind: "distance", length: 20, speed: 0, cap: 4 }],
       }));
     const steady: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "stride",
         profile,
         strides: [{ speed: 1, length: 1.6 }],
@@ -99,7 +100,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
 
     // 3. An affine stride against the logarithmic antiderivative.
     const affine: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "stride",
         profile,
         strides: [
@@ -129,7 +130,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
 
     // 4. A vanishing slope.
     const nearly: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "stride",
         profile,
         strides: [
@@ -142,7 +143,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
 
     // 5. A three-row table: continuity, period and inverse.
     const table: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "stride",
         profile,
         strides: [
@@ -193,25 +194,12 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
         .every((t: number, i: number): boolean =>
           Object.is(table.turns(t), initial[initial.length - 1 - i]),
         ), "distance cycles read bit for bit in any order");
-    assert.ok(throwsError(
-        () =>
-          AutoMovieEngineMotionCycle.prepareFromTime({
-            name: "x",
-            start: 0,
-            frequency: 0,
-          }),
-        "frequency 0",
-      ) &&
-        throwsError(
-          () =>
-            AutoMovieEngineMotionCycle.prepareFromTime({
-              name: "x",
-              start: 1,
-              end: 1,
-              frequency: 2,
-            }),
-          "does not follow the start",
-        ), "invalid time cycle inputs fail during preparation");
+    const zero = AutoMovieEngineMotionCycle.prepareFromTime({ name: "x", start: 0, frequency: 0 });
+    const emptyWindow = AutoMovieEngineMotionCycle.prepareFromTime({ name: "x", start: 1, end: 1, frequency: 2 });
+    assert.ok(!zero.success && zero.value === null && !emptyWindow.success && emptyWindow.value === null,
+      "invalid time cycle inputs fail during preparation");
+    assert.match(zero.errors[0]!.reason, /frequency 0/);
+    assert.match(emptyWindow.errors[0]!.reason, /does not follow the start/);
     const bad: ReadonlyArray<{
       strides: readonly IAutoMovieMotionCycle.IStride[];
       message: string;
@@ -227,16 +215,11 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
         message: "row 1's speed does not increase",
       },
     ];
-    for (const { strides, message } of bad)
-      assert.ok(throwsError(
-          () =>
-            AutoMovieEngineMotionCycle.prepareFromDistance({
-              name: "x",
-              profile,
-              strides,
-            }),
-          message,
-        ), message);
+    for (const { strides, message } of bad) {
+      const result = AutoMovieEngineMotionCycle.prepareFromDistance({ name: "x", profile, strides });
+      assert.ok(!result.success && result.value === null);
+      assert.ok(result.errors[0]?.reason.includes(message), message);
+    }
 
     const triangle: IAutoMovieSpeedProfile.IProfile =
       requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
@@ -248,7 +231,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
       }));
     const peak: number = triangle.phases[0]!.end;
     const triangleClock: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "triangle",
         profile: triangle,
         strides: [{ speed: 0, length: 1.6 }],
@@ -263,7 +246,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     );
 
     const held: IAutoMovieMotionCycle.IPlannedDistance =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "held",
         profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
@@ -281,7 +264,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
     close(held.when(1.1), 4, 0, "first arrival at the trailing hold");
     assert.equal(held.periodAtEnd(), Infinity, "a stopped profile has no outgoing cadence");
     const moving: IAutoMovieMotionCycle.IPlannedDistance =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "moving",
         profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
@@ -296,7 +279,7 @@ describe("AutoMovieEngineMotionCycle.prepare", (): void => {
         moving.turns(4) === 0.2 &&
         moving.periodAtEnd() === 5, "cycle periods stop at the window end even with a nonzero terminal speed");
     const empty: IAutoMovieMotionCycle.IPlannedDistance =
-      AutoMovieEngineMotionCycle.prepareFromDistance({
+      distanceClock({
         name: "empty",
         profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
@@ -523,3 +506,9 @@ describe("AutoMovieEngineMotionCycle.metachronal", (): void => {
     assert.deepEqual(findings, [], "metachronal findings");
   });
 });
+
+function distanceClock(props: IAutoMovieMotionCycle.IDistance) {
+  const prepared = AutoMovieEngineMotionCycle.prepareFromDistance(props);
+  assert.ok(prepared.success);
+  return prepared.value;
+}

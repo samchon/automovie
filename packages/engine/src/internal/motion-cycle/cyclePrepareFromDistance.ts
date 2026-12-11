@@ -1,28 +1,35 @@
 import type {
   IAutoMovieMotionCycle,
+  IAutoMovieResult,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import type { IPhase as IMotionCycleDistancePhase } from "../motion-profile/motion-cycle-distance/IPhase";
 import type { IPrepared as IMotionCycleDistancePrepared } from "../motion-profile/motion-cycle-distance/IPrepared";
 import { prepare as motionCycleDistancePrepare } from "../motion-profile/motion-cycle-distance/prepare";
 import { prepareTurns as motionCycleDistancePrepareTurns } from "../motion-profile/motion-cycle-distance/prepareTurns";
 import { prepareCycle } from "./prepareCycle";
+import { refuseCycle } from "./refuseCycle";
 
 /**
  * Prepare one turn per stride on the speed profile's clock.
  */
 export function cyclePrepareFromDistance(
   props: IAutoMovieMotionCycle.IDistance,
-): IAutoMovieMotionCycle.IPlannedDistance {
+): IAutoMovieResult<IAutoMovieMotionCycle.IPlannedDistance, IAutoMovieEngineKernelError<"stride-table" | "stride-speed" | "stride-length" | "offset">, null> {
   const { profile, strides }: IAutoMovieMotionCycle.IDistance = props;
-  const prepared: IMotionCycleDistancePrepared = motionCycleDistancePrepare(
+  const result = motionCycleDistancePrepare(
     profile,
     strides,
   );
+  if (!result.success) return result;
+  const prepared: IMotionCycleDistancePrepared = result.value;
   const offset: number = props.offset ?? 0;
+  if (!Number.isFinite(offset))
+    return refuseCycle("offset", "offset", offset, `the phase offset ${offset} is not finite`, "give a finite phase offset", null);
   const { phases, length }: IMotionCycleDistancePrepared = prepared;
   const { start, end, at }: IAutoMovieSpeedProfile.IProfile = profile;
   const last: number = offset + prepared.total;
@@ -64,10 +71,11 @@ export function cyclePrepareFromDistance(
       },
     },
   );
-  return {
+  const value: IAutoMovieMotionCycle.IPlannedDistance = {
     ...cycle,
     periodAtEnd(): number {
       return end > start ? periodAt(end) : Infinity;
     },
   };
+  return { ...result, value };
 }

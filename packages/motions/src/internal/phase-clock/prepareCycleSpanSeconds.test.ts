@@ -14,8 +14,11 @@ function span(start: number, end: number): IAutoMovieMotionPhasesCycleSpan {
 }
 
 /** A cycle turning from 0 s at a constant period, in seconds. */
-const steady = (seconds: number): IAutoMovieMotionCycle =>
-  AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 / seconds });
+const steady = (seconds: number): IAutoMovieMotionCycle => {
+  const result = AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 / seconds });
+  assert.ok(result.success);
+  return result.value;
+};
 
 test("waits for the span's opening share at or after the second, then for its closing share", () => {
   // A one-second cycle at share 0.25: share 0 comes again at 1 s, share 0.5
@@ -45,12 +48,14 @@ test("inverts a cycle of changing period", () => {
 
 test("refuses a cycle that stops before the span closes", () => {
   // The cycle stops a quarter turn in, at 0.25 s.
-  const stopped: IAutoMovieMotionCycle = AutoMovieEngineMotionCycle.prepareFromTime({
+  const result = AutoMovieEngineMotionCycle.prepareFromTime({
     name: "turn",
     start: 0,
     end: 0.25,
     frequency: 1,
   });
+  assert.ok(result.success);
+  const stopped = result.value;
   assert.throws(
     (): unknown => prepareCycleSpanSeconds("phases[2].length", span(0, 0.5), stopped)(0),
     (error: unknown): boolean =>

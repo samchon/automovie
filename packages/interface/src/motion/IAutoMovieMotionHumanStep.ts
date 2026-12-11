@@ -284,6 +284,8 @@ export namespace IAutoMovieMotionHumanStep {
      * How many steps, a whole number of at least 1; 1 when absent. Each step
      * takes the default `step.period` (0.35 s, about three steps a second), so
      * the phrase lasts `steps` times that.
+     * @minimum 1
+     * @multipleOf 1
      */
     steps?: number;
 

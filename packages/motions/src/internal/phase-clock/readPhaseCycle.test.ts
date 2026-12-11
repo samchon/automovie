@@ -15,11 +15,13 @@ import { ORIGIN } from "../reference-frames/ORIGIN";
 import { readPhaseCycle } from "./readPhaseCycle";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-const TURN: IAutoMovieMotionCycle = AutoMovieEngineMotionCycle.prepareFromTime({
+const admitted = AutoMovieEngineMotionCycle.prepareFromTime({
   name: "turn",
   start: 0,
   frequency: 1,
 });
+assert.ok(admitted.success);
+const TURN: IAutoMovieMotionCycle = admitted.value;
 
 /** A still entity `wheel` that publishes the cycle `turn` alone. */
 const WHEEL: IAutoMovieMotionEntityReader = {

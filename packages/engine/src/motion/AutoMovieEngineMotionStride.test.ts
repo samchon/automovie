@@ -17,6 +17,13 @@ import {
   AutoMovieEngineMotionTrajectory,
 } from "../index";
 
+/** The clock of an admitted stride fixture. */
+function preparedClock(props: IAutoMovieMotionCycle.ITime): IAutoMovieMotionCycle.IPlanned {
+  const result = AutoMovieEngineMotionCycle.prepareFromTime(props);
+  assert.ok(result.success);
+  return result.value;
+}
+
 /*
  * A unit-scale frame at a position, turned by a heading about +Y, radians.
  */
@@ -118,7 +125,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
       start: 0,
       end: 1.25,
       lift: 0.1,
-      cycle: AutoMovieEngineMotionCycle.prepareFromTime({
+      cycle: preparedClock({
         name: "stride",
         start: 0,
         frequency: 1,
@@ -380,7 +387,7 @@ describe("AutoMovieEngineMotionStride.preparePlace", (): void => {
         nclose(touchdown.position.z, 6.5, 1e-12), "the lasting stance owns the exact shared touchdown");
 
     const cycle: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromTime({
+      preparedClock({
         name: "stride",
         start: -10,
         frequency: 1,
@@ -546,7 +553,7 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
     // A 1 Hz stride cycle that started 10 s before the window: turns = t + 10,
     // so stance index K touches down at film second K − 10 + 0.25.
     const cycle: IAutoMovieMotionCycle.IPlanned =
-      AutoMovieEngineMotionCycle.prepareFromTime({
+      preparedClock({
         name: "stride",
         start: -10,
         frequency: 1,
@@ -721,7 +728,7 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
     // end, and starts no later stance.
     const stopped: IAutoMovieMotionStride.IPlan = planned({
       ...base,
-      cycle: AutoMovieEngineMotionCycle.prepareFromTime({
+      cycle: preparedClock({
         name: "stride",
         start: -10,
         end: 3.5,
@@ -753,7 +760,7 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
         vclose(lifting.position, { x: 0.2, y: 0, z: 1.05 }, 1e-12), "the window endpoint belongs to the swing that starts there");
     const held: IAutoMovieMotionStride.IPlan = planned({
       ...base,
-      cycle: AutoMovieEngineMotionCycle.prepareFromDistance({
+      cycle: distanceClock({
         name: "hold after braking",
         profile: requireTrajectoryValue(AutoMovieEngineMotionTrajectory.speedProfile({
           start: 2,
@@ -798,3 +805,9 @@ describe("AutoMovieEngineMotionStride.preparePlan", (): void => {
       assert.ok(AutoMovieEngineMotionStride.preparePlan(props).success === false, `${name} is refused`);
   });
 });
+
+function distanceClock(props: IAutoMovieMotionCycle.IDistance) {
+  const prepared = AutoMovieEngineMotionCycle.prepareFromDistance(props);
+  assert.ok(prepared.success);
+  return prepared.value;
+}

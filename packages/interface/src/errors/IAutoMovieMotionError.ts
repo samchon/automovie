@@ -6,6 +6,7 @@ import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
 import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
+import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
 
 /** An unrealized performer or entity action, or a finding about its motion. */
 export interface IAutoMovieMotionError
@@ -36,7 +37,8 @@ export interface IAutoMovieMotionError
     | IAutoMovieMotionError
     | IAutoMovieRouteError
     | IAutoMovieScheduleCallbackError
-    | IAutoMovieScheduleError;
+    | IAutoMovieScheduleError
+    | IAutoMovieTrajectoryIntegrationError;
 
   /** Solver termination that prevented a trajectory refinement. */
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;

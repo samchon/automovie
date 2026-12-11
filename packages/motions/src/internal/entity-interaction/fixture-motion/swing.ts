@@ -58,6 +58,21 @@ export function swing<Link extends string>(
     AutoMovieEngineGravity.STANDARD / props.length,
   );
   const half: number = Math.PI / omega;
+  const end: number = props.epoch + props.halves * half;
+  const cycle = props.halves === 0 ? undefined : AutoMovieEngineMotionCycle.prepareFromTime({
+    name: "swing", start: props.epoch, end, frequency: 1 / (2 * half),
+  });
+  if (cycle?.success === false) {
+    const source = cycle.errors[0]!;
+    return refuseFixture(props, "swing", props.epoch, {
+      axis: source.axis,
+      value: { epoch: props.epoch, length: props.length, halves: props.halves, observed: source.value },
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
+    });
+  }
   const turns: number[] = [props.start];
   for (let k: number = 0; k < props.halves; ++k) {
     const amplitude: number = Math.min(
@@ -78,7 +93,6 @@ export function swing<Link extends string>(
     const to: number = turns[k + 1]!;
     return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
   }
-  const end: number = props.epoch + props.halves * half;
   return {
     success: true,
     value: {
@@ -93,17 +107,7 @@ export function swing<Link extends string>(
         >,
       }),
       rate: (): null => null,
-      cycles:
-        props.halves === 0
-          ? []
-          : [
-              AutoMovieEngineMotionCycle.prepareFromTime({
-                name: "swing",
-                start: props.epoch,
-                end,
-                frequency: 1 / (2 * half),
-              }),
-            ],
+      cycles: cycle === undefined ? [] : [cycle.value],
       instants: turns.slice(1).map(
         (_: number, i: number): IAutoMovieMotionEntityPlan.IInstant => ({
           name: `turn${i + 1}`,

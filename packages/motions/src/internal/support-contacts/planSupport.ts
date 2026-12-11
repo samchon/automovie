@@ -229,10 +229,16 @@ export function planSupport(
     prepareSupportTrajectoryLevels(body, trajectory);
 
   // Every key and swing on this body shares the same anatomical datums.
+  const demandedToes = new Set<"leftToes" | "rightToes">();
+  for (const stance of stances.slice(0, available))
+    for (const contact of stance.contacts)
+      if (contact.socket !== "heel" && contact.part.endsWith("Foot"))
+        demandedToes.add(contact.part === "leftFoot" ? "leftToes" : "rightToes");
   const form: SupportContactForm = prepareSupportContactForm(
     body,
     true,
     heel?.aim.normal,
+    [...demandedToes],
   );
   const solve: SupportKeySolve = prepareSupportKeySolved(
     body,

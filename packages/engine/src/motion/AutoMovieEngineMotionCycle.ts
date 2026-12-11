@@ -17,11 +17,11 @@ export namespace AutoMovieEngineMotionCycle {
    *
    * The period is infinite outside [start, end).
    *
-   * @throws {Error} If the frequency is nonpositive or end does not follow start.
+   * @returns The prepared clock or the invalid input's range finding.
    */
   export function prepareFromTime(
     props: IAutoMovieMotionCycle.ITime,
-  ): IAutoMovieMotionCycle.IPlanned {
+  ): ReturnType<typeof cyclePrepareFromTime> {
     return cyclePrepareFromTime(props);
   }
 
@@ -33,12 +33,11 @@ export namespace AutoMovieEngineMotionCycle {
    * The period is infinite at rest and outside the profile.
    * Read `periodAtEnd` to continue a moving profile beyond its end.
    *
-   * @throws {Error} If the table is empty, speeds are negative or fail to
-   * increase, or a stride length is nonpositive.
+   * @returns The prepared inverse clock or the original stride-table finding.
    */
   export function prepareFromDistance(
     props: IAutoMovieMotionCycle.IDistance,
-  ): IAutoMovieMotionCycle.IPlannedDistance {
+  ): ReturnType<typeof cyclePrepareFromDistance> {
     return cyclePrepareFromDistance(props);
   }
 

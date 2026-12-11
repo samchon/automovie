@@ -115,6 +115,8 @@ export namespace IAutoMovieMotionHumanVerdicts {
     /**
      * Which occurrence of that action in the performer's chain, from 1; 0 when
      * `act` is empty.
+     * @minimum 0
+     * @multipleOf 1
      */
     instance: number;
 

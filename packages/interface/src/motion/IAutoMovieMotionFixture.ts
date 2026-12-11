@@ -123,12 +123,12 @@ export namespace IAutoMovieMotionFixture {
      *
      * @param rail The rail's name.
      * @returns The station selector in metres along the path at the epoch,
-     *   returning the level frame in world metres by film second.
-     * @throws {Error} For a rail the conveyor lacks.
+     *   returning the level frame in world metres by film second, or the
+     *   missing rail and available names.
      */
     rail(
       rail: string,
-    ): (station: number) => (t: number) => IAutoMovieRigidTransform;
+    ): IAutoMovieResult<IConveyorBand["tread"], IAutoMovieMotionError, null>;
   }
 
   /**

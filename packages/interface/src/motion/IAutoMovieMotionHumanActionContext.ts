@@ -455,6 +455,8 @@ export namespace IAutoMovieMotionHumanActionContext {
     /**
      * Which occurrence of the action's id in the performer's chain this is,
      * from 0.
+     * @minimum 0
+     * @multipleOf 1
      */
     index: number;
   }

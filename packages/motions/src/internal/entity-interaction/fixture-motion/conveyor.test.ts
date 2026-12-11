@@ -29,7 +29,9 @@ describe("conveyor", () => {
     assert.ok(up.band !== null);
     const tread = up.band.tread(STATION);
     for (const rail of RAILS) {
-      const point = up.band.rail(rail.name)(STATION);
+      const prepared = up.band.rail(rail.name);
+      assert.ok(prepared.success);
+      const point = prepared.value(STATION);
       for (const t of [2, 3.3, 7]) {
         const under: IAutoMovieVector3 = tread(t).position;
         const on: IAutoMovieVector3 = point(t).position;
@@ -38,6 +40,9 @@ describe("conveyor", () => {
         assert.ok(Math.abs(on.z - under.z) < 1e-12, `${rail.name} at ${t}`);
       }
     }
+    const missing = up.band.rail("undeclared");
+    assert.ok(!missing.success && missing.value === null);
+    assert.deepEqual(missing.errors[0]?.feasible, { kind: "alternatives", values: RAILS.map(({ name }) => name) });
   });
 
   test("reverses the band running down and repeats a tread every pitch over speed", () => {

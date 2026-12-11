@@ -13,6 +13,7 @@ import type {
 
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
 import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
 import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
@@ -40,6 +41,20 @@ export function conveyor<Link extends string>(
       feasible: null,
       reason: `two rails are named ${rail.name}`,
       fix: "name each rail once",
+    });
+  }
+  const clock = AutoMovieEngineMotionCycle.prepareFromTime({
+    name: "tread", start: props.epoch, frequency: props.speed / props.pitch,
+  });
+  if (!clock.success) {
+    const source = clock.errors[0]!;
+    return reject({
+      axis: source.axis,
+      value: { epoch: props.epoch, speed: props.speed, pitch: props.pitch, observed: source.value },
+      feasible: source.feasible,
+      reason: source.reason,
+      fix: source.fix,
+      source,
     });
   }
   const velocity: number = props.direction * props.speed;
@@ -87,26 +102,22 @@ export function conveyor<Link extends string>(
         travels: { [props.band]: travel(t) } as Partial<Record<Link, number>>,
       }),
       rate: (): null => null,
-      cycles: [
-        AutoMovieEngineMotionCycle.prepareFromTime({
-          name: "tread",
-          start: props.epoch,
-          frequency: props.speed / props.pitch,
-        }),
-      ],
+      cycles: [clock.value],
       instants: [],
     },
     band: {
       tread,
-      rail: (name: string): IAutoMovieMotionFixture.IConveyorBand["tread"] => {
+      rail: (name: string): ReturnType<IAutoMovieMotionFixture.IConveyorBand["rail"]> => {
         const rail: IRailReader | undefined = readers.find(
           (one: IRailReader): boolean => one.name === name,
         );
         if (rail === undefined)
-          throw new Error(
-            `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
-          );
-        return rail.read;
+          return { success: false, value: null, errors: [toHumanMotionError({
+            kind: "affordance", axis: "rail", value: name, performer: props.entity.id, act: "conveyor",
+            feasible: { kind: "alternatives", values: names },
+            reason: `the conveyor has no rail ${name}`, fix: "name one of the conveyor's declared rails",
+          }, props.epoch, props.placement.position)] };
+        return { success: true, value: rail.read };
       },
     },
   };

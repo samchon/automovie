@@ -8,7 +8,7 @@ export function refuseFixture<Link extends string>(
   { entity, placement }: { entity: IAutoMovieEntity<Link>; placement: IAutoMovieRigidTransform },
   act: string,
   filmTime: number,
-  { axis, value, feasible, reason, fix }: IFixtureFinding,
+  { axis, value, feasible, reason, fix, source }: IFixtureFinding,
   plan?: IAutoMovieMotionEntityPlan<Link>,
 ): IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError> {
   return {
@@ -17,6 +17,7 @@ export function refuseFixture<Link extends string>(
     errors: [{
       domain: "motion", kind: "parameter", severity: "error", performer: entity.id, act, instance: 0,
       path: `$input.${axis}`, axis, value, feasible, reason, expected: fix, fix,
+      ...(source === undefined ? {} : { source }),
       location: { subject: entity.id, filmTime, point: { ...placement.position } },
     }],
   };

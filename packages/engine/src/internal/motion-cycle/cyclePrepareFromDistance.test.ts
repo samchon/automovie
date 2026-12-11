@@ -18,7 +18,7 @@ const cruise: number = 10 / 3;
 
 describe("cyclePrepareFromDistance", () => {
   test("turns once per constant stride length of distance", () => {
-    const steady = cyclePrepareFromDistance({ name: "stride", profile, strides: [{ speed: 1, length: 1.6 }] });
+    const steady = distanceClock({ name: "stride", profile, strides: [{ speed: 1, length: 1.6 }] });
     for (const t of [0.75, 2.5, 3.5, 2.5 + cruise, 6.5, profile.end + 1]) {
       const elapsed: number = t - 0.5;
       const braking: number = Math.min(4 / 3, Math.max(0, elapsed - 2 - cruise));
@@ -30,7 +30,7 @@ describe("cyclePrepareFromDistance", () => {
 
   test("integrates an affine stride by the logarithmic antiderivative", () => {
     // L = 1 + v / 2: turns are (1/a)[(v1 - v0)/c - (L0/c^2) ln((L0 + c v1)/(L0 + c v0))].
-    const affine = cyclePrepareFromDistance({ name: "stride", profile, strides: [{ speed: 0, length: 1 }, { speed: 4, length: 3 }] });
+    const affine = distanceClock({ name: "stride", profile, strides: [{ speed: 0, length: 1 }, { speed: 4, length: 3 }] });
     function logarithmic(v0: number, v1: number, a: number): number {
       return ((v1 - v0) / 0.5 - (1 / 0.25) * Math.log((1 + 0.5 * v1) / (1 + 0.5 * v0))) / a;
     }
@@ -42,7 +42,7 @@ describe("cyclePrepareFromDistance", () => {
   });
 
   test("reads the period as L(v) / v and inverts turns to time", () => {
-    const table = cyclePrepareFromDistance({
+    const table = distanceClock({
       name: "stride",
       profile,
       strides: [{ speed: 0.5, length: 0.8 }, { speed: 2, length: 1.5 }, { speed: 3.5, length: 3 }],
@@ -61,7 +61,7 @@ describe("cyclePrepareFromDistance", () => {
   });
 
   test("keeps the first arrival at a trailing hold and no outgoing cadence when stopped", () => {
-    const held = cyclePrepareFromDistance({
+    const held = distanceClock({
       name: "held",
       profile: prepareMotionSpeedProfile({
         start: 2,
@@ -78,7 +78,7 @@ describe("cyclePrepareFromDistance", () => {
   });
 
   test("stops the period at the window end but publishes a moving outgoing cadence", () => {
-    const moving = cyclePrepareFromDistance({
+    const moving = distanceClock({
       name: "moving",
       profile: prepareMotionSpeedProfile({ start: 2, speed: 1, stretches: [{ kind: "seconds", duration: 1, speed: 1 }] }),
       strides: [{ speed: 0, length: 5 }],
@@ -89,3 +89,9 @@ describe("cyclePrepareFromDistance", () => {
     assert.equal(moving.periodAtEnd(), 5);
   });
 });
+
+function distanceClock(props: Parameters<typeof cyclePrepareFromDistance>[0]) {
+  const prepared = cyclePrepareFromDistance(props);
+  assert.ok(prepared.success);
+  return prepared.value;
+}
