@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
+import { HumanMotionRefusals } from "../../human-refusal-diagnostics/HumanMotionRefusals";
 import { sampleCrowdTrajectories } from "../sampleCrowdTrajectories";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
 import { STEP as HUMAN_CROWD_STEP } from "./STEP";
@@ -110,23 +111,25 @@ export function steer(
     end: request.end,
     ...(request.panic === undefined ? {} : { panic: request.panic }),
   });
-  const contact: IAutoMovieCrowdAgent.IContact | undefined = pass.contacts[0];
-  if (contact !== undefined) {
-    const other: string =
-      contact.other.kind === "agent"
+  if (pass.contacts.length !== 0)
+    throw new HumanMotionRefusals(pass.contacts.map((contact) => {
+      const performer: string = leaders[contact.agent]!.subject;
+      const other: string = contact.other.kind === "agent"
         ? leaders[contact.other.index]!.subject
         : request.obstacles![contact.other.index]!.subject;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      performer: leaders[contact.agent]!.subject,
-      axis: "crowd",
-      value: other,
-      reason: `${leaders[contact.agent]!.subject} and ${
-        other
-      } overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
-      fix: "thin the crowd, widen the way, or start the members apart",
-    });
-  }
+      return {
+        refusal: new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          performer,
+          axis: "crowd",
+          value: other,
+          reason: `${performer} and ${other} overlap by ${(contact.depth * 1000).toFixed(0)} mm from ${contact.time.toFixed(3)} s at consecutive steering knots`,
+          fix: "thin the crowd, widen the way, or start the members apart",
+        }),
+        time: contact.time,
+        point: pass.trajectories[contact.agent]!.at(contact.time).position,
+      };
+    }));
 
   const samples: IAutoMovieMotionHumanFormation.ISample[][] = sampleCrowdTrajectories(
     pass.trajectories,

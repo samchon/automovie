@@ -524,7 +524,6 @@ export type * from "./IAutoMovieMotionHumanGripSwing";
 export type * from "./IAutoMovieMotionHumanGripTurn";
 export type * from "./IAutoMovieMotionHumanGroup";
 export type * from "./IAutoMovieMotionHumanGroupDance";
-export type * from "./IAutoMovieMotionHumanGroupSteered";
 export type * from "./IAutoMovieMotionHumanGuard";
 export type * from "./IAutoMovieMotionHumanGuitarChord";
 export type * from "./IAutoMovieMotionHumanGuitarNote";
