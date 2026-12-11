@@ -2,7 +2,6 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
-  IAutoMovieFontSegment,
   IAutoMoviePlanarRegion,
   IAutoMovieProfilePoint,
   IAutoMovieResult,
@@ -17,7 +16,6 @@ export function regionsOfGlyph(
   glyph: IAutoMovieFontGlyph,
   scale: number,
   tolerance: number,
-  path: string = "$input",
 ): IAutoMovieResult<IAutoMoviePlanarRegion[], IAutoMovieConstraintError, null> {
   const label: string = `U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}"`;
   function refusal(
@@ -58,7 +56,7 @@ export function regionsOfGlyph(
       if (ring.length > 1 && head![0] === tail![0] && head![1] === tail![1])
         ring.pop();
       if (ring.length < 3)
-        return refusal(`${path}.contours[${index}]`, { glyph: glyph.codePoint, points: ring.length },
+        return refusal(`$input.contours[${index}]`, { glyph: glyph.codePoint, points: ring.length },
           "A contour with at least three distinct flattened points",
           `Glyph ${label} has a contour that flattens to fewer than three points`,
           "Use a font whose glyph has a nondegenerate outline at the selected scale.",
@@ -69,7 +67,7 @@ export function regionsOfGlyph(
   for (let a: number = 0; a < rings.length; ++a)
     for (let b: number = a + 1; b < rings.length; ++b)
       if (ringsMeet(rings[a]!, rings[b]!))
-        return refusal(`${path}.contours[${b}]`, { glyph: glyph.codePoint, first: a, second: b },
+        return refusal(`$input.contours[${b}]`, { glyph: glyph.codePoint, first: a, second: b },
           "Contours that remain disjoint at the selected glyph scale",
           `Glyph ${label} has contours that touch or cross; the triangulator refuses them rather than repairing them`,
           "Supply noncrossing glyph outlines or use another font for this text.",

@@ -145,7 +145,7 @@ describe("renderDrawnVideo", (): void => {
     );
     // One picture drawn twice hashes the same.
     assert.equal(result.frames[0]?.hash, result.frames[1]?.hash);
-    assert.deepEqual(result.frameRate, [4, 1]);
+    assert.deepEqual(result.frameRate, { numerator: 4, denominator: 1 });
     assert.equal(result.args.at(-1), "out.mp4");
     assert.equal(result.args[result.args.indexOf("-i") + 1], "frames/frame_%05d.png");
     assert.equal("diagnostics" in result, false);

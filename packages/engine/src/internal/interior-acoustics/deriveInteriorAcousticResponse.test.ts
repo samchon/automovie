@@ -91,9 +91,7 @@ describe("deriveInteriorAcousticResponse", (): void => {
     function failureType(response: ReturnType<typeof derive>): "unsupported" | "not-run" | undefined {
       if (response.success) return undefined;
       assert.ok(response.errors.length > 0);
-      const type = response.value.type;
-      assert.ok(type !== "available");
-      return type;
+      return response.value.type;
     }
 
     assert.deepEqual({
