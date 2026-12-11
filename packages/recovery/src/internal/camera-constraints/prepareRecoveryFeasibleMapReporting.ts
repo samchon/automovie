@@ -1,20 +1,19 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleMapReporting,
-  IAutoMovieRecoveryFeasibleMapWork,
   IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieRecoveryFeasibleCapacityError,
-} from "../../observation/AutoMovieRecoveryFeasibleCapacityError";
 import { prepareRecoveryFeasibleMapWork } from "./prepareRecoveryFeasibleMapWork";
 import {
   prepareRecoveryFeasibleReportCapacity,
 } from "./prepareRecoveryFeasibleReportCapacity";
+import { refuseRecoveryFeasibleCapacity } from "./refuseRecoveryFeasibleCapacity";
 
 /**
  * Admit a fixed feasible map's work and reserve its complete diagnostic
@@ -28,8 +27,8 @@ export function prepareRecoveryFeasibleMapReporting(
   options: IAutoMovieRecoveryFeasibleJointOptions,
   charge: (work: number) => void,
   capacity?: IAutoMovieRecoveryFeasibleReportCapacity,
-): IAutoMovieRecoveryFeasibleMapReporting {
-  const work: IAutoMovieRecoveryFeasibleMapWork =
+): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapReporting, IAutoMovieRecoveryError, null> {
+  const work: ReturnType<typeof prepareRecoveryFeasibleMapWork> =
     prepareRecoveryFeasibleMapWork(
       poses,
       landmarks,
@@ -38,15 +37,18 @@ export function prepareRecoveryFeasibleMapReporting(
       options,
       charge,
     );
+  if (!work.success) return work;
   let reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
     capacity;
   if (reporting === undefined) {
     charge(256);
-    reporting = prepareRecoveryFeasibleReportCapacity(
+    const prepared: ReturnType<typeof prepareRecoveryFeasibleReportCapacity> = prepareRecoveryFeasibleReportCapacity(
       options.maxResidentLinearEntries,
       options.maxResidentLinearEntries,
       0,
     );
+    if (!prepared.success) return prepared;
+    reporting = prepared.value;
   }
   charge(64);
   if (
@@ -56,8 +58,8 @@ export function prepareRecoveryFeasibleMapReporting(
     reporting.reservedEntries <= 0
   )
     throw new Error("camera-feasible: owned reporting capacity required");
-  if (work.retained > reporting.fitEntries)
-    throw new AutoMovieRecoveryFeasibleCapacityError("resident");
+  if (work.value.retained > reporting.fitEntries)
+    return refuseRecoveryFeasibleCapacity("resident", "$capacity.fitEntries", work.value.retained, reporting.fitEntries);
   charge(1984);
-  return { ...work, reporting };
+  return { success: true, value: { ...work.value, reporting } };
 }

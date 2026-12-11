@@ -4,6 +4,7 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCurvatureAdmission,
   IAutoMovieRecoveryCurvatureReport,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleFit,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleMapLinearization,
@@ -22,6 +23,7 @@ import type {
   IAutoMovieRecoveryRegularizationReport,
   IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoveryUntiltedEstimate,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createRecoveryMapTangent } from "../camera-calibration/createRecoveryMapTangent";
@@ -65,12 +67,23 @@ export function refineRecoveryCameraMapFeasible(
   checkpoint: () => void,
   charge: (work: number) => void,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity,
-): IAutoMovieRecoveryMapJointResult {
+): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
   const lagged: boolean = options.laggedLagrangianMetric === true;
   if (lagged && options.sqpAcceleration !== true)
     throw new Error(
       "camera-curvature: lagged metric requires explicit SQP acceleration",
     );
+  const admitted: ReturnType<typeof prepareRecoveryFeasibleMapReporting> =
+    prepareRecoveryFeasibleMapReporting(
+      initialPoses,
+      initialLandmarks,
+      intrinsics,
+      budget,
+      options,
+      charge,
+      reportCapacity,
+    );
+  if (!admitted.success) return admitted;
   const {
     observations,
     cameraWidth,
@@ -81,16 +94,7 @@ export function refineRecoveryCameraMapFeasible(
     evaluationWork,
     modelWork,
     reporting,
-  }: IAutoMovieRecoveryFeasibleMapReporting =
-    prepareRecoveryFeasibleMapReporting(
-      initialPoses,
-      initialLandmarks,
-      intrinsics,
-      budget,
-      options,
-      charge,
-      reportCapacity,
-    );
+  }: IAutoMovieRecoveryFeasibleMapReporting = admitted.value;
   const curvatureAdmission: IAutoMovieRecoveryCurvatureAdmission | null = lagged
     ? admitRecoveryMapCurvature(
         cameraWidth,
@@ -459,7 +463,7 @@ export function refineRecoveryCameraMapFeasible(
         : undefined,
     );
   charge(evaluationWork);
-  return {
+  const value: IAutoMovieRecoveryMapJointResult = {
     ...fit.state,
     report: {
       converged: fit.converged,
@@ -480,4 +484,5 @@ export function refineRecoveryCameraMapFeasible(
       ...(curvature === null ? {} : { curvature: { ...curvature } }),
     },
   };
+  return { success: true, value };
 }

@@ -34,7 +34,7 @@ describe("refineRecoveryCameraMap", (): void => {
   test("stops on the gradient at the exact state after charging one sweep", (): void => {
     let charged: number = 0,
       checkpoints: number = 0;
-    const result: IAutoMovieRecoveryMapJointResult = refineRecoveryCameraMap(
+    const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(
       fixture.poses,
       landmarks(),
       intrinsics,
@@ -47,6 +47,8 @@ describe("refineRecoveryCameraMap", (): void => {
         charged += work;
       },
     );
+    assert.ok(fit.success);
+    const result: IAutoMovieRecoveryMapJointResult = fit.value;
     assert.deepEqual(
       [result.report.termination, result.report.converged, result.report.iterations, result.report.acceptedSteps, result.report.observationCount],
       ["gradient", true, 0, 0, 18],
@@ -60,7 +62,9 @@ describe("refineRecoveryCameraMap", (): void => {
     // Six points leave a nearly flat valley in depth, so all forty condition it.
     // The cost rule stops once a step gains at most 1e-8 of the unit cost floor,
     // which leaves the weakly observed depth within 0.1 mm of the 5 mm offset.
-    const result: IAutoMovieRecoveryMapJointResult = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): void => {});
+    const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(fixture.poses, landmarks(0.005, 40), intrinsics, policy, budget, (): void => {});
+    assert.ok(fit.success);
+    const result: IAutoMovieRecoveryMapJointResult = fit.value;
     assert.equal(result.report.converged, true, result.report.termination);
     assert.ok(result.report.finalSquaredError <= 1e-8 * result.report.initialSquaredError, `${result.report.finalSquaredError}`);
     result.landmarks.forEach((landmark: IAutoMovieRecoveryMapLandmark): void =>

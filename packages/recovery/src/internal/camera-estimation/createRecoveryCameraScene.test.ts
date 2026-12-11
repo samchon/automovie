@@ -184,6 +184,11 @@ describe("createRecoveryCameraScene", (): void => {
         bounded.attempts.length === 1 &&
         bounded.attempts[0]!.outcome === "joint-refused" &&
         bounded.attempts[0]!.reasons.includes("camera-feasible-capacity: resident") &&
+        bounded.attempts[0]!.errors?.some(
+          (error): boolean => error.kind === "feasible-capacity" &&
+            error.value.resource === "resident" &&
+            error.value.required > error.value.limit,
+        ) &&
         bounded.budget.maxJointFits === 32 &&
         bounded.budget.maxResidentLinearEntries === 250000 &&
         bounded.budget.maxLinearWork === 10000000000 &&
@@ -217,6 +222,11 @@ describe("createRecoveryCameraScene", (): void => {
         tiny.registeredViews.length === 0 &&
         tiny.landmarks.length === 0 &&
         tiny.refusalReasons.includes("camera-feasible-capacity: resident") &&
+        tiny.errors?.some(
+          (error): boolean => error.kind === "feasible-capacity" &&
+            error.value.resource === "resident" &&
+            error.value.limit === 1,
+        ) &&
         tiny.work.jointFits === 1 &&
         tiny.work.triangulations === 24 &&
         tiny.work.linearWork > 256,

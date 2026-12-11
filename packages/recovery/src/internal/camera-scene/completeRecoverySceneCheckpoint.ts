@@ -3,6 +3,7 @@ import type {
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryCheckpointReporting,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapJointFit,
@@ -17,9 +18,11 @@ import type {
   IAutoMovieRecoveryScenePointEvaluation,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refineRecoveryCameraMap } from "../camera-sparse-fit/refineRecoveryCameraMap";
+import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { assertRecoverySceneLinearRetention } from "./assertRecoverySceneLinearRetention";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
@@ -50,7 +53,11 @@ export function completeRecoverySceneCheckpoint(
     | undefined,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
-): IAutoMovieRecoverySceneCheckpoint {
+): IAutoMovieResult<
+  IAutoMovieRecoverySceneCheckpoint,
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoverySceneCheckpoint | null
+> {
   let poses: (IAutoMovieRecoveryMapPose | null)[] = initialPoses.map(
     (
       pose: IAutoMovieRecoveryMapPose | null,
@@ -71,7 +78,7 @@ export function completeRecoverySceneCheckpoint(
   );
   if (active[0] !== 0 || active[1] !== 1)
     throw new Error("camera-scene: explicit seed must anchor active component");
-  const prepared: IAutoMovieRecoveryCheckpointReporting | undefined =
+  const admission: ReturnType<typeof prepareRecoveryCheckpointReportCapacity> | undefined =
     feasible === undefined || reportCapacity !== undefined
       ? undefined
       : prepareRecoveryCheckpointReportCapacity(
@@ -80,6 +87,8 @@ export function completeRecoverySceneCheckpoint(
           feasible,
           work,
         );
+  if (admission?.success === false) return admission;
+  const prepared: IAutoMovieRecoveryCheckpointReporting | undefined = admission?.value;
   const method: IAutoMovieRecoveryFeasibleJointOptions | undefined =
     prepared?.feasible ?? feasible;
   const reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
@@ -103,6 +112,26 @@ export function completeRecoverySceneCheckpoint(
   );
   let lastJoint: IAutoMovieRecoveryMapJointFit | null = null;
   let pass: number = 0;
+  function refuse(
+    errors: readonly IAutoMovieRecoveryError[],
+    count: number,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoverySceneCheckpoint, IAutoMovieRecoveryError> {
+    return {
+      success: false,
+      errors,
+      value: {
+        accepted: false,
+        reasons: errors.map(({ reason }): string => reason),
+        poses: [],
+        landmarks: [],
+        joint: lastJoint,
+        proposedLandmarks: proposal.landmarks.length,
+        proposedObservations: count,
+        maximumReprojectionErrorPx: null,
+        minimumPointParallaxDegrees: null,
+      },
+    };
+  }
   while (true) {
     checkpoint();
     const count: number = proposal.landmarks.reduce(
@@ -147,7 +176,7 @@ export function completeRecoverySceneCheckpoint(
         joint: null,
       }),
     );
-    const refined: IAutoMovieRecoveryMapJointResult = refineRecoveryCameraMap(
+    const fit: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(
       active.map((view: number): IAutoMovieRecoveryMapPose => poses[view]!),
       compact,
       active.map((view: number): number[] => charts[view]!.matrix),
@@ -162,6 +191,8 @@ export function completeRecoverySceneCheckpoint(
       method,
       reporting,
     );
+    if (!fit.success) return refuse(fit.errors, count);
+    const refined: IAutoMovieRecoveryMapJointResult = fit.value;
     lastJoint = refined.report;
     onTrace?.(
       structuredClone({
@@ -235,17 +266,12 @@ export function completeRecoverySceneCheckpoint(
     if (landmarks.length !== refined.landmarks.length)
       reasons.add("final-point-qualification");
     if (reasons.size > 0)
-      return {
-        accepted: false,
-        reasons: [...reasons],
-        poses: [],
-        landmarks: [],
-        joint: lastJoint,
-        proposedLandmarks: proposal.landmarks.length,
-        proposedObservations: count,
-        maximumReprojectionErrorPx: null,
-        minimumPointParallaxDegrees: null,
-      };
+      return refuse(
+        [...reasons].map((reason: string): IAutoMovieRecoveryError =>
+          recoveryFinding("scene-checkpoint", "refused", reason),
+        ),
+        count,
+      );
     const completed: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
       tracks,
       landmarks,
@@ -258,15 +284,18 @@ export function completeRecoverySceneCheckpoint(
     );
     if (completed.addedLandmarks === 0 && completed.addedObservations === 0)
       return {
-        accepted: true,
-        reasons: [],
-        poses: nextPoses,
-        landmarks,
-        joint: lastJoint,
-        proposedLandmarks: landmarks.length,
-        proposedObservations: count,
-        maximumReprojectionErrorPx,
-        minimumPointParallaxDegrees,
+        success: true,
+        value: {
+          accepted: true,
+          reasons: [],
+          poses: nextPoses,
+          landmarks,
+          joint: lastJoint,
+          proposedLandmarks: landmarks.length,
+          proposedObservations: count,
+          maximumReprojectionErrorPx,
+          minimumPointParallaxDegrees,
+        },
       };
     poses = nextPoses;
     proposal = completed;

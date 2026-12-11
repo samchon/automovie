@@ -33,7 +33,10 @@ describe("refineRecoveryCameraMapFeasible", (): void => {
     );
   }
   function refine(offset: number): IAutoMovieRecoveryMapJointResult {
-    return refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): void => {}, (): void => {});
+    const result: ReturnType<typeof refineRecoveryCameraMapFeasible> =
+      refineRecoveryCameraMapFeasible(fixture.poses, landmarks(offset), intrinsics, policy, budget, options, (): void => {}, (): void => {});
+    assert.ok(result.success);
+    return result.value;
   }
 
   test("qualifies the exact map as a pixel KKT point without moving it", (): void => {

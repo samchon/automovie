@@ -1,7 +1,8 @@
 import type {
-  IAutoMovieRecoveryFeasibleReportCapacity,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoverySceneFeasibleRouting,
   IAutoMovieRecoverySceneWork,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -13,20 +14,24 @@ import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 export function prepareRecoverySceneReportCapacity(
   routing: IAutoMovieRecoverySceneFeasibleRouting,
   work: IAutoMovieRecoverySceneWork,
-): IAutoMovieRecoverySceneFeasibleRouting {
+): IAutoMovieResult<IAutoMovieRecoverySceneFeasibleRouting, IAutoMovieRecoveryError, null> {
   spendRecoverySceneWork(work, routing.execution, "linearWork", 256);
-  const reporting: IAutoMovieRecoveryFeasibleReportCapacity =
+  const reporting: ReturnType<typeof prepareRecoveryFeasibleReportCapacity> =
     prepareRecoveryFeasibleReportCapacity(
       routing.execution.maxResidentLinearEntries,
       routing.feasible.maxResidentLinearEntries,
       routing.declared.maxCameraAttempts + 1,
     );
+  if (!reporting.success) return reporting;
   return {
-    ...routing,
-    execution: {
-      ...routing.execution,
-      maxResidentLinearEntries: reporting.sceneEntries,
+    success: true,
+    value: {
+      ...routing,
+      execution: {
+        ...routing.execution,
+        maxResidentLinearEntries: reporting.value.sceneEntries,
+      },
+      reporting: reporting.value,
     },
-    reporting,
   };
 }

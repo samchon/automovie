@@ -1,9 +1,11 @@
 import type {
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryCheckpointReporting,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneWork,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -20,7 +22,7 @@ export function prepareRecoveryCheckpointReportCapacity(
   budget: IAutoMovieRecoveryCameraSceneBudget,
   options: IAutoMovieRecoveryFeasibleJointOptions,
   work: IAutoMovieRecoverySceneWork,
-): IAutoMovieRecoveryCheckpointReporting {
+): IAutoMovieResult<IAutoMovieRecoveryCheckpointReporting, IAutoMovieRecoveryError, null> {
   spendRecoverySceneWork(work, budget, "linearWork", 256);
   if (!isRecoveryMapIdentityGauge(pose))
     throw new Error(
@@ -37,12 +39,12 @@ export function prepareRecoveryCheckpointReportCapacity(
     adaptiveRegularization: options.adaptiveRegularization,
     laggedLagrangianMetric: options.laggedLagrangianMetric,
   };
-  return {
-    feasible,
-    reporting: prepareRecoveryFeasibleReportCapacity(
+  const reporting: ReturnType<typeof prepareRecoveryFeasibleReportCapacity> =
+    prepareRecoveryFeasibleReportCapacity(
       budget.maxResidentLinearEntries,
       feasible.maxResidentLinearEntries,
       0,
-    ),
-  };
+    );
+  if (!reporting.success) return reporting;
+  return { success: true, value: { feasible, reporting: reporting.value } };
 }

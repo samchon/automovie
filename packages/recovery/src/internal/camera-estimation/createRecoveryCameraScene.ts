@@ -18,9 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieRecoveryFeasibleCapacityError,
-} from "../../observation/AutoMovieRecoveryFeasibleCapacityError";
-import {
   fitRecoveryResectionConsensus,
 } from "../camera-pose-estimation/fitRecoveryResectionConsensus";
 import {
@@ -237,12 +234,17 @@ export function createRecoveryCameraScene(
     translation: [...seed.pose.translation],
   };
   try {
-    if (routing !== null)
-      routing = prepareRecoverySceneReportCapacity(
-        routing,
-        result.work,
-      );
-    const initial: IAutoMovieRecoverySceneCheckpoint =
+    if (routing !== null) {
+      const reserved: ReturnType<typeof prepareRecoverySceneReportCapacity> =
+        prepareRecoverySceneReportCapacity(routing, result.work);
+      if (!reserved.success) {
+        result.errors = reserved.errors;
+        result.refusalReasons.push(...reserved.errors.map(({ reason }): string => reason));
+        return finish();
+      }
+      routing = reserved.value;
+    }
+    const initial: ReturnType<typeof completeRecoverySceneCheckpoint> =
       completeRecoverySceneCheckpoint(
         initialPoses,
         [],
@@ -261,20 +263,16 @@ export function createRecoveryCameraScene(
         routing?.feasible,
         routing?.reporting,
       );
-    if (!initial.accepted) {
-      result.refusalReasons.push(...initial.reasons);
+    if (!initial.success) {
+      result.errors = initial.errors;
+      result.refusalReasons.push(...initial.errors.map(({ reason }): string => reason));
       return finish();
     }
     delete result.refusedSeedJoint;
-    commit(initial);
+    commit(initial.value);
   } catch (error: unknown) {
     if (callbackFailed) throw error;
-    if (
-      !numerical(error) &&
-      !budgetError(error) &&
-      !(error instanceof AutoMovieRecoveryFeasibleCapacityError)
-    )
-      throw error;
+    if (!numerical(error) && !budgetError(error)) throw error;
     result.stopReason = budgetError(error)
       ? "budget-exhausted"
       : "seed-refused";
@@ -400,7 +398,7 @@ export function createRecoveryCameraScene(
           result.poses.slice();
         proposedPoses[item.view] = resection.pose;
         attempt.outcome = "joint-refused";
-        const proposal: IAutoMovieRecoverySceneCheckpoint =
+        const checkpointResult: ReturnType<typeof completeRecoverySceneCheckpoint> =
           completeRecoverySceneCheckpoint(
             proposedPoses,
             result.landmarks,
@@ -428,26 +426,25 @@ export function createRecoveryCameraScene(
             routing?.feasible,
             routing?.reporting,
           );
-        attempt.joint = proposal.joint;
-        attempt.proposedLandmarks = proposal.proposedLandmarks;
-        attempt.proposedObservations = proposal.proposedObservations;
-        if (!proposal.accepted) {
-          attempt.reasons = proposal.reasons;
+        const proposal: IAutoMovieRecoverySceneCheckpoint | null = checkpointResult.value;
+        if (proposal !== null) {
+          attempt.joint = proposal.joint;
+          attempt.proposedLandmarks = proposal.proposedLandmarks;
+          attempt.proposedObservations = proposal.proposedObservations;
+        }
+        if (!checkpointResult.success) {
+          attempt.errors = checkpointResult.errors;
+          attempt.reasons = checkpointResult.errors.map(({ reason }): string => reason);
           continue;
         }
-        commit(proposal);
+        commit(checkpointResult.value);
         result.revision++;
         attempt.outcome = "accepted";
         grew = true;
         break;
       } catch (error: unknown) {
         if (callbackFailed) throw error;
-        if (
-          !numerical(error) &&
-          !budgetError(error) &&
-          !(error instanceof AutoMovieRecoveryFeasibleCapacityError)
-        )
-          throw error;
+        if (!numerical(error) && !budgetError(error)) throw error;
         attempt.reasons.push(
           error instanceof Error ? error.message : String(error),
         );

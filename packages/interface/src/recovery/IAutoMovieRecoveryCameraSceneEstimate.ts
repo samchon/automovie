@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoverySceneRegistration,
   IAutoMovieRecoverySceneWork,
 } from "..";
+import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 
 /**
  * Completed sparse-scene evidence with the last qualified checkpoint and the
@@ -41,6 +42,8 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
 
   /** Available global termination reasons for the seed or extension process. */
   refusalReasons: string[];
+  /** Structured seed-transaction refusals when the seed could not be admitted. */
+  errors?: readonly IAutoMovieRecoveryError[];
 
   /** Detached metadata for all supplied sources, in input order. */
   sources: IAutoMovieRecoveryCameraSource[];

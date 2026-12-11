@@ -279,7 +279,7 @@ export function createRecoveryCameraMap(
   }
   let joint: IAutoMovieRecoveryMapJointResult;
   try {
-    joint = refineRecoveryCameraMap(
+    const fitted: ReturnType<typeof refineRecoveryCameraMap> = refineRecoveryCameraMap(
       [firstPose, seedPose, resection.pose],
       joined,
       charts.map((chart: (typeof charts)[number]): number[] => chart.matrix),
@@ -287,6 +287,11 @@ export function createRecoveryCameraMap(
       input.budget,
       (): void => {},
     );
+    if (!fitted.success) {
+      result.refusalReasons.push(...fitted.errors.map(({ reason }): string => reason));
+      return result;
+    }
+    joint = fitted.value;
   } catch (error: unknown) {
     if (
       !(error instanceof Error) ||

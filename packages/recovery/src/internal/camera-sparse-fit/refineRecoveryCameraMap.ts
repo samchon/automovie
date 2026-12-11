@@ -1,6 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleReportCapacity,
   IAutoMovieRecoveryMapEvaluation,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { createRecoveryMapTangent } from "../camera-calibration/createRecoveryMapTangent";
@@ -36,7 +38,7 @@ export function refineRecoveryCameraMap(
   charge: ((work: number) => void) | undefined = (): void => {},
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
-): IAutoMovieRecoveryMapJointResult {
+): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
   if (feasible !== undefined)
     return refineRecoveryCameraMapFeasible(
       initialPoses,
@@ -296,7 +298,7 @@ export function refineRecoveryCameraMap(
     } else damping *= 10;
     if (damping <= 0) throw new Error("camera-map: exhausted joint damping");
   }
-  return {
+  const value: IAutoMovieRecoveryMapJointResult = {
     poses,
     landmarks,
     report: {
@@ -313,4 +315,5 @@ export function refineRecoveryCameraMap(
       minimumPointDesignRatio,
     },
   };
+  return { success: true, value };
 }

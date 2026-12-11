@@ -26,7 +26,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
   test("accepts the exact component and keeps its generating poses", (): void => {
     const proposals: [number, number][] = [];
     const work: IAutoMovieRecoverySceneWork = ledger();
-    const result: IAutoMovieRecoverySceneCheckpoint = completeRecoverySceneCheckpoint(
+    const checkpoint: ReturnType<typeof completeRecoverySceneCheckpoint> = completeRecoverySceneCheckpoint(
       poses,
       [],
       tracks,
@@ -39,6 +39,8 @@ describe("completeRecoverySceneCheckpoint", (): void => {
         proposals.push([points, observations]);
       },
     );
+    assert.ok(checkpoint.success);
+    const result: IAutoMovieRecoverySceneCheckpoint = checkpoint.value;
     assert.deepEqual([result.accepted, result.reasons, result.landmarks.length], [true, [], 48]);
     assert.deepEqual(proposals[0], [48, 120], "the first proposal holds every triangulated observation");
     result.poses.forEach((pose: IAutoMovieRecoveryMapPose | null, at: number): void => {

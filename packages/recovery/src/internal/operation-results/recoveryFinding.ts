@@ -3,7 +3,7 @@ import type { IAutoMovieRecoveryError } from "@automovie/interface";
 /** Keep the operator's diagnostic on the typed result. */
 export function recoveryFinding(
   path: string,
-  kind: IAutoMovieRecoveryError["kind"],
+  kind: Exclude<IAutoMovieRecoveryError["kind"], "feasible-capacity">,
   reason: string,
 ): IAutoMovieRecoveryError {
   const coverage: boolean = kind === "coverage";

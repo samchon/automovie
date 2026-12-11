@@ -14,6 +14,7 @@ import type {
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryCheckpointReporting,
   IAutoMovieRecoveryCurvatureAdmission,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleArithmetic,
   IAutoMovieRecoveryFeasibleDiagnostics,
   IAutoMovieRecoveryFeasibleDirection,
@@ -68,6 +69,7 @@ import type {
   IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
   IAutoMovieRecoveryUntiltedEstimate,
+  IAutoMovieResult,
   IAutoMovieSimplexAtom,
   IAutoMovieSimplexBudget,
   IAutoMovieSimplexMinimum,
@@ -464,7 +466,8 @@ export namespace AutoMovieRecoveryCameraMap {
    *
    * Keep the first pose at identity. The seed translation retains its radius.
    * Defaults to robust local least squares. Supplying feasible options selects
-   * hard pixel limits. Invalid population, gauge or resident limits throw.
+   * hard pixel limits. Admission failures report the requested resources and
+   * available capacity. Invalid population and gauge throw.
    */
   export function refineCameraMap(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -476,7 +479,7 @@ export namespace AutoMovieRecoveryCameraMap {
     charge: ((work: number) => void) | undefined = undefined,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
-  ): IAutoMovieRecoveryMapJointResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
     return refineRecoveryCameraMap(
       initialPoses,
       initialLandmarks,
@@ -508,7 +511,7 @@ export namespace AutoMovieRecoveryCameraMap {
     checkpoint: () => void,
     charge: (work: number) => void,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity,
-  ): IAutoMovieRecoveryMapJointResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
     return refineRecoveryCameraMapFeasible(
       initialPoses,
       initialLandmarks,
@@ -618,7 +621,11 @@ export namespace AutoMovieRecoveryCameraMap {
       | undefined,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
-  ): IAutoMovieRecoverySceneCheckpoint {
+  ): IAutoMovieResult<
+    IAutoMovieRecoverySceneCheckpoint,
+    IAutoMovieRecoveryError,
+    IAutoMovieRecoverySceneCheckpoint | null
+  > {
     return completeRecoverySceneCheckpoint(
       initialPoses,
       initialLandmarks,
@@ -1002,15 +1009,15 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraSceneBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
     work: IAutoMovieRecoverySceneWork,
-  ): IAutoMovieRecoveryCheckpointReporting {
+  ): IAutoMovieResult<IAutoMovieRecoveryCheckpointReporting, IAutoMovieRecoveryError, null> {
     return prepareRecoveryCheckpointReportCapacity(pose, budget, options, work);
   }
 
   /**
    * Admit a fixed feasible map's work and reserve its complete diagnostic
    * transfer. Omit report capacity to derive it from the fit's resident cap.
-   * Charges apply through the supplied ledger callback. A malformed reporting
-   * scope or insufficient retained capacity throws before solving.
+   * Charges apply through the supplied ledger callback. Capacity refusal
+   * precedes solving. Malformed reporting scopes throw.
    */
   export function prepareFeasibleMapReporting(
     poses: readonly IAutoMovieRecoveryMapPose[],
@@ -1020,7 +1027,7 @@ export namespace AutoMovieRecoveryCameraMap {
     options: IAutoMovieRecoveryFeasibleJointOptions,
     charge: (work: number) => void,
     capacity?: IAutoMovieRecoveryFeasibleReportCapacity,
-  ): IAutoMovieRecoveryFeasibleMapReporting {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapReporting, IAutoMovieRecoveryError, null> {
     return prepareRecoveryFeasibleMapReporting(
       poses,
       landmarks,
@@ -1046,7 +1053,7 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraMapBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
     charge: (work: number) => void,
-  ): IAutoMovieRecoveryFeasibleMapWork {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapWork, IAutoMovieRecoveryError, null> {
     return prepareRecoveryFeasibleMapWork(
       initialPoses,
       initialLandmarks,
@@ -1061,13 +1068,13 @@ export namespace AutoMovieRecoveryCameraMap {
    * Partition a scene and fit resident budget before retaining diagnostic
    * reports. Each persisted report consumes 512 scalar entries, and one more
    * report is reserved for the active report. Return the reduced scene and fit
-   * capacity. Malformed limits or an exhausted reserve throw.
+   * capacity or a refusal detailing the reserve. Malformed limits throw.
    */
   export function prepareFeasibleReportCapacity(
     sceneEntries: number,
     fitEntries: number,
     persistedReports: number,
-  ): IAutoMovieRecoveryFeasibleReportCapacity {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleReportCapacity, IAutoMovieRecoveryError, null> {
     return prepareRecoveryFeasibleReportCapacity(
       sceneEntries,
       fitEntries,
@@ -1118,7 +1125,7 @@ export namespace AutoMovieRecoveryCameraMap {
   export function prepareSceneReportCapacity(
     routing: IAutoMovieRecoverySceneFeasibleRouting,
     work: IAutoMovieRecoverySceneWork,
-  ): IAutoMovieRecoverySceneFeasibleRouting {
+  ): IAutoMovieResult<IAutoMovieRecoverySceneFeasibleRouting, IAutoMovieRecoveryError, null> {
     return prepareRecoverySceneReportCapacity(routing, work);
   }
 
