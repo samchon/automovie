@@ -16,8 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Measure a point above the authored supporting face and its outline. */
 export function readHumanObjectOverSurface(
@@ -25,17 +27,18 @@ export function readHumanObjectOverSurface(
   props: IAutoMovieMotionHumanObject.IOver,
 ): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError, null> {
   const time: number = context.offset + props.time;
-  let face: IAutoMovieMotionHumanFrame.IFace | null;
+  let fixed: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanFrame.IFace | null>>;
   try {
-    face = AutoMovieMotionHumanFrame.prepareFace(context, {
+    fixed = readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareFace(context, {
       prop: props.prop,
       site: props.site,
-    })(props.time);
-  } catch (error) {
-    if (!(isHumanMotionAbort(error)) || !error.structural || error.kind !== "affordance" || error.value !== props.prop)
-      throw error;
-    return { success: false, value: null, errors: [toHumanMotionError(createHumanMotionAbort({ ...error, axis: "prop" }), time)] };
+    })(props.time), props.time);
+  } catch (error: unknown) {
+    if (!isHumanMissing(error, "prop", props.prop)) throw error;
+    return { success: false, value: null, errors: [toHumanMotionError({ ...error, axis: "prop" }, time)] };
   }
+  if (!fixed.success) return fixed;
+  const face: IAutoMovieMotionHumanFrame.IFace | null = fixed.value;
   if (face === null)
     return surfaceFailure(
       `"${props.prop}" has no surface "${props.site}" with an extent`,
@@ -49,7 +52,10 @@ export function readHumanObjectOverSurface(
   });
   if (invalid !== null)
     return surfaceFailure(invalid, "give the surface a simple outline with nonzero area", face.frame.position);
-  const point: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(props.time).position;
+  const target: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> = readHumanValidation(context, () =>
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(props.time).position, props.time);
+  if (!target.success) return target;
+  const point: IAutoMovieVector3 = target.value;
   const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
     face.frame,
   )(point);
@@ -70,27 +76,19 @@ export function readHumanObjectOverSurface(
       outline,
     )
   )
-    return {
-      success: false,
-      value: null,
-      errors: [toHumanMotionError(createHumanMotionAbort({
-        performer: context.subject,
-        kind: "reach",
-        axis: "target",
-        value: edge,
-        reason: `the point lies ${edge} m outside the outline of "${props.prop}"'s ${props.site}`,
-        fix: "move the point onto the surface, or read another surface",
-      }), time, point)],
-    };
+    return refuseHumanMotion({
+      performer: context.subject,
+      kind: "reach",
+      axis: "target",
+      value: edge,
+      reason: `the point lies ${edge} m outside the outline of "${props.prop}"'s ${props.site}`,
+      fix: "move the point onto the surface, or read another surface",
+    }, time, point);
   return { success: true, value: { height: local.y, inside: edge } };
 
   function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieResult<never, IAutoMovieMotionError, null> {
-    return {
-      success: false,
-      value: null,
-      errors: [toHumanMotionError(createHumanMotionAbort({
-        performer: context.subject, kind: "affordance", axis: "site", value: props.site, reason, fix,
-      }), time, point)],
-    };
+    return refuseHumanMotion({
+      performer: context.subject, kind: "affordance", axis: "site", value: props.site, reason, fix,
+    }, time, point);
   }
 }

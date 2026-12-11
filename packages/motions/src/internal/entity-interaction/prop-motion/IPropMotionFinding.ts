@@ -1,4 +1,4 @@
-import type { IAutoMovieErrorFeasible, IAutoMovieErrorLocation } from "@automovie/interface";
+import type { IAutoMovieErrorFeasible, IAutoMovieErrorLocation, IAutoMovieMotionError } from "@automovie/interface";
 
 /** Facts reported by the operation that could not realize a prop motion. */
 export interface IPropMotionFinding {
@@ -10,4 +10,5 @@ export interface IPropMotionFinding {
   path?: string;
   expected?: string;
   location?: IAutoMovieErrorLocation;
+  source?: NonNullable<IAutoMovieMotionError["source"]>;
 }

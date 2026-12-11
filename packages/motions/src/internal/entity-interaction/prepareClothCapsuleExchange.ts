@@ -221,16 +221,11 @@ export function prepareClothCapsuleExchange<Link extends string>(
     path: string,
     expected: string,
   ): void => {
-    try {
-      const reached: number = attitude.distance(
-        AutoMovieEngineVector3.subtract(point, position),
-      );
-      if (reached < radius)
-        findings.push("physics", path, expected, reached, radius - reached);
-    } catch (error) {
-      if (!(error instanceof Error)) throw error;
-      findings.push("physics", path, error.message, point);
-    }
+    const reached: number = attitude.distance(
+      AutoMovieEngineVector3.subtract(point, position),
+    );
+    if (reached < radius)
+      findings.push("physics", path, expected, reached, radius - reached);
   };
   const makeBoundary = (
     step: number,

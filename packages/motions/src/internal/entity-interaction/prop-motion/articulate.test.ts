@@ -116,12 +116,14 @@ describe("entity prop articulate", () => {
       const theta: number = door.pose(seconds).travels.leaf!;
       const travels: (number | undefined)[] = [];
       travels[leafSlot] = theta;
-      const leaf: IAutoMovieTransform = leafDemand.read(
+      const positioned: IAutoMovieArticulatedRigReader.IScalarResult = leafDemand.read(
         undefined,
         undefined,
         travels,
         [leafSlot],
-      )[leafSlot]!;
+      );
+      assert.ok(positioned.success);
+      const leaf: IAutoMovieTransform = positioned.value[leafSlot]!;
       const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         leaf.rotation,
         panel.transform.position,
