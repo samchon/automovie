@@ -594,6 +594,20 @@ describe("AutoMovieEngineCompositionContact.prepareMarkContacts", (): void => {
     assert.throws((): void => {
         mark([receipt("solver", [step(1, 0.5, 0)])], 1);
       }, "an acting step with no duration is refused");
+    const prepared = AutoMovieEngineCompositionContact.prepareMarkContactsOutcome({
+      receipts: [
+        { ...receipt("solver", [step(1, 0.5, 0)]), id: "invalid" },
+        receipt("solver", [step(1, 0.5, 0.01)]),
+      ],
+      metresPerNewton: 0.002,
+    });
+    assert.ok(prepared.success);
+    const partial = prepared.value(1.005);
+    assert.equal(partial.success, false);
+    assert.deepEqual(partial.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["range", "$input.receipts[0].samples[0].end", 1],
+    ]);
+    assert.deepEqual(partial.value, acting, "the valid receipt retains its actual arrows");
 
     // 5. A solved impulse that a dynamic side did not receive.
     function event(
