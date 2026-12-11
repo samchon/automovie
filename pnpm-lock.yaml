@@ -2411,6 +2411,11 @@ packages:
     cpu: [arm]
     os: [linux]
 
+  '@ttsc/linux-x64@0.39.8':
+    resolution: {integrity: sha512-wH3mEZmMPjWu2t9rWBibXGUecCqlYVeS8bq3IIqXVXGszmf18e5Ui9N1Wc9ZxJf2LOUUL0H34wXzk5WxUZwXnA==}
+    cpu: [x64]
+    os: [linux]
+
   '@ttsc/win32-arm64@0.39.8':
     resolution: {integrity: sha512-vOSPJI2KmltuUrrtY0ZVk1Poei57sPx+28Y+l6/TppLW00wLc1GZLkYruFUezLPpvF2ilGmU0UQvsFxsRXB6Aw==}
     cpu: [arm64]
@@ -5930,6 +5935,9 @@ snapshots:
   '@ttsc/linux-arm@0.39.8':
     optional: true
 
+  '@ttsc/linux-x64@0.39.8':
+    optional: true
+
   '@ttsc/win32-arm64@0.39.8':
     optional: true
 
@@ -8819,6 +8827,7 @@ snapshots:
       '@ttsc/darwin-x64': 0.39.8
       '@ttsc/linux-arm': 0.39.8
       '@ttsc/linux-arm64': 0.39.8
+      '@ttsc/linux-x64': 0.39.8
       '@ttsc/win32-arm64': 0.39.8
       '@ttsc/win32-x64': 0.39.8
       fsevents: 2.3.3
@@ -8833,6 +8842,7 @@ snapshots:
       '@ttsc/darwin-x64': 0.39.8
       '@ttsc/linux-arm': 0.39.8
       '@ttsc/linux-arm64': 0.39.8
+      '@ttsc/linux-x64': 0.39.8
       '@ttsc/win32-arm64': 0.39.8
       '@ttsc/win32-x64': 0.39.8
       fsevents: 2.3.3
