@@ -19,7 +19,6 @@ import type {
   IAutoMovieDrawingOpeningMark,
   IAutoMovieDrawingPoint,
   IAutoMovieDrawingRange,
-  IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleBox,
   IAutoMovieDrawingToSvg,
   IAutoMovieDrawingTriangle,
@@ -519,8 +518,8 @@ export namespace AutoMovieEngineDrawing {
    * keeps its first sorted member's placement and names only a bounded member
    * prefix.
    *
-   * An invalid design throws. Report gaps and hash the canonical JSON of the
-   * other fields with SHA-256.
+   * Invalid designs return their original admission findings. Report gaps
+   * and hash the canonical JSON of the other fields with SHA-256.
    *
    * @param props.environment Design the schedule is derived from.
    * @param props.subject What to schedule.
@@ -528,7 +527,7 @@ export namespace AutoMovieEngineDrawing {
    */
   export function deriveAutoMovieDrawingSchedule(
     props: IAutoMovieDeriveDrawingSchedule.IProps,
-  ): IAutoMovieDrawingSchedule {
+  ): IAutoMovieDeriveDrawingSchedule.IResult {
     return deriveDrawingSchedule(props);
   }
   /**

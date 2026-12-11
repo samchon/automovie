@@ -1,8 +1,8 @@
 import type {
+  IAutoMovieSetPieceSupport,
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintError,
   IAutoMovieEnvironmentOpeningClearance,
@@ -11,7 +11,6 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieResolveBuiltPlacementBody,
   IAutoMovieResult,
-  IAutoMovieSetPieceSupport,
   IAutoMovieSpace,
   IAutoMovieSubjectContribution,
   IAutoMovieViolationAppendSink,
@@ -154,8 +153,14 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
    * @throws {RangeError} When the tolerance is negative.
    */
   export function environmentSupportReport(
+    props: IAutoMovieEnvironmentSupportReport.IProps & { tolerance?: undefined },
+  ): IAutoMovieEnvironmentSupportReport.IResult<IAutoMovieSetPieceSupport[]>;
+  export function environmentSupportReport(
     props: IAutoMovieEnvironmentSupportReport.IProps,
-  ): IAutoMovieSetPieceSupport[] {
+  ): IAutoMovieEnvironmentSupportReport.IResult;
+  export function environmentSupportReport(
+    props: IAutoMovieEnvironmentSupportReport.IProps,
+  ): IAutoMovieEnvironmentSupportReport.IResult {
     return environmentSupportReportImplementation(props);
   }
 
@@ -279,8 +284,9 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
    * when both corners are equal and element-geometry-bounds otherwise. A point
    * can arise from the world-origin fallback or genuine degenerate geometry.
    * Populations delegate to {@link AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds}: compact
-   * layouts use an envelope law, explicit layouts fold stored transforms, and
-   * along-route throws.
+   * layouts use an envelope law and explicit layouts fold stored transforms.
+   * An inadmissible population supplies the original findings and a null
+   * body.
    *
    * Null, undefined or empty part answers resolve to null; the existing part
    * lookups use them for undeclared or transform-only elements. An undeclared
@@ -288,7 +294,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
    */
   export function resolvePlacementBody(
     props: IAutoMovieResolveBuiltPlacementBody.IProps,
-  ): IAutoMovieBuiltPlacementBody | null {
+  ): ReturnType<typeof resolvePlacementBodyImplementation> {
     return resolvePlacementBodyImplementation(props);
   }
 }

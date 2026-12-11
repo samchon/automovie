@@ -2,6 +2,8 @@ import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
@@ -16,7 +18,7 @@ import { preparePlacedPartBoxes } from "./preparePlacedPartBoxes";
 export function environmentSpacesContentBounds(
   environment: IAutoMovieBuiltEnvironment,
   spaceIds: readonly string[],
-): ReadonlyMap<string, IAutoMovieSubjectBox | null> {
+): IAutoMovieResult<ReadonlyMap<string, IAutoMovieSubjectBox | null>, IAutoMovieConstraintError> {
   const spaces = new Map<string, IAutoMovieBuiltSpace>();
   for (const space of environment.spaces)
     if (!spaces.has(space.id)) spaces.set(space.id, space);
@@ -60,17 +62,28 @@ export function environmentSpacesContentBounds(
         for (const box of own) bucket.push(box);
     }
   }
-  for (const population of environment.populations ?? []) {
+  const errors: IAutoMovieConstraintError[] = [];
+  const warnings: IAutoMovieConstraintError[] = [];
+  for (const [index, population] of (environment.populations ?? []).entries()) {
     const buckets = targets.get(population.space);
     if (buckets === undefined) continue;
     const box = instanceSetPlacementBounds(
       population.set,
       population.prototypeBounds,
+      `$input.populations[${index}]`,
     );
-    for (const bucket of buckets) bucket.push(box);
+    warnings.push(...(box.warnings ?? []));
+    if (!box.success) {
+      errors.push(...box.errors);
+      continue;
+    }
+    for (const bucket of buckets) bucket.push(box.value);
   }
   const result = new Map<string, IAutoMovieSubjectBox | null>();
   for (const [space, contents] of boxes)
     result.set(space, AutoMovieEngineFraming.unionSubjectBoxes(contents));
-  return result;
+  const findings = warnings.length > 0 ? { warnings } : {};
+  return errors.length === 0
+    ? { success: true, value: result, ...findings }
+    : { success: false, value: result, errors, ...findings };
 }

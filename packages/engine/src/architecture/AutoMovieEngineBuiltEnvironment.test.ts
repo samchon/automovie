@@ -54,6 +54,27 @@ import { sameProductData } from "../internal/test/engine/sameProductData";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+
+function requireMeasurement<Args extends unknown[], Value, Fallback>(
+  operation: (...args: Args) => IAutoMovieResult<Value, IAutoMovieError, Fallback>,
+): (...args: Args) => Value {
+  return (...args) => {
+    const result = operation(...args);
+    assert.ok(result.success);
+    return result.value;
+  };
+}
+
+const builtMeasurements = {
+  instanceSetPlacementBounds: requireMeasurement(AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds),
+  environmentPlacementBounds: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentPlacementBounds),
+  environmentPlacementOverlap: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap),
+  environmentPlacementOverlapSweep: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentPlacementOverlapSweep),
+  environmentSpaceContentBounds: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds),
+  environmentSupportStatus: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentSupportStatus),
+  environmentSupportSweep: requireMeasurement(AutoMovieEngineBuiltEnvironment.environmentSupportSweep),
+};
 
 /** Read a fixture's admitted stage contribution before checking its contents. */
 function stageBuiltEnvironment(environment: IAutoMovieBuiltEnvironment): IAutoMovieSubjectContribution {
@@ -92,7 +113,7 @@ test("bounds compact placements with variation and incomplete rows", (): void =>
     },
   ): boolean {
     const measured: IAutoMovieSubjectBox =
-      AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+      builtMeasurements.instanceSetPlacementBounds(
         design,
         prototypeBounds,
       );
@@ -387,7 +408,7 @@ test("bounds compact placements with variation and incomplete rows", (): void =>
       ),
       repeat: ((): boolean => {
         const first: IAutoMovieSubjectBox =
-          AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+          builtMeasurements.instanceSetPlacementBounds(
             varyingRotation,
             {
               min: { x: -1, y: -2, z: -3 },
@@ -395,7 +416,7 @@ test("bounds compact placements with variation and incomplete rows", (): void =>
             },
           );
         const second: IAutoMovieSubjectBox =
-          AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+          builtMeasurements.instanceSetPlacementBounds(
             varyingRotation,
             {
               min: { x: -1, y: -2, z: -3 },
@@ -409,72 +430,63 @@ test("bounds compact placements with variation and incomplete rows", (): void =>
     "a varying rotation uses a deterministic conservative sphere",
   );
 
-  assert.deepEqual(
-    throwsError(
-      (): IAutoMovieSubjectBox =>
-        AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-          set({
-            count: 5,
-            layout: {
-              kind: "along-route",
-              route: "market-lane",
-              lateralJitter: 0.4,
-            },
-          }),
-          { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
-        ),
-      ['along world route "market-lane"'],
-    ),
-    true,
-    "a route-following set is refused, because a building cannot resolve a route",
+  const alongRoute = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+    set({
+      count: 5,
+      layout: {
+        kind: "along-route",
+        route: "market-lane",
+        lateralJitter: 0.4,
+      },
+    }),
+    { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
   );
+  assert.ok(!alongRoute.success, "a route-following set is refused, because a building cannot resolve a route");
+  assert.equal(alongRoute.value, null);
+  assert.ok(alongRoute.errors.some((finding) =>
+    finding.path === "$input.set.layout.kind" && finding.expected.includes('along world route "market-lane"')
+  ));
 
-  assert.deepEqual(
-    throwsError(
-      (): IAutoMovieSubjectBox =>
-        AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-          set({
-            count: 0,
-            layout: {
-              kind: "grid",
-              rows: 1,
-              columns: 1,
-              spacing: { x: 1, z: 1 },
-            },
-          }),
-          { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
-        ),
-      ["population slot count must be an integer > 0"],
-    ),
-    true,
-    "an empty population has no placement bound",
+  const emptySet = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+    set({
+      count: 0,
+      layout: {
+        kind: "grid",
+        rows: 1,
+        columns: 1,
+        spacing: { x: 1, z: 1 },
+      },
+    }),
+    { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
   );
+  assert.ok(!emptySet.success, "an empty population has no placement bound");
+  assert.equal(emptySet.value, null);
+  assert.ok(emptySet.errors.some((finding) =>
+    finding.path === "$input.set.count" && finding.expected.includes("population slot count must be an integer > 0")
+  ));
 
-  assert.deepEqual(
-    throwsError(
-      (): IAutoMovieSubjectBox =>
-        AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
-          set({
-            count: 2,
-            layout: {
-              kind: "explicit",
-              transforms: [
-                {
-                  id: "slot-0",
-                  translation: { x: 0, y: 0, z: 0 },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                  scale: { x: 1, y: 1, z: 1 },
-                },
-              ],
-            },
-          }),
-          { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
-        ),
-      ["one transform per slot"],
-    ),
-    true,
-    "an incomplete explicit population has no placement bound",
+  const missingSlot = AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds(
+    set({
+      count: 2,
+      layout: {
+        kind: "explicit",
+        transforms: [
+          {
+            id: "slot-0",
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        ],
+      },
+    }),
+    { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
   );
+  assert.ok(!missingSlot.success, "an incomplete explicit population has no placement bound");
+  assert.equal(missingSlot.value, null);
+  assert.ok(missingSlot.errors.some((finding) =>
+    finding.path === "$input.set.layout.transforms" && finding.expected.includes("one transform per slot")
+  ));
 });
 
 describe("AutoMovieEngineBuiltEnvironment.environmentBuildingCensus", (): void => {
@@ -2514,7 +2526,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds", (): vo
       }).success, true, "the stair-hall record validates");
 
     const ground: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         closed,
         "stair-ground",
       );
@@ -2591,7 +2603,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds", (): vo
       }, "the declared cell puts a corner camera where the content is not");
 
     const landing: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         closed,
         "stair-landing",
       );
@@ -2610,7 +2622,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds", (): vo
       ]), { measured: true, min: true, max: true }, "a descendant space is measured on its own, referenced models included");
 
     const opened: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         residence("open"),
         "stair-ground",
       );
@@ -2629,7 +2641,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds", (): vo
       ]), { measured: true, min: true, max: true }, "an opened leaf is measured where it rests, not where it was authored");
 
     assert.deepEqual({
-        bounds: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+        bounds: builtMeasurements.environmentSpaceContentBounds(
           closed,
           "west-wing",
         ),
@@ -2641,7 +2653,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds", (): vo
 
     assert.deepEqual(throwsError(
         (): IAutoMovieSubjectBox | null =>
-          AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+          builtMeasurements.environmentSpaceContentBounds(
             closed,
             "cellar",
           ),
@@ -2883,7 +2895,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentElementBounds", (): void =>
       }, "a leaf is measured where it rests, not where it was authored");
 
     const space: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         closed,
         "place",
       );
@@ -3274,7 +3286,7 @@ describe("AutoMovieEngineBuiltEnvironment multipart support", (): void => {
     AutoMovieEngineArchitecture.validateBuiltEnvironment({ environment: world });
 
     const union: IAutoMovieBuiltPlacementBounds | null =
-      AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+      builtMeasurements.environmentPlacementBounds({
         environment: world,
         target: { kind: "element", id: "shelf" },
       });
@@ -3284,7 +3296,7 @@ describe("AutoMovieEngineBuiltEnvironment multipart support", (): void => {
         "shelf",
       );
     const support: IAutoMovieBuiltSupportResult =
-      AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      builtMeasurements.environmentSupportStatus({
         environment: world,
         query: {
           kind: "bearing",
@@ -3293,7 +3305,7 @@ describe("AutoMovieEngineBuiltEnvironment multipart support", (): void => {
         },
       });
     const overlap: IAutoMovieBuiltPlacementOverlapResult =
-      AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
+      builtMeasurements.environmentPlacementOverlap({
         environment: world,
         left: { kind: "element", id: "case" },
         right: { kind: "element", id: "shelf" },
@@ -3307,19 +3319,19 @@ describe("AutoMovieEngineBuiltEnvironment multipart support", (): void => {
           : element,
     );
     const sweep: IAutoMovieBuiltSupportSweepReport =
-      AutoMovieEngineBuiltEnvironment.environmentSupportSweep({
+      builtMeasurements.environmentSupportSweep({
         environment: world,
       });
     const overlaps: IAutoMovieBuiltPlacementOverlapReport =
-      AutoMovieEngineBuiltEnvironment.environmentPlacementOverlapSweep({
+      builtMeasurements.environmentPlacementOverlapSweep({
         environment: world,
       });
     const sunkOverlaps: IAutoMovieBuiltPlacementOverlapReport =
-      AutoMovieEngineBuiltEnvironment.environmentPlacementOverlapSweep({
+      builtMeasurements.environmentPlacementOverlapSweep({
         environment: sunkWorld,
       });
     const notch: IAutoMovieBuiltSupportResult =
-      AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      builtMeasurements.environmentSupportStatus({
         environment: notchEnvironment(),
         query: {
           kind: "bearing",
@@ -3328,7 +3340,7 @@ describe("AutoMovieEngineBuiltEnvironment multipart support", (): void => {
         },
       });
     const sunk: IAutoMovieBuiltSupportResult =
-      AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      builtMeasurements.environmentSupportStatus({
         environment: sunkWorld,
         query: {
           kind: "bearing",
@@ -3444,7 +3456,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
 
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltPlacementBounds | null =
-          AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+          builtMeasurements.environmentPlacementBounds({
             environment: source,
             target: builtPlacementTestBody("element", "resting"),
           });
@@ -3490,7 +3502,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
       })(), "element world bounds");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltPlacementBounds | null =
-          AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+          builtMeasurements.environmentPlacementBounds({
             environment: source,
             target: builtPlacementTestBody("population", "flags"),
           });
@@ -3534,17 +3546,17 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
           observed["basis"] === "population-placement-bounds"
         );
       })(), "compact population world bounds");
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+    assert.deepEqual(builtMeasurements.environmentPlacementBounds({
         environment: source,
         target: builtPlacementTestBody("element", "missing"),
       }), null, "unknown element has no invented bounds");
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+    assert.deepEqual(builtMeasurements.environmentPlacementBounds({
         environment: source,
         target: builtPlacementTestBody("element", "root"),
       }), null, "transform-only element has no invented bounds");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltPlacementBounds | null =
-          AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+          builtMeasurements.environmentPlacementBounds({
             environment: source,
             target: builtPlacementTestBody("element", "external"),
           });
@@ -3588,23 +3600,49 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
           observed["basis"] === "element-origin-point"
         );
       })(), "referenced model without local geometry is its stated origin point");
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+    assert.deepEqual(builtMeasurements.environmentPlacementBounds({
         environment: source,
         target: builtPlacementTestBody("population", "missing"),
       }), null, "unknown population has no invented bounds");
     const unpopulated: IAutoMovieBuiltEnvironment = builtPlacementTestEnvironment();
     delete unpopulated.populations;
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementBounds({
+    assert.deepEqual(builtMeasurements.environmentPlacementBounds({
         environment: unpopulated,
         target: builtPlacementTestBody("population", "flags"),
       }), null, "a record declaring no populations at all resolves none");
+
+    const population: IAutoMovieBuiltPopulation = source.populations![0]!;
+    const outsideBuilding: IAutoMovieBuiltEnvironment = {
+      ...source,
+      populations: [{
+        ...population,
+        set: {
+          ...population.set,
+          layout: { kind: "along-route", route: "outside", lateralJitter: 0 },
+        },
+      }],
+    };
+    const content = AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      outsideBuilding,
+      population.space,
+    );
+    assert.ok(!content.success);
+    assert.ok(content.value, "existing room contents remain measurable");
+    assert.deepEqual(
+      content.value,
+      builtMeasurements.environmentSpaceContentBounds(unpopulated, population.space),
+    );
+    assert.deepEqual(
+      content.errors.map(({ kind, path, location }) => [kind, path, location?.subject]),
+      [["type", "$input.populations[0].set.layout.kind", population.set.id]],
+    );
 
     function bearing(
       subjectId: string,
       target: IAutoMovieBuiltPlacementSupportLocator = builtPlacementTestSupport("element", "slab"),
       tolerance?: number,
     ): IAutoMovieBuiltSupportResult {
-      return AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      return builtMeasurements.environmentSupportStatus({
         environment: source,
         query: {
           subject: builtPlacementTestBody("element", subjectId),
@@ -3787,7 +3825,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
         );
       })(), "a body the record carries no vertices for is probed as its origin");
 
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+    assert.deepEqual(builtMeasurements.environmentSupportStatus({
         environment: source,
         query: {
           subject: builtPlacementTestBody("element", "chandelier"),
@@ -3824,7 +3862,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
       }, "both unresolved sides are named in stable order");
     const degenerate: IAutoMovieBuiltEnvironment = builtPlacementTestEnvironment();
     degenerate.surfaces[0]!.surface.polygon = [];
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+    assert.deepEqual(builtMeasurements.environmentSupportStatus({
         environment: degenerate,
         query: {
           subject: builtPlacementTestBody("element", "resting"),
@@ -3832,15 +3870,27 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
           kind: "bearing",
         },
       }).status, "unresolved", "surface with no measurable face is unresolved");
-    assert.ok(throwsError((): IAutoMovieBuiltSupportResult =>
-        bearing("resting", builtPlacementTestSupport("element", "slab"), -1),
-      ), "negative tolerance is refused");
+    const invalidTolerance = AutoMovieEngineBuiltEnvironment.environmentSupportStatus({
+      environment: source,
+      query: {
+        subject: builtPlacementTestBody("element", "resting"),
+        support: builtPlacementTestSupport("element", "slab"),
+        kind: "bearing",
+        tolerance: -1,
+      },
+    });
+    assert.ok(!invalidTolerance.success, "negative tolerance is refused");
+    assert.equal(invalidTolerance.value, null);
+    assert.deepEqual(
+      invalidTolerance.errors.map(({ path, value }) => [path, value]),
+      [["$input.query.tolerance", -1]],
+    );
 
     function overlap(
       left: string,
       right: string,
     ): IAutoMovieBuiltPlacementOverlapResult {
-      return AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
+      return builtMeasurements.environmentPlacementOverlap({
         environment: source,
         left: builtPlacementTestBody("element", left),
         right: builtPlacementTestBody("element", right),
@@ -3864,7 +3914,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
         leftBasis: "element-geometry-bounds",
         rightBasis: "element-geometry-bounds",
       }, "separated neighbours");
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
+    assert.deepEqual(builtMeasurements.environmentPlacementOverlap({
         environment: source,
         left: builtPlacementTestBody("population", "flags"),
         right: builtPlacementTestBody("element", "off-support"),
@@ -3880,7 +3930,7 @@ describe("AutoMovieEngineBuiltEnvironment placement", (): void => {
         leftBasis: "element-origin-point",
         rightBasis: "element-geometry-bounds",
       }, "an extent-free operand clears its neighbour under a disclosed basis");
-    assert.deepEqual(AutoMovieEngineBuiltEnvironment.environmentPlacementOverlap({
+    assert.deepEqual(builtMeasurements.environmentPlacementOverlap({
         environment: source,
         left: builtPlacementTestBody("element", "missing-left"),
         right: builtPlacementTestBody("population", "missing-right"),
@@ -4157,7 +4207,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
         .success, true, "the populated record validates");
 
     const undercroft: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         work,
         "undercroft",
       );
@@ -4178,12 +4228,12 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
       ]), { measured: true, min: true, max: true }, "a room furnished only by a population is measured, not reported empty");
 
     const solar: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         work,
         "solar",
       );
     const solarBefore: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         unpopulated(),
         "solar",
       );
@@ -4215,7 +4265,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
       }, "a room holding only elements answers what it always answered");
 
     const hall: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         work,
         "great-hall",
       );
@@ -4253,7 +4303,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
       }, "a room holding both is their union, and only theirs");
 
     const whole: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+      builtMeasurements.environmentSpaceContentBounds(
         work,
         "residence",
       );
@@ -4365,7 +4415,7 @@ describe("AutoMovieEngineBuiltEnvironment.environmentSpacePopulations", (): void
     );
     empty.populations = [];
     assert.deepEqual({
-        empty: AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(
+        empty: builtMeasurements.environmentSpaceContentBounds(
           empty,
           "solar",
         ),

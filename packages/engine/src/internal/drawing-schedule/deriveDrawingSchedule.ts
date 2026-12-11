@@ -5,6 +5,8 @@ import type {
   IAutoMovieDrawingGap,
   IAutoMovieDrawingSchedule,
   IAutoMovieDrawingScheduleRow,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
@@ -23,7 +25,7 @@ import { spaceOccurrences } from "./spaceOccurrences";
 
 export function deriveDrawingSchedule(
   props: IAutoMovieDeriveDrawingSchedule.IProps,
-): IAutoMovieDrawingSchedule {
+): IAutoMovieDeriveDrawingSchedule.IResult {
   const {
     environment,
     subject,
@@ -34,19 +36,17 @@ export function deriveDrawingSchedule(
   const validated: IAutoMovieConstraintValidation = validateBuiltEnvironment({
     environment,
   });
-  if (validated.success === false) {
-    const first: (typeof validated.errors)[number] =
-      validated.errors[0]!;
-    throw new Error(
-      `built environment "${environment.id}" is invalid at ${first.path}: ${first.expected}`,
-    );
-  }
-  const occurrences: IOccurrence[] =
+  if (!validated.success) return { ...validated, value: null };
+  const measured: IAutoMovieResult<IOccurrence[], IAutoMovieConstraintError> =
     subject === "space"
       ? spaceOccurrences(environment)
-      : subject === "opening"
-        ? openingOccurrences(environment)
-        : connectorOccurrences(environment);
+      : {
+          success: true,
+          value: subject === "opening"
+            ? openingOccurrences(environment)
+            : connectorOccurrences(environment),
+        };
+  const occurrences: IOccurrence[] = measured.value;
 
   // A space is its own row; anything else shares a row with every occurrence
   // of the same kind, model, extent and basis. Rows keep first-seen order.
@@ -119,10 +119,15 @@ export function deriveDrawingSchedule(
     total: occurrences.length,
     gaps,
   };
-  return {
+  const value: IAutoMovieDrawingSchedule = {
     ...schedule,
     digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
       AutoMovieEngineCanonicalJson.canonicalize(schedule),
     ),
   };
+  const warnings = [...(validated.warnings ?? []), ...(measured.warnings ?? [])];
+  const findings = warnings.length > 0 ? { warnings } : {};
+  return measured.success
+    ? { success: true, value, ...findings }
+    : { success: false, value, errors: measured.errors, ...findings };
 }
