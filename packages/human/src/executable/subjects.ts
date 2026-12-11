@@ -85,14 +85,26 @@ async function buildPoseMatrix(
   person: string,
   pose: string,
 ): Promise<IAutoMovieRenderDrawScene> {
+  const start: number = performance.now();
+  // Realization runs before both cold and cached skin loads. Mark phase
+  // entry so a timeout still identifies the last operation that started.
+  function phase(name: string): void {
+    console.info("human.skin.stage " + JSON.stringify({
+      phase: name,
+      subjectElapsedMs: performance.now() - start,
+    }));
+  }
+  phase("construction");
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
   const declared: IAutoMovieHumanF1.IConstruction =
     AutoMovieHumanF1.constructionFrom(placed);
+  phase("realization");
   const real: IAutoMovieConstructionRealization.IRealization =
     AutoMovieEngineConstruction.realize(
       { name: `${person}.body`, root: declared.root, fills: declared.fills },
       { chord: 0.001, sources: declared.sources },
     );
+  phase("pieces");
   const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
     real.chains,
@@ -119,8 +131,10 @@ async function buildPoseMatrix(
       mouth: declared.mouth.mouth,
       faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
     });
+  phase("render");
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);
+  phase("instance");
   const instance: IAutoMovieRenderModelInstance = template.instantiate(
     prepared.jointAxes,
     prepared.restFrames,
@@ -151,6 +165,7 @@ async function buildPoseMatrix(
   scene.add(key, key.target, rearFill, rearFill.target, rootGroup);
 
   rootGroup.updateMatrixWorld(true);
+  phase("bounds");
   const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const size: number = box.getSize(new THREE.Vector3()).length();
@@ -166,6 +181,7 @@ async function buildPoseMatrix(
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
 
+  phase("matrix");
   if (
     pose === "contact-matrix" ||
     pose === "contact-matrix-before" ||
