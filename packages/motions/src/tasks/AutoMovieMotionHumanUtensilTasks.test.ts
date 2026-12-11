@@ -78,6 +78,8 @@ describe("tasks utensil template plan", () => {
       AutoMovieMotionHumanUtensilTasks.scoop(context);
     assertEvents(plan, "scooped", [["loading", 0], ["scooped", 0.25], ["lifted", 0.75]]);
     assertGrip(plan, right.subject, "right");
+    assert.deepEqual(plan.interrupts.handToFace?.[0]?.window, { start: 1, end: 1 });
+    assert.ok(plan.interrupts.handToFace?.[0]?.keep?.includes("grip"));
     assertRefusal(
       () => AutoMovieMotionHumanUtensilTasks.scoop({
         ...context,

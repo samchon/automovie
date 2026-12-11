@@ -4,6 +4,7 @@ import {
   AutoMovieArchetypeFork,
   AutoMovieArchetypeMop,
   AutoMovieArchetypeScissors,
+  AutoMovieArchetypeSpoon,
   AutoMovieArchetypeTableKnife,
 } from "@automovie/archetypes";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
@@ -18,6 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
@@ -35,6 +37,7 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * - `tool-chopsticks`: chopsticks pinched and opened;
  * - `tool-cutlery`: a knife drawn 40 mm through food on a plate while the
  *   fork holds it;
+ * - `tool-scoop`: a spoon goes through a short course and on to the mouth;
  * - `tool-jar` and `tool-bottle`: a lid and a cap turned and lifted off the
  *   vessel the left hand steadies;
  * - `tool-wrench`: a wrench thrown 40 degrees about a bolt at bench height;
@@ -152,6 +155,34 @@ export function toolUtensilCases(
             },
             seconds: 0.8,
           },
+        }),
+    },
+    {
+      row: "scoop",
+      props: [object("tool", AutoMovieArchetypeSpoon.create(), right)],
+      takes: [],
+      act: (c) =>
+        c.play({
+          name: "pickUp",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "tool", handle: "grip", hand: "right", lift: 0 },
+        }).play({
+          name: "scoop",
+          template: AutoMovieMotionHumanUtensilTasks.scoop,
+          params: {
+            spoon: "tool",
+            side: "right",
+            frame: ahead(right.x, right.y, right.z),
+            ready: pose(0, 0, 0, IDENTITY),
+            loaded: pose(0, 0, 0.03, tilted(12)),
+            lifted: pose(0, 0.08, 0.03, tilted(12)),
+            scoopSeconds: 0.5,
+            liftSeconds: 0.4,
+          },
+        }).play({
+          name: "handToFace",
+          template: AutoMovieMotionHumanFace.handToFace,
+          params: { kind: "eat", hand: "right", prop: "tool" },
         }),
     },
     {

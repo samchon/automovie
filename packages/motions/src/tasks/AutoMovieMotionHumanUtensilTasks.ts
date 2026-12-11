@@ -103,6 +103,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * Give the spoon's entry, loading and lifted poses in the dish's frame.
    * The utensil keeps its entry grip. The scene can place food on the spoon
    * at `scooped`, then bring its bowl to the mouth with `Face.handToFace`.
+   * Its cut to the face task opens when the lift is complete.
    *
    * @param context The held spoon, course frame, poses and phase lengths.
    * @returns The prepared scoop, decisive at `scooped`.
