@@ -4,9 +4,8 @@ import {
   AutoMovieEngineLoftViewRead,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -23,7 +22,7 @@ export function humanGlutealParentTrunkChord(
   field: HumanGlutealParentField,
   y: number,
   z: number,
-): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> {
   const [first, last]: readonly [number, number] = field.source.domain;
   if (y < first || y > last) return { success: true, value: [] };
   const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
@@ -70,7 +69,7 @@ export function humanGlutealParentTrunkChord(
     function at(
       a: number,
       b: number,
-    ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary, IAutoMovieGeometryError> {
+    ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IBoundary> {
       const phase: number | null = AutoMovieEngineIllinois.root(
         (phi: number): number => read(phi)[1] - across,
         a,
@@ -96,12 +95,12 @@ export function humanGlutealParentTrunkChord(
         ),
       };
     }
-    const back: IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary, IAutoMovieGeometryError> = at(
+    const back: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IBoundary> = at(
       Math.PI / 2,
       (3 * Math.PI) / 2,
     );
     if (!back.success) return back;
-    const front: IAutoMovieResult<IAutoMovieHumanGlutealParent.IBoundary, IAutoMovieGeometryError> = at(
+    const front: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IBoundary> = at(
       -Math.PI / 2,
       Math.PI / 2,
     );

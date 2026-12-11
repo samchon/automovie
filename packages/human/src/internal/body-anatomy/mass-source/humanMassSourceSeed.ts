@@ -31,14 +31,14 @@ import { humanResultFailure } from "../../result/humanResultFailure";
 export function humanMassSourceSeed(
   part: IAutoMovieViewPart,
   connection: IAutoMovieHumanMassSource.IConnection,
-): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.ISeed> {
   const first: number = part.stations[0]!;
   const last: number = part.stations.at(-1)!;
   const outlineResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(part.front.negative, { top: last });
   if (!outlineResult.success) return outlineResult;
   const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
-  function at(station: number): IAutoMovieResult<IGuideReading, IAutoMovieGeometryError> {
+  function at(station: number): IAutoMovieGeometryError.IResult<IGuideReading> {
     const edgeResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
       AutoMovieEngineViewOutlineRead.value(outline, station);
     if (!edgeResult.success) return edgeResult;
@@ -48,7 +48,7 @@ export function humanMassSourceSeed(
       frame.origin,
       AutoMovieEngineSolidVector.scale(frame.u, edge),
     );
-    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> =
+    const chords: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
       connection.parent.chord(point[1], point[2]);
     if (!chords.success) return chords;
     if (chords.value.length !== 1)
@@ -93,7 +93,7 @@ export function humanMassSourceSeed(
   let prior: ISeedPrior | undefined;
   let bracket: [number, number] | undefined;
   for (const station of stations) {
-    const reading: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError> = at(station);
+    const reading: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
     if (!reading.success) return reading;
     const value: IGuideReading = reading.value;
     if (Math.abs(value.residual) === Infinity)
@@ -142,10 +142,10 @@ export function humanMassSourceSeed(
       "construction",
     );
   // A refused reading has no residual: it stops the search and is returned.
-  let failure: IAutoMovieResult.IFailure<IAutoMovieGeometryError> | undefined;
+  let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
   const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
     (station: number): number | null => {
-      const value: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError> = at(station);
+      const value: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
       if (!value.success) {
         failure = value;
         return null;
@@ -167,7 +167,7 @@ export function humanMassSourceSeed(
       "construction",
     );
   const station: number = found.value;
-  const exit: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError> = at(station);
+  const exit: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
   if (!exit.success) return exit;
   const value: IGuideReading = exit.value;
   return Math.abs(value.residual) > 1e-9

@@ -34,7 +34,7 @@ export function humanGlutealCutRecords(
   part: IAutoMovieViewPart,
   y: number,
   count: number,
-): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealCut.IPoint[]> {
   if (count < 4)
     return humanResultFailure(
       `${part.name}: level cut needs at least four phases.`,
@@ -57,12 +57,12 @@ export function humanGlutealCutRecords(
     if (!prepared.success)
       return humanResultContext(prepared, `${part.name}: level cut needs its admitted direct-fullness original`);
     const source: IAutoMovieLoftViewSource.ISource = prepared.value;
-    const partitionResult: IAutoMovieResult<number[], IAutoMovieGeometryError> = stations(part, source);
+    const partitionResult: IAutoMovieGeometryError.IResult<number[]> = stations(part, source);
     if (!partitionResult.success) return partitionResult;
     const partitions: number[] = partitionResult.value;
-    const cache: Map<number, IAutoMovieResult<Station, IAutoMovieGeometryError>> = new Map();
-    function at(s: number, phi: number): IAutoMovieResult<Reading, IAutoMovieGeometryError> {
-      let cached: IAutoMovieResult<Station, IAutoMovieGeometryError> | undefined = cache.get(s);
+    const cache: Map<number, IAutoMovieGeometryError.IResult<Station>> = new Map();
+    function at(s: number, phi: number): IAutoMovieGeometryError.IResult<Reading> {
+      let cached: IAutoMovieGeometryError.IResult<Station> | undefined = cache.get(s);
       if (cached === undefined) {
         const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
           AutoMovieEngineLoftViewRead.values(source, s);
@@ -109,7 +109,7 @@ export function humanGlutealCutRecords(
       const roots: number[] = [];
       let prior: IRecordsPrior | undefined;
       for (const s of partitions) {
-        const reading: IAutoMovieResult<Reading, IAutoMovieGeometryError> = at(s, phi);
+        const reading: IAutoMovieGeometryError.IResult<Reading> = at(s, phi);
         if (!reading.success) return humanResultContext(reading, `${part.name}`);
         const value: Reading = reading.value;
         const residual: number = value.point[1] - y;
@@ -128,10 +128,10 @@ export function humanGlutealCutRecords(
           Math.abs(residual) > TOLERANCE &&
           prior.residual * residual < 0
         ) {
-          let refusal: IAutoMovieResult.IFailure<IAutoMovieGeometryError> | undefined;
+          let refusal: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
           const root: ReturnType<typeof AutoMovieEngineIllinois.search> = AutoMovieEngineIllinois.search(
             (q: number): number | null => {
-              const read: IAutoMovieResult<Reading, IAutoMovieGeometryError> = at(q, phi);
+              const read: IAutoMovieGeometryError.IResult<Reading> = at(q, phi);
               if (!read.success) {
                 refusal = read;
                 return null;
@@ -166,7 +166,7 @@ export function humanGlutealCutRecords(
           "surface",
         );
       const s: number = roots[0]!;
-      const readResult: IAutoMovieResult<Reading, IAutoMovieGeometryError> = at(s, phi);
+      const readResult: IAutoMovieGeometryError.IResult<Reading> = at(s, phi);
       if (!readResult.success)
         return humanResultContext(readResult, `${part.name}`);
       const read: Reading = readResult.value;
@@ -255,7 +255,7 @@ const SUBDIVISIONS: number = 8;
 function stations(
   part: IAutoMovieViewPart,
   source: IAutoMovieLoftViewSource.ISource,
-): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<number[]> {
   const full: IAutoMovieViewOutline.IOutline[] =
     source.fullness.kind === "top"
       ? [...source.fullness.shoulders]

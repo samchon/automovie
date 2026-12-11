@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanLegBones,
   IAutoMovieHumanLegProximal,
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -33,7 +32,7 @@ export function humanLegWalkDefine(
   gap: number,
   parent?: IAutoMovieHumanLegProximal.IParent,
 ): IAutoMovieHumanLegWalk.IDefinition {
-  const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> =
+  const preparedResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
     humanLegWalkSource(name, bones, law, gap);
   if (!preparedResult.success)
     return {

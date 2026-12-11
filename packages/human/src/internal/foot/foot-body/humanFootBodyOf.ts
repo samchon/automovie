@@ -1,6 +1,5 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootBody,
@@ -10,7 +9,7 @@ import type {
   IAutoMovieHumanLimbFrame,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_ARC_BODY } from "../foot-arc/HUMAN_FOOT_ARC_BODY";
@@ -53,7 +52,7 @@ export function humanFootBodyOf(
   function attempt(
     station: number,
     force: boolean,
-  ): IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> {
     const frame: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
     function local(p: AutoMovieVector3Tuple): Vec2 {
       const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
@@ -158,7 +157,7 @@ export function humanFootBodyOf(
   // nearest station, searched outward, whose points stand in order; with
   // none, the pieces are drawn on the points as they stand.
   function section(station: number): IAutoMovieHumanFootBody.ISection {
-    const own: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError> = attempt(
+    const own: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> = attempt(
       station,
       false,
     );
@@ -167,7 +166,7 @@ export function humanFootBodyOf(
     for (let k: number = 1; k <= SEARCH_STEPS; k++)
       for (const s of [station - k * step, station + k * step]) {
         if (s < 0 || s > line.end) continue;
-        const near: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError> = attempt(
+        const near: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> = attempt(
           s,
           false,
         );
@@ -184,7 +183,7 @@ export function humanFootBodyOf(
       `${humanResultReason(own)}; no station in order`,
     );
     // A forced attempt draws the pieces on the points as they stand.
-    const forced: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError> =
+    const forced: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> =
       attempt(station, true);
     if (!forced.success) throw new Error(humanResultReason(forced));
     return forced.value;

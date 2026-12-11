@@ -94,8 +94,8 @@ export function humanPhysicalStandingPoseFit(
     expected: string,
     residual?: number,
   ): IAutoMovieResult.IFailure<
-    IAutoMovieFitHumanPhysicalStandingPose.IError,
-    IAutoMovieFitHumanPhysicalStandingPose.IUnresolved
+    IAutoMovieFitHumanPhysicalStandingPose.IUnresolved,
+    IAutoMovieFitHumanPhysicalStandingPose.IError
   > {
     return {
       ...humanResultFailure(

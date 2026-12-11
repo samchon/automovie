@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanFootBreadth,
@@ -14,7 +13,7 @@ import type {
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -105,7 +104,7 @@ export function humanFootInterimPrepare(
     measures,
     scale,
   );
-  const measured: IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport, IAutoMovieGeometryError> =
+  const measured: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBreadth.ISupport> =
     humanFootBreadthMeasure(
       unit,
       humanFootToeSourcesCreate(unit, unitDefinition).map(

@@ -4,9 +4,8 @@ import {
   AutoMovieEngineViewParameter,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanTrunkAxis,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -39,7 +38,7 @@ export function humanTrunkAxisCreate(
   back: IAutoMovieViewPart.IOutline,
   radius: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
-): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkAxis.IResult> {
   const radialResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(radius, ends);
   if (!radialResult.success) return radialResult;

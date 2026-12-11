@@ -6,10 +6,9 @@ import {
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieConstructionView,
   IAutoMovieHumanTrunkTape,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewCurves,
   IAutoMovieViewPart,
   IAutoMovieViewSection,
@@ -90,7 +89,7 @@ export function humanTrunkTapeSolve(
     });
   }
   for (const mass of input.masses) {
-    const points: IAutoMovieResult<[number, number][], IAutoMovieGeometryError> = cut(
+    const points: IAutoMovieGeometryError.IResult<[number, number][]> = cut(
       mass,
       input.plane.y,
       owners,
@@ -281,7 +280,7 @@ function cut(
     [number, number],
     ICutOwnersEntry
   >,
-): IAutoMovieResult<[number, number][], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<[number, number][]> {
   const out: [number, number][] = [];
   const axis: IAutoMovieConstructionView["axis"] = mass.view.axis;
   if (

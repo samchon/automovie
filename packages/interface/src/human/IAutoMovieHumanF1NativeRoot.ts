@@ -322,11 +322,9 @@ export namespace IAutoMovieHumanF1NativeRoot {
   }
 
   /** The closed outcome of reading one emitted root column. */
-  export type IInspection = IAutoMovieResult<
-    IAutoMovieHumanF1NativeRootInspected,
-    IAutoMovieGeometryError,
-    IRootRow
-  >;
+  export type IInspection =
+    | IAutoMovieResult.ISuccess<IAutoMovieHumanF1NativeRootInspected, IAutoMovieGeometryError>
+    | IAutoMovieResult.IFailure<IRootRow, IAutoMovieGeometryError>;
 
   /**
    * Original elliptic-radius level controls for one root, with observed radial

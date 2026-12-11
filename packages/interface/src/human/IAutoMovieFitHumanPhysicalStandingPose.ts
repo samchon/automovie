@@ -28,7 +28,9 @@ export namespace IAutoMovieFitHumanPhysicalStandingPose {
   }
 
   /** Fitted motor targets, or errors and the measured residual when available. */
-  export type IResult = IAutoMovieResult<IFitted, IError, IUnresolved>;
+  export type IResult =
+    | IAutoMovieResult.ISuccess<IFitted, IError>
+    | IAutoMovieResult.IFailure<IUnresolved, IError>;
 
   /** Owned native motor goals and their geometric fit residual. */
   export interface IFitted {

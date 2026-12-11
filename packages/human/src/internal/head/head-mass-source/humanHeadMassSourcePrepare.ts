@@ -4,13 +4,12 @@ import {
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadMassSource,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -253,7 +252,7 @@ export function humanHeadMassSourcePrepare(
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const atPole: boolean = site === "vertex";
     // Null above the neck's band or without a neck: the back profile reads.
-    const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> | null =
+    const radialResult: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> | null =
       radius !== null && station <= neck!.band[1]
         ? AutoMovieEngineViewOutlineRead.at(radius, station)
         : null;

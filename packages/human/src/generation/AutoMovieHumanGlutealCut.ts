@@ -1,7 +1,6 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealCut,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -36,7 +35,7 @@ export namespace AutoMovieHumanGlutealCut {
     part: IAutoMovieViewPart,
     y: number,
     count: number,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealCut.IPoint[]> {
     return humanGlutealCutRecords(part, y, count);
   }
 }

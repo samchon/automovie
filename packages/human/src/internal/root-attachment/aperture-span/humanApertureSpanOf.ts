@@ -1,12 +1,11 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanLoftApertureRange } from "../../loft-sampling/loft-aperture/humanLoftApertureRange";
@@ -27,7 +26,7 @@ export function humanApertureSpanOf(
   prepared: IAutoMovieHumanBodyApertures.IPrepared,
   chains: readonly IAutoMovieLoftChain[],
   events: readonly IAutoMovieHumanBranchEvent[],
-): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanApertureSpan.ISpan> {
   const margin: readonly [number, number, number][] = prepared.edge;
   const range: [number, number] = humanLoftApertureRange(margin);
   const tolerance: number = prepared.aperture.depth;

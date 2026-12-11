@@ -4,7 +4,6 @@ import {
   AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionKnot,
@@ -15,7 +14,7 @@ import type {
   IAutoMovieHumanToePart,
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewOutline,
   IAutoMovieViewParallelAxis,
   IAutoMovieViewPart,
@@ -41,7 +40,7 @@ export function humanFootBreadthMeasure(
   foot: IAutoMovieHumanFootPart.IInput,
   toes: readonly IAutoMovieHumanToePart.IInput[],
   definition?: IAutoMovieHumanFootBreadth.IDefinition,
-): IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBreadth.ISupport> {
   if (
     foot.metatarsal === undefined ||
     foot.metatarsal.span[1] <= foot.metatarsal.span[0]
@@ -100,7 +99,7 @@ export function humanFootBreadthMeasure(
         "an admitted foot source declaration",
       );
     const axis: IAutoMovieViewPart["axis"] = part.axis;
-    const velocityResult: IAutoMovieResult<IAffineResult, IAutoMovieGeometryError> = affine(
+    const velocityResult: IAutoMovieGeometryError.IResult<IAffineResult> = affine(
       chart,
       foot.along,
       across,
@@ -241,7 +240,7 @@ function affine(
   along: AutoMovieVector3Tuple,
   across: AutoMovieVector3Tuple,
   origin?: IAutoMovieViewParallelAxis.IOrigin,
-): IAutoMovieResult<IAffineResult, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAffineResult> {
   if (along[1] !== 0 || across[1] !== 0)
     return humanResultFailure(
       "Planar support requires horizontal measuring directions",

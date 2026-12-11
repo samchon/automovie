@@ -1,8 +1,7 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanWalkPartCreate } from "../internal/construction/walk-part/humanWalkPartCreate";
@@ -41,7 +40,7 @@ export namespace AutoMovieHumanWalkPart {
   /** Prepare the production axis and named source once, without a section or loft. */
   export function source(
     input: IAutoMovieHumanWalkPart.IInput,
-  ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> {
     return humanWalkPartSource(input);
   }
 }

@@ -10,8 +10,9 @@ import { humanResultContext } from "./humanResultContext";
  * @evidence contracts/development/testing.md#independent-expectations Two different kinds, paths and values distinguish a retained source refusal from a single synthesized message.
  */
 test("adds context while retaining every geometry finding and its input", (): void => {
-  const refusal: IAutoMovieResult.IFailure<IAutoMovieGeometryError> = {
+  const refusal: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> = {
     success: false,
+    value: null,
     errors: [
       { domain: "geometry", kind: "measurement", severity: "error", path: "$input.station",
         value: 7, expected: "a station in [0, 6]", reason: "Outside the domain", fix: "Move the station inside the domain" },

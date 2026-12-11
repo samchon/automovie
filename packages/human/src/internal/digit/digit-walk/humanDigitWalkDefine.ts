@@ -1,13 +1,12 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanDigitWalk,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -93,7 +92,7 @@ export function humanDigitWalkDefine(
       ),
     }),
   );
-  const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> =
+  const preparedResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
     humanWalkPartSource({
       name: input.name,
       centres: input.centres,

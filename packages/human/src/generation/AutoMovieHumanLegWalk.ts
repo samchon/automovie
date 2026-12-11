@@ -1,11 +1,10 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanLegBones,
   IAutoMovieHumanLegProximal,
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { HUMAN_LEG_WALK_ORDER } from "../internal/leg/leg-walk/HUMAN_LEG_WALK_ORDER";
@@ -135,7 +134,7 @@ export namespace AutoMovieHumanLegWalk {
     bones: Pick<IAutoMovieHumanLegBones.IBones, "hip" | "knee" | "ankle">,
     law: IAutoMovieHumanLegWalk.ILaw,
     gap: number,
-  ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> {
     return humanLegWalkSource(name, bones, law, gap);
   }
 }

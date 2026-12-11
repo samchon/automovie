@@ -1,5 +1,4 @@
 import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**
  * Horizontal original-source cut points with physical station and polar-phase
@@ -23,5 +22,5 @@ export namespace IAutoMovieHumanGlutealCut {
    * Result of AutoMovieHumanGlutealCut.create. Preserve the existing point-only
    * consumer without preparing another field or solving another cut.
    */
-  export type CreateResult = IAutoMovieResult<[number, number][], IAutoMovieGeometryError>;
+  export type CreateResult = IAutoMovieGeometryError.IResult<[number, number][]>;
 }

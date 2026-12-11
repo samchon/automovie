@@ -1,6 +1,5 @@
 import { AutoMovieEngineViewParameter } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSiteShoulder,
   IAutoMovieHumanSectionSource,
@@ -10,7 +9,7 @@ import type {
   IAutoMovieHumanTrunkViewPart,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -236,7 +235,7 @@ export function humanTrunkViewPartDefine(
         a.station - b.station,
     ),
   };
-  const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError> =
+  const axisResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkAxis.IResult> =
     humanTrunkAxisCreate(back, humanSiteControlsOutline(definition, 0), {
       bottom: views.perineum.y,
       ...(top === undefined ? {} : { top: top.y }),

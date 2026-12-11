@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBranchEvent,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanApertureSpanKey } from "../internal/root-attachment/aperture-span/humanApertureSpanKey";
@@ -64,7 +63,7 @@ export namespace AutoMovieHumanApertureSpan {
     prepared: IAutoMovieHumanBodyApertures.IPrepared,
     chains: readonly IAutoMovieLoftChain[],
     events: readonly IAutoMovieHumanBranchEvent[],
-  ): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanApertureSpan.ISpan> {
     return humanApertureSpanOf(prepared, chains, events);
   }
 

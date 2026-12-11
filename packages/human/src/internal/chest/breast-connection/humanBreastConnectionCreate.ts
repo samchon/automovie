@@ -1,11 +1,10 @@
 import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanBreastConnection,
   IAutoMovieHumanGlutealParent,
   IAutoMovieHumanMassSource,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -18,7 +17,7 @@ import type { IHumanBreastConnectionContact } from "./IHumanBreastConnectionCont
  */
 export function humanBreastConnectionCreate(
   input: IAutoMovieHumanBreastConnection.IInput,
-): IAutoMovieResult<IAutoMovieHumanBreastConnection.IConnection, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanBreastConnection.IConnection> {
   if (!input.footprint.every((edge: number): boolean => edge > 0))
     return humanResultFailure(
       "Breast contact needs a positive own footprint",
@@ -27,11 +26,11 @@ export function humanBreastConnectionCreate(
       "positive footprint edges",
       "construction",
     );
-  const parentResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError> =
+  const parentResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> =
     humanGlutealParentTrunkOnly(input.trunk);
   if (!parentResult.success) return parentResult;
   const parent: IAutoMovieHumanGlutealParent.IParent = parentResult.value;
-  const centreResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> =
+  const centreResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
     parent.chord(input.target[1], input.target[2]);
   if (!centreResult.success) return centreResult;
   const centre: IAutoMovieHumanGlutealParent.IChord[] = centreResult.value;
@@ -73,11 +72,11 @@ export function humanBreastConnectionCreate(
         input.shoulder,
       ],
     });
-  function read(phi: number): IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError> {
+  function read(phi: number): IAutoMovieGeometryError.IResult<IHumanBreastConnectionContact> {
     const local: [number, number] = shape(phi).p;
     const y: number = wall[1] + local[0];
     const z: number = wall[2] - local[1];
-    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> =
+    const chords: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
       parent.chord(y, z);
     if (!chords.success) return chords;
     return chords.value.length === 1
@@ -95,7 +94,7 @@ export function humanBreastConnectionCreate(
     let lower: number = -Infinity;
     let upper: number = wall[0];
     for (let k: number = 0; k < count; k++) {
-      const contact: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError> = read(
+      const contact: IAutoMovieGeometryError.IResult<IHumanBreastConnectionContact> = read(
         (2 * Math.PI * k) / count,
       );
       if (!contact.success) return contact;
@@ -135,8 +134,8 @@ export function humanBreastConnectionCreate(
           phases: count,
           contact(
             phi: number,
-          ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact, IAutoMovieGeometryError> {
-            const value: IAutoMovieResult<IHumanBreastConnectionContact, IAutoMovieGeometryError> = read(phi);
+          ): IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.IContact> {
+            const value: IAutoMovieGeometryError.IResult<IHumanBreastConnectionContact> = read(phi);
             if (!value.success) return value;
             const { y, z, chord }: IHumanBreastConnectionContact = value.value;
             return root[0] >= chord.back.x && root[0] <= chord.front.x

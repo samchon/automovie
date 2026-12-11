@@ -2,9 +2,9 @@ import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/inter
 
 /** Keep the source findings while naming the Human operation that used them. */
 export function humanResultContext(
-  result: IAutoMovieResult.IFailure<IAutoMovieGeometryError>,
+  result: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
   label: string,
-): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
   return {
     ...result,
     errors: result.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({

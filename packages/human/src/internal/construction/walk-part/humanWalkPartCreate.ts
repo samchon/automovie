@@ -1,8 +1,7 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanSiteViewPartCreate } from "../../calibration/site-view-part/humanSiteViewPartCreate";
@@ -18,7 +17,7 @@ import { humanResultReason } from "../../result/humanResultReason";
 export function humanWalkPartCreate(
   input: IAutoMovieHumanWalkPart.IInput,
 ): IAutoMovieHumanSourceRealization {
-  const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> = humanWalkPartSource(
+  const built: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> = humanWalkPartSource(
     input,
   );
   return !built.success

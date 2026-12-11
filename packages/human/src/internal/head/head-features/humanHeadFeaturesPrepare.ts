@@ -1,13 +1,12 @@
 import { AutoMovieEngineViewSection } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadEyeOpening,
   IAutoMovieHumanHeadFeatures,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadLipContact,
   IAutoMovieHumanHeadPrior,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -194,7 +193,7 @@ export function humanHeadFeaturesPrepare(
  * One factory's actual return or original thrown value, owned by this
  * preparation.
  */
-type IAttempt = IAutoMovieResult<IAutoMovieHumanHeadFeatures.IFeature[], IAutoMovieGeometryError>;
+type IAttempt = IAutoMovieGeometryError.IResult<IAutoMovieHumanHeadFeatures.IFeature[]>;
 
 /**
  * One dome feature.

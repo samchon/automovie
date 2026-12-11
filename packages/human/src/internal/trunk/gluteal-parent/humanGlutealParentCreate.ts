@@ -9,11 +9,10 @@ import {
   AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
   IAutoMovieHumanGlutealParent,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieRootSearch,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -32,18 +31,18 @@ import { humanGlutealParentTrunkChord } from "./humanGlutealParentTrunkChord";
 export function humanGlutealParentCreate(
   trunk: IAutoMovieViewPart,
   leg: IAutoMovieHumanGlutealParent.ICreateLeg,
-): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError> {
-  const upperResult: IAutoMovieResult<HumanGlutealParentField, IAutoMovieGeometryError> = humanGlutealParentPrepare(
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> {
+  const upperResult: IAutoMovieGeometryError.IResult<HumanGlutealParentField> = humanGlutealParentPrepare(
     trunk,
   );
   if (!upperResult.success) return upperResult;
-  const lowerResult: IAutoMovieResult<HumanGlutealParentField, IAutoMovieGeometryError> = humanGlutealParentPrepare(
+  const lowerResult: IAutoMovieGeometryError.IResult<HumanGlutealParentField> = humanGlutealParentPrepare(
     leg.part,
   );
   if (!lowerResult.success) return lowerResult;
   const upper: HumanGlutealParentField = upperResult.value;
   const lower: HumanGlutealParentField = lowerResult.value;
-  const readerResult: IAutoMovieResult<ChordReader, IAutoMovieGeometryError> = legReader(
+  const readerResult: IAutoMovieGeometryError.IResult<ChordReader> = legReader(
     lower,
     leg.view,
   );
@@ -57,11 +56,11 @@ export function humanGlutealParentCreate(
       chord(
         y: number,
         z: number,
-      ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> {
-        const a: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> =
+      ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> {
+        const a: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
           humanGlutealParentTrunkChord(upper, y, z);
         if (!a.success) return a;
-        const b: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> =
+        const b: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
           lowerReader(y, z);
         if (!b.success) return b;
         return { success: true, value: unite([...a.value, ...b.value]) };
@@ -82,7 +81,7 @@ const BRACKETS: number = 16;
 function legReader(
   field: HumanGlutealParentField,
   view: IAutoMovieConstructionView,
-): IAutoMovieResult<ChordReader, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<ChordReader> {
   if (view.axis.type !== "jointed")
     return humanResultFailure(
       `${field.part.name}: gluteal contact needs the actual jointed leg declaration.`,
@@ -116,7 +115,7 @@ function legReader(
     field.source.domain[0],
     Math.min(field.source.domain[1], runs[1].end),
   ];
-  const boundsResult: IAutoMovieResult<[number, number], IAutoMovieGeometryError> = apBounds(
+  const boundsResult: IAutoMovieGeometryError.IResult<[number, number]> = apBounds(
     field,
     domain,
     centres.slice(0, 3),
@@ -126,12 +125,12 @@ function legReader(
   function chords(
     y: number,
     z: number,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> {
-    const cache: Map<number, IAutoMovieResult<Reading | null, IAutoMovieGeometryError>> = new Map();
-    function evaluate(x: number): IAutoMovieResult<Reading | null, IAutoMovieGeometryError> {
-      const cached: IAutoMovieResult<Reading | null, IAutoMovieGeometryError> | undefined = cache.get(x);
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> {
+    const cache: Map<number, IAutoMovieGeometryError.IResult<Reading | null>> = new Map();
+    function evaluate(x: number): IAutoMovieGeometryError.IResult<Reading | null> {
+      const cached: IAutoMovieGeometryError.IResult<Reading | null> | undefined = cache.get(x);
       if (cached !== undefined) return cached;
-      const value: IAutoMovieResult<Reading | null, IAutoMovieGeometryError> = radial(
+      const value: IAutoMovieGeometryError.IResult<Reading | null> = radial(
         field,
         [x, y, z],
         domain,
@@ -146,7 +145,7 @@ function legReader(
     );
     const readings: IBracketReading[] = [];
     for (const x of starts) {
-      const value: IAutoMovieResult<Reading | null, IAutoMovieGeometryError> = evaluate(x);
+      const value: IAutoMovieGeometryError.IResult<Reading | null> = evaluate(x);
       if (!value.success) return value;
       readings.push({ x, value: value.value });
     }
@@ -163,7 +162,7 @@ function legReader(
       // A failed or empty reading has no residual and stops the root search.
       const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
         (x: number): number | null => {
-          const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError> = evaluate(x);
+          const at: IAutoMovieGeometryError.IResult<Reading | null> = evaluate(x);
           return at.success && at.value !== null ? at.value.residual : null;
         },
         a.x,
@@ -188,7 +187,7 @@ function legReader(
           "construction",
         );
       const root: number = found.value;
-      const at: IAutoMovieResult<Reading | null, IAutoMovieGeometryError> = evaluate(root);
+      const at: IAutoMovieGeometryError.IResult<Reading | null> = evaluate(root);
       if (
         !at.success ||
         at.value === null ||
@@ -243,7 +242,7 @@ function radial(
   field: HumanGlutealParentField,
   point: Vec3,
   domain: [number, number],
-): IAutoMovieResult<Reading | null, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<Reading | null> {
   function plane(station: number): number {
     const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> =
       field.part.axis.at(station);
@@ -323,7 +322,7 @@ function apBounds(
   field: HumanGlutealParentField,
   domain: [number, number],
   centres: Vec3[],
-): IAutoMovieResult<[number, number], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<[number, number]> {
   let radius: number = 0;
   for (const outline of field.source.extents) {
     const stations: number[] = [
@@ -401,7 +400,7 @@ interface Reading {
 type ChordReader = (
   y: number,
   z: number,
-) => IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError>;
+) => IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]>;
 
 /**
  * One AP bracket start with its reading, or null where the plane misses.

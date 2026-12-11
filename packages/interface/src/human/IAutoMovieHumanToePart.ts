@@ -87,7 +87,9 @@ export namespace IAutoMovieHumanToePart {
   }
 
   /** A prepared toe source, or the realization that refused it. */
-  export type ISourceResult = IAutoMovieResult<ISource, IAutoMovieGeometryError, IUnavailableSource>;
+  export type ISourceResult =
+    | IAutoMovieResult.ISuccess<ISource, IAutoMovieGeometryError>
+    | IAutoMovieResult.IFailure<IUnavailableSource, IAutoMovieGeometryError>;
 
   /** Realization record preserved for a refused toe source. */
   export interface IUnavailableSource extends IAutoMovieHumanSourceRealization {

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmBones,
   IAutoMovieHumanArmBreadth,
@@ -11,7 +10,7 @@ import type {
   IAutoMovieHumanSectionSource,
   IAutoMovieHumanSiteControls,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanSiteControlsPrepare } from "../../calibration/site-controls/humanSiteControlsPrepare";
@@ -59,7 +58,7 @@ export function humanArmWalkPrepare(
   connection?: IAutoMovieHumanArmWalk.IShared,
 ): IAutoMovieHumanArmWalk.IPrepared {
   // A shared frame is one its owner already created successfully.
-  const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError> =
+  const arranged: IAutoMovieGeometryError.IResult<IAutoMovieHumanArmFrame.IOutput> =
     connection !== undefined
       ? { success: true, value: connection.frame }
       : humanArmFrameCreate({
@@ -150,7 +149,7 @@ export function humanArmWalkPrepare(
     return fail(
       "The selected deltoid measuring domain enters the elbow turn",
     );
-  const normalized: IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult, IAutoMovieGeometryError> =
+  const normalized: IAutoMovieGeometryError.IResult<IAutoMovieHumanArmBreadth.IResult> =
     humanArmBreadthFit(
       connected,
       name.endsWith("left") ? "left" : "right",

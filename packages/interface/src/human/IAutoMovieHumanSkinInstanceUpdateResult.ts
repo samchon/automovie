@@ -4,8 +4,7 @@ import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryEr
 /** Result of updating a posed realistic Human instance. */
 export type IAutoMovieHumanSkinInstanceUpdateResult = IAutoMovieResult<
   IAutoMovieHumanSkinInstanceUpdateResult.IRevision,
-  IAutoMovieGeometryError,
-  IAutoMovieHumanSkinInstanceUpdateResult.IRevision
+  IAutoMovieGeometryError
 >;
 
 /** The applied or retained instance state. */

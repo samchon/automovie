@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionView,
   IAutoMovieHumanBodyTree,
@@ -13,7 +12,7 @@ import type {
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -203,7 +202,7 @@ function masses(
       const own: IAutoMovieHumanTrunkBuild.IMassLaw =
         side === "left" ? law : mirror(law);
       const name: string = `${kind}.${side}`;
-      const placementResult: IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement, IAutoMovieGeometryError> =
+      const placementResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> =
         humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
       if (!placementResult.success) {
         const failed: IAutoMovieHumanSourceRealization = {
@@ -227,7 +226,7 @@ function masses(
         input.legs?.[side];
       const placement: IAutoMovieHumanTrunkMassPlacement.IPlacement =
         placementResult.value;
-      const connectionResult: IAutoMovieResult<IAutoMovieHumanMassSource.IConnection, IAutoMovieGeometryError> =
+      const connectionResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.IConnection> =
         kind === "breast"
           ? humanBreastConnectionCreate({
               trunk: part,

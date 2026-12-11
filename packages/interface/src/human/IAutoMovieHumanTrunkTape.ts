@@ -1,8 +1,7 @@
-import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../construction/IAutoMovieLoftContract";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieHumanTrunkSectionFamily } from "./IAutoMovieHumanTrunkSectionFamily";
 
 /**
@@ -69,7 +68,7 @@ export namespace IAutoMovieHumanTrunkTape {
    * parent cut into tape points and matching provenance without solving or
    * constructing the parent again.
    */
-  export type ParentRecords = IAutoMovieResult<readonly IParentRecordsItem[], IAutoMovieGeometryError>;
+  export type ParentRecords = IAutoMovieGeometryError.IResult<readonly IParentRecordsItem[]>;
 
   /** One element of `provenance` of one element of `parents` of `IInput`. */
   export interface IInputParentProvenanceItem {
@@ -106,7 +105,7 @@ export namespace IAutoMovieHumanTrunkTape {
      * Ordered chart points in calibration millimetres, or a failure with the
      * reason the source curve could not be read.
      */
-    points: IAutoMovieResult<readonly [number, number][], IAutoMovieGeometryError>;
+    points: IAutoMovieGeometryError.IResult<readonly [number, number][]>;
     /**
      * Original station/phase address of each retained tape point, millimetres
      * and radians.

@@ -1,8 +1,7 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkMassPlacement,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -41,7 +40,7 @@ export namespace AutoMovieHumanTrunkMassPlacement {
     part: IAutoMovieViewPart,
     target: AutoMovieVector3Tuple,
     facing: 1 | -1,
-  ): IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> {
     return humanTrunkMassPlacementOf(part, target, facing);
   }
 }

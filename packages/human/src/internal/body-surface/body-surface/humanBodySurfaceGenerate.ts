@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBodyCalibration,
@@ -8,7 +7,7 @@ import type {
   IAutoMovieHumanSurfaceContext,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
@@ -100,7 +99,7 @@ export function humanBodySurfaceGenerate(
     IAutoMovieHumanApertureSpan.ISpan,
   ][] = [];
   for (const opening of context.apertures) {
-    const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError> =
+    const spanResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanApertureSpan.ISpan> =
       humanApertureSpanOf(
         opening,
         opening.aperture.base !== undefined &&

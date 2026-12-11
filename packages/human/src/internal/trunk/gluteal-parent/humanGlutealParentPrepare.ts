@@ -1,8 +1,7 @@
 import { AutoMovieEngineLoftViewSource } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -14,7 +13,7 @@ import type { HumanGlutealParentField } from "./HumanGlutealParentField";
  * Retain the full original source, refusing unavailable direct fullness
  * explicitly.
  */
-export function humanGlutealParentPrepare(part: IAutoMovieViewPart): IAutoMovieResult<HumanGlutealParentField, IAutoMovieGeometryError> {
+export function humanGlutealParentPrepare(part: IAutoMovieViewPart): IAutoMovieGeometryError.IResult<HumanGlutealParentField> {
   const result: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
   if (result === null)

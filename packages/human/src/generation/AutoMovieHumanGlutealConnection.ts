@@ -1,7 +1,6 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealConnection,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanGlutealConnectionCreate } from "../internal/trunk/gluteal-connection/humanGlutealConnectionCreate";
@@ -14,7 +13,7 @@ export namespace AutoMovieHumanGlutealConnection {
    */
   export function create(
     input: IAutoMovieHumanGlutealConnection.IInput,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IConnection, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealConnection.IConnection> {
     return humanGlutealConnectionCreate(input);
   }
 }

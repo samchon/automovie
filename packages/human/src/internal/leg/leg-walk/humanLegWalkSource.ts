@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegBones,
   IAutoMovieHumanLegWalk,
   IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
@@ -32,7 +31,7 @@ export function humanLegWalkSource(
   bones: Pick<IAutoMovieHumanLegBones.IBones, "hip" | "knee" | "ankle">,
   law: IAutoMovieHumanLegWalk.ILaw,
   gap: number,
-): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> {
   const laws: IAutoMovieHumanLegWalk.ISiteLaw[] = HUMAN_LEG_WALK_SITES.map(
     (s: string): IAutoMovieHumanLegWalk.ISiteLaw => law(s),
   );

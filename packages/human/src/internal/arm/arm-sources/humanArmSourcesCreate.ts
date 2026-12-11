@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanArmFrame,
   IAutoMovieHumanArmHandControls,
   IAutoMovieHumanArmSources,
@@ -10,7 +9,7 @@ import type {
   IAutoMovieHumanHandBones,
   IAutoMovieHumanHandParent,
   IAutoMovieHumanSourceDefinition,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSiteViewPart } from "../../../generation/AutoMovieHumanSiteViewPart";
@@ -81,7 +80,7 @@ export function humanArmSourcesCreate(
   // close no upper-arm tape or bideltoid constraint for a digit request.
   const frame: () => IAutoMovieHumanArmFrame.IOutput =
     AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanArmFrame.IOutput => {
-      const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError> =
+      const value: IAutoMovieGeometryError.IResult<IAutoMovieHumanArmFrame.IOutput> =
         humanArmFrameCreate({
           name: `arm.${side}`,
           bones: { shoulder, elbow, wrist },

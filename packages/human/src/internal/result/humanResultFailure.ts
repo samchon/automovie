@@ -16,9 +16,10 @@ export function humanResultFailure<Reason extends string>(
   value: unknown,
   expected: string,
   kind: IAutoMovieGeometryError["kind"] = "measurement",
-): IAutoMovieResult.IFailure<IAutoMovieGeometryError & { readonly reason: Reason }> {
+): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError & { readonly reason: Reason }> {
   return {
     success: false,
+    value: null,
     errors: [{
       domain: "geometry",
       kind,

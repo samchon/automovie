@@ -18,7 +18,7 @@ export function humanArmBreadthFit(
   domain: IAutoMovieHumanArmBreadth.Domain,
   breadth: number,
   lateral: number,
-): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieHumanArmBreadth.IResult> {
   const target: number = breadth / 2 - lateral;
   if (target <= 0)
     return humanResultFailure(
@@ -47,7 +47,7 @@ export function humanArmBreadthFit(
     };
   }
   // A refused support has no residual; its refusal is kept for the caller.
-  let failure: IAutoMovieResult.IFailure<IAutoMovieGeometryError> | null = null;
+  let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
   function residual(scale: number): number | null {
     const support: ReturnType<typeof humanArmBreadthMaximum> = humanArmBreadthMaximum(
       family(scale),
@@ -60,7 +60,7 @@ export function humanArmBreadthFit(
     }
     return support.value.radius - target;
   }
-  function refused(): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+  function refused(): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
     return failure ?? humanResultFailure(
       "Bideltoid fixed source family lost its support",
       "$input.domain",

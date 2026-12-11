@@ -1,7 +1,6 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -13,7 +12,7 @@ export namespace AutoMovieHumanGlutealParent {
   /** Read one actual trunk without inventing an unrelated leg parent. */
   export function trunkOnly(
     part: IAutoMovieViewPart,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> {
     return humanGlutealParentTrunkOnly(part);
   }
 
@@ -24,7 +23,7 @@ export namespace AutoMovieHumanGlutealParent {
   export function create(
     trunk: IAutoMovieViewPart,
     leg: IAutoMovieHumanGlutealParent.ICreateLeg,
-  ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> {
     return humanGlutealParentCreate(trunk, leg);
   }
 }

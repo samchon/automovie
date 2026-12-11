@@ -1,9 +1,8 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieHumanFootBreadth,
   IAutoMovieHumanFootPart,
   IAutoMovieHumanToePart,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import { humanFootBreadthMeasure } from "../internal/foot/foot-breadth/humanFootBreadthMeasure";
@@ -40,7 +39,7 @@ export namespace AutoMovieHumanFootBreadth {
     foot: IAutoMovieHumanFootPart.IInput,
     toes: readonly IAutoMovieHumanToePart.IInput[],
     definition?: IAutoMovieHumanFootBreadth.IDefinition,
-  ): IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBreadth.ISupport> {
     return humanFootBreadthMeasure(foot, toes, definition);
   }
 }

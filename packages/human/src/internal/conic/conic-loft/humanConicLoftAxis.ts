@@ -4,14 +4,13 @@ import {
   AutoMovieEngineViewAxisJet,
 } from "@automovie/engine";
 import type {
-  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
   IAutoMovieLoftSectionFrame,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieResult,
+  IAutoMovieGeometryError,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
@@ -60,7 +59,7 @@ function carried(
     "centres" | "halves" | "up" | "roll"
   >,
 ): IAutoMovieViewAxis.IAxis {
-  const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> =
+  const madeResult: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> =
     AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
   if (!madeResult.success) throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;
