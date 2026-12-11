@@ -30,7 +30,10 @@ export function standingTransitionsStepOver(
     ...landing
   }: IAutoMovieMotionHumanActionParams["stepOver"] = context.params;
   const { lead, trail }: IAutoMovieMotionHumanStep.IOverMeasure =
-    AutoMovieMotionHumanStep.measureOver(context, { obstacle });
+    AutoMovieMotionHumanStep.measureOver(context, {
+      obstacle,
+      ...(landing.lead === undefined ? {} : { lead: landing.lead }),
+    });
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),

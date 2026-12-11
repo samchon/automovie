@@ -2876,6 +2876,30 @@ describe("step over", () => {
 
   const NEAR: number = 0.28;
 
+  test("reports a body-specific starting range before playing the 10 cm kerb", async () => {
+    const body = await humanFixtureBody("m-large");
+    const kerb = AutoMovieMotionHumanObject.prop(
+      "kerb",
+      requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: HEIGHT })),
+      { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
+    );
+    const entered = motionActionContext(body, {}, { props: [kerb] });
+    const { standOff } = AutoMovieMotionHumanStep.measureOver(entered, { obstacle: "kerb" });
+    const fartherToe = Math.max(
+      prepareSole(body, "left")(entered.entry.pose)[2]!.z,
+      prepareSole(body, "right")(entered.entry.pose)[2]!.z,
+    );
+    assert.ok(nclose(standOff.minimum - standOff.actual, fartherToe - NEAR, AutoMovieEngineFilmTolerance.REFINEMENT));
+    assert.ok(standOff.actual < standOff.minimum);
+    const wanted = standOff.minimum + AutoMovieEngineFilmTolerance.SITE;
+    const repositioned = motionActionContext(body, {}, {
+      at: { x: 0, y: 0, z: standOff.actual - wanted }, props: [kerb],
+    });
+    const adjusted = AutoMovieMotionHumanStep.measureOver(repositioned, { obstacle: "kerb" }).standOff;
+    assert.ok(nclose(adjusted.actual, wanted, AutoMovieEngineFilmTolerance.REFINEMENT));
+    assert.ok(adjusted.minimum < adjusted.actual && adjusted.actual < adjusted.maximum);
+  });
+
   test("Cross a kerb and measure both displayed soles at their authored swing times", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const model = requireArchetypeFixture(AutoMovieArchetypeKerb.create({ kind: "kerb", height: HEIGHT }));

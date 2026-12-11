@@ -1,10 +1,10 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import { WALK_FOOT_STANCE_RISE } from "../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
-import { STEP_OVER_LEAD_CLEARANCE_MAXIMUM_BIN_REFINEMENTS as MAXIMUM_BIN_REFINEMENTS } from "./STEP_OVER_LEAD_CLEARANCE_MAXIMUM_BIN_REFINEMENTS";
+import { STEP_OVER_CLEARANCE_MAXIMUM_BIN_REFINEMENTS as MAXIMUM_BIN_REFINEMENTS } from "./STEP_OVER_CLEARANCE_MAXIMUM_BIN_REFINEMENTS";
 
 /**
- * Prepare a continuous height allowance for the articulated lead sole.
+ * Prepare a continuous height allowance for an articulated sole.
  *
  * The bin endpoints both carry the greatest constraint measured in that bin.
  * Interpolate between them with the same minimum-jerk law as the crossing, so
@@ -12,7 +12,7 @@ import { STEP_OVER_LEAD_CLEARANCE_MAXIMUM_BIN_REFINEMENTS as MAXIMUM_BIN_REFINEM
  * The contact fade vanishes with zero rate and acceleration at each footfall.
  * Between its samples the caller still checks the displayed sole.
  */
-export function stepOverLeadClearance(
+export function prepareStepOverClearance(
   { start, end }: { start: number; end: number },
   needed: (t: number) => number,
 ): {

@@ -118,10 +118,11 @@ export namespace AutoMovieMotionHumanStep {
    * the obstacle, step onto it with `toward`. Lay the phases with
    * `measureOver`.
    *
-   * The sole follows a taut path over the obstacle's declared edge and depth,
-   * with 0.1 m lead and 0.146 m trail clearance (Patla and Rietdyk 1993;
-   * Chou and Draganich 1997). The ankle, toe, and root corrections are fitted
-   * during preparation. Skill and seed change nothing.
+   * The sole follows a rounded path over the declared edge and depth, with
+   * 0.1 m lead and 0.146 m trail clearance (Patla and Rietdyk 1993, Chou and
+   * Draganich 1997). Each swing's fitted height passes smoothly between its
+   * planted endpoints. Ankle, toe and root tracks are prepared before playback.
+   * Skill and seed change nothing.
    *
    * Result: root, trunk and leg tracks, plants on each foot outside its
    * swing, and events at the four instants. A named landing surface carries
@@ -144,20 +145,21 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /**
-   * Measures how long each swing over an obstacle takes for this body,
-   * seconds.
+   * Measures swing times and this body's feasible stand-off from a fixed obstacle.
    *
    * Use it to lay the phases `over` reads. The crossing takes
    * `2.4 sqrt(l / 0.93)` seconds for a hip height `l` in metres, scaled with
    * the body by dynamic similarity (Alexander 1984); the lead swings over 34 %
    * of it and the trail over 32 % (provisional). Skill and seed change
-   * nothing.
+   * nothing. The stand-off runs from the farthest entered toe to the limit of
+   * the far-side landing. Its actual distance uses the midpoint of the ankles.
    *
    * @param context The occurrence's context.
-   * @param props The obstacle.
-   * @returns The lead and trail swings, seconds.
+   * @param props The obstacle and the optional choice of leading foot.
+   * @returns The two swings in seconds and the near-edge range in metres.
    * @throws {AutoMovieMotionHumanRefusal} `participant` on `obstacle` for a
-   *   missing prop or `affordance` for missing or moving crossing geometry.
+   *   missing prop, `affordance` for missing or moving crossing geometry, or
+   *   `parameter` when the kerb's height or depth exceeds this body's range.
    */
   export function measureOver(
     context: IAutoMovieMotionHumanActionContext,

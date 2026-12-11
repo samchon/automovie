@@ -387,6 +387,9 @@ export namespace IAutoMovieMotionHumanStep {
   export interface IMeasureOver {
     /** The obstacle prop's subject. */
     obstacle: string;
+
+    /** The leading foot when the action selects it explicitly. */
+    lead?: AutoMovieHumanSide;
   }
 
   /** How long each swing over an obstacle takes, seconds. */
@@ -396,6 +399,21 @@ export namespace IAutoMovieMotionHumanStep {
 
     /** The trail foot's swing, seconds. */
     trail: number;
+
+    /** Near-edge distance from the midpoint of the entered ankles, metres. */
+    standOff: IStandOff;
+  }
+
+  /** Where the rig can start relative to the fixed near edge, in metres. */
+  export interface IStandOff {
+    /** The farthest entered toe projected along the crossing. */
+    minimum: number;
+
+    /** The farthest near edge that still permits a landing beyond the obstacle. */
+    maximum: number;
+
+    /** The measured near edge of the named obstacle at the current entry. */
+    actual: number;
   }
 
   /**

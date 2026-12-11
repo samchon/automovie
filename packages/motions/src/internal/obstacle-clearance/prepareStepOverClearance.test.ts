@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { stepOverLeadClearance } from "./stepOverLeadClearance";
+import { prepareStepOverClearance } from "./prepareStepOverClearance";
 
-describe("stepOverLeadClearance", () => {
+describe("prepareStepOverClearance", () => {
   test("vanishes at span endpoints, covers measured interior demands, and bounds per-bin refinements", () => {
-    const allowance = stepOverLeadClearance(
+    const allowance = prepareStepOverClearance(
       { start: 1, end: 2 },
       (t: number): number => (t > 1.3 && t < 1.7 ? 0.04 : 0),
     );

@@ -32,7 +32,7 @@ import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
 import { vectorKeys as prepareStepOverVectorKeys } from "./vectorKeys";
 
 /**
- * Fit the legacy clearance corrections before playback. The fitted curves
+ * Fit the prepared sole trajectories before playback. The fitted curves
  * are checked in world ankle position and attitude and in the rig origin and
  * toe angles, with event and contact knots fixed (AutoKnots, see placeHumanKeys).
  */
@@ -41,7 +41,7 @@ export function prepareTracks(
   plan: IStepOverPrepared,
   required: readonly number[],
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  // A clearance retry changes only part of the lead swing. Reuse every
+  // A clearance retry changes only part of one swing. Reuse every
   // pose at a second whose prepared height and toe curve have not changed.
   const source: IStepOverTrackSource = plan.prepareTrackSource();
   const postures: Map<number, IPrepareStepOverCachedPosture> = new Map();
@@ -74,16 +74,16 @@ export function prepareTracks(
             times.every((time, i) => time === previous.times[i])
               ? previous
               : undefined;
-          // On the same grid, a lead correction cannot change the pelvis or
+          // On the same grid, a local clearance change leaves the pelvis and
           // the opposite foot. Their prepared readers already fit these keys.
           const root: (t: number) => IAutoMovieVector3 =
             reusable?.root ?? prepareStepOverPrepareVector(keys, (posture) => posture.root);
           const left: ReturnType<typeof prepareFootRead> =
-            reusable !== undefined && source.lead !== "left"
+            reusable !== undefined && source.changed !== "left"
               ? reusable.left
               : prepareFootRead(keys, "left");
           const right: ReturnType<typeof prepareFootRead> =
-            reusable !== undefined && source.lead !== "right"
+            reusable !== undefined && source.changed !== "right"
               ? reusable.right
               : prepareFootRead(keys, "right");
           lastFit = { times: [...times], root, left, right };
