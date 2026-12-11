@@ -237,6 +237,7 @@ export function createEquineTeamArchetype(
   type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
   const firstCoupling: IAutoMovieTransform = towed.frame("coupling", 0);
   const guideTravel: number = Math.min(...rigs.map((rig) => rig.draft.x));
+  const guides: Map<number, { minimum: number; maximum: number }> = new Map();
   const bars = placed.map((place, k) => {
     const horse = rides[k]!.at(0);
     return EQUINE_HARNESS_SIDES.map(([side, sign]) => {
@@ -254,9 +255,26 @@ export function createEquineTeamArchetype(
         EQUINE_TEAM_SAG_POINTS,
         AutoMovieEngineFilmTolerance.REFINEMENT,
       );
-      return { side, local, lay, eye: prepareEquineDraftLink(length, guideTravel) };
+      const base: IAutoMovieVector3 = { ...local, z: local.z - guideTravel };
+      const row = guides.get(base.z);
+      // The crossmember includes the pole centre even when one guide is off-centre.
+      if (row === undefined)
+        guides.set(base.z, {
+          minimum: Math.min(0, base.x),
+          maximum: Math.max(0, base.x),
+        });
+      else {
+        row.minimum = Math.min(row.minimum, base.x);
+        row.maximum = Math.max(row.maximum, base.x);
+      }
+      return { side, local, base, lay, eye: prepareEquineDraftLink(length, guideTravel) };
     });
   });
+  const crossmembers = [...guides].flatMap(([z, { minimum, maximum }]) =>
+    minimum === maximum
+      ? []
+      : [[{ x: maximum, y: 0, z }, { x: minimum, y: 0, z }]],
+  );
 
   return {
     duration: head.duration,
@@ -306,14 +324,22 @@ export function createEquineTeamArchetype(
       : Math.min(1, (seconds - brake) / (head.duration - brake));
     const springReturn: number = release * release * (3 - 2 * release);
     const lines: AutoMovieArchetypeRide.ILineState[] = [];
-    const guides: Map<number, { minimum: number; maximum: number }> = new Map();
+    const hands = reined
+      ? EQUINE_HARNESS_SIDES.map(([side]) => [
+          side,
+          AutoMovieArchetypeFrame.compose(
+            carried.placement,
+            carried.archetype.affordance(`${side}LineGrip`).frame,
+          ).translation,
+        ] as const)
+      : [];
     placed.forEach(
       (place: AutoMovieArchetypeEquineTeamPlan.IPlace, k: number): void => {
         const sample: AutoMovieArchetypeRide.ISample<
           AutoMovieArchetypeEquine.Affordance,
           AutoMovieArchetypeEquine.Dimension
         > = samples[k]!;
-        for (const { side, local, lay, eye } of bars[k]!) {
+        for (const { side, local, base, lay, eye } of bars[k]!) {
           const from: IAutoMovieVector3 = partEquineTeamArchetype(
             sample,
             EQUINE_HARNESS_ENDS.draft[side],
@@ -325,10 +351,6 @@ export function createEquineTeamArchetype(
             radius: AutoMovieArchetypeCart.TRACE,
             points: lay(from, to),
           });
-          const base: IAutoMovieVector3 = {
-            ...local,
-            z: local.z - guideTravel,
-          };
           const rear: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(coupling, base);
           if (AutoMovieEngineVector3.distance(rear, to) > 0)
             lines.push({
@@ -336,13 +358,6 @@ export function createEquineTeamArchetype(
               radius: AutoMovieArchetypeCart.TRACE,
               points: [rear, to],
             });
-          const row = guides.get(base.z);
-          if (row === undefined)
-            guides.set(base.z, { minimum: base.x, maximum: base.x });
-          else {
-            row.minimum = Math.min(row.minimum, base.x);
-            row.maximum = Math.max(row.maximum, base.x);
-          }
         }
         if (
           place.role === "wheeler" &&
@@ -364,37 +379,23 @@ export function createEquineTeamArchetype(
           });
 
         // The reins from each bit ring to the box driver's hand on its side.
-        if (reined)
-          for (const [side] of EQUINE_HARNESS_SIDES)
-            lines.push({
-              id: `rein-${k}-${side}`,
-              radius: AutoMovieArchetypeCart.LINE / 2,
-              points: [
-                partEquineTeamArchetype(sample, EQUINE_HARNESS_ENDS.bit[side]),
-                AutoMovieArchetypeFrame.compose(
-                  carried.placement,
-                  carried.archetype.affordance(`${side}LineGrip`).frame,
-                ).translation,
-              ],
-            });
+        for (const [side, hand] of hands)
+          lines.push({
+            id: `rein-${k}-${side}`,
+            radius: AutoMovieArchetypeCart.LINE / 2,
+            points: [
+              partEquineTeamArchetype(sample, EQUINE_HARNESS_ENDS.bit[side]),
+              { ...hand },
+            ],
+          });
       },
     );
-    let guide: number = 0;
-    for (const [z, { minimum, maximum }] of guides) {
-      // Each transverse member is carried by the pole. Include the pole
-      // centre even in a rank with one off-centre fitted guide.
-      const left: number = Math.max(0, maximum);
-      const right: number = Math.min(0, minimum);
-      if (left === right) continue;
+    for (const [guide, ends] of crossmembers.entries())
       lines.push({
-        id: `draft-crossmember-${guide++}`,
+        id: `draft-crossmember-${guide}`,
         radius: 2 * AutoMovieArchetypeCart.TRACE,
-        points: [
-          AutoMovieArchetypeFrame.point(coupling, { x: left, y: 0, z }),
-          AutoMovieArchetypeFrame.point(coupling, { x: right, y: 0, z }),
-        ],
+        points: ends.map((end) => AutoMovieArchetypeFrame.point(coupling, end)),
       });
-    }
     return {
       stage,
       horses: samples,
