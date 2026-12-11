@@ -106,7 +106,12 @@ describe("prepareLeggedTableDuties", () => {
       assert.ok(!duties.success);
       assert.equal(duties.axis, `table.gaits.walk.rows[0].${field}`);
       assert.equal(duties.value, 0.625);
-      assert.deepEqual(duties.feasible, { type: "range", minimum: 0, maximum: 0.4, unit: "s" });
+      assert.deepEqual(duties.feasible, {
+        kind: "range",
+        minimum: 0,
+        maximum: 0.4,
+        unit: "s",
+      });
     },
   );
 });

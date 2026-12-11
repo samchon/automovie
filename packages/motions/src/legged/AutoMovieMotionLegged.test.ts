@@ -210,7 +210,7 @@ describe("AutoMovieMotionLegged.plan pair stances", () => {
   test("interpolates each pair's own stance and keeps the omitted pair's row stance", () => {
     const planned = AutoMovieMotionLegged.plan({ ...props(), table: table(walk) });
     assert.ok(planned.success);
-    const stride = planned.value.strides[1]!;
+    const stride = planned.data.strides[1]!;
     assert.equal(stride.footfalls.length, 4);
     for (const footfall of stride.footfalls)
       assert.ok(
@@ -230,7 +230,10 @@ describe("AutoMovieMotionLegged.plan pair stances", () => {
         table: table({ ...walk, rows: [{ ...walk.rows[0]!, stances: { [pair]: duration } }, walk.rows[1]!] }),
       });
       assert.ok(!refused.success);
-      assert.equal(refused.axis, `table.gaits.walk.rows[0].stances.${pair}`);
+      assert.deepEqual(
+        refused.errors.map(({ axis }) => axis),
+        [`table.gaits.walk.rows[0].stances.${pair}`],
+      );
     }
   });
 });

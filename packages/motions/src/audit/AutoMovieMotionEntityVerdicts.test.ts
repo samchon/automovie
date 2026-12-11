@@ -74,8 +74,9 @@ describe("audit entity verdicts", () => {
       entity,
       trajectory: trajectory.plan,
     });
-    if (!moved.success) throw new Error(moved.reason);
-    const { plan, footfalls } = moved;
+    if (!moved.success)
+      assert.fail(moved.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"));
+    const { plan, footfalls } = moved.data;
     const stances: IAutoMovieMotionEntityVerdicts.IStance[] =
       footfalls.stances.map(
         (

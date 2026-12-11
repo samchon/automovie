@@ -99,7 +99,7 @@ describe("planFootfalls", () => {
     assert.ok(!result.success);
     assert.equal(result.axis, "trajectory.speed");
     assert.deepEqual(result.feasible, {
-      type: "range",
+      kind: "range",
       minimum: 1,
       maximum: 2,
       unit: "m/s",

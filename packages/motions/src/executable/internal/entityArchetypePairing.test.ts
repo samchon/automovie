@@ -139,18 +139,22 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
       lift: { legs: 0.1 },
     },
   });
-  if (!walk.success) assert.fail(walk.reason);
+  if (!walk.success)
+    assert.fail(
+      walk.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"),
+    );
+  const { plan, footfalls } = walk.data;
   for (const side of ["left", "right"] as const) {
     const foot = `${side}Foot` as const;
     const link = entity.effectors.find(({ id }) => id === foot);
     assert.deepEqual(link?.chain, [`${side}Knee`, `${side}Hock`, foot]);
-    const stance = walk.footfalls.stances.find(
-      ({ effector, start, end }) => effector === foot &&
-        start >= walk.plan.start && end <= walk.plan.end,
+    const stance = footfalls.stances.find(
+      ({ effector, start, end }) =>
+        effector === foot && start >= plan.start && end <= plan.end,
     );
     assert.ok(stance);
     const read = (t: number): IAutoMovieVector3 =>
-      prepared.pose(walk.plan.pose(t)).effectors[foot]!.position;
+      prepared.pose(plan.pose(t)).effectors[foot]!.position;
     const span: number = stance.end - stance.start;
     const first: IAutoMovieVector3 = read(stance.start + 0.25 * span);
     const last: IAutoMovieVector3 = read(stance.start + 0.75 * span);
