@@ -85,7 +85,7 @@ export function prepareHumanTrunkWithinTuck(
       );
       const reach: number =
         radius(goal) + Math.sqrt(Math.max(0, tolerance * tolerance - along * along));
-      if (far <= reach) break;
+      if (far - reach <= 8 * Number.EPSILON * Math.max(far, reach)) break;
       const resolved: IAutoMovieResolvedBones = bones(
         authored(tucked, tucked.joints),
       );

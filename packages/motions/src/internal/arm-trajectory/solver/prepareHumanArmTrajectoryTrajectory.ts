@@ -18,6 +18,7 @@ import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVa
 import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 import { humanArmTrajectoryGrid } from "../humanArmTrajectoryGrid";
+import type { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryContactContinuation } from "./HumanArmTrajectoryContactContinuation";
 import type {
   IAdmittedHumanArmTrajectory,
@@ -34,6 +35,7 @@ import {
  * Parameter props: The planner's readers.
  * Parameter inheritedPace: The original coupled speed limits for a separate trial
  * of one member.
+ * Parameter contextOf: The group's prepared body and limb geometry.
  * Parameter certificateOnly: Whether to keep a vanished swivel's refusal for
  * the authored route.
  * Returns: The trajectories in the group's order and the admission; none
@@ -43,6 +45,7 @@ export function prepareHumanArmTrajectoryTrajectory(
   props: IHumanArmTrajectoryProps,
   inheritedPace: ((t: number) => number) | undefined,
   fits: readonly ReturnType<typeof prepareFitHumanLimb>[],
+  contextOf: ReturnType<typeof prepareHumanArmTrajectoryContext>,
   certificateOnly: boolean = false,
 ): IAdmittedHumanArmTrajectory | undefined {
   const { span, arms } = props;
@@ -181,6 +184,7 @@ export function prepareHumanArmTrajectoryTrajectory(
       ),
       props.tempo,
       inheritedPace,
+      contextOf,
     );
   return HumanArmTrajectoryContactContinuation(held, read, props.tempo);
 }

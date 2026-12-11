@@ -108,15 +108,26 @@ function prepareRoute(
     reader.prop.shapes ?? [],
     [...actor, ...receiving],
   );
-  if (!clearsOverheadOriginSpan(entry, lifted, sweep, -AutoMovieEngineFilmTolerance.RIGID) ||
-      !clearsOverheadOriginSpan(lifted, placed, sweep, -AutoMovieEngineFilmTolerance.RIGID))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "prop",
-      value: props.prop,
-      reason: "the rigid shell's route intersects the head or upper body",
-      fix: "present the shell farther out, lower the recipient's head or use a shell that fits",
-    });
+  certify("lift", entry, lifted);
+  certify("descent", lifted, placed);
+
+  function certify(
+    phase: string,
+    from: IAutoMovieRigidTransform,
+    to: IAutoMovieRigidTransform,
+  ): void {
+    const minimum: number = -AutoMovieEngineFilmTolerance.RIGID;
+    clearsOverheadOriginSpan(from, to, sweep, minimum,
+      (ratio: number, gap: number): never => {
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "prop",
+          value: { prop: props.prop, phase, ratio, gap },
+          reason: `the rigid shell's ${phase} cannot be certified at ${(ratio * 100).toFixed(1)}% with its head or body gap at ${(gap * 1000).toFixed(2)} mm against a ${(minimum * 1000).toFixed(2)} mm minimum`,
+          fix: "present the shell farther out, lower the recipient's head or use a shell that fits",
+        });
+      });
+  }
   return {
     entry,
     lifted,

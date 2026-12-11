@@ -197,29 +197,28 @@ function prepareCandidates(
     );
     if (near.length === 0) return degrees(depth, upperArm);
 
-    // The wrist's own signed clearance when the goal puts it inside a shape,
-    // which no elbow place changes; 0 for a wrist outside the body. A shape
-    // the wrist surely lies outside of has a positive distance, which the
-    // least with 0 ignores, so it is not queried. Only fixed posed geometry
-    // is shared through this candidate; every selected wrist/sample still
-    // runs its actual signed-distance query.
+    // The goal may put the wrist inside a shape or against a support.
+    // Both constraints use the same signed distance at the wrist.
     let grazing: number = 0;
-    for (const { shape, distance, beyond } of near)
-      if (goal && !shape.free && !beyond(wrist, MARGIN))
-        grazing = Math.min(grazing, distance(wrist, wrist));
-
-    // The wrist's shortfall from the room it needs from a shape the goal
-    // lays the hand on: the goal puts the hand on its surface.
     let resting: number = 0;
-    for (const { shape, distance, beyond } of near)
-      if (goal && shape.rest && !beyond(wrist, pressed + MARGIN))
-        resting = Math.min(resting, distance(wrist, wrist) - pressed);
+    if (goal)
+      for (const { shape, distance, beyond } of near) {
+        const mayGraze: boolean = !shape.free && !beyond(wrist, MARGIN);
+        const mayRest: boolean = shape.rest && !beyond(wrist, pressed + MARGIN);
+        if (!mayGraze && !mayRest) continue;
+        const clearance: number = distance(wrist, wrist);
+        if (mayGraze) grazing = Math.min(grazing, clearance);
+        if (mayRest) resting = Math.min(resting, clearance - pressed);
+      }
 
+    const dx: number = wrist.x - elbow.x;
+    const dy: number = wrist.y - elbow.y;
+    const dz: number = wrist.z - elbow.z;
     for (const { s, needed } of samples) {
       const point: IAutoMovieVector3 = {
-        x: elbow.x + (wrist.x - elbow.x) * s,
-        y: elbow.y + (wrist.y - elbow.y) * s,
-        z: elbow.z + (wrist.z - elbow.z) * s,
+        x: elbow.x + dx * s,
+        y: elbow.y + dy * s,
+        z: elbow.z + dz * s,
       };
       for (const { shape, distance, beyond } of near) {
         // A shape that cannot ask more than the depth already found leaves

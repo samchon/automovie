@@ -172,9 +172,18 @@ export function humanArmPlannedPlanned(
   // The trajectory an animation system lays (`AutoMovieMotionHumanArmTrajectory`)
   // on a reading, kept when the model's own reading admits it; otherwise
   // the optimiser's seed.
+  let trajectoryContext: ReturnType<typeof prepareHumanArmTrajectoryContext> | undefined;
   function lay(
     chosen: IChosen,
   ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
+    // Goal-family trials share the body's geometry and each arm's chart.
+    // The trajectory mirror uses the right arm first.
+    trajectoryContext ??= prepareHumanArmTrajectoryContext(
+      body,
+      carries.map(({ side }): AutoMovieHumanSide =>
+        carries[0]!.side === "right" ? side : side === "left" ? "right" : "left",
+      ),
+    );
     return prepareHumanArmTrajectoryTrajectory(
       {
         body,
@@ -187,6 +196,7 @@ export function humanArmPlannedPlanned(
       },
       inheritedPace,
       prepared.fits,
+      trajectoryContext,
       certificateOnly,
     );
   }

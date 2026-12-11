@@ -172,9 +172,14 @@ function course(
     assistedSeat: sweeps.seating,
     carriedSeat: sweeps.carried,
   };
-  const admit: AdmitOverheadSpan = (phase, from, to): boolean =>
-    clearsOverheadOriginSpan(from, to, phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
-    clearsOverheadOriginSpan(from, to, actor, -AutoMovieEngineFilmTolerance.RIGID);
+  const admit: AdmitOverheadSpan = (phase, from, to, onRefusal): boolean => {
+    function clears(surface: string, sweep: IOverheadSweep, minimum: number): boolean {
+      return clearsOverheadOriginSpan(from, to, sweep, minimum,
+        (ratio: number, gap: number): void => onRefusal?.(surface, ratio, gap, minimum));
+    }
+    return clears("wearer's body against the loop and carrying hands", phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
+      clears("dresser's body against the loop", actor, -AutoMovieEngineFilmTolerance.RIGID);
+  };
   const path: IOverheadStops = prepareOverheadPath({
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   }).stops(entry, handGap, admit);

@@ -212,7 +212,17 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
     admit?: AdmitOverheadSpan,
   ): ICourse {
     const lowered: IAutoMovieRigidTransform = atFall(0);
-    if (admit !== undefined && !admit("lift", start, apex.frame))
+    const lifted: boolean | undefined = admit?.("lift", start, apex.frame,
+      (surface: string, ratio: number, gap: number, minimum: number): never => {
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "prop",
+          value: { phase: "lift", surface, ratio, gap },
+          reason: `the loop's lift to the crown cannot be certified at ${(ratio * 100).toFixed(1)}% with ${surface} at a ${(gap * 1000).toFixed(2)} mm gap against a ${(minimum * 1000).toFixed(2)} mm minimum`,
+          fix: "present the loop clear of both bodies before lifting",
+        });
+      });
+    if (lifted === false)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "prop",
