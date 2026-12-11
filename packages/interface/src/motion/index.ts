@@ -1152,7 +1152,6 @@ export type * from "./IAutoMovieMotionPhasesCycleSpan";
 export type * from "./IAutoMovieMotionPhraseDurations";
 export type * from "./IAutoMovieMotionPlayback";
 export type * from "./IAutoMovieMotionPose";
-export type * from "./IAutoMovieMotionPreparationSuccess";
 export type * from "./IAutoMovieMotionProfile";
 export type * from "./IAutoMovieMotionProfileBraked";
 export type * from "./IAutoMovieMotionProfileDamped";
