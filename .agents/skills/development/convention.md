@@ -62,7 +62,7 @@ Model a new SDK operation on an open-source API when one solves the same problem
 
 Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
 
-Use `IAutoMovieResult<T, ErrorT>` for an operation that returns a value and recoverable findings. Define `T` once for the operation and use the same type on success and failure. Keep usable partial values in that type and use `T | null` when the operation can produce no value. Put failure reasons in `errors`. Keep payload types that belong to a single operation in its namespace.
+Use `IAutoMovieResult<T, ErrorT>` for an operation that returns a value and recoverable findings. Both outcomes share `T` by default. Use `IAutoMovieResult<T, ErrorT, FallbackT>` when failure actually returns a different value type. The failure branch always carries its value in `value`. Retain usable partial values and use `null` when failure produces no value. Put failure reasons in `errors`. Use the result type directly and keep payload types that belong to a single operation in its namespace.
 
 ## Comments
 
