@@ -201,7 +201,17 @@ export async function motionCapture(): Promise<void> {
             out: path.join(ROOT, "media", "video", capture.name),
             ffmpeg,
           });
-          console.log(`  video ${written.video}: ${written.frames} frames`);
+          for (const warning of written.warnings ?? [])
+            console.warn("  video warning", warning);
+          if (written.success) {
+            const { video, frames } = written.value;
+            console.log(`  video ${video}: ${frames} frames`);
+          } else {
+            ++failed;
+            console.error("  video failed", written.errors);
+            if (written.value?.report !== undefined)
+              console.error("  video report", written.value.report);
+          }
         }
       } catch (error: unknown) {
         console.log(
