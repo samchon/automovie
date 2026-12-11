@@ -17,8 +17,8 @@ import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieM
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { prepareBaseStand } from "../base/prepareBaseStand";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { prepareStandPart } from "../foot-support/prepareStandPart";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -75,8 +75,8 @@ export function movingSupportRide(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "riding" | "rideEnd" | "end"> = clock.value;
-  const support: ReturnType<typeof prepareBaseStand> = prepareBaseStand(context, {
-    phases,
+  const support: ReturnType<typeof prepareStandPart> = prepareStandPart(context, {
+    end: phases.end,
     on: carrier,
     ...(sway === undefined ? {} : { sway }),
   });
