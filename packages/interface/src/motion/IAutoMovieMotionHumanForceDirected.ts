@@ -1,8 +1,5 @@
 /** Which way an impulse tips a body (`AutoMovieMotionHumanForce.direction`). */
 export interface IAutoMovieMotionHumanForceDirected {
-  /** Read. */
-  success: true;
-
   /** The quarter it pushes the body toward, by the body's own heading. */
   toward: "front" | "back" | "left" | "right";
 

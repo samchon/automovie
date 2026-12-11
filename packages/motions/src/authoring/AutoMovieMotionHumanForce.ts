@@ -3,7 +3,8 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanForceImpulsed,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionError,
+  IAutoMovieValidation,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -271,9 +272,7 @@ export namespace AutoMovieMotionHumanForce {
   export function impulse(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IImpulseProps,
-  ):
-    | IAutoMovieMotionHumanForceImpulsed
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError> {
     return readHumanPushImpulse(context, props);
   }
 
@@ -296,9 +295,7 @@ export namespace AutoMovieMotionHumanForce {
   export function direction(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IDirectionProps,
-  ):
-    | IAutoMovieMotionHumanForceDirected
-    | IAutoMovieMotionHumanMeasureFailure {
+  ): IAutoMovieValidation<IAutoMovieMotionHumanForceDirected, IAutoMovieMotionError> {
     return readHumanForceDirection(context, props);
   }
 

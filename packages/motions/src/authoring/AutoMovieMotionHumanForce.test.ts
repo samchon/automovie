@@ -384,18 +384,18 @@ describe("force push window", () => {
       ],
     });
     assert.ok(result.success &&
-        vclose(result.impulse, { x: 6, y: 0, z: 2 }, 1e-9) &&
-        nclose(result.velocity.x, 6 / body.massModel.mass, 1e-9) &&
-        nclose(result.velocity.z, 2 / body.massModel.mass, 1e-9) &&
-        result.height > 0, "integrated load gives the expected momentum and velocity");
+        vclose(result.data.impulse, { x: 6, y: 0, z: 2 }, 1e-9) &&
+        nclose(result.data.velocity.x, 6 / body.massModel.mass, 1e-9) &&
+        nclose(result.data.velocity.z, 2 / body.massModel.mass, 1e-9) &&
+        result.data.height > 0, "integrated load gives the expected momentum and velocity");
     const read = AutoMovieMotionHumanForce.direction(context, {
       impulse: { x: 2, y: 6, z: 0 },
     });
-    assert.ok(read.success && read.toward === "front" &&
-        nclose(read.angle, 0, 1e-9) && nclose(read.size, 2, 1e-9), "world +X is front, and size ignores the vertical component");
+    assert.ok(read.success && read.data.toward === "front" &&
+        nclose(read.data.angle, 0, 1e-9) && nclose(read.data.size, 2, 1e-9), "world +X is front, and size ignores the vertical component");
     const vertical = AutoMovieMotionHumanForce.direction(context, {
       impulse: { x: 0, y: 6, z: 0 },
     });
-    assert.ok(!vertical.success && vertical.axis === "impulse", "vertical has no floor heading");
+    assert.ok(!vertical.success && vertical.errors[0]!.axis === "impulse", "vertical has no floor heading");
   });
 });
