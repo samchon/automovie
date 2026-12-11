@@ -1310,7 +1310,7 @@ describe("handling selective set down", () => {
         },
       });
     const staged: AutoMovieMotionHumanChain =
-      AutoMovieMotionHumanSelectiveSetDown.stage(params).chain;
+      requireMotionValue(AutoMovieMotionHumanSelectiveSetDown.stage(params)).chain;
     function film(
       composition: IAutoMovieComposition,
       props: readonly IAutoMovieMotionHumanProp[],

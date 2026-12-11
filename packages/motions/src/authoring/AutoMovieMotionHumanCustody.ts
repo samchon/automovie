@@ -218,8 +218,7 @@ export namespace AutoMovieMotionHumanCustody {
    * Settlement mounts the selected item and the retained item stays in hand.
    * Compose the returned phases and base with the action's authoring data.
    *
-   * @throws {Error} If the grips, tabletop or displayed
-   *   transport cannot keep purchase and clearance.
+   * @returns The phases and base or findings for the grips, tabletop and transport.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The working hand acquires both named loose items and keeps one in its palm while placing and releasing the other.
    * @evidence contracts/development/implementation.md#principled-implementation The plan transitions from the retained item's pinch to the palm grip, then from the selected item's pinch to tabletop support.
@@ -228,7 +227,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function prepareSelectivePlacement(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
-  ): Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base"> {
+  ): ReturnType<typeof custodyPrepareSelectivePlacement> {
     return custodyPrepareSelectivePlacement(context, props);
   }
 

@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -17,9 +19,11 @@ import { planSelectiveSetDown } from "../prehension/planSelectiveSetDown";
 export function custodyPrepareSelectivePlacement(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
-): Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base"> {
+): IAutoMovieResult<Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base">, IAutoMovieMotionError, null> {
+  const planned: ReturnType<typeof planSelectiveSetDown> = planSelectiveSetDown(context, props);
+  if (!planned.success) return planned;
   const motion: ReturnType<typeof planHumanAction> = planHumanAction(
-    planSelectiveSetDown(context, props),
+    planned.value,
     context,
   );
   const phases: IAutoMovieMotionHumanPhases<string> =
@@ -28,8 +32,9 @@ export function custodyPrepareSelectivePlacement(
         { name: "setDown", length: motion.end, fixed: true, event: false },
       ],
     });
-  return {
+  const value: Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base"> = {
     phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
     base: prepareHumanPlan(motion),
   };
+  return { ...planned, value };
 }

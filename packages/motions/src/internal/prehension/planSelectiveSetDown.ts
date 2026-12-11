@@ -36,6 +36,7 @@ import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -49,7 +50,7 @@ import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripCl
 import { prepareHumanGripPhalanges } from "../body-kinematics/prepareHumanGripPhalanges";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/motionHumanHeld";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
 import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import type { ISelectiveSetDownGrip } from "../grasp/ISelectiveSetDownGrip";
@@ -88,8 +89,8 @@ import { readPrehensionAperture } from "./readPrehensionAperture";
 import { readPrehensionCarryDuration } from "./readPrehensionCarryDuration";
 import { readPrehensionDuration } from "./readPrehensionDuration";
 import { readPrehensionPeak } from "./readPrehensionPeak";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
@@ -110,8 +111,11 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 export function planSelectiveSetDown(
   context: IAutoMovieMotionHumanActionContext,
   stage: IAutoMovieMotionHumanCustody.ISelectivePlacement,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, offset: start } = context;
+  function decline(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return refuseHumanMotion(selectiveFinding(axis, reason), start);
+  }
   // The load phase between contact and lift-off (Johansson and Westling 1984).
   const loading: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.load",
@@ -121,7 +125,7 @@ export function planSelectiveSetDown(
   const hand: typeof stage.hand = stage.hand;
   const otherHand: typeof hand = hand === "left" ? "right" : "left";
   if (entry.holds[hand] !== undefined)
-    throw refusal(
+    return decline(
       "hand",
       "start with the assigned performer and a free working hand",
     );
@@ -130,10 +134,14 @@ export function planSelectiveSetDown(
     stage.selected.prop === stage.table.prop ||
     stage.retained.prop === stage.table.prop
   )
-    throw refusal("items", "use two loose subjects and a separate fixed table");
+    return decline("items", "use two loose subjects and a separate fixed table");
 
-  const chosen: ILoose = item(context, stage.selected);
-  const keeper: ILoose = item(context, stage.retained);
+  const selected: ReturnType<typeof item> = item(context, stage.selected);
+  if (!selected.success) return selected;
+  const retained: ReturnType<typeof item> = item(context, stage.retained);
+  if (!retained.success) return retained;
+  const chosen: ILoose = selected.value;
+  const keeper: ILoose = retained.value;
   const table: IAutoMovieMotionHumanPropReader = context.prop(stage.table.prop);
   const face: IHumanMaterialContactFace | undefined =
     table.prop.fixed === true &&
@@ -146,7 +154,7 @@ export function planSelectiveSetDown(
   const tableFrame: IAutoMovieRigidTransform = table.frame(start);
   const mark: IAutoMovieVector3 = stage.table.mark;
   if (face === undefined || tableShapes.length === 0 || mark.y !== 0)
-    throw refusal(
+    return decline(
       "table",
       "name a fixed tabletop and a mark in its face plane",
     );
@@ -176,7 +184,7 @@ export function planSelectiveSetDown(
     !supported(chosen.shape, chosen.frame, face, chosenGap) ||
     !supported(keeper.shape, keeper.frame, face, keeperGap)
   )
-    throw refusal(
+    return decline(
       "table",
       "start each item on its own exposed face on the named table",
     );
@@ -187,7 +195,7 @@ export function planSelectiveSetDown(
   if (
     itemDistance(chosen.frame, keeper.frame) <= SELECTIVE_SET_DOWN_CONTACT
   )
-    throw refusal(
+    return decline(
       "items",
       "leave independent material clearance between the loose items",
     );
@@ -199,14 +207,14 @@ export function planSelectiveSetDown(
   const both: ISelectiveSetDownGrip | undefined =
     prepareSelectiveSetDownGrip(body, hand, chosen.shape, keeper.shape);
   if (both === undefined)
-    throw refusal(
+    return decline(
       "grip",
       "use items that fit an opposed pinch and a separate palm grip on this hand",
     );
   const swapped: ISelectiveSetDownGrip | undefined =
     prepareSelectiveSetDownGrip(body, hand, keeper.shape, chosen.shape);
   if (swapped === undefined)
-    throw refusal(
+    return decline(
       "retained.grip",
       "use a retained item that fits an opposed pinch on this hand",
     );
@@ -477,7 +485,7 @@ export function planSelectiveSetDown(
     home.rotation,
   );
   if (retainedTurned.length === 0)
-    throw refusal(
+    return decline(
       "retained.grip",
       "rest the retained item on a face that leaves two opposed faces for the pinch",
     );
@@ -586,7 +594,7 @@ export function planSelectiveSetDown(
     miss: (way: IWay) => number,
     axis: string,
     what: string,
-  ): IWay[] {
+  ): IAutoMovieResult<readonly IWay[], IAutoMovieMotionError, null> {
     const steps: number = Math.ceil(180 / range.resolution);
     // The spins nearest the turn's own first, both ways at each distance.
     const spins: number[] = [0];
@@ -638,13 +646,13 @@ export function planSelectiveSetDown(
       if (fitted.length > 0) clearTurns++;
     }
     if (kept.length === 0)
-      throw refusal(
+      return decline(
         axis,
         clearTurns === 0
           ? `no ${what} clears the table beside the item with the hand and what it holds`
           : `no ${what} clear of the table is a hand frame the arm holds there, with the trunk turned and inclined toward it: the nearest of ${clearTurns} clear turns holds the hand ${nearest.toFixed(1)} mm past its limits (the pinch and each held centre within ${(1000 * SELECTIVE_SET_DOWN_CONTACT).toFixed(1)} mm, the wrist within ${(1000 * AutoMovieEngineFilmTolerance.SELF).toFixed(1)} mm), beyond the planner's ${tolerance.toFixed(1)} mm`,
       );
-    return kept;
+    return { success: true, value: kept };
   }
   // The body a key the arm misses from the upright stance is reached on: the
   // trunk turns toward it first, the least turn that brings the shoulder
@@ -736,7 +744,7 @@ export function planSelectiveSetDown(
   // The retained item's pinch: clear of the table with the digits posed as
   // they pinch the item alone, and held on the body turned and inclined
   // toward each turn's own key.
-  const retainedWays: IWay[] = screened(
+  const retainedScreen: ReturnType<typeof screened> = screened(
     retainedTurned,
     keeper,
     retainedTurn,
@@ -758,6 +766,8 @@ export function planSelectiveSetDown(
     "retained.grip",
     "pinch of the retained item",
   );
+  if (!retainedScreen.success) return retainedScreen;
+  const retainedWays: readonly IWay[] = retainedScreen.value;
   // The act turns toward its first grip, the retained item's, as it reaches
   // for it, and keeps the turn.
   const turnedTo: ReturnType<typeof reachedOn> = reachedOn(
@@ -777,11 +787,11 @@ export function planSelectiveSetDown(
     retainedWays[0]!.wrist.rotation,
   );
   if (selectedTurned.length === 0)
-    throw refusal(
+    return decline(
       "selected.grip",
       "rest the selected item on a face that leaves two opposed faces for the pinch",
     );
-  const pinches: IWay[] = screened(
+  const selectedScreen: ReturnType<typeof screened> = screened(
     selectedTurned,
     chosen,
     turn,
@@ -816,6 +826,8 @@ export function planSelectiveSetDown(
     "selected.grip",
     "pinch of the selected item",
   );
+  if (!selectedScreen.success) return selectedScreen;
+  const pinches: readonly IWay[] = selectedScreen.value;
   function indices(list: readonly IWay[]): IAutoMovieHumanLimbGoalAxisValues {
     return {
       values: list.map((_: IWay, i: number): number => i),
@@ -964,7 +976,7 @@ export function planSelectiveSetDown(
   // trajectory is laid for it.
   const retainedRaise: IPickUpLiftRaise | null = turnedTo.raise;
   if (retainedRaise === null)
-    throw refusal(
+    return decline(
       "retained.grip",
       "rest the retained item within the arm's and trunk's reach",
     );
@@ -977,7 +989,7 @@ export function planSelectiveSetDown(
     turnedTo.stance.posture,
   );
   if (selectedRaise === null)
-    throw refusal(
+    return decline(
       "selected.grip",
       "rest the selected item within the arm's and trunk's reach",
     );
@@ -990,7 +1002,7 @@ export function planSelectiveSetDown(
     turnedTo.stance.posture,
   );
   if (landRaise === null)
-    throw refusal(
+    return decline(
       "selected.release",
       "bring the selected item down flush on the named mark within the arm's and trunk's reach",
     );
@@ -1520,9 +1532,11 @@ export function planSelectiveSetDown(
   // occupied opposite wrist at its displayed entry frame, so its existing grip
   // stays clear of the table while the trunk reaches for the two loose items.
   const otherSubject: string | undefined = entry.holds[otherHand];
-  const carried = otherSubject === undefined
+  const holding: ReturnType<typeof readMotionHumanHeld> | undefined = otherSubject === undefined
     ? undefined
-    : motionHumanHeld(context, otherHand, otherSubject);
+    : readMotionHumanHeld(context, otherHand, otherSubject);
+  if (holding?.success === false) return holding;
+  const carried: NonNullable<ReturnType<typeof readMotionHumanHeld>["value"]> | undefined = holding?.value;
   const carryGrip = carried === undefined ? undefined : humanHeldGrip(carried);
   const carryHold = carried === undefined
     ? undefined
@@ -1862,7 +1876,7 @@ export function planSelectiveSetDown(
   // planned within the arm's range; each grip's load and lift, the
   // translation into the palm, and the release and the lift off the landing,
   // follow the goal on the branch and swivel the instant before chose.
-  return trajectoryArmGoal({
+  const value: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan,
     // The next transport leaves from the raised wrist of the preceding one.
@@ -1912,6 +1926,7 @@ export function planSelectiveSetDown(
     ],
     after: "angles",
   });
+  return holding?.warnings === undefined ? { success: true, value } : { success: true, value, warnings: holding.warnings };
 }
 
 interface ILoose {
@@ -2041,7 +2056,7 @@ const EXTENT: number = 1e-9;
 function item(
   context: IAutoMovieMotionHumanActionContext,
   requested: IAutoMovieMotionHumanSelectiveSetDown.IItem,
-): ILoose {
+): IAutoMovieResult<ILoose, IAutoMovieMotionError, null> {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(requested.prop);
   const shape: IAutoMoviePhysicalShapeBox | undefined =
     reader.prop.shapes?.length === 1 && reader.prop.shapes[0]?.kind === "box"
@@ -2063,11 +2078,11 @@ function item(
         affordance.grip === "precision",
     )
   )
-    throw refusal(
+    return refuseHumanMotion(selectiveFinding(
       requested.prop,
       "supply one loose rigid box with a named precision grip",
-    );
-  return { id: requested.prop, shape, frame: reader.frame(context.offset) };
+    ), context.offset);
+  return { success: true, value: { id: requested.prop, shape, frame: reader.frame(context.offset) } };
 }
 
 function articulated(prop: IAutoMovieMotionHumanProp): boolean {
@@ -2164,10 +2179,6 @@ interface IKeys {
   second: IAutoMovieRigidTransform;
   destination: IAutoMovieRigidTransform;
 }
-function refusal(axis: string, reason: string): HumanMotionAbort {
-  return createHumanMotionAbort(selectiveFinding(axis, reason));
-}
-
 function selectiveFinding(axis: string, reason: string): IHumanMotionFinding {
   return {
     kind: "affordance",

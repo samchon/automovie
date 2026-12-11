@@ -115,8 +115,11 @@ export async function selectiveSetDown(): Promise<void> {
         to: retainedMark,
       },
     });
-  const staged: AutoMovieMotionHumanChain =
-    AutoMovieMotionHumanSelectiveSetDown.stage(params).chain;
+  const episode: ReturnType<typeof AutoMovieMotionHumanSelectiveSetDown.stage> =
+    AutoMovieMotionHumanSelectiveSetDown.stage(params);
+  if (!episode.success)
+    assert.fail(episode.errors.map(({ reason }) => reason).join("\n"));
+  const staged: AutoMovieMotionHumanChain = episode.value.chain;
   const performance: AutoMovieMotionHumanPerformance = film(
     { type: "sequence", parts: [lead.node, staged.node, follow.node] },
     [tabletop, selected, retained, other],

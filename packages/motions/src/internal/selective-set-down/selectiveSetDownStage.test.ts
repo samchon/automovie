@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { selectiveSetDownStage } from "./selectiveSetDownStage";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function episode(): IAutoMovieMotionHumanSelectiveSetDown.IStage {
   return {
@@ -25,29 +24,27 @@ describe("selectiveSetDownStage", () => {
       { ...episode(), id: "   " },
       { ...episode(), performer: "" },
     ]) {
-      assert.throws(
-        () => selectiveSetDownStage(bad),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === "selectiveSetDown.id",
-      );
+      const refused: ReturnType<typeof selectiveSetDownStage> = selectiveSetDownStage(bad);
+      assert.ok(!refused.success);
+      assert.deepEqual([refused.errors[0]?.kind, refused.errors[0]?.path], ["parameter", "selectiveSetDown.id"]);
     }
   });
 
   test("stages a single-step chain with the episode anchor and isolates nested inputs from mutation", () => {
     const input: IAutoMovieMotionHumanSelectiveSetDown.IStage = episode();
-    const staged = selectiveSetDownStage(input);
+    const staged: ReturnType<typeof selectiveSetDownStage> = selectiveSetDownStage(input);
+    assert.ok(staged.success);
+    const { chain }: typeof staged.value = staged.value;
     // Mutating the caller's nested objects after staging must not alter the staged params.
     input.selected.prop = "mutated-selected";
     input.retained.grip = "mutated-grip";
     input.table.mark.x = 99;
 
-    assert.equal(staged.chain.subject, "actor");
-    assert.equal(staged.chain.node.type, "sequence");
-    if (staged.chain.node.type !== "sequence") return;
-    assert.equal(staged.chain.node.parts.length, 1);
-    const leaf = staged.chain.node.parts[0]!;
+    assert.equal(chain.subject, "actor");
+    assert.equal(chain.node.type, "sequence");
+    if (chain.node.type !== "sequence") return;
+    assert.equal(chain.node.parts.length, 1);
+    const leaf: (typeof chain.node.parts)[number] = chain.node.parts[0]!;
     assert.equal(leaf.type, "intent");
     if (leaf.type !== "intent") return;
     assert.equal(leaf.intent.subject, "actor");
