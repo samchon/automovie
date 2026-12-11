@@ -15,7 +15,7 @@ describe("controls", () => {
       undefined,
       undefined,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     assert.deepEqual(out.value.points, [
       [
@@ -59,7 +59,7 @@ describe("controls", () => {
       [flat(0.5), flat(-0.25), flat(0), flat(0)],
       undefined,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     assert.equal(out.value.points[0]![1][0], 0.5);
     assert.equal(out.value.points[1]![0][0], -0.25);
@@ -74,7 +74,7 @@ describe("controls", () => {
       undefined,
       [[[flat(0.7), flat(0.7), angle, flat(0.3)]], [], [], []],
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     assert.equal(out.value.points.length, 5);
     assert.deepEqual(out.value.points[1], [

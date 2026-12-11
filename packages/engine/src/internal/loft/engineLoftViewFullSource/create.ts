@@ -24,10 +24,10 @@ export function create(
 ): IAutoMovieLoftViewFullSource.IReader {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
     createViewSource(input);
-  if (prepared === null || !prepared.success)
+  if (prepared === null || !prepared.success || prepared.value === null)
     throw new AutoMovieEngineLoftAdmissionError(
       "Full native reader needs an admitted direct scalar source: " +
-        JSON.stringify(prepared?.errors ?? []),
+        JSON.stringify(prepared?.success === false ? prepared.errors : []),
     );
   const source: IAutoMovieLoftViewSource.ISource = prepared.value;
   const domain: readonly [number, number] = [
@@ -59,6 +59,8 @@ export function create(
       readValues(source, s);
     if (!reading.success)
       throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(reading));
+    if (reading.value === null)
+      throw new AutoMovieEngineLoftAdmissionError("The original view source has no admitted point reading.");
     const frame: IAutoMovieLoftSectionFrame = axis.at(s);
     const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const pole: boolean = source.caps.some(
@@ -103,6 +105,8 @@ export function create(
         worldJet(s, t);
       if (!original.success)
         throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(original));
+      if (original.value === null)
+        throw new AutoMovieEngineLoftAdmissionError("The original view source has no admitted surface jet.");
       const bare: IAutoMovieSolidSurface.IJet = original.value;
       const full: IAutoMovieLoftSurfaceJet = {
         p: bare.p,

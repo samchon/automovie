@@ -21,11 +21,13 @@ export function chain(
     return refuseGeometry("surface", "the source declares no touch offset or split; it is a four-quarter section");
   const input: IAutoMovieGeometryError.IResult<IAutoMovieViewChain.IFieldInput> =
     valued(inputs);
-  if (!input.success) return input;
+  if (!input.success) return { ...input, value: null };
+  if (input.value === null)
+    return refuseGeometry("surface", "The source has no native chain controls.");
   const prepared: IAutoMovieViewChain.ISection = AutoMovieEngineViewChain.of(
     AutoMovieEngineViewChain.primal(input.value),
   );
   return prepared.fault === null
-    ? { success: true, value: prepared }
+    ? { ...input, value: prepared }
     : refuseGeometry("surface", prepared.fault);
 }

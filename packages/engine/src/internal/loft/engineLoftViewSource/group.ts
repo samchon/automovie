@@ -12,7 +12,7 @@ export function group(
   outlines: readonly IAutoMovieViewPart.IOutline[],
   ends: IAutoMovieViewOutline.IEnds,
   name: string,
-  errors: IAutoMovieViewOutline.IError[],
+  findings: IAutoMovieViewOutline.IError[],
   path: string = "$input",
 ): AutoMovieLoftViewSourceOutlines | null {
   const values: (IAutoMovieViewOutline.IOutline | null)[] = outlines.map(
@@ -20,10 +20,10 @@ export function group(
       outline: IAutoMovieViewPart.IOutline,
       q: number,
     ): IAutoMovieViewOutline.IOutline | null =>
-      curve(outline, ends, `${name} ${q}`, errors, `${path}[${q}]`),
+      curve(outline, ends, `${name} ${q}`, findings, `${path}[${q}]`),
   );
   if (values.length !== 4) {
-    errors.push(readViewOutlineError("outline", path, values.length, `${name} requires four quarter outlines`));
+    findings.push(readViewOutlineError("outline", path, values.length, `${name} requires four quarter outlines`));
     return null;
   }
   if (

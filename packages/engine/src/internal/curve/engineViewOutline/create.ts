@@ -27,6 +27,7 @@ export function create(
   outline: IAutoMovieViewPart.IOutline,
   ends: Readonly<IAutoMovieViewOutline.IEnds> = {},
 ): IAutoMovieViewOutline.IResult {
+  const warnings: IAutoMovieViewOutline.IError[] = [];
   const knots: IAutoMovieViewPart.IKnot[] = outline.knots.map(
     (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => ({
       ...k,
@@ -85,6 +86,9 @@ export function create(
   const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
     return prefix(prepared);
+  retainWarnings(prepared.warnings);
+  if (prepared.value === null)
+    return refuse("pole parameter", "$input.parameter", outline.parameter, "the outline has no admitted coordinate map");
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;
   if (inferred !== undefined && outline.parameter !== undefined) {
@@ -147,8 +151,12 @@ export function create(
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)
     return prefix(hermite);
+  retainWarnings(hermite?.warnings);
+  if (hermite?.value === null)
+    return refuse("outline", "$input.knots", knots, "the outline has no prepared Hermite curve");
   return {
     success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: {
       knots,
       domain: [xs[0]!, xs[xs.length - 1]!],
@@ -165,18 +173,31 @@ export function create(
     value: unknown,
     reason: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
-    return { success: false, value: null, errors: [readViewOutlineError(contract, path, value, reason)] };
-  }
-
-  function prefix(
-    failed: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
-    const append = (error: IAutoMovieGeometryError): IAutoMovieViewOutline.IError => ({ ...error, contract: "outline" });
     return {
       success: false,
       value: null,
-      errors: failed.errors.map(append),
-      ...(failed.warnings === undefined ? {} : { warnings: failed.warnings.map(append) }),
+      errors: [readViewOutlineError(contract, path, value, reason)],
+      ...(warnings.length === 0 ? {} : { warnings }),
     };
+  }
+
+  function prefix(
+    failed: IAutoMovieResult.IFailure<unknown, IAutoMovieGeometryError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
+    retainWarnings(failed.warnings);
+    return {
+      success: false,
+      value: null,
+      errors: failed.errors.map(outlineFinding),
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
+  }
+
+  function retainWarnings(source: readonly IAutoMovieGeometryError[] | undefined): void {
+    if (source !== undefined) warnings.push(...source.map(outlineFinding));
+  }
+
+  function outlineFinding(error: IAutoMovieGeometryError): IAutoMovieViewOutline.IError {
+    return { ...error, contract: "outline" };
   }
 }

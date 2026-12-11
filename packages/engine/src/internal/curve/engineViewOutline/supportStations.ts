@@ -78,6 +78,8 @@ export function supportStations(
       );
       if (!found.success)
         return mapGeometryFailureReason(found, (reason) => `affine source support interval ${i}: ${reason}`);
+      if (found.value === null)
+        return refuseGeometry("surface", `Affine source support interval ${i} has no root result.`);
       roots = found.value;
     } else
       roots = AutoMovieEngineConstruction.rootsViewPolynomial(polynomial).filter(

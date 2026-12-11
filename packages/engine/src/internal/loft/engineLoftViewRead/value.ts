@@ -14,5 +14,6 @@ export function value(
 ): number {
   const result: IAutoMovieGeometryError.IResult<number> = read(outline, station);
   if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
+  if (result.value === null) throw new Error(`${name}: The outline has no value.`);
   return result.value;
 }

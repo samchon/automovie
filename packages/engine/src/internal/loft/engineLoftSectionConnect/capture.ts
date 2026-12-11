@@ -42,6 +42,7 @@ export function capture(
     const endpoint: IAutoMovieLoftSectionSource.IEndpoint | null =
       layer === undefined ? null : readEndpoint(layer);
     let field: IAutoMovieFamily;
+    let warnings: readonly IAutoMovieGeometryError[] | undefined;
     if (endpoint !== null) field = endpoint.field;
     else {
       const span: IAutoMovieLoftSectionConnect.ISpan | null = active(
@@ -53,7 +54,10 @@ export function capture(
           span.law,
           station,
         );
-        if (!inputs.success) return inputs;
+        if (!inputs.success) return { ...inputs, value: null };
+        if (inputs.value === null)
+          return refuseGeometry("surface", "The endpoint has no admitted native section.");
+        warnings = inputs.warnings;
         field = { kind: "native", inputs: inputs.value };
       } else if (span?.kind === "mixed") {
         if (station !== span.from && station !== span.to)
@@ -72,7 +76,10 @@ export function capture(
         else {
           const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
             law.kind === "view" ? jets(law, station) : read(law, station);
-          if (!inputs.success) return inputs;
+          if (!inputs.success) return { ...inputs, value: null };
+          if (inputs.value === null)
+            return refuseGeometry("surface", "The endpoint has no admitted native section.");
+          warnings = inputs.warnings;
           field = { kind: "native", inputs: inputs.value };
         }
       } else if (span?.kind === "basis" || source === null)
@@ -82,11 +89,18 @@ export function capture(
           source.data,
           station,
         );
-        if (!inputs.success) return inputs;
+        if (!inputs.success) return { ...inputs, value: null };
+        if (inputs.value === null)
+          return refuseGeometry("surface", "The endpoint has no admitted native section.");
+        warnings = inputs.warnings;
         field = { kind: "native", inputs: inputs.value };
       }
     }
-    return { success: true, value: orientFamily(field, sign) };
+    return {
+      success: true,
+      value: orientFamily(field, sign),
+      ...(warnings === undefined ? {} : { warnings }),
+    };
   } catch (error: unknown) {
     return refuseGeometry("surface", `Boundary of ${chain.name} at ${station} mm: ${error instanceof Error ? error.message : String(error)}`);
   }

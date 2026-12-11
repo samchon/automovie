@@ -21,7 +21,7 @@ const chain: IAutoMovieLoftChain = {
 describe("prepare", () => {
   test("fits the linear coordinate exactly and chains its station jet", () => {
     const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> = prepare(chain, { type: "root", pole: -1, end: "bottom" });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     if (!result.success) return;
     const bottom = { station: -1, value: [0], slope: [1], curvature: [0] };
     // c' = 1 / (2 sqrt(s + 1)) and c'' = -1 / (4 (s + 1)^(3/2)) at s = 0 and 3.

@@ -8,5 +8,6 @@ import type { IAutoMovieGeometryError } from "@automovie/interface";
  */
 export function admitted<T>(result: IAutoMovieGeometryError.IResult<T>): T {
   if (!result.success) throw new Error(readGeometryFailureReason(result));
+  if (result.value === null) throw new Error("The section result has no geometry.");
   return result.value;
 }

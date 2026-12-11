@@ -22,6 +22,8 @@ export function at(
     atViewOutlineRead(curve.outline, station);
   if (!result.success)
     return mapGeometryFailureReason(result, (reason) => `${curve.name}: ${reason}`);
+  if (result.value === null)
+    return refuseGeometry("surface", `${curve.name}: The source outline has no reading at ${station}.`);
   const scalar: IAutoMovieViewOutline.IReading = result.value;
   let frame: IAutoMovieLoftSectionFrame;
   try {
@@ -33,5 +35,5 @@ export function at(
   const point: [number, number, number] = [0, 1, 2].map(
     (c: number): number => frame.origin[c]! + scalar.value * direction[c]!,
   ) as [number, number, number];
-  return { success: true, value: { scalar, frame, point } };
+  return { ...result, value: { scalar, frame, point } };
 }

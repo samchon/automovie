@@ -35,6 +35,8 @@ export function jet(
     jets(chain.nativeSource!.data, station);
   if (!inputs.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(inputs));
+  if (inputs.value === null)
+    throw new AutoMovieEngineLoftAdmissionError("The cap source has no admitted section jet.");
   if (owner.axis.jet === undefined)
     throw new AutoMovieEngineLoftAdmissionError(
       "The original cap axis has no physical2 owner.",

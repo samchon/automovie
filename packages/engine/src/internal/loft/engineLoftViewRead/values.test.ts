@@ -18,6 +18,7 @@ const line = (a: number, b: number = a, bounded: boolean = false): IAutoMovieVie
     ...(bounded ? { parameter: { type: "angle" as const, bottom: -1, top: 11 } } : {}),
   });
   if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
+  assert.ok(out.value !== null);
   return out.value;
 };
 const source = (
@@ -41,7 +42,7 @@ describe("values", () => {
       source({ kind: "shoulder", owner: line(0.4), departures: null }),
       5,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     close(out.value.extents, [3, 3, 2, 5]);
     close(out.value.shoulders, [0.4, 0.4, 0.4, 0.4]);
@@ -57,7 +58,7 @@ describe("values", () => {
       }),
       5,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (out.success) close(out.value.shoulders, [0.4, 0.5, 0.3, 0.5]);
   });
 
@@ -67,7 +68,7 @@ describe("values", () => {
       source({ kind: "shoulder", owner: line(0.4), departures: null }, [{ pole: 0, near: 4, span: 4 }]),
       2,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (out.success) close(out.value.shoulders, Array(4).fill(E + 0.5 * (0.4 - E)));
   });
 
@@ -80,7 +81,7 @@ describe("values", () => {
       ),
       2,
     );
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     close(out.value.shoulders, [0.3, 0.4, 0.5, 0.6]);
     close(out.value.touch!, [1, -1, 0.5, 0]);

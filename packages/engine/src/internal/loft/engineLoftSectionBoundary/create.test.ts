@@ -21,7 +21,7 @@ const last: IAutoMovieLoftSectionBoundary.IEnd = { station: 10, inputs: jets([3,
 describe("create", () => {
   test("bridges copies of the endpoint jets with their transformed controls", () => {
     const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> = create(first, last);
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     assert.equal(out.value.kind, "native");
     assert.deepEqual(out.value.ends, [first, last]);

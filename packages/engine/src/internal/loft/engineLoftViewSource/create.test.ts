@@ -20,6 +20,7 @@ const ys = (outlines: readonly IAutoMovieViewOutline.IOutline[] | null | undefin
 const source = (input: IAutoMovieLoftViewSource.IInput): IAutoMovieLoftViewSource.ISource => {
   const out: IAutoMovieLoftViewSource.IResult | null = create(input);
   if (out === null || !out.success) throw new Error(JSON.stringify(out?.errors));
+  assert.ok(out.value !== null);
   assert.deepEqual(out.warnings ?? [], []);
   return out.value;
 };
@@ -34,6 +35,7 @@ describe("create", () => {
     for (const stations of [[], [1], [1, 1]]) {
       const out = create(part({ stations }));
       assert.ok(out !== null && !out.success);
+      assert.equal(out.value, null);
       assert.equal(out.errors[0]?.contract, "outline");
       assert.equal(out.errors[0]?.path, "$input.stations");
       assert.deepEqual(out.errors[0]?.value, stations);

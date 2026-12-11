@@ -33,6 +33,8 @@ export function phase(
     values(chain.nativeSource!.data, station);
   if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(result));
+  if (result.value === null)
+    throw new AutoMovieEngineLoftAdmissionError("The cap source has no admitted section.");
   const inputs: IAutoMovieLoftViewRead.IValues = result.value;
   const frame: IAutoMovieLoftSectionFrame = owner.axis.at(station);
   const collapsed: boolean =

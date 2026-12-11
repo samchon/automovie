@@ -26,10 +26,10 @@ export function prepare(
   parameter: IAutoMovieConstructionOutlineParameter,
 ): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
   const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareParameter(parameter);
-  if (!prepared.success) return prepared;
-  const admitted: IAutoMovieConstructionOutlineParameter | undefined =
+  if (!prepared.success) return { ...prepared, value: null };
+  const admitted: IAutoMovieConstructionOutlineParameter | undefined | null =
     prepared.value;
-  if (admitted === undefined)
+  if (admitted === undefined || admitted === null)
     return refuseGeometry("surface", "a capped coefficient source needs a pole parameter");
   const bottom: number | undefined = poleStation(admitted, "bottom");
   const top: number | undefined = poleStation(admitted, "top");
@@ -116,5 +116,5 @@ export function prepare(
       },
     });
   }
-  return { success: true, value: { ...chain, layers } };
+  return { ...prepared, value: { ...chain, layers } };
 }

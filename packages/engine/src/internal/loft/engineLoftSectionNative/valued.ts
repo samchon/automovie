@@ -1,3 +1,4 @@
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieViewChain,
@@ -19,7 +20,9 @@ export function valued(
     inputs.splits,
     inputs.pieces,
   );
-  if (!quarters.success) return quarters;
+  if (!quarters.success) return { ...quarters, value: null };
+  if (quarters.value === null)
+    return refuseGeometry("surface", "The source has no admitted quarter split lists.");
   return controls(
     inputs.extents.map(lift),
     inputs.shoulders.map(lift),

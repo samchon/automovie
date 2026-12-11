@@ -57,7 +57,5 @@ export namespace IAutoMovieLoftViewSource {
   }
 
   /** The prepared field or the independently collected source findings. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<ISource, IAutoMovieViewOutline.IError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError>;
+  export type IResult = IAutoMovieResult<ISource | null, IAutoMovieViewOutline.IError>;
 }

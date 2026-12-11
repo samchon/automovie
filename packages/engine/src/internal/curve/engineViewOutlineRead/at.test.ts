@@ -37,7 +37,7 @@ describe("at", () => {
 
   test("chains the root map: y = sqrt(s) has y' = 1 / (2 sqrt s), y'' = -1 / (4 s^1.5)", () => {
     const reading = at(root, 2.25);
-    assert.ok(reading.success);
+    assert.ok(reading.success && reading.value !== null);
     assert.equal(reading.value.value, 1.5);
     assert.deepEqual(reading.value.parameterJet, [1, 0]);
     assert.ok(Math.abs(reading.value.stationJet![0] - 1 / 3) < 1e-15);
@@ -46,15 +46,15 @@ describe("at", () => {
 
   test("names endpoints and extensions", () => {
     const end = at(line, 2);
-    assert.ok(end.success && end.value.location === "endpoint");
+    assert.ok(end.success && end.value !== null && end.value.location === "endpoint");
     const beyond = at(line, 3);
-    assert.ok(beyond.success && beyond.value.location === "extension");
-    assert.equal(beyond.success && beyond.value.value, 3);
+    assert.ok(beyond.success && beyond.value !== null && beyond.value.location === "extension");
+    assert.equal(beyond.success && beyond.value !== null && beyond.value.value, 3);
   });
 
   test("reads a pole as zero with a singular station jet", () => {
     const pole = at({ ...root, ends: { bottom: 0 } }, 0);
-    assert.ok(pole.success);
+    assert.ok(pole.success && pole.value !== null);
     assert.equal(pole.value.value, 0);
     assert.equal(pole.value.stationJet, null);
     assert.equal(pole.value.stationJetStatus, "singular-pole");
@@ -63,7 +63,7 @@ describe("at", () => {
 
   test("reports a singular parameter endpoint that is not a pole", () => {
     const reading = at(root, 0);
-    assert.ok(reading.success);
+    assert.ok(reading.success && reading.value !== null);
     assert.equal(reading.value.stationJetStatus, "singular-parameter");
     assert.equal(reading.value.location, "parameter-endpoint");
   });

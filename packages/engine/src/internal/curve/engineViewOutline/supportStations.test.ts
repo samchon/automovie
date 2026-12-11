@@ -24,7 +24,7 @@ describe("supportStations", () => {
       value: [0, 0.5, 1],
     });
     const tilted = supportStations(outline, 1, 1, [0, 1]);
-    assert.ok(tilted.success);
+    assert.ok(tilted.success && tilted.value !== null);
     assert.equal(tilted.value.length, 3);
     assert.ok(Math.abs(tilted.value[1]! - 2 / 3) < 1e-12);
   });

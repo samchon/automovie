@@ -31,6 +31,7 @@ const jets = (r: number): IAutoMovieLoftViewRead.IJets => ({
 });
 const success = (out: IAutoMovieGeometryError.IResult<IAutoMovieFamily>): IAutoMovieFamily => {
   if (!out.success) throw new Error(readGeometryFailureReason(out));
+  assert.ok(out.value !== null);
   return out.value;
 };
 
@@ -64,7 +65,7 @@ describe("capture", () => {
 
   test("reads a native span's bridge inside it", () => {
     const law = create({ station: 0, inputs: jets(2) }, { station: 10, inputs: jets(2) });
-    assert.ok(law.success);
+    assert.ok(law.success && law.value !== null);
     if (!law.success) return;
     const out = success(capture(chain(undefined, [{ kind: "native", law: law.value }]), 10));
     assert.deepEqual(out, { kind: "native", inputs: jets(2) });
@@ -72,7 +73,7 @@ describe("capture", () => {
 
   test("refuses a mixed span's interior", () => {
     const law = create({ station: 0, inputs: jets(2) }, { station: 10, inputs: jets(2) });
-    assert.ok(law.success);
+    assert.ok(law.success && law.value !== null);
     if (!law.success) return;
     const span: IAutoMovieLoftSectionConnect.ISpan = {
       kind: "mixed",

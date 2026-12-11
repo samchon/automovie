@@ -44,12 +44,14 @@ export function connect(
     { station: from, inputs: start },
     { station: to, inputs: end },
   );
-  if (!law.success) return law;
+  if (!law.success) return { ...law, value: null };
+  if (law.value === null)
+    return refuseGeometry("surface", "The endpoints have no admitted connecting section law.");
   if (first.kind === "native" && last.kind === "native")
-    return { success: true, value: { kind: "native", law: law.value } };
+    return { ...law, value: { kind: "native", law: law.value } };
   const other: Basis = first.kind === "basis" ? first : (last as Basis);
   return {
-    success: true,
+    ...law,
     value: {
       kind: "mixed",
       from,

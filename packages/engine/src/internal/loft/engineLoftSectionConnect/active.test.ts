@@ -24,6 +24,7 @@ const chain = (sectionSpans?: IAutoMovieLoftSectionConnect.ISpan[]): IAutoMovieL
 const bridge = (() => {
   const out = create({ station: 0, inputs }, { station: 5, inputs });
   if (!out.success) throw new Error(readGeometryFailureReason(out));
+  assert.ok(out.value !== null);
   return out.value;
 })();
 const mixed = (field: IAutoMovieLoftSectionSourceFamily, at: IAutoMovieLoftChain.ILayer): IAutoMovieLoftSectionConnect.ISpan => ({

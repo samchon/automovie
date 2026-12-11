@@ -253,6 +253,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
     const prepared: IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 1], curves);
     if (!prepared.success) throw new Error(readGeometryFailureReason(prepared));
+    assert.ok(prepared.value !== null);
     const station: IAutoMovieLoftPhaseSource.IStation =
       AutoMovieEngineLoftPhaseSource.station(prepared.value, 0.5, [0.5, 2]);
     const expected: number[][] = [
@@ -304,6 +305,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
     const steep: IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 0.5], curves);
     if (!steep.success) throw new Error(readGeometryFailureReason(steep));
+    assert.ok(steep.value !== null);
     assert.ok(throwsError(
         () =>
           AutoMovieEngineLoftPhaseSource.station(steep.value, 0.25, [

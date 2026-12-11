@@ -9,5 +9,7 @@ export function need<T>(result: IAutoMovieGeometryError.IResult<T>): T {
     throw new AutoMovieEngineLoftAdmissionError(
       `Native split-quarter chain: ${readGeometryFailureReason(result)}`,
     );
+  if (result.value === null)
+    throw new AutoMovieEngineLoftAdmissionError("Native split-quarter chain has no admitted geometry.");
   return result.value;
 }

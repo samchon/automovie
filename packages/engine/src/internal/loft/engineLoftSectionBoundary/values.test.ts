@@ -27,7 +27,7 @@ const bridge: IAutoMovieLoftSectionBoundary.IBridge = {
 describe("values", () => {
   test("reproduces log-linear extents and constant shoulders inside the span", () => {
     const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> = values(bridge, 5);
-    assert.ok(out.success);
+    assert.ok(out.success && out.value !== null);
     if (!out.success) return;
     K.forEach((k: number, q: number): void => {
       const want: number = (1 + q) * Math.exp(5 * k);

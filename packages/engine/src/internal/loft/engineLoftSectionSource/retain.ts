@@ -23,7 +23,12 @@ export function retain(
         data,
         layer.y,
       );
-      return remember(layer, !jets.success ? readGeometryFailureReason(jets) : null);
+      const fault: string | null = !jets.success
+        ? readGeometryFailureReason(jets)
+        : jets.value === null
+          ? "The view source has no admitted layer jet."
+          : null;
+      return remember(layer, fault);
     },
   );
   return { ...chain, nativeSource: { kind: "view", data, rows } };

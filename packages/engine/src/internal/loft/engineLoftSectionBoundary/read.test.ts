@@ -31,7 +31,7 @@ describe("read", () => {
   test("reproduces log-linear extents and constant shoulders inside the span", () => {
     for (const s of [2.5, 5, 7.25]) {
       const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = read(bridge(0, 10), s);
-      assert.ok(out.success);
+      assert.ok(out.success && out.value !== null);
       if (!out.success) continue;
       const expected: IAutoMovieLoftViewRead.IJets = at(s);
       [...out.value.extents, ...out.value.shoulders].forEach(
@@ -50,7 +50,7 @@ describe("read", () => {
     const b: IAutoMovieLoftSectionBoundary.IBridge = bridge(0, 10);
     for (const [s, end] of [[0, b.ends[0]], [10, b.ends[1]]] as const) {
       const out = read(b, s);
-      assert.ok(out.success);
+      assert.ok(out.success && out.value !== null);
       if (!out.success) continue;
       assert.deepEqual(out.value, end.inputs);
       assert.notEqual(out.value.extents[0], end.inputs.extents[0]);

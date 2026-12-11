@@ -18,6 +18,7 @@ export function jet(
     station,
   );
   if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
+  if (result.value === null) throw new Error(`${name}: The outline has no jet.`);
   const reading: IAutoMovieViewOutline.IReading = result.value;
   if (reading.stationJet === null)
     throw new Error(
