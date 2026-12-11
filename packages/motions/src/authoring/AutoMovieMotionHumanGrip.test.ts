@@ -84,6 +84,7 @@ import {
   pickUpBottle,
 } from "../internal/test/motions/authoring/pickUpBottle";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { readHumanObjectArticulation } from "../internal/object-articulation/readHumanObjectArticulation";
 import {
   testAffordance,
 } from "../internal/test/motions/testAffordance";
@@ -267,6 +268,10 @@ describe("grip cylinder", () => {
  * @evidence contracts/development/testing.md#independent-expectations Event seconds are the named phases' instants, each duration uses its own defaults key, and the width equals the aperture read by `prepareAt`.
  */
 describe("grip drive", () => {
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanGrip.drive>): readonly [string, string] {
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    return [refused.kind, refused.axis];
+  }
 
   test("`AutoMovieMotionHumanGrip.drive` moves a mechanism with a hand, `duration` times it from the defaults and `width` sizes a grasp", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -489,12 +494,7 @@ describe("grip drive hinge stop", () => {
           input(travel).success,
           `hinge travel ${travel}° is outside its range`,
         );
-        const articulation: ReturnType<NonNullable<typeof rail.articulate>> = rail.articulate!(state);
-        if ("success" in articulation) {
-          assert.ok(articulation.success);
-          return articulation.value;
-        }
-        return articulation;
+        return requireArchetypeFixture(readHumanObjectArticulation(rail, state));
       },
     };
     const film: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
@@ -1001,15 +1001,6 @@ describe("grip on", () => {
       hold: 0.5,
       release: 0.4,
     });
-  }
-
-  /* The kind and axis of the refusal a call throws; null when it returns. */
-  function refusal(run: () => unknown): readonly [string, string] | null {
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      run,
-    );
-    return refused === null ? null : [refused.kind, refused.axis];
   }
 
   test("`AutoMovieMotionHumanGrip.on` grips a site: it reaches it, closes the digits on it, claims it, and either takes the prop into custody or lets it go", async () => {

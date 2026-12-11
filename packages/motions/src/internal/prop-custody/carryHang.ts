@@ -28,7 +28,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
  * straight, so the goal takes the arm's whole length, and a hanging load
  * swings a little about where it hangs: anywhere within half a hand of it, as
  * `carry`'s one-handed hold allows. The props stay in the hands
- * (`AutoMovieMotionHumanCustody.carry`): the law grips them through its whole
+ * (`AutoMovieMotionHumanCustody.prepareCarry`): the law grips them through its whole
  * length and leaves them held after.
  *
  * Events: `settled` once the loads hang, `SETTLE` seconds in, or halfway

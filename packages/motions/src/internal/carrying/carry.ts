@@ -72,7 +72,7 @@ import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionVa
  * Not yet: shoulder straps, backpacks, overhead and head loads, a level tray,
  * the child in the arms, on the shoulders or in a carrier, pulling a trolley or
  * a suitcase, the cart as a moving support, changing hands (`shiftLoad`) and
- * the load as a held prop (`AutoMovieMotionHumanCustody.carry`).
+ * the load as a held prop (`AutoMovieMotionHumanCustody.prepareCarry`).
  */
 export function carry(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
