@@ -16,6 +16,8 @@ export interface IAutoMovieAuthoringDiagnostic
     | "blocking-warning"
     | "performance-invalid"
     | "performance-warning"
+    | "continuity-invalid"
+    | "continuity-warning"
     | "pipeline-failed";
 
   /** Pipeline phase that owns the correction. */

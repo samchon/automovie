@@ -6,6 +6,7 @@ import type {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
   IAutoMovieDefinedShotContract,
+  IAutoMovieEngineShotRuntime,
   IAutoMovieGait,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
@@ -81,9 +82,10 @@ function compileSupport(
   stage: IAutoMovieStage,
   targetX: number,
   {
+    plants,
     previous,
     seconds = 1,
-  }: { previous?: IAutoMovieBeatEndState; seconds?: number } = {},
+  }: { plants?: IAutoMovieEngineShotRuntime["plants"]; previous?: IAutoMovieBeatEndState; seconds?: number } = {},
 ): ReturnType<typeof AutoMovieEngineShotContract.compileDefinedShot> {
   const rig: IAutoMovieSkeleton = createSkeleton();
   rig.bones.find(
@@ -217,6 +219,7 @@ function compileSupport(
       synthesize: AutoMovieEnginePerformance.makeActorSynthesizer(contexts, positions),
       skeleton: (): IAutoMovieSkeleton => rig,
       frameFormat: { width: 1920, height: 1080 },
+      plants,
       previous,
     },
   });
@@ -398,6 +401,28 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
 });
 
 describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
+  test("preserves measured shot and beat state on a duplicate carried plant entry", (): void => {
+    const stage = stageOf([{ from: 0, surfaces: ["path"] }], 0);
+    const compiled = compileSupport(stage, 0.1, {
+      plants: [
+        { node: "departed", plants: [] },
+        { node: "departed", plants: [] },
+      ],
+    });
+    assert.equal(compiled.success, false);
+    assert.deepEqual(
+      compiled.errors.map(({ code, cause }) => [code, cause?.path, cause?.value]),
+      [["continuity-invalid", "$input.runtime.plants[1].node", "departed"]],
+    );
+    assert.ok(compiled.value?.continuity);
+    assert.equal(compiled.value.source.scene.id, stage.scene.id);
+    assert.deepEqual(compiled.value.continuity.opening.actors.map(({ node }) => node), [
+      "knightA", "knightB",
+    ]);
+    const lower = compiled.value.continuity.closing.actors.find(({ node }) => node === "knightA");
+    assert.ok(lower && nclose(lower.transform.translation.x, 0.1));
+  });
+
   test("preserves both original staging causes in the registered shot result", (): void => {
     const stage: IAutoMovieStage = makeStagingWrite({
       set: [{

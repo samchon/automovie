@@ -1047,6 +1047,31 @@ describe("AutoMovieEngineProductionValidation.validateFilmContinuity walks", ():
     return { beat, scene, shot, motions: [walk] };
   }
 
+  test("film continuity traces duplicate performance data and still measures independent drift", (): void => {
+    const first = beatProps("b1", 0, 0.5);
+    const incoming = beatProps("b2", 0, 0.5);
+    const added = { ...first.scene.nodes[0]!, id: "witness" };
+    first.scene.nodes.push(added);
+    incoming.scene.nodes.push(added);
+    incoming.shot.performances.push(
+      { node: "witness", motion: null, startOffset: 0 },
+      { node: "witness", motion: "walk", startOffset: 0 },
+    );
+
+    const result = AutoMovieEngineProductionValidation.validateFilmContinuity({
+      beats: [first, incoming],
+    });
+
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["type", "$input.beats[1].shot.performances[2].node", "witness"],
+    ]);
+    assert.match(result.errors[0]!.reason, /first declared at props\.shot\.performances\[1\]\.node/);
+    assert.deepEqual(result.warnings?.map(({ path }) => path), [
+      "$input.beats[1].opening.actors[node=hero].transform.translation",
+    ]);
+  });
+
   /**
    * The whole-film continuity linter (#1172): walk the film in playback order and
    * compare each beat's opening against the previous beat's end. This audit reads

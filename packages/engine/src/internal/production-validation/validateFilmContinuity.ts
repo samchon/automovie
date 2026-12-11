@@ -6,11 +6,10 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
+import { prepareBeatSnapshot } from "../beat-snapshot/resolveBeatSnapshot";
 import { compareContinuityBoundary } from "../motion-validation/compareContinuityBoundary";
 import { readContinuityTolerances } from "../motion-validation/readContinuityTolerances";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import type { IBeatBoundary } from "./IBeatBoundary";
 
 /**
  * Resolve end/opening states in playback order and compare adjacent beat
@@ -31,19 +30,25 @@ export function validateFilmContinuity(
   if (tolerances === null || props.beats.length < 2)
     return collector.toValidation();
 
-  const snapshots: IBeatBoundary[] = props.beats.map(
-    (beat: IAutoMovieResolveBeatProps): IBeatBoundary => ({
-      end: AutoMovieEngineBeat.resolveBeatEnd(beat),
-      opening: AutoMovieEngineBeat.resolveBeatOpening(beat),
-    }),
+  const snapshots = props.beats.map(
+    (beat: IAutoMovieResolveBeatProps, index: number) => {
+      const prepared = prepareBeatSnapshot(beat, `$input.beats[${index}]`);
+      if (!prepared.success) collector.items.push(...prepared.errors);
+      return prepared.value;
+    },
   );
-  for (let i: number = 1; i < snapshots.length; ++i)
+  for (let i: number = 1; i < snapshots.length; ++i) {
+    const previous = snapshots[i - 1]!;
+    const incoming = snapshots[i]!;
+    if (previous === null || incoming === null) continue;
     compareContinuityBoundary(
-      snapshots[i - 1]!.end,
-      snapshots[i]!.opening,
+      previous.sample(props.beats[i - 1]!.shot.duration),
+      incoming.sample(0),
       `$input.beats[${i}]`,
       tolerances,
       collector,
+      incoming.unresolvedNodes,
     );
+  }
   return collector.toValidation();
 }

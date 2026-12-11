@@ -24,6 +24,7 @@ import {
   type IAutoMovieStagedSet,
 } from "@automovie/interface";
 
+import { prepareBeatSnapshot } from "../internal/beat-snapshot/resolveBeatSnapshot";
 import type { ICameraOutcome } from "../internal/shot-contract/ICameraOutcome";
 import type { INamedInstant } from "../internal/shot-contract/INamedInstant";
 import type { IPriorActors } from "../internal/shot-contract/IPriorActors";
@@ -42,7 +43,6 @@ import { resumeStage } from "../internal/shot-contract/resumeStage";
 import { shotContractDiagnostic } from "../internal/shot-contract/shotContractDiagnostic";
 import { validateShotPhysicsAdvice } from "../internal/shot-contract/validateShotPhysicsAdvice";
 import { validateShotProgramContract } from "../internal/shot-contract/validateShotProgramContract";
-import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
 import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
 
@@ -225,49 +225,65 @@ export namespace AutoMovieEngineShotContract {
         },
       );
       warnings.push(...(measured.warnings ?? []));
+      const artifacts = {
+        source,
+        realization: measured.value,
+        advice: structuredClone(props.runtime.advice ?? []),
+      };
       if (!measured.success)
         return {
           success: false,
-          value: null,
+          value: { ...artifacts, continuity: null },
           ...(warnings.length === 0 ? {} : { warnings }),
           errors: measured.errors,
         };
 
       phase = "continuity";
-      const replantedNodes: string[] = performed.value.plants.map(
-          (entry: IAutoMoviePerformedShot.IPlant): string =>
-            entry.node,
-        );
+      const replantedNodes: Set<string> = new Set(
+        performed.value.plants.map((entry: IAutoMoviePerformedShot.IPlant) => entry.node),
+      );
+      const carriedPlants = (props.runtime.plants ?? []).flatMap((entry, index) =>
+        replantedNodes.has(entry.node)
+          ? []
+          : [{ entry, path: `$input.runtime.plants[${index}].node` }],
+      );
       const continuityProps: IAutoMovieResolveBeatProps = {
         beat: props.shot.contract.beat,
         scene: staged.scene,
         shot: performed.value.shot,
         motions,
         mounts: staged.mounts,
-        plants: [
-          ...(props.runtime.plants ?? []).filter(
-            (
-              entry: NonNullable<IAutoMovieResolveBeatProps["plants"]>[number],
-            ): boolean => replantedNodes.includes(entry.node) === false,
-          ),
-          ...performed.value.plants,
-        ],
+        plants: [...carriedPlants.map(({ entry }) => entry), ...performed.value.plants],
       };
+      const prepared = prepareBeatSnapshot(continuityProps, "$continuity", [
+        ...carriedPlants.map(({ path }) => path),
+        ...performed.value.plants.map((_, index) => `$performance.plants[${index}].node`),
+      ]);
+      warnings.push(...fromViolations("continuity", prepared.warnings ?? []));
+      const sampleContinuity = (
+        snapshot: NonNullable<typeof prepared.value>,
+      ): IAutoMovieCompiledDefinedShot.IContinuity => ({
+        opening: resumeOpeningSnapshot(snapshot.sample(0), prior, staged.supports),
+        closing: snapshot.sample(continuityProps.shot.duration),
+      });
+      if (!prepared.success)
+        return {
+          success: false,
+          value: {
+            ...artifacts,
+            continuity: prepared.value === null
+              ? null
+              : sampleContinuity(prepared.value),
+          },
+          errors: fromViolations("continuity", prepared.errors),
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
       return {
         success: true,
         ...(warnings.length === 0 ? {} : { warnings }),
         value: {
-          source,
-          continuity: {
-            opening: resumeOpeningSnapshot(
-              AutoMovieEngineBeat.resolveBeatOpening(continuityProps),
-              prior,
-              staged.supports,
-            ),
-            closing: AutoMovieEngineBeat.resolveBeatEnd(continuityProps),
-          },
-          realization: measured.value,
-          advice: structuredClone(props.runtime.advice ?? []),
+          ...artifacts,
+          continuity: sampleContinuity(prepared.value),
         },
       };
     } catch (error) {

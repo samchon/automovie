@@ -24,7 +24,8 @@ import { validateSurfaceHeightRule as internalValidateSurfaceHeightRule } from "
 export namespace AutoMovieEngineProductionValidation {
   /**
    * Resolve end/opening states in playback order and compare adjacent beat
-   * boundaries for advisory discontinuity.
+   * boundaries for advisory discontinuity. Invalid beat bindings are reported
+   * at their authored paths, with independent actors still compared.
    */
   export function validateFilmContinuity(
     props: IAutoMovieValidateFilmContinuity.IProps,

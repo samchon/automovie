@@ -7,7 +7,7 @@ import { describeInvalidValue } from "../validation-diagnostics/describeInvalidV
 
 /** Put a constraint finding in the authoring phase that observed it. */
 export function fromViolations(
-  phase: "stage" | "blocking" | "performance",
+  phase: "stage" | "blocking" | "performance" | "continuity",
   findings: readonly IAutoMovieConstraintError[],
 ): IAutoMovieAuthoringDiagnostic[] {
   return findings.map(
