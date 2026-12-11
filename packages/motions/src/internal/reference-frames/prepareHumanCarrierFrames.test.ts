@@ -17,7 +17,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { prepareRelativeReferenceFrame } from "./prepareRelativeReferenceFrame";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 
 const body = humanFixtureBody("m-average");
 const up = { x: 0, y: 1, z: 0 };
@@ -183,8 +183,9 @@ test("binds a carried shoulder, uses the default forward place and refuses a fre
   const p = base.entry.posture.root;
   close(ahead.position, { x: p.x, y: 0.72 * stature, z: p.z + 0.8 * (upperArm + forearm) });
   close(rotate(ahead.rotation, up), { x: 0, y: 0, z: -1 });
-  assert.throws(
-    () => prepareHumanFrameReader(base, { type: "held", prop: "cup" })().at(0),
-    (error) => isHumanMotionAbort(error) && error.axis === "target.prop",
-  );
+  const refused: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(base, { type: "held", prop: "cup" })().atResult(0);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.axis, "target.prop");
 });

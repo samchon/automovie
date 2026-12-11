@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { heldToolContext } from "../test/motions/heldToolContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanKnitStitch } from "./prepareHumanKnitStitch";
 
 describe("prepareHumanKnitStitch", () => {
@@ -24,7 +25,7 @@ describe("prepareHumanKnitStitch", () => {
       side: "right",
       digits: [],
     };
-    const plan = prepareHumanKnitStitch(fixture.context(params));
+    const plan: Parameters<typeof fixture.grips>[0] = requireMotionValue(prepareHumanKnitStitch(fixture.context(params)));
     assert.ok(fixture.grips(plan, "tool", "right"), "the right hand grips the working needle over the act");
     assert.ok(fixture.grips(plan, "resting", "left"), "the left hand grips the resting needle over the act");
   });

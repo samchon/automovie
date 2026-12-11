@@ -12,7 +12,6 @@ import type {
 
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import {
-  prepareFixedArmCollisionSolid,
   preparePlacedHumanArmColliders,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
@@ -198,9 +197,9 @@ export function prepareEmbedded(
             (collider) => frame.related[part]?.[collider.part] === true,
           ),
           shapes: modelled
-            ? frame.shapes.flatMap((shape, index) =>
+            ? frame.shapes.flatMap((shape: IAutoMovieMotionHumanArmGeometry.IShape): IClusterPart["shapes"] =>
                 shape.part === part
-                  ? [prepareFixedArmCollisionSolid(frame, index)]
+                  ? [c.fixedSolid(shape)]
                   : [],
               )
             : [],

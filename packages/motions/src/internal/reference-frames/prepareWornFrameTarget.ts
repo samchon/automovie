@@ -33,8 +33,8 @@ export function prepareWornFrameTarget(
   if (!bound.success) return prepareRefusedFrameTarget(context.subject, bound);
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
-  const refuse = (film: number): ReturnType<typeof refuseHumanMotion> =>
-    refuseHumanMotion({
+  function refuse(film: number): ReturnType<typeof refuseHumanMotion> {
+    return refuseHumanMotion({
       kind: "participant",
       axis: "target.prop",
       value: target.prop,
@@ -42,6 +42,7 @@ export function prepareWornFrameTarget(
       reason: `nobody wears ${target.prop} at ${film} s`,
       fix: "put the prop on in an earlier action, or name it held or by its root",
     }, film);
+  }
   if (wear === undefined) {
     const read: IEntityReader = {
       shape: { type: "world", transform: ORIGIN },
@@ -60,10 +61,18 @@ export function prepareWornFrameTarget(
       transform: wear.offset,
     };
   const site: string | undefined = target.site;
-  const prepareSite =
+  type ReadSite = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSiteResult"]>>;
+  const prepareSite: (() => ReadSite | undefined) | undefined =
     site === undefined
       ? undefined
-      : prepareFirstHumanBinding(() => reader.prepareSite?.(site));
+      : prepareFirstHumanBinding((): ReadSite | undefined => {
+          if (reader.prepareSiteResult !== undefined) return reader.prepareSiteResult(site);
+          const raw: ((t: number) => IAutoMovieRigidTransform) | undefined =
+            reader.prepareSite?.(site);
+          return raw === undefined
+            ? undefined
+            : (film: number): ReturnType<ReadSite> => ({ success: true, value: raw(film) });
+        });
   const read: IEntityReader = {
     shape:
       site === undefined
@@ -76,7 +85,7 @@ export function prepareWornFrameTarget(
       )
         return refuse(film);
       if (site === undefined) return { success: true, value: bone };
-      const point: IAutoMovieRigidTransform | undefined =
+      const point: ReturnType<ReadSite> | undefined =
         prepareSite?.()?.(film);
       if (point === undefined)
         return refuseHumanMotion({
@@ -87,14 +96,15 @@ export function prepareWornFrameTarget(
           reason: `${target.prop} has no site ${site}`,
           fix: "name a site the prop declares, or its origin",
         }, film);
+      if (!point.success) return { ...point, value: null };
       return {
-        success: true,
+        ...point,
         value: {
           type: "offset",
           of: bone,
           transform: AutoMovieEngineRigidTransform.prepareRelative(
             reader.frame(film),
-          )(point),
+          )(point.value),
         },
       };
     },

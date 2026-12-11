@@ -523,14 +523,14 @@ export function act(
     ),
   ];
   const balance: typeof p.balance = p.balance;
-  const kept: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanBalance.keep>>> | undefined =
+  const kept: ReturnType<typeof AutoMovieMotionHumanBalance.keep> | undefined =
     reach?.success === true && balance !== undefined
-      ? readHumanValidation(context, () => AutoMovieMotionHumanBalance.keep(context, {
+      ? AutoMovieMotionHumanBalance.keep(context, {
           phases,
           ...(balance.by === undefined ? {} : { by: balance.by }),
           start: "start",
           end: "end",
-        }))
+        })
       : undefined;
   if (kept !== undefined) parts.push(kept);
   if (reach?.success === true && kept?.success !== false && p.tracking === "observed" && context.settled === true)

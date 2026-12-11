@@ -4,6 +4,7 @@ import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { EntityStage } from "./EntityStage";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Turn the base using the two bound direction readers at the same film second. */
 export function prepareTurnFrameTarget(
@@ -42,10 +43,12 @@ export function prepareTurnFrameTarget(
         const entity: ReturnType<IEntityReader["at"]> = base.at(film, input);
         if (!entity.success) return entity;
         const start: ReturnType<IEntityReader["at"]> = tail.at(film, input);
-        if (!start.success) return start;
+        if (!start.success) return withContactWarnings(start, entity);
         const end: ReturnType<IEntityReader["at"]> = head.at(film, input);
-        if (!end.success) return end;
-        return { success: true, value: { ...target, of: entity.value, from: start.value, to: end.value } };
+        if (!end.success) return withContactWarnings(end, entity, start);
+        return withContactWarnings({
+          ...end, value: { ...target, of: entity.value, from: start.value, to: end.value },
+        }, entity, start);
       },
     };
   };

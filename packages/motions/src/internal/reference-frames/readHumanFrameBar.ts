@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_FRAME_BAR_LENGTH_AXIS } from "./HUMAN_FRAME_BAR_LENGTH_AXIS";
 import { HUMAN_FRAME_BAR_LEVEL } from "./HUMAN_FRAME_BAR_LEVEL";
 import { UP } from "./UP";
@@ -46,8 +47,11 @@ export function readHumanFrameBar(
     return humanValidationFailure(context, [missingHumanFrameBar(props)], props.time);
 
   const film: number = context.offset + props.time;
+  const checked: ReturnType<ReturnType<NonNullable<typeof reader.prepareSiteResult>>> | undefined =
+    reader.prepareSiteResult?.(target.site)(film);
+  if (checked !== undefined && !checked.success) return { ...checked, value: null };
   const site: IAutoMovieRigidTransform =
-    reader.prepareSite?.(target.site)(film) ??
+    checked?.value ?? reader.prepareSite?.(target.site)(film) ??
     AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
       position: bar.frame.translation,
       rotation: bar.frame.rotation,
@@ -71,14 +75,14 @@ export function readHumanFrameBar(
     height !== undefined &&
     (height < minimum - refinement || height > maximum + refinement)
   )
-    return humanValidationFailure(context, [{
+    return withContactWarnings(humanValidationFailure(context, [{
       kind: "reach",
       axis: "height",
       value: height,
       feasible: { kind: "range", minimum, maximum, unit: "m" },
       reason: `the bar spans world heights ${minimum} to ${maximum} m`,
       fix: "choose a height within the bar's ends",
-    }], props.time, site.position);
+    }], props.time, site.position), checked);
   const position: IAutoMovieVector3 =
     height === undefined || level
       ? { ...site.position }
@@ -98,5 +102,5 @@ export function readHumanFrameBar(
     AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.normalize(across)
       : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
-  return { success: true, value: frameHumanSurface(position, normal, axis) };
+  return withContactWarnings({ success: true, value: frameHumanSurface(position, normal, axis) }, checked);
 }

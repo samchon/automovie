@@ -43,14 +43,12 @@ import {
 } from "../internal/locomotion/prepareStandPosture";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The frame owner reads the body-relative hand places from the body's own
@@ -210,7 +208,7 @@ describe("frame place body", () => {
         target: IFrame,
         time: number = 0,
       ): IAutoMovieRigidTransform =>
-        Frame.prepareAt(context, { target })(time);
+        requireMotionValue(Frame.prepareAtResult(context, { target })(time));
       const axis = (
         frame: IAutoMovieRigidTransform,
         v: IAutoMovieVector3,
@@ -384,9 +382,10 @@ describe("frame place body", () => {
           "leg",
         ],
       ] as const) {
-        const refusal = captureRefusal(isHumanMotionAbort, () =>
-          read(target),
-        );
+        const result: ReturnType<ReturnType<typeof Frame.prepareAtResult>> =
+          Frame.prepareAtResult(context, { target })(0);
+        const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+        assert.equal(result.value, null);
         assert.deepEqual({
             kind: refusal?.kind,
             axis: refusal?.axis,

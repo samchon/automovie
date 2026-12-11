@@ -51,7 +51,7 @@ import { operateHand } from "../../object-affordances/operation/operateHand";
 import { operateInsertRoute } from "../../object-affordances/operation/operateInsertRoute";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
-import { motionManner } from "../../phase-clock/motionManner";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
@@ -62,26 +62,15 @@ import { prepareHumanArmTargetOrigin } from "../prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
 import type { IPlanStroke } from "./IPlanStroke";
 import { balance as operateBalance } from "./balance";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 type IOperationResult = IAutoMovieResult<
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan | null
 >;
-
-/**
- * Plan an operation.
- * Parameter entered: The action's context.
- * Returns: The plan.
- */
-export function plan(
-  entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
-): IAutoMovieMotionHumanActionPlan {
-  return requireHumanValidation(prepareOperatePlan(entered));
-}
 
 /** Prepare the mechanism plan and keep the composition's located findings. */
 export function prepareOperatePlan(
@@ -95,12 +84,14 @@ export function prepareOperatePlan(
 function prepare(
   entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
 ): IOperationResult {
-  const routed: IOperateInsertRouteRouted = operateInsertRoute(entered, {
+  const route: ReturnType<typeof operateInsertRoute> = operateInsertRoute(entered, {
     reach: HUMAN_OPERATE_REACH,
     pace: HUMAN_OPERATE_PACE.slide,
     width: HUMAN_OPERATE_WIDTH.insert,
   });
-  if (routed.plan !== undefined) return { success: true, value: routed.plan };
+  if (!route.success) return route;
+  const routed: IOperateInsertRouteRouted = route.value;
+  if (routed.plan !== undefined) return withContactWarnings(routed.plan, route);
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
     routed.context;
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -110,10 +101,12 @@ function prepare(
     context,
     context.params.hand,
   );
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+  const styled: ReturnType<typeof readMotionManner> = readMotionManner(
     context,
     context.params.manner,
   );
+  if (!styled.success) return withContactWarnings(styled, route);
+  const modifiers: IAutoMovieMotionManner.IModifiers = styled.value;
   const at: IAutoMovieMotionTarget =
     mechanism.kind === "insert" ? mechanism.into : mechanism.at;
   const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.prepareAim(
@@ -123,7 +116,7 @@ function prepare(
   // On a prop that articulates, the hand follows the part the prop poses
   // and the operation drives that articulation; a held prop inserted into
   // a socket is moved by the hand that holds it.
-  const part: ReturnType<typeof operateDrivePreparePart> =
+  const drive: ReturnType<typeof operateDrivePreparePart> | undefined =
     mechanism.kind === "insert"
       ? undefined
       : operateDrivePreparePart(
@@ -132,11 +125,15 @@ function prepare(
           operateDriveAmount(mechanism),
           mechanism.kind,
         );
+  if (drive?.success === false) return withContactWarnings(drive, route, styled);
+  const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined = drive?.value;
 
-  const hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined =
+  const hinged: ReturnType<typeof operateDriveHinge> | undefined =
     mechanism.kind === "hinge"
       ? operateDriveHinge(context, mechanism, part)
       : undefined;
+  if (hinged?.success === false) return withContactWarnings(hinged, route, styled, drive);
+  const hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined = hinged?.value;
   const radius: number =
     hinge === undefined ? 0 : operateDriveRadius(hinge, place.point);
 
@@ -163,10 +160,12 @@ function prepare(
         return operateInsertTravel(mechanism) / HUMAN_OPERATE_PACE.slide;
     }
   })();
-  const minimum: number =
+  const timed: ReturnType<typeof hingeStrokeDuration> | undefined =
     mechanism.kind === "hinge" && mechanism.load !== undefined
-      ? hingeStrokeDuration(mechanism, mechanism.load, part, radius)
-      : 0;
+      ? hingeStrokeDuration(mechanism, mechanism.load, part, radius, context.offset)
+      : undefined;
+  if (timed?.success === false) return withContactWarnings(timed, route, styled, drive, hinged);
+  const minimum: number = timed?.value ?? 0;
   // The force bound is in film seconds, after the manner stretches the stroke.
   const operating: number = Math.max(
     nominal / rate.value,
@@ -270,14 +269,15 @@ function prepare(
   for (let k: number = 0; !grounded && k <= 8; k++) {
     const needed: number = lean.pitch(standing, k / 8);
     if (needed > 1e-6)
-      throw createHumanMotionAbort({
+      return withContactWarnings(refuseHumanMotion({
         kind: "reach",
+        performer: context.subject,
         axis: "at",
         value: needed,
         feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
         reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
         fix: "operate it as an action of its own, or bring the body nearer first",
-      });
+      }, context.offset), route, styled, drive, hinged, timed);
   }
   const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     context.params,
@@ -334,7 +334,7 @@ function prepare(
   const composed: ReturnType<typeof composeMotionHumanAction> = compose(
     humanArmPhraseStroke(stroke),
   );
-  if (!composed.success) return composed;
+  if (!composed.success) return withContactWarnings(composed, route, styled, drive, hinged, timed);
   const declared: Pick<
     IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
   > = {
@@ -357,5 +357,5 @@ function prepare(
           }),
         }),
   };
-  return { ...composed, value };
+  return withContactWarnings({ ...composed, value }, route, styled, drive, hinged, timed);
 }

@@ -7,40 +7,42 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-const GJK_SOLID_BY_SHAPE: WeakMap<
-  IAutoMoviePhysicalShape,
-  ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>
-> = new WeakMap();
-
 /**
- * Read a fixed waypoint's support points when a certificate needs them.
+ * Bind the fixed solids used by one arm trajectory and its windows.
  *
- * Keep the placed solid or its structural failure for this waypoint reader.
- * Other poses can share the shape's unplaced support point preparation.
+ * Pair, overlap and sweep certificates share the same waypoint placement.
+ * A new placement of the same physical shape reuses only its local geometry.
  */
-export function prepareFixedArmCollisionSolid(
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  index: number,
-): () => AutoMovieEnginePhysicsGjkTypes.ISolid {
-  let read: (() => AutoMovieEnginePhysicsGjkTypes.ISolid) | undefined;
-  return (): AutoMovieEnginePhysicsGjkTypes.ISolid => {
-    if (read === undefined) {
+export function prepareFixedArmCollisionSolid(): (
+  placement: IAutoMovieMotionHumanArmGeometry.IShape,
+) => () => AutoMovieEnginePhysicsGjkTypes.ISolid {
+  type Place = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
+  type Read = () => AutoMovieEnginePhysicsGjkTypes.ISolid;
+  const geometry: WeakMap<IAutoMoviePhysicalShape, Place> = new WeakMap();
+  const readers: WeakMap<IAutoMovieMotionHumanArmGeometry.IShape, Read> = new WeakMap();
+  return (placement: IAutoMovieMotionHumanArmGeometry.IShape): Read => {
+    const bound: Read | undefined = readers.get(placement);
+    if (bound !== undefined) return bound;
+    let read: Read | undefined;
+    function solid(): AutoMovieEnginePhysicsGjkTypes.ISolid {
+      if (read !== undefined) return read();
       try {
-        const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
-        let place: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> | undefined =
-          GJK_SOLID_BY_SHAPE.get(shape.shape);
+        const shape: IAutoMoviePhysicalShape = placement.shape;
+        let place: Place | undefined = geometry.get(shape);
         if (place === undefined) {
-          place = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape);
-          GJK_SOLID_BY_SHAPE.set(shape.shape, place);
+          place = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+          geometry.set(shape, place);
         }
-        const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = place(shape.pose);
-        read = (): AutoMovieEnginePhysicsGjkTypes.ISolid => solid;
+        const placed: AutoMovieEnginePhysicsGjkTypes.ISolid = place(placement.pose);
+        read = (): AutoMovieEnginePhysicsGjkTypes.ISolid => placed;
       } catch (error: unknown) {
         read = (): never => {
           throw error;
         };
       }
+      return read();
     }
-    return read();
+    readers.set(placement, solid);
+    return solid;
   };
 }

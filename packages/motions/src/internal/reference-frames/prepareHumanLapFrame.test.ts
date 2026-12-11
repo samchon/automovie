@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,9 +17,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanReferenceUnderFace } from "./prepareHumanReferenceUnderFace";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const lateral = { x: 1, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -89,7 +90,7 @@ test("uses one delayed pose for each shuffled lap read", async (): Promise<void>
   assert(demands[0]?.includes("rightLowerLeg"));
   const seconds = [4, 3, 3.5, 3] as const;
   for (const second of seconds) {
-    const actual = requireMotionValue(read(second));
+    const actual: IAutoMovieRigidTransform = requireMotionValue(read(second));
     close(actual.position, {
       x: second - 0.25 + (left.x + right.x) / 2,
       y: 1 - (left.z + right.z) / 2,
@@ -149,8 +150,9 @@ test("presents the forearm ahead of the root and requires a side", async (): Pro
       AutoMovieEngineQuaternion.rotateVector(high.rotation, axis),
       1e-7,
     );
-  assert.throws(
-    () => prepareHumanFrameReader(base, { type: "place", name: "presented" })().at(0),
-    (error) => isHumanMotionAbort(error) && error.axis === "target.side",
-  );
+  const result: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(base, { type: "place", name: "presented" })().atResult(0);
+  assert.equal(result.success, false);
+  assert.equal(result.value, null);
+  assert.equal(result.errors[0]?.axis, "target.side");
 });

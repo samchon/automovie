@@ -4,6 +4,7 @@ import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { EntityStage } from "./EntityStage";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Mirror the prepared base and plane without rebinding either reader per sample. */
 export function prepareMirrorFrameTarget(
@@ -26,8 +27,10 @@ export function prepareMirrorFrameTarget(
         const from: ReturnType<IEntityReader["at"]> = base.at(film, input);
         if (!from.success) return from;
         const reflecting: ReturnType<IEntityReader["at"]> = glass.at(film, input);
-        if (!reflecting.success) return reflecting;
-        return { success: true, value: { ...target, of: from.value, plane: reflecting.value } };
+        if (!reflecting.success) return withContactWarnings(reflecting, from);
+        return withContactWarnings({
+          ...reflecting, value: { ...target, of: from.value, plane: reflecting.value },
+        }, from);
       },
     };
   };

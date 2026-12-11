@@ -64,10 +64,12 @@ describe("prepareFixedArmCollisionSolid", () => {
       },
     };
 
-    const solidAt0: ReturnType<typeof prepareFixedArmCollisionSolid> =
-      prepareFixedArmCollisionSolid(frameWith(sharedHull, 0), 0);
-    const solidAt5: ReturnType<typeof prepareFixedArmCollisionSolid> =
-      prepareFixedArmCollisionSolid(frameWith(sharedHull, 5), 0);
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frameWith(sharedHull, 0);
+    const bind: ReturnType<typeof prepareFixedArmCollisionSolid> =
+      prepareFixedArmCollisionSolid();
+    const solidAt0: ReturnType<typeof bind> = bind(frame.shapes[0]!);
+    const otherConsumer: ReturnType<typeof bind> = bind(frame.shapes[0]!);
+    const solidAt5: ReturnType<typeof bind> = bind(frameWith(sharedHull, 5).shapes[0]!);
     assert.equal(pointsReadsA, 0);
     const first0: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt0();
     const readsAfterFirst: number = pointsReadsA;
@@ -77,11 +79,13 @@ describe("prepareFixedArmCollisionSolid", () => {
     const second0: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt0();
     const first5: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt5();
     assert.equal(first0, second0);
+    assert.equal(first0, otherConsumer(), "one placement across certificates");
     assert.notEqual(first0, first5);
 
     // Verify world placement via GJK distance between the two placed cubes:
     // [0, 1] vs [5, 6] along X -> exact clearance = 4 m.
-    const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk();
+    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+      AutoMovieEnginePhysics.preparePhysicalShapeGjk();
     assert.ok(Math.abs(gjk(first0, first5).lower - 4) <= 1e-12);
     assert.equal(pointsReadsA, readsAfterFirst);
 
@@ -99,14 +103,18 @@ describe("prepareFixedArmCollisionSolid", () => {
         );
       },
     };
-    const solidBig: ReturnType<typeof prepareFixedArmCollisionSolid> =
-      prepareFixedArmCollisionSolid(frameWith(distinctHull, 5), 0);
+    const solidBig: ReturnType<typeof bind> = bind(frameWith(distinctHull, 5).shapes[0]!);
     assert.equal(pointsReadsB, 0);
     const firstBig: AutoMovieEnginePhysicsGjkTypes.ISolid = solidBig();
     assert.ok(pointsReadsB > 0);
     // [0, 1] vs [5, 7] -> clearance = 4 m; [0, 2] at x=5 vs [0, 1] at x=5 overlap (lower <= 0).
     assert.ok(Math.abs(gjk(first0, firstBig).lower - 4) <= 1e-12);
     assert.ok(gjk(first5, firstBig).lower <= 0);
+    const independent: ReturnType<typeof bind> =
+      prepareFixedArmCollisionSolid()(frame.shapes[0]!);
+    assert.equal(pointsReadsA, readsAfterFirst);
+    assert.notEqual(independent(), first0);
+    assert.equal(pointsReadsA, 2 * readsAfterFirst);
   });
 
   test("retains the first structural error from the reader", () => {
@@ -122,11 +130,14 @@ describe("prepareFixedArmCollisionSolid", () => {
       },
       transform: { position: ZERO, rotation: IDENTITY },
     };
-    const reader: ReturnType<typeof prepareFixedArmCollisionSolid> =
-      prepareFixedArmCollisionSolid(frameWith(throwingHull, 0), 0);
+    const bind: ReturnType<typeof prepareFixedArmCollisionSolid> =
+      prepareFixedArmCollisionSolid();
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frameWith(throwingHull, 0);
+    const reader: ReturnType<typeof bind> = bind(frame.shapes[0]!);
     assert.equal(reads, 0);
     assert.throws(reader, (error: unknown): boolean => error === failure);
     assert.throws(reader, (error: unknown): boolean => error === failure);
+    assert.throws(bind(frame.shapes[0]!), (error: unknown): boolean => error === failure);
     assert.equal(reads, 1);
   });
 });

@@ -67,7 +67,8 @@ import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendSquat } from "./prepareBendSquat";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { locateHumanFrameFailure } from "../reference-frames/locateHumanFrameFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -181,7 +182,7 @@ export function planBendStrategy(
   const standing: IAutoMovieMotionHumanActionPlan = stood.value;
   const atContact: IAutoMovieMotionHumanPosture = standing.posture(down);
   const solved: IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> =
-    readHumanValidation(context, (): IAutoMovieMotionHumanBendLower.ISolved => prepareLowering(
+    prepareLowering(
       body,
       side,
       requested,
@@ -193,8 +194,12 @@ export function planBendStrategy(
       undefined,
       wristAt,
       lateralTilt,
-    ), down);
-  if (!solved.success) return solved;
+    );
+  if (!solved.success)
+    return withContactWarnings(
+      locateHumanFrameFailure(solved, context.subject, context.offset + down),
+      planted, stood,
+    );
   const { strategy, lean, pitch }: IAutoMovieMotionHumanBendLower.ISolved = solved.value;
 
   const squat: ReturnType<typeof prepareBendSquat> =

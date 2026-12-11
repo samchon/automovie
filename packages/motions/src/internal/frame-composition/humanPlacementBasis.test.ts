@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineComposition, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPlaying, IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanPreparedPart, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanT
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { HUMAN_PLACEMENT_BASIS } from "./humanPlacementBasis";
 import type { IHumanPlacementBasisContext } from "./humanPlacementBasis";
 
@@ -40,9 +41,9 @@ test("simultaneous fits see the other carrier through their shared window in eit
             { name: "turn", length: interval, fixed: true },
           ] });
           const base = AutoMovieMotionHumanBase.entered(context, { phases });
-          const turn = AutoMovieMotionHumanTrunk.turn(context, {
+          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrunk.turn(context, {
             phases, by: { type: "yaw", degrees }, start: "start", end: "end", rise: interval / 2, fall: interval / 2,
-          });
+          }));
           const reader = context.performer(other).prepareBones(["head"]);
           reader(context.offset);
           const carrier = AutoMovieMotionHumanAuthoring.over(context, [base, turn]);

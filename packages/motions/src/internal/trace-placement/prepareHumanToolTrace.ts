@@ -37,6 +37,7 @@ import { prepareToolTracePosition } from "./prepare-human-tool-trace/prepareTool
 import { prepareToolTraceTimes } from "./prepare-human-tool-trace/prepareToolTraceTimes";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(
@@ -138,8 +139,9 @@ export function prepareHumanToolTrace(
   const openingPose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
   const openingBones: IAutoMovieResolvedBones =
     assemble === undefined ? entryBones : posed(openingPose);
-  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => readFrame.at((): IAutoMovieMotionHumanPosture => posture, start), start);
-  if (!placed.success) return placed;
+  const placed: ReturnType<typeof readFrame.atResult> =
+    readFrame.atResult((): IAutoMovieMotionHumanPosture => posture, start);
+  if (!placed.success) return withContactWarnings(placed, tip);
   const opening: IAutoMovieRigidTransform = placed.value;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(opening.rotation),
@@ -157,49 +159,51 @@ export function prepareHumanToolTrace(
       : undefined;
   const input: string = `trace.${side}`;
   const keys: IHumanLimbKey[] = [];
+  const warnings: IAutoMovieMotionError[] = [...(tip.warnings ?? [])];
   for (const [i, tip] of points.entries()) {
-      const time: number = times[i]!;
-      const under: IAutoMovieMotionHumanPosture =
-        i === 0 ? posture : beneath(time);
-      const targetResult: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = i === 0
-        ? placed
-        : readHumanValidation(context, (): IAutoMovieRigidTransform => readFrame.at((): IAutoMovieMotionHumanPosture => under, time), time);
-      if (!targetResult.success) return targetResult;
-      const target: IAutoMovieRigidTransform = targetResult.value;
-      const goal: IToolTraceGoal = {
-        point: AutoMovieEngineVector3.subtract(tip, lever),
-        rotation,
-      };
-      const bend: ReturnType<typeof readHumanValidation<ReturnType<typeof bindElbow>>> = readHumanValidation(context, (): ReturnType<typeof bindElbow> =>
-        bindElbow(under, time, target, goal, openingBend), time);
-      if (!bend.success) return bend;
-      keys.push({
-        type: "pass",
-        time,
-        pose: i === 0 ? openingPose : (assemble?.(under).pose ?? openingPose),
-        frame: target,
-        goal: {
-          ...goal,
-          ...bend.value,
-          reach: "exact",
-          freedom: { type: "fixed" },
-        },
-      });
+    const time: number = times[i]!;
+    const under: IAutoMovieMotionHumanPosture =
+      i === 0 ? posture : beneath(time);
+    const targetResult: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = i === 0
+      ? placed
+      : readFrame.atResult((): IAutoMovieMotionHumanPosture => under, time);
+    if (!targetResult.success) return withContactWarnings(targetResult, { warnings });
+    if (targetResult.warnings !== undefined) warnings.push(...targetResult.warnings);
+    const target: IAutoMovieRigidTransform = targetResult.value;
+    const goal: IToolTraceGoal = {
+      point: AutoMovieEngineVector3.subtract(tip, lever),
+      rotation,
+    };
+    const bend: ReturnType<typeof bindElbow> = bindElbow(under, time, target, goal, openingBend);
+    if (!bend.success) return withContactWarnings(bend, { warnings });
+    if (bend.warnings !== undefined) warnings.push(...bend.warnings);
+    keys.push({
+      type: "pass",
+      time,
+      pose: i === 0 ? openingPose : (assemble?.(under).pose ?? openingPose),
+      frame: target,
+      goal: {
+        ...goal,
+        ...bend.value,
+        reach: "exact",
+        freedom: { type: "fixed" },
+      },
+    });
   }
   const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
-        start,
-        end,
-        body: context.body,
-        limb,
-        input,
-        keys,
-        position: prepareToolTracePosition,
-        command: props.command,
-        ...(context.work === undefined ? {} : { work: context.work }),
+    start,
+    end,
+    body: context.body,
+    limb,
+    input,
+    keys,
+    position: prepareToolTracePosition,
+    command: props.command,
+    ...(context.work === undefined ? {} : { work: context.work }),
   });
-  if (!track.success) return track;
-  return { ...track, value: prepareHumanPart({
+  if (!track.success) return withContactWarnings(track, { warnings });
+  return withContactWarnings({ ...track, value: prepareHumanPart({
     tracks: [track.value],
     inputs: [{ name: input, target: frame }],
-  }) };
+  }) }, { warnings });
 }

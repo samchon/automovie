@@ -10,7 +10,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { readHumanPropReferenceConditions } from "./readHumanPropReferenceConditions";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 
 const origin = { x: 0, y: 0, z: 0 };
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -83,10 +83,11 @@ test("locates the independently sized inside rim and rejects an unsized ring", a
   const planar = Math.hypot(point.x - centre.x, point.z - centre.z);
   const pipe = Math.hypot(planar - 0.234, point.y - centre.y);
   assert(Math.abs(pipe - 0.009) < 1e-12);
-  assert.throws(
-    () => prepareHumanFrameReader(context, { type: "ring", share: 0, of })().at(0),
-    (error) => isHumanMotionAbort(error) && error.axis === "target.radius",
-  );
+  const refused: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(context, { type: "ring", share: 0, of })().atResult(0);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.axis, "target.radius");
 });
 
 test("the named shoulder follows the raised upper-arm origin and requires its side", async (): Promise<void> => {
@@ -101,8 +102,9 @@ test("the named shoulder follows the raised upper-arm origin and requires its si
     type: "place", name: "shoulder", side: "right",
   })(() => raised);
   close(read.at(0).position, { ...upperArm.worldPosition, y: upperArm.worldPosition.y + 0.3 });
-  assert.throws(
-    () => prepareHumanFrameReader(context, { type: "place", name: "shoulder" })().at(0),
-    (error) => isHumanMotionAbort(error) && error.axis === "target.side",
-  );
+  const refused: ReturnType<HumanFrameAtResult> =
+    prepareHumanFrameReader(context, { type: "place", name: "shoulder" })().atResult(0);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]?.axis, "target.side");
 });

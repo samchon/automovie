@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "./prepareHumanTouchEffectorDirection";
 
@@ -53,11 +54,11 @@ export function prepareHumanTouchEffectorLocal(
       normal:
         effector.facing === undefined
           ? surface.normal
-          : directionOf(effector.facing),
+          : requireHumanValidation(directionOf(effector.facing)),
       forward:
         effector.along === undefined
           ? surface.forward
-          : directionOf(effector.along),
+          : requireHumanValidation(directionOf(effector.along)),
     };
   };
 }

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
 import type { prepareHumanArmPartContacts } from "../clearance/prepareHumanArmPartContacts";
 import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import type { IContextBeyond } from "./IContextBeyond";
@@ -75,6 +76,8 @@ export interface IContext {
    * Each arm's frame at each waypoint.
    */
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[][];
+  /** Fixed obstacle readers shared by this trajectory's certificates. */
+  fixedSolid: ReturnType<typeof prepareFixedArmCollisionSolid>;
   /**
    * Each arm's site at each waypoint, on the hold.
    */

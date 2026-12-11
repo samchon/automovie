@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { preparePlaceDemandedHumanPerformer } from "../human-performance-reading/preparePlaceDemandedHumanPerformer";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the film second a performer can be read at during placement. */
 export function prepareAvailableHumanReadTime(
@@ -13,11 +15,11 @@ export function prepareAvailableHumanReadTime(
   person: IAutoMovieMotionHumanSegment.IPerson,
   axis: () => string,
   met: number | undefined,
-): (t: number) => number {
+): (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const { subject }: IAutoMovieMotionHumanPerformer = person.performer;
   const place: ReturnType<typeof preparePlaceDemandedHumanPerformer> =
     preparePlaceDemandedHumanPerformer(self, person, subject, axis);
-  return (t: number): number => {
+  return (t: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
     // A person whose part still waits is placed first where the read needs
     // it, holding their placed pose up to that part's start
     // (`placeDemandedHumanPerformer`), a partner of the reader's own group as
@@ -46,7 +48,7 @@ export function prepareAvailableHumanReadTime(
       self.horizon?.(subject) ?? -Infinity,
     );
     if (!held && self.resolving && left > 0 && time > known + 1e-9)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "participant",
         axis: axis(),
         value: subject,
@@ -62,7 +64,7 @@ export function prepareAvailableHumanReadTime(
             : `their placed actions end at ${last.end.toFixed(2)} s with ${last.name}`
         }, and ${left} more of theirs come later in the composition`,
         fix: `compose ${subject}'s actions before this one: put their chain first in the parallel group, or join both chains with a mutual action`,
-      });
-    return time;
+      }, t);
+    return { success: true, value: time };
   };
 }

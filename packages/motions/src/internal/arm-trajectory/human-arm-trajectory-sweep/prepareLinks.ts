@@ -9,10 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareFixedArmCollisionSolid,
-  type IPlacedHumanArmColliders,
-} from "../../arm-shape/HumanArmShapes";
+import type { IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
@@ -219,7 +216,7 @@ export function prepareLinks(
           ),
           index: shape,
           shape: s,
-          fixedSolid: prepareFixedArmCollisionSolid(frame, shape),
+          fixedSolid: c.fixedSolid(s),
           related: audited.map(
             (part: number): boolean => frame.related[part]?.[s.part] === true,
           ),

@@ -38,13 +38,11 @@ import {
 } from "../index";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
 import { ZERO } from "../internal/reference-frames/ZERO";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check the utensil action family's plan clocks, grip custody and refusals.
@@ -991,21 +989,11 @@ describe("tasks utensil template plan", () => {
   /** Check the public command's refusal rather than a failed fit. */
   function assertResultRefusal(
     read: () => Parameters<typeof readMotionFinding>[0],
-    kind: HumanMotionAbort["kind"],
+    kind: IAutoMovieMotionError["kind"],
     axis: string,
   ): void {
     const finding: IAutoMovieMotionError = readMotionFinding(read());
     assert.deepEqual([finding.kind, finding.axis], [kind, axis], `refusal on ${axis}`);
-  }
-
-  function assertRefusal(
-    read: () => IAutoMovieMotionHumanPrepared,
-    kind: HumanMotionAbort["kind"],
-    axis: string,
-  ): void {
-    const error: HumanMotionAbort | null =
-      captureRefusal(isHumanMotionAbort, read);
-    assert.deepEqual([error?.kind, error?.axis], [kind, axis], `refusal on ${axis}`);
   }
 
   test("Check the utensil action family's plan clocks, grip custody and refusals", async () => {

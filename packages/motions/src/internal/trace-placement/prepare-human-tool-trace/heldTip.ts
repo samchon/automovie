@@ -38,6 +38,13 @@ export function heldTip(
       reason: `${effector.prop} has no material point named ${site}`,
       fix: "name a point declared by the prop",
     }, time);
+  if (reader.prepareSiteResult !== undefined) {
+    const placed: ReturnType<ReturnType<typeof reader.prepareSiteResult>> =
+      reader.prepareSiteResult(site)(time);
+    return placed.success
+      ? { ...placed, value: placed.value.position }
+      : { ...placed, value: null };
+  }
   const posed: ((t: number) => IAutoMovieRigidTransform) | undefined =
     reader.prepareSite?.(site);
   const value: IAutoMovieVector3 = posed !== undefined

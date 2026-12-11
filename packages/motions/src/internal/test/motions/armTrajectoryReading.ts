@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 
@@ -151,6 +152,7 @@ export namespace armTrajectoryReading {
       speed: () => Infinity,
       setups,
       frames,
+      fixedSolid: prepareFixedArmCollisionSolid(),
       sites: frames.map((arm) => arm.map(() => undefined)),
       rest: setups.map(rest),
       back: setups.map(rest),

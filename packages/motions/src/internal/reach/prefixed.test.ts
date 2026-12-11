@@ -6,7 +6,7 @@ import { prefixed } from "./prefixed";
 
 describe("prefixed", () => {
   test("returns the step's result", () => {
-    const result: IAutoMovieResult<number, IAutoMovieMotionError, null> = prefixed(
+    const result: IAutoMovieResult<number, IAutoMovieMotionError, null> = prefixed<number, null>(
       "left.", (): IAutoMovieResult.ISuccess<number, IAutoMovieMotionError> => ({ success: true, value: 7 }),
     );
     assert.deepEqual(result, { success: true, value: 7 });
