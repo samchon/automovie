@@ -36,6 +36,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
@@ -132,7 +133,7 @@ describe("AutoMovieMotionHumanSport", () => {
     );
   }
 
-  test("refuses an unplaced implement address and a split step without a landing law", async () => {
+  test("refuses an implement address or split step with no authored setup", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     for (const kind of ["readyPosition", "splitStep", "golfAddress"] as const)
       assert.throws(
@@ -146,8 +147,56 @@ describe("AutoMovieMotionHumanSport", () => {
         (error: unknown) =>
           error instanceof AutoMovieMotionHumanRefusal &&
           error.kind === "parameter" &&
-          error.axis === (kind === "splitStep" ? "kind" : "address"),
+          error.axis === (kind === "splitStep" ? "split" : "address"),
       );
+  });
+
+  /**
+   * The two feet leave together and establish the promised wider stance.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The durations and lateral sole displacements express a single small hop.
+   * @evidence contracts/development/testing.md#behavioral-verification The public split-step row prepares a two-foot takeoff and wider landing.
+   * @evidence contracts/development/testing.md#independent-expectations The two authored clocks fix takeoff at 0.5 s and reception at 0.68 s.
+   */
+  test("opens the stance on a two-foot hop before receiving weight", async () => {
+    const performer = await fixture();
+    const context = motionActionContext(performer, {});
+    const sole = (side: "left" | "right", x: number): IAutoMovieMotionFrameTarget => {
+      const { target } = AutoMovieMotionHumanFoot.entryContact(context, side);
+      return {
+        type: "offset",
+        of: target,
+        transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      };
+    };
+    const upright = { yaw: 0, pitch: 0, roll: 0, lift: 0, joints: {} };
+    const sink = {
+      ...upright,
+      pitch: 20,
+      joints: {
+        leftUpperLeg: [60, 0, 0], rightUpperLeg: [60, 0, 0],
+        leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+        leftFoot: [30, 0, 0], rightFoot: [30, 0, 0],
+      },
+    } as const;
+    const hop = AutoMovieMotionHumanSport.racket({
+      ...context,
+      params: {
+        kind: "splitStep",
+        split: {
+          feet: { left: sole("left", 0.05), right: sole("right", -0.05) },
+          dip: { seconds: 0.3, posture: sink },
+          takeoff: { seconds: 0.2, posture: upright },
+          flight: { seconds: 0.18, posture: upright },
+          absorb: { seconds: 0.2, posture: sink },
+          settle: { seconds: 0.3, posture: upright },
+        },
+      },
+    });
+    assert.equal(hop.decisive, "touchdown");
+    assert.equal(hop.events.find(({ name }) => name === "takeoff")?.time, 0.5);
+    const touchdown = hop.events.find(({ name }) => name === "touchdown");
+    assert.ok(touchdown && Math.abs(touchdown.time - 0.68) < 1e-12);
   });
 
   /**

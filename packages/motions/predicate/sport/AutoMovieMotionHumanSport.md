@@ -114,11 +114,11 @@ These fields pass to existing stance, grip, turn, reach and custody commands. Co
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The stroke uses its documented clock, racket path and placement. The solo racket ready and golf address take the actor's sole, lean and hand or implement targets. An unavailable setup or a split step without its landing law is refused.
+The stroke uses its documented clock, racket path and placement. The solo racket ready and golf address take the actor's sole, lean and hand or implement targets. The split step gives its airborne duration, both wider sole targets and the poses around the hop.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-Court strokes use the existing court-stroke plan. The ready and golf setups share a fixed author-supplied clock with public commands for the footfalls, lean, hands and custody. In a held setup two named grasps constrain the one implement at the address and along its authored optional excursions.
+Court strokes use the existing court-stroke plan. The ready and golf setups share a fixed author-supplied clock with public commands for the footfalls, lean, hands and custody. In a held setup two named grasps constrain the one implement at the address and along its authored optional excursions. Keyed support makes the split step leave both feet and receives the ballistically placed body on its two new sole frames.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

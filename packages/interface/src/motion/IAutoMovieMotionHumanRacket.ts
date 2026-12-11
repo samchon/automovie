@@ -5,6 +5,7 @@ import type { AutoMovieMotionHumanRacketStroke } from "./AutoMovieMotionHumanRac
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionHumanBase } from "./IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 
 /**
@@ -14,10 +15,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * - Ready position: both feet step into the authored stance and the racket is
  *   presented at the authored height, supported by the other hand.
- * - Split step: from the ready position's width, a small hop of 3 % of the
- *   stature (provisional) in 0.3 s, landing a quarter shoulder width wider on
- *   each side, the step that precedes every stroke (Elliott et al. 1986 place
- *   it before the serve's backswing; here before any stroke).
+ * - Split step: a short hop from the ready width to the authored wider
+ *   landing, with the gather and reception set for the body and the stroke.
  * - Golf address: both feet step into the authored stance and the trunk leans
  *   over the club as its two hands meet the authored address. The scene can
  *   supply an excursion between the addressed pose and a waggle pose.
@@ -46,6 +45,9 @@ export namespace IAutoMovieMotionHumanRacket {
 
     /** The setup for `readyPosition` or `golfAddress`. */
     address?: IAddress;
+
+    /** The widened landing and timed keys for `splitStep`. */
+    split?: ISplitStep;
 
     /**
      * The desired centre of the striking face at the stroke, in world metres.
@@ -127,6 +129,27 @@ export namespace IAutoMovieMotionHumanRacket {
 
     /** Seconds from address to the extreme, or back from it. */
     seconds: number;
+  }
+
+  /** A short two-foot hop from the ready stance onto wider sole targets. */
+  export interface ISplitStep {
+    /** The authored sole frames of the wider landing. */
+    feet: IAutoMovieMotionHumanBase.IFootTargets;
+
+    /** How far and how long the body gathers before the push. */
+    dip: IAutoMovieMotionHumanGymnastics.IBeat;
+
+    /** The two-foot push up into flight. */
+    takeoff: IAutoMovieMotionHumanGymnastics.IBeat;
+
+    /** The flight time and the body and foot shape at touchdown. */
+    flight: IAutoMovieMotionHumanGymnastics.IBeat;
+
+    /** The landing yield to the low ready stance. */
+    absorb: IAutoMovieMotionHumanGymnastics.IBeat;
+
+    /** Seconds and pose for the recovery at the new width. */
+    settle: IAutoMovieMotionHumanGymnastics.IBeat;
   }
 
   /** Solo racket and golf positions and court strokes. */

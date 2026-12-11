@@ -95,3 +95,17 @@ The excursion shares the reference frame of the tool's settled pose. The setup r
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The consumer reuses the stated excursion from the settled pose twice. It derives the return and gives a single path to custody.
+
+# src/motion/IAutoMovieMotionHumanRacket.ts#IAutoMovieMotionHumanRacket.ISplitStep
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The split step takes the landing sole frames and author-timed gather, launch, flight, absorption and recovery postures.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The timed posture keys share one action clock. Both feet release into its airborne interval and open their new bearing windows together. The support primitive admits the two stance widths and the physical switch between them.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The course reuses the public sole frames and keyed posture schema. The support primitive derives the ballistic path from the authored flight and fitted contacts.

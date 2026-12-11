@@ -44,6 +44,7 @@ import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFl
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
 import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementHit";
+import { prepareRacketSplitStep } from "../internal/racket-stroke/prepareRacketSplitStep";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -504,13 +505,13 @@ export namespace AutoMovieMotionHumanSport {
    * `strokeEnd` and `relax`, with `takeoff` and `landing` for a flying stroke.
    * `readyPosition` and `golfAddress` instead use the authored feet and
    * hand or implement targets, with `ready` at the settled address.
+   * A `splitStep` gathers, hops and lands on the authored wider sole frames.
    *
    * @param context The occurrence, with the stroke, hand, implement and
    *   contact bound.
    * @returns The prepared stroke.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `kind` for
-   *   `splitStep`, whose landing must widen the stance while airborne;
-   *   `parameter` on `address` for a missing setup, `affordance` for an
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `split` for a missing
+   *   split step, `parameter` on `address` for a missing setup, `affordance` for an
    *   unavailable held implement, or the footing and reach refusals.
    * @mechanics local the stroke's keyed racket path, feet and clock
    *   (`courtStroke`)
@@ -528,14 +529,7 @@ export namespace AutoMovieMotionHumanSport {
         hold: p.hold,
         manner: p.manner,
       });
-    if (p.kind === "splitStep")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "kind",
-        value: p.kind,
-        reason: `the racket position ${p.kind} has no law yet`,
-        fix: "play a racket stroke, or stage the position with the authoring commands",
-      });
+    if (p.kind === "splitStep") return prepareRacketSplitStep(context);
     const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
       context,
       p.hand,
