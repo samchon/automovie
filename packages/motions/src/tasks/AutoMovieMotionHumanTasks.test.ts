@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
-import { describe, test } from "vitest";
+import { describe, type MockInstance, test, vi } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
@@ -11,6 +11,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -18,7 +19,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanReach,
+  IAutoMovieMotionHumanWipe,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -29,15 +33,18 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanReach,
+  AutoMovieMotionHumanSurfaceTasks,
   AutoMovieMotionHumanTasks,
 } from "../index";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Work and craft templates preserve their staged bases, contacts and cues.
@@ -777,5 +784,61 @@ describe("tasks work craft plans", () => {
     await carry();
     await underneath();
     await chestCompression();
+  });
+
+  test("A wipe retains the completed contact and cues when its withdrawal is refused", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
+    const params: IAutoMovieMotionHumanWipe.IParams = {
+      on: {
+        kind: "point",
+        frame: "world",
+        at: { x: -0.15, y: measure.shoulderHeight - measure.upperArm - 0.225, z: 0.4 },
+      },
+      hand: "right",
+      count: 1,
+    };
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams> =
+      motionActionContext(body, params);
+    const reach: MockInstance<typeof AutoMovieMotionHumanReach.prepareArm> = vi
+      .spyOn(AutoMovieMotionHumanReach, "prepareArm")
+      .mockReturnValue({ success: true, value: { base: [], part: prepareHumanPart({}) } });
+    const trajectory: MockInstance<typeof AutoMovieMotionHumanReach.trajectory> = vi
+      .spyOn(AutoMovieMotionHumanReach, "trajectory")
+      .mockImplementationOnce((
+        _context: IAutoMovieMotionHumanActionContext,
+        { part }: IAutoMovieMotionHumanReach.ITracedGoal,
+      ): IAutoMovieMotionHumanPreparedPart => part)
+      .mockImplementationOnce((): never => {
+        throw createHumanMotionAbort({
+          kind: "reach",
+          axis: "withdrawal",
+          value: "rightArm",
+          reason: "the return from the surface is obstructed",
+          fix: "clear the return path",
+        });
+      });
+    try {
+      const result: ReturnType<typeof AutoMovieMotionHumanSurfaceTasks.wipe> =
+        AutoMovieMotionHumanSurfaceTasks.wipe(context);
+      assert.ok(!result.success && result.value !== null);
+      assert.equal(readMotionFinding(result).axis, "withdrawal");
+      const plan: IAutoMovieMotionHumanPrepared = result.value;
+      const start: IAutoMovieMotionEvent | undefined = plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === "strokeStart",
+      );
+      const end: IAutoMovieMotionEvent | undefined = plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === "strokeEnd",
+      );
+      assert.ok(start !== undefined && end !== undefined && start.time < end.time && end.time < plan.end);
+      assert.ok(plan.contacts.some(({ kind, part, start: opens, end: closes }: IAutoMovieMotionHumanPreparedPart["contacts"][number]): boolean =>
+        kind === "plant" && part === "rightHand" &&
+        nclose(opens * plan.end, start.time) && nclose(closes * plan.end, end.time),
+      ));
+      assert.equal(trajectory.mock.calls.length, 2);
+    } finally {
+      trajectory.mockRestore();
+      reach.mockRestore();
+    }
   });
 });
