@@ -695,12 +695,12 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Yield one chart position row and, when supplied, its two physical-gradient
    * rows. Pass unit-square UV, millimetre targets and nonzero tangent
-   * operators. An out-of-chart observation or zero operator throws when
-   * requested. Earlier valid rows remain available to the caller.
+   * operators. An invalid row returns its original correspondence or direction.
+   * Earlier valid rows remain available to the caller.
    */
   export function* streamChartFitRows(
     sample: IAutoMovieRecoveryChartFitRows.ISample,
-  ): Generator<IAutoMovieRecoveryChartFitRows.IRow, void, void> {
+  ): Generator<IAutoMovieResult<IAutoMovieRecoveryChartFitRows.IRow, IAutoMovieRecoveryError.IAdmission, null>, void, void> {
     yield* streamRecoveryChartFitRows(sample);
   }
 
@@ -708,11 +708,12 @@ export namespace AutoMovieRecoveryObservation {
    * Assemble fitted chart coefficients through the declared shared boundary
    * registry. A common oriented boundary interval reuses its coefficient IDs,
    * including reversed uses. Records list unmatched spans when neighboring
-   * partitions differ. Conflicting values at one declared address throw.
+   * partitions differ. A refusal identifies the conflicting coefficient or
+   * oriented boundary interval.
    */
   export function assembleRecoveryChart(
     charts: IAutoMovieRecoveryChartAssembly.ICharts,
-  ): IAutoMovieRecoveryChartAssembly.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartAssembly.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return assembleRecoveryChartImplementation(charts);
   }
 
@@ -810,14 +811,15 @@ export namespace AutoMovieRecoveryObservation {
    * Measure a solved chart's original weighted errors in millimetres. Report
    * the first strict worst witness, numerical optimality, and the solver's
    * work. Keep the separate physical-gradient contribution visible when
-   * present.
+   * present. A refusal identifies the correspondence that cannot address the
+   * solved chart.
    */
   export function createChartFitReport(
     input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
     system: IAutoMovieRecoveryChartFitSystem.IResult,
     solution: IAutoMovieRecoveryChartFitSolve.IResult,
-  ): IAutoMovieRecoveryChartFit.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartFit.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryChartFitReport(input, prepared, system, solution);
   }
 
@@ -866,11 +868,11 @@ export namespace AutoMovieRecoveryObservation {
    * Publish a fitted rectangular leaf atlas using declared canonical boundary
    * intervals. Outer edges carry the original fitted boundary span and
    * orientation. Internal master edges keep their fitted coefficient owners.
-   * Incompatible declarations or restrictions throw.
+   * A refusal identifies the invalid leaf or its declared canonical span.
    */
   export function assembleChartLeaf(
     charts: IAutoMovieRecoveryChartLeafAssembly.ICharts,
-  ): IAutoMovieRecoveryChartLeafAssembly.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafAssembly.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return assembleRecoveryChartLeaf(charts);
   }
 
@@ -917,11 +919,12 @@ export namespace AutoMovieRecoveryObservation {
    * Split a unit-square rectangular leaf and propagate opposite interface
    * endpoints until every shared interval is nested or disjoint. Use global UV
    * split positions and stable leaf IDs. Invalid coverage, colliding child IDs
-   * or an exceeded leaf budget throw without changing the input.
+   * or an exceeded leaf budget returns the failed partition or split finding
+   * and leaves the supplied partition intact.
    */
   export function closeChartRefinement(
     input: IAutoMovieRecoveryChartRefinementClosure.IInput,
-  ): IAutoMovieRecoveryChartRefinementClosure.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartRefinementClosure.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return closeRecoveryChartRefinement(input);
   }
 

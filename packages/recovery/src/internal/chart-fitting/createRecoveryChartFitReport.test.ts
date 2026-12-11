@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryChartFit } from "@automovie/interface";
 
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryChartFitReport } from "./createRecoveryChartFitReport";
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";
@@ -25,7 +26,7 @@ describe("createRecoveryChartFitReport", (): void => {
     assert.ok(system.success);
     const solved = solveRecoveryChartFit(input, prepared.value, system.value);
     assert.ok(solved.success);
-    return createRecoveryChartFitReport(input, prepared.value, system.value, solved.value);
+    return requireRecoveryValue(createRecoveryChartFitReport(input, prepared.value, system.value, solved.value));
   }
 
   test("qualifies an exact fit with zero residual", (): void => {

@@ -54,7 +54,7 @@ describe("assembleRecoveryChartLeaf", (): void => {
   };
 
   test("binds every outer edge to one canonical span authority per side", (): void => {
-    const result = assembleRecoveryChartLeaf([chart]);
+    const result: IAutoMovieRecoveryChartLeafAssembly.IResult = requireRecoveryValue(assembleRecoveryChartLeaf([chart]));
     assert.deepEqual(result.patches, fitted.patches.map((p) => ({ id: p.id, controlIds: [...p.controlIds] })));
     const outer = result.boundaryAuthorities.filter((a): boolean => !a.id.startsWith("square.master."));
     assert.deepEqual(outer.map((a) => a.id).sort(), boundaries.map((b) => `${b.id}.span.0`).sort());
@@ -73,9 +73,12 @@ describe("assembleRecoveryChartLeaf", (): void => {
 
   test("refuses an outer leaf whose master crosses a canonical knot", (): void => {
     const split = { ...boundaries[0], knots: [0, 0.4, 1], canonicalKnots: [0, 0.4, 1] };
-    assert.throws(
-      () => assembleRecoveryChartLeaf([{ ...chart, boundaries: [split, ...boundaries.slice(1)] }]),
-      /crosses a canonical cubic knot/u,
-    );
+    const rejected: ReturnType<typeof assembleRecoveryChartLeaf> = assembleRecoveryChartLeaf([
+      { ...chart, boundaries: [split, ...boundaries.slice(1)] },
+    ]);
+    assert.ok(!rejected.success);
+    assert.equal(rejected.value, null);
+    assert.match(rejected.errors[0]?.path ?? "", /^\$input\.charts\[0\]\.leafLayout\.edges\[\d+\]$/u);
+    assert.match(rejected.errors[0]?.reason ?? "", /crosses a canonical cubic knot/u);
   });
 });

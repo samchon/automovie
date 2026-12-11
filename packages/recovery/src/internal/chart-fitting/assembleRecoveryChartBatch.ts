@@ -11,7 +11,6 @@ import {
 import {
   refineRecoveryChartBoundaryChords,
 } from "../chart-boundaries/refineRecoveryChartBoundaryChords";
-import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
 /**
@@ -74,63 +73,17 @@ export function* assembleRecoveryChartBatch(
       );
       network.diagnostics.push(...independent.value.diagnostics);
     }
-  for (const chart of network.charts)
-    try {
-      const refinement: ReturnType<typeof refineRecoveryChartBoundaryChords> =
-        refineRecoveryChartBoundaryChords({
-          verticesMm: chart.verticesMm,
-          triangles: chart.triangles,
-          vertexKeys: chart.physicalKeys,
-          sides: chart.sides,
-        });
-      if (!refinement.success) {
-        yield {
-          ...refinement,
-          ...(warnings.length === 0 ? {} : { warnings }),
-          value: {
-            type: "chart-fit-refused",
-            name: chart.name,
-            chart,
-            fit: null,
-            sharedBoundaryQualified,
-            networkMaximumPointChangeMm: network.maximumPointChangeMm,
-            diagnostics: network.diagnostics,
-          },
-        };
-        continue;
-      }
-      const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult = refinement.value;
-      const fit: ReturnType<typeof fitRecoveryChartSurface> = fitRecoveryChartSurface(
-        {
-          ...input.fit,
-          name: chart.name,
-          verticesMm: refined.verticesMm,
-          triangles: refined.triangles,
-          sides: chart.sides,
-          boundaries: chart.boundaries,
-        },
-      );
+  for (const chart of network.charts) {
+    const refinement: ReturnType<typeof refineRecoveryChartBoundaryChords> =
+      refineRecoveryChartBoundaryChords({
+        verticesMm: chart.verticesMm,
+        triangles: chart.triangles,
+        vertexKeys: chart.physicalKeys,
+        sides: chart.sides,
+      });
+    if (!refinement.success) {
       yield {
-        ...fit,
-        ...(warnings.length === 0 ? {} : { warnings: [...warnings, ...(fit.warnings ?? [])] }),
-        value: {
-          type: fit.success ? "fitted" : "chart-fit-refused",
-          name: chart.name,
-          chart: {
-            ...chart,
-            verticesMm: refined.verticesMm,
-            triangles: refined.triangles,
-            physicalKeys: refined.vertexKeys,
-          },
-          fit: fit.value,
-          sharedBoundaryQualified,
-          networkMaximumPointChangeMm: network.maximumPointChangeMm,
-          diagnostics: network.diagnostics,
-        },
-      };
-    } catch (failure: unknown) {
-      yield {
-        success: false,
+        ...refinement,
         ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           type: "chart-fit-refused",
@@ -141,13 +94,37 @@ export function* assembleRecoveryChartBatch(
           networkMaximumPointChangeMm: network.maximumPointChangeMm,
           diagnostics: network.diagnostics,
         },
-        errors: [
-          recoveryFinding(
-            chart.name,
-            "chart-fit-refused",
-            `chart-map-or-fit: ${failure instanceof Error ? failure.message : String(failure)}`,
-          ),
-        ],
       };
+      continue;
     }
+    const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult = refinement.value;
+    const fit: ReturnType<typeof fitRecoveryChartSurface> = fitRecoveryChartSurface(
+      {
+        ...input.fit,
+        name: chart.name,
+        verticesMm: refined.verticesMm,
+        triangles: refined.triangles,
+        sides: chart.sides,
+        boundaries: chart.boundaries,
+      },
+    );
+    yield {
+      ...fit,
+      ...(warnings.length === 0 ? {} : { warnings: [...warnings, ...(fit.warnings ?? [])] }),
+      value: {
+        type: fit.success ? "fitted" : "chart-fit-refused",
+        name: chart.name,
+        chart: {
+          ...chart,
+          verticesMm: refined.verticesMm,
+          triangles: refined.triangles,
+          physicalKeys: refined.vertexKeys,
+        },
+        fit: fit.value,
+        sharedBoundaryQualified,
+        networkMaximumPointChangeMm: network.maximumPointChangeMm,
+        diagnostics: network.diagnostics,
+      },
+    };
+  }
 }

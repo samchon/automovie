@@ -7,6 +7,7 @@ import type {
   IAutoMovieRecoveryChartBatch,
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryChartInventory,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryPendingChartObservation,
   IAutoMovieRecoveryScalarIntervalsSelection,
 } from "@automovie/interface";
@@ -112,6 +113,8 @@ export function publishRecoveryAtlasObservation(
         proposedChart: result.value.name,
         sourceFaces: prepared.sourceFaces,
         reason: result.errors.map(({ reason }): string => reason).join("; "),
+        findings: result.errors,
+        ...(result.warnings ? { warnings: result.warnings } : {}),
       });
       const key: string = `${prepared.interval}:${prepared.component}`;
       if (!failedSelectedComponents.has(key)) {
@@ -155,6 +158,7 @@ export function publishRecoveryAtlasObservation(
       joint: fit.joint,
       areaObservation: fit.areaObservation,
       refinement: fit.refinement,
+      ...(result.warnings ? { warnings: result.warnings } : {}),
       map: {
         qualified: fit.map.qualified,
         residual: fit.map.residual,
@@ -248,9 +252,9 @@ export function publishRecoveryAtlasObservation(
     | undefined;
   let boundaryAuthorities: IAutoMovieBicubicAtlasGeometry["boundaryAuthorities"],
     boundaryBindings: IAutoMovieBicubicAtlasGeometry["boundaryBindings"];
-  try {
-    const merged: IAutoMovieRecoveryChartAssembly.IResult =
-      assembleRecoveryChart(fittedCharts);
+  const mergedResult: ReturnType<typeof assembleRecoveryChart> = assembleRecoveryChart(fittedCharts);
+  if (mergedResult.success) {
+    const merged: IAutoMovieRecoveryChartAssembly.IResult = mergedResult.value;
     boundaryAuthorities = merged.boundaryAuthorities;
     boundaryBindings = merged.boundaryBindings;
     controls.length = 0;
@@ -270,11 +274,12 @@ export function publishRecoveryAtlasObservation(
       unmatchedBoundarySpans: merged.unmatchedBoundarySpans,
     };
     assembly = assembled;
-  } catch (failure: unknown) {
+  } else {
     assembly = {
       failed: true,
+      findings: mergedResult.errors,
       diagnostics: [
-        `Canonical boundary assembly failed; finite independently fitted charts retained: ${failure instanceof Error ? failure.message : String(failure)}`,
+        `Canonical boundary assembly failed; finite independently fitted charts retained: ${mergedResult.errors.map(({ reason }): string => reason).join("; ")}`,
       ],
     };
   }
@@ -412,6 +417,7 @@ interface IRecoveryAtlasObservationPublishFitReportJoint {
 interface IRecoveryAtlasObservationPublishAssembly {
   diagnostics: string[];
   failed: true;
+  findings: readonly IAutoMovieRecoveryError.IAdmission[];
 }
 
 interface IRecoveryAtlasObservationPublishFitReport {

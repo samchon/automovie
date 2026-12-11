@@ -109,6 +109,7 @@ export function prepareRecoveryChartFit(
       | NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
   ): boolean {
     return (
+      Number.isSafeInteger(sample.patch) &&
       sample.patch >= 0 &&
       sample.patch < input.patches.length &&
       sample.u >= 0 &&

@@ -42,6 +42,7 @@ export function createRecoveryChartFitSystem(
     leastSquaresConstant: number = 0;
   for (const [index, sample] of input.observations.entries()) {
     if (
+      !Number.isSafeInteger(sample.patch) ||
       sample.patch < 0 ||
       sample.patch >= input.patches.length ||
       sample.pointMm.some(
@@ -59,7 +60,9 @@ export function createRecoveryChartFitSystem(
         "Chart-local point correspondences are required",
         "Supply the original observation for this prepared fit.",
       );
-    for (const row of streamRecoveryChartFitRows(sample)) {
+    for (const result of streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)) {
+      if (!result.success) return result;
+      const row: NonNullable<typeof result.value> = result.value;
       if (row.kind === "physical-gradient") physicalJetRows++;
       const terms: Map<number, number> = new Map();
       const target: number[] = row.targetMm.map(
@@ -140,8 +143,10 @@ export function createRecoveryChartFitSystem(
   const qrTolerance: number =
     Number.EPSILON *
     Math.max(1, unknowns, input.observations.length + physicalJetRows);
-  rankRows: for (const sample of unknowns > 512 ? [] : input.observations)
-    for (const row of streamRecoveryChartFitRows(sample)) {
+  rankRows: for (const [index, sample] of (unknowns > 512 ? [] : input.observations).entries())
+    for (const result of streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)) {
+      if (!result.success) return result;
+      const row: NonNullable<typeof result.value> = result.value;
       if (orthogonal.length === unknowns) break rankRows;
       if (qrWork + 4 * unknowns * orthogonal.length > 50_000_000) {
         dataRowRank = null;

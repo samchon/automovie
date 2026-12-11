@@ -26,12 +26,16 @@ export function fitRecoveryChart(
   if (!system.success) return system;
   const solution: ReturnType<typeof solveRecoveryChartFit> = solveRecoveryChartFit(input, prepared.value, system.value);
   if (!solution.success && solution.value === null) return { ...solution, value: null };
-  const value: IAutoMovieRecoveryChartFit.IResult = createRecoveryChartFitReport(
+  const report: ReturnType<typeof createRecoveryChartFitReport> = createRecoveryChartFitReport(
     input,
     prepared.value,
     system.value,
     solution.value!,
   );
-  if (!solution.success) value.qualified = false;
-  return { ...solution, value };
+  if (!report.success)
+    return solution.success
+      ? report
+      : { ...solution, value: null, errors: [...solution.errors, ...report.errors] };
+  if (!solution.success) report.value.qualified = false;
+  return { ...solution, value: report.value };
 }
