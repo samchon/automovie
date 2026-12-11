@@ -30,7 +30,7 @@ import {
  */
 export function prepareIndexedSoftClothDomain(
   domain: IAutoMovieIndexedSoftCloth,
-): IAutoMovieResult<AutoMovieEngineSoftBody.IIndexedSoftClothDomain, IAutoMovieConstraintError> {
+): IAutoMovieResult.ISuccess<AutoMovieEngineSoftBody.IIndexedSoftClothDomain, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   let indexed: IIndexedSoftClothTopology | undefined;
   const validation: IAutoMovieConstraintValidation = inspectSoftBodyDomain(
     { domain },

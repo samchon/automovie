@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -14,7 +13,7 @@ import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConst
  */
 export function solidMeshPlanCentroid(
   points: readonly Readonly<AutoMovieVector2Tuple>[],
-): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> {
   const point: Readonly<AutoMovieVector2Tuple> = [
     points[0]![0] / 3 + points[1]![0] / 3 + points[2]![0] / 3,
     points[0]![1] / 3 + points[1]![1] / 3 + points[2]![1] / 3,

@@ -10,7 +10,7 @@ export namespace IAutoMovieAffordanceArticulation {
    * permit inverse inputs. A caller admitting a whole state must also check
    * that its inputs address distinct independent degrees.
    */
-  export type IInput = IAutoMovieResult<ICoordinate, IError>;
+  export type IInput = IAutoMovieResult.ISuccess<ICoordinate, IError> | IAutoMovieResult.IFailure<null, IError>;
 
   /** The independent degree and its admitted coordinate. */
   export interface ICoordinate {

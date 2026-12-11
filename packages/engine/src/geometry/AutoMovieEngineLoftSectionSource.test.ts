@@ -9,7 +9,6 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftSectionSourceFamily,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
@@ -251,7 +250,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
         new Array<number>(4).fill(curvature),
       );
     });
-    const prepared: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError> =
+    const prepared: IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 1], curves);
     if (!prepared.success) throw new Error(readGeometryFailureReason(prepared));
     const station: IAutoMovieLoftPhaseSource.IStation =
@@ -302,7 +301,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
           reason,
         ), "station refuses " + q + " with change " + change);
 
-    const steep: IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError> =
+    const steep: IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> =
       AutoMovieEngineLoftPhaseSource.prepare([0, 0.5], curves);
     if (!steep.success) throw new Error(readGeometryFailureReason(steep));
     assert.ok(throwsError(

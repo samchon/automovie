@@ -35,7 +35,7 @@ test("admits an indexed cloth whose shortest edge bounds the step", () => {
   // Legs of 1 m: the shortest edge is 1, so the travel is 0.5 * 1 / 1.
   assert.deepEqual(validateSoftBodyDomain({ domain: triangle(1) }), {
     success: true,
-    value: undefined,
+    value: null,
   });
 });
 
@@ -43,6 +43,7 @@ test("measures the travel from the cloth's own shortest rest edge", () => {
   // Legs of 1 / 4 m: the travel is 0.5 * 1 / 0.25 = 2.
   assert.deepEqual(validateSoftBodyDomain({ domain: triangle(0.25) }), {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -65,6 +66,7 @@ test("reports a triangle naming a missing particle at its indices", () => {
     validateSoftBodyDomain({ domain: triangle(1, [0, 1, 7]) }),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",

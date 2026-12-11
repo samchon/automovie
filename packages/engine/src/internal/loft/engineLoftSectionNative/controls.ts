@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConicFieldJet,
-  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
@@ -22,7 +21,7 @@ export function controls(
   shoulders: readonly IAutoMovieViewSectionField.IStationJet[],
   touch: readonly IAutoMovieViewSectionField.IStationJet[] | undefined,
   quarters: readonly (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
-): IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewChain.IFieldInput> {
   if (
     extents.length !== 4 ||
     shoulders.length !== 4 ||

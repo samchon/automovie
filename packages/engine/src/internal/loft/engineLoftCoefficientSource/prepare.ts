@@ -3,7 +3,6 @@ import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftChain,
   IAutoMovieLoftCoefficientSource,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -25,10 +24,8 @@ import { poleStation } from "./poleStation";
 export function prepare(
   chain: IAutoMovieLoftChain,
   parameter: IAutoMovieConstructionOutlineParameter,
-): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> {
-  const prepared: IAutoMovieResult<
-    IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError
-  > = prepareParameter(parameter);
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
+  const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareParameter(parameter);
   if (!prepared.success) return prepared;
   const admitted: IAutoMovieConstructionOutlineParameter | undefined =
     prepared.value;

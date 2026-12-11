@@ -331,7 +331,7 @@ describe("AutoMovieEngineMotionValidation.validateContinuity", (): void => {
     assert.deepEqual(compare(
         actor("rider", 2, forward, saddle),
         actor("rider", 2, forward, saddle),
-      ), { success: true, value: undefined }, "clean");
+      ), { success: true, value: null }, "clean");
 
     // 2.
     const base: string = "$input.opening.actors";

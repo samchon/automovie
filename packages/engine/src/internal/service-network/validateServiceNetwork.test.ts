@@ -59,9 +59,10 @@ test("service validation reports only later duplicate declarations in source ord
   assert.deepEqual(validateServiceNetwork({
     environment,
     network: { ...network, nodes: network.nodes.slice(0, 2) },
-  }), { success: true, value: undefined });
+  }), { success: true, value: null });
   assert.deepEqual(validateServiceNetwork({ environment, network }), {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",

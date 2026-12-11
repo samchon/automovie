@@ -1,6 +1,5 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -15,7 +14,7 @@ export function distanceStations(
   targetStation: number,
   targetValue: number,
   domain: readonly [number, number],
-): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<number[]> {
   if (
     domain.length !== 2 ||
     domain[0] > domain[1] ||

@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -25,7 +24,7 @@ import type { ICorrespondenceConstructionPortCurveLengthsRim } from "./ICorrespo
 export function correspondenceConstructionPortCurveLengths(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
-): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<number[]> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
   function at(psi: number): AutoMovieVector3Tuple {

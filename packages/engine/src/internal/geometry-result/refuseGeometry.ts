@@ -8,7 +8,7 @@ export function refuseGeometry(
   kind: IAutoMovieGeometryError["kind"],
   reason: string,
   evidence: Partial<Pick<IAutoMovieGeometryError, "path" | "value" | "expected" | "fix" | "location">> = {},
-): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
   const expected: string = {
     construction: "Geometry that realizes the requested construction and retains its topology.",
     measurement: "A representable measurement on the requested geometric domain.",
@@ -23,6 +23,7 @@ export function refuseGeometry(
   }[kind];
   return {
     success: false,
+    value: null,
     errors: [{
       domain: "geometry",
       kind,

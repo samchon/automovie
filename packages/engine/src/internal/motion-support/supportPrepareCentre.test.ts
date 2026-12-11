@@ -13,6 +13,7 @@ describe("supportPrepareCentre", () => {
   test("refuses an empty or massless set", () => {
     const refusal = {
       success: false,
+      value: null,
       errors: [{
         domain: "constraint",
         kind: "range",

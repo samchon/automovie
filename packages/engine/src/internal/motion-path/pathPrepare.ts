@@ -27,7 +27,7 @@ import { prepareSample } from "./prepareSample";
  */
 export function pathPrepare(
   props: AutoMovieEngineMotionPath.IProps,
-): IAutoMovieResult<AutoMovieEngineMotionPath.IPrepared, AutoMovieEngineMotionPath.IError> {
+): IAutoMovieResult.ISuccess<AutoMovieEngineMotionPath.IPrepared, AutoMovieEngineMotionPath.IError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionPath.IError> {
   const points: readonly IAutoMovieVector3[] = props.points;
   const closed: boolean = props.closed ?? false;
   const least: number = closed ? 3 : 2;
@@ -80,7 +80,7 @@ export function pathPrepare(
       fix: "Give one tilt per point.",
       feasible: { kind: "range", minimum: points.length, maximum: points.length, unit: "tilts", whole: true },
     });
-  if (!geometryAdmitted) return { success: false, errors };
+  if (!geometryAdmitted) return { success: false, value: null, errors };
 
   const segment = (i: number): ICatmullRomSegmentPathCubic =>
     props.join === "straight"
@@ -115,7 +115,7 @@ export function pathPrepare(
       feasible: { kind: "range", minimum: Number.EPSILON, maximum: null, unit: "sine of the angle to the tangent", open: "minimum" },
       location: { point: points[0]! },
     });
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const segments: ICatmullRomSegmentPathCubic[] = [first];
   for (let i: number = 1; i < spans; ++i) segments.push(segment(i));
   const bake: IBakeMotionPathPathBake = bakeMotionPath(segments, up);

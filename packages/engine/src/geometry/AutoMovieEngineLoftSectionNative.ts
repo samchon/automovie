@@ -4,7 +4,6 @@ import type {
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
   IAutoMoviePolarSector,
-  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -80,7 +79,7 @@ export namespace AutoMovieEngineLoftSectionNative {
   /** The numeric chain of a source declaring touch offsets or split points. */
   export function chain(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewChain.ISection> {
     return implementation.chain(inputs);
   }
 

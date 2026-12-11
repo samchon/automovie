@@ -1,4 +1,3 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
@@ -78,7 +77,7 @@ export namespace IAutoMovieConstructionState {
      * Return the chain with the pending endpoint replacement, or the premise
      * it broke.
      */
-    apply(chain: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError>;
+    apply(chain: IAutoMovieLoftChain): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain>;
 
     /** Whether the part face took it. */
     applied: boolean;

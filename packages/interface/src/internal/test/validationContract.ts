@@ -33,11 +33,9 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B 
   : false;
 
 type Result = IAutoMovieResult<IRequested, IAutoMovieMotionError>;
-type WithFallback = IAutoMovieResult<
-  IRequested,
-  IAutoMovieMotionError,
-  IRequested
->;
+type WithAttempt =
+  | IAutoMovieResult.ISuccess<IRequested, IAutoMovieMotionError>
+  | IAutoMovieResult.IFailure<IRequested | null, IAutoMovieMotionError>;
 type DomainError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError
@@ -48,7 +46,7 @@ type DomainError =
   | IAutoMovieMotionError
   | IAutoMovieRouteError;
 
-/** Verify the public success, fallback and finding discriminants. */
+/** Verify the public result branches and finding discriminants. */
 export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError, DomainError>>,
   Assert<Equal<IAutoMovieErrorBase<"outside", "arbitrary"> extends IAutoMovieError ? true : false, false>>,
@@ -56,23 +54,23 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieResult<IRequested>, { success: false }>["errors"], readonly IAutoMovieError[]>>,
   Assert<Equal<Extract<Result, { success: true }>["value"], IRequested>>,
   Assert<Equal<Extract<Result, { success: true }>, IAutoMovieResult.ISuccess<IRequested, IAutoMovieMotionError>>>,
-  Assert<Equal<Extract<Result, { success: false }>, IAutoMovieResult.IFailure<IAutoMovieMotionError>>>,
+  Assert<Equal<Extract<Result, { success: false }>, IAutoMovieResult.IFailure<IRequested, IAutoMovieMotionError>>>,
   Assert<Equal<Extract<Result, { success: true }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Equal<"errors" extends keyof Extract<Result, { success: true }> ? true : false, false>>,
   Assert<Equal<"data" extends keyof Result ? true : false, false>>,
   Assert<Equal<"reason" extends keyof Extract<Result, { success: false }> ? true : false, false>>,
-  Assert<Equal<"value" extends keyof Extract<Result, { success: false }> ? true : false, false>>,
+  Assert<Equal<Extract<Result, { success: false }>["value"], IRequested>>,
+  Assert<Equal<Omit<Extract<Result, { success: false }>, "value"> extends Result ? true : false, false>>,
   Assert<Equal<Extract<Result, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
-  Assert<Equal<Extract<WithFallback, { success: false }>["value"], IRequested>>,
-  Assert<Equal<IAutoMovieResult.IFailure<IAutoMovieMotionError, IRequested | null>["value"], IRequested | null>>,
-  Assert<Equal<Extract<WithFallback, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
+  Assert<Equal<Extract<WithAttempt, { success: false }>["value"], IRequested | null>>,
+  Assert<Equal<Extract<WithAttempt, { success: false }>["errors"], readonly IAutoMovieMotionError[]>>,
   Assert<Equal<Extract<Result, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Equal<Extract<IAutoMovieCut, { success: true }>["value"], IAutoMovieCut.IData>>,
   Assert<Equal<Extract<IAutoMovieBuiltRoute.IResult, { success: true }>["value"], IAutoMovieBuiltRoute.IRoute>>,
-  Assert<Equal<"value" extends keyof Extract<IAutoMovieBuiltRoute.IResult, { success: false }> ? true : false, false>>,
+  Assert<Equal<Extract<IAutoMovieBuiltRoute.IResult, { success: false }>["value"], IAutoMovieBuiltRoute.IRouteAttempt>>,
   Assert<Equal<Extract<IAutoMovieBuiltRoute.IError, { domain: "constraint" }>, IAutoMovieBuiltRouteDimensionError>>,
   Assert<Equal<Extract<IAutoMovieBuiltRoute.IError, { kind: "unreachable" }>, IAutoMovieBuiltRouteUnreachable>>,
-  Assert<Equal<Extract<IAutoMovieConstraintValidation, { success: true }>["value"], undefined>>,
+  Assert<Equal<IAutoMovieConstraintValidation["value"], null>>,
   Assert<Equal<Extract<IAutoMovieConstraintValidation, { success: false }>["errors"], readonly IAutoMovieConstraintError[]>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "motion" }>, IAutoMovieMotionError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "archetype" }>, IAutoMovieArchetypeError>>,
@@ -82,9 +80,9 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "camera" }>, IAutoMovieCameraError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "rhythm" }>, IAutoMovieActingRhythmError>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>, IAutoMovieInspectionError>>,
-  Assert<Equal<Extract<WithFallback, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
+  Assert<Equal<Extract<WithAttempt, { success: false }>["warnings"], readonly IAutoMovieMotionError[] | undefined>>,
   Assert<Result extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
-  Assert<WithFallback extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
+  Assert<WithAttempt extends IAutoMovieProductionCheckValidation.IResult ? true : false>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "motion" }>["performer"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "archetype" }>["archetype"], string>>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "constraint" }>["node"], string | undefined>>,

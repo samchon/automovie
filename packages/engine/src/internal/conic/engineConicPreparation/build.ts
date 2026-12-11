@@ -2,7 +2,6 @@ import { readGeometryFailureReason } from "../../geometry-result/readGeometryFai
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -43,7 +42,7 @@ export function build<T>(
     const a: T = extents[q]!;
     const b: T = extents[(q + 1) % 4]!;
     const r: T = shoulders[q]!;
-    const start: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError> =
+    const start: IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> =
       end(
         ops,
         a,
@@ -52,7 +51,7 @@ export function build<T>(
         curvatures[q]!,
         own === null ? curvature(ops, a, b, r) : own.after[q]!,
       );
-    const terminal: IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError> =
+    const terminal: IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> =
       end(
         ops,
         b,

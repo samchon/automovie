@@ -2,11 +2,11 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The success branch carries the realized `value`. The failure branch carries a required, ordered array of domain findings and includes a `value` when the caller declares a fallback type. Both branches can carry warnings.
+Both branches carry an operation `value`. The failure branch also carries the required ordered domain findings. Warnings are optional on either branch.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The `success` discriminator narrows the operation to one branch. The `ErrorT` type is confined to known SDK error variants. The tuple test omits the fallback property only for `never` and retains the whole declared fallback union in every failed result that supplies one.
+The `success` discriminator narrows the operation to one branch. The `ErrorT` type is confined to known SDK error variants. An operation with different success and failure values uses the two branch types directly.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
@@ -22,4 +22,4 @@ The literal discriminator makes the requested value available once the operation
 
 ## @evidence contracts/development/design.md#principled-representation
 
-Every refusal includes its errors and can include warnings. The fallback type controls the presence of `value`, independently of the operation's success value.
+Every refusal has a `value` and its errors. An operation can return an attempted value for preview or use explicit `null` when no product exists.

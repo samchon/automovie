@@ -28,7 +28,6 @@ import type {
   IAutoMovieMark,
   IAutoMovieOpenSolidMeshResult,
   IAutoMoviePreparedConstructionKnownPort,
-  IAutoMovieResult,
   IAutoMovieSampleConstructionCurves,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBody,
@@ -519,7 +518,7 @@ export namespace AutoMovieEngineConstruction {
     axis: IAutoMovieAxis,
     station: number,
     phase: number,
-  ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> {
     return readOriginalViewJet(source, axis, station, phase);
   }
 
@@ -601,7 +600,7 @@ export namespace AutoMovieEngineConstruction {
    */
   export function viewHermiteDerivativeRange(
     curve: IAutoMovieViewHermite.ICurve,
-  ): IAutoMovieResult<readonly [number, number], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<readonly [number, number]> {
     return viewHermiteDerivativeRangeImplementation(curve);
   }
 
@@ -631,7 +630,7 @@ export namespace AutoMovieEngineConstruction {
     phases: readonly number[],
     at: (i: number, j: number) => number,
     period?: number,
-  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     return domainSolidMeshImplementation(
       vertices,
       trim,
@@ -724,7 +723,7 @@ export namespace AutoMovieEngineConstruction {
   export function gridSolidMesh(
     mesh: IAutoMovieSolidMesh.IMesh,
     input: IAutoMovieSolidMesh.IFace,
-  ): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieGridSolidMeshGrid | null> {
     return gridSolidMeshImplementation(mesh, input);
   }
 
@@ -824,7 +823,7 @@ export namespace AutoMovieEngineConstruction {
     keeps: (u: number, v: number) => boolean,
     period?: number,
     indexed?: boolean,
-  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return insertSolidMeshPointsImplementation(
       vertices,
       constraints,
@@ -920,7 +919,7 @@ export namespace AutoMovieEngineConstruction {
       ids: readonly number[],
       charts: readonly [number, number][],
     ) => [number, number],
-  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return legalizeSolidMeshImplementation(
       vertices,
       constraints,
@@ -981,7 +980,7 @@ export namespace AutoMovieEngineConstruction {
     first: number,
     last: number,
     period?: number,
-  ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieOpenSolidMeshResult> {
     return openSolidMeshImplementation(
       chart,
       triangles,
@@ -1036,7 +1035,7 @@ export namespace AutoMovieEngineConstruction {
     edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     walk: IAutoMovieSolidMeshIncidence.IWalk,
     period: number | undefined,
-  ): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> {
     return probeSolidMeshImplementation(vertices, edges, walk, period);
   }
 
@@ -1075,7 +1074,7 @@ export namespace AutoMovieEngineConstruction {
     from: number,
     to: number,
     up: AutoMovieVector3Tuple,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
     return rollViewAxisImplementation(base, from, to, up);
   }
 
@@ -1126,7 +1125,7 @@ export namespace AutoMovieEngineConstruction {
     span: number,
     amplitude: number,
     interval: readonly [number, number] = [0, 1],
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<number[]> {
     return rootsViewSinPolynomialImplementation(
       coefficients,
       offset,
@@ -1235,7 +1234,7 @@ export namespace AutoMovieEngineConstruction {
     period?: number,
     indexed?: boolean,
     occupied?: ReadonlySet<string>,
-  ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
     return triangulateSolidBoundaryImplementation(
       vertices,
       walk,
@@ -1267,7 +1266,7 @@ export namespace AutoMovieEngineConstruction {
     edge: IAutoMovieSolidMeshConstraints.ISegment,
     probe: Readonly<AutoMovieVector2Tuple>,
     period?: number,
-  ): IAutoMovieResult<boolean, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<boolean> {
     return witnessSolidChartTriangleImplementation(
       vertices,
       edges,

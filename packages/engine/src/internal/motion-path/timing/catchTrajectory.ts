@@ -13,7 +13,7 @@ export function catchTrajectory(
     return { success: true, value: plan() };
   } catch (error) {
     if (error instanceof MotionTrajectoryFailure)
-      return { success: false, errors: error.errors };
+      return { success: false, value: null, errors: error.errors };
     throw error;
   }
 }

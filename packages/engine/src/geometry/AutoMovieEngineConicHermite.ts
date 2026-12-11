@@ -3,7 +3,6 @@ import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
   IAutoMoviePolarSector,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -42,7 +41,7 @@ export namespace AutoMovieEngineConicHermite {
     b: number,
     r: number,
     shared: number,
-  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch | null, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch | null> {
     return implementation.create(a, b, r, shared);
   }
 
@@ -53,7 +52,7 @@ export namespace AutoMovieEngineConicHermite {
     b: T,
     r: T,
     shared: T,
-  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> {
     return implementation.prepare<T>(ops, a, b, r, shared);
   }
 

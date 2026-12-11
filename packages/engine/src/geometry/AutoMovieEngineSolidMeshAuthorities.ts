@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -42,7 +41,7 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
     input: IAutoMovieSolidMesh.IFace,
     chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
     period: number | undefined,
-  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     return solidMeshAuthoritiesDomainSegments(mesh, input, chart, period);
   }
   /**
@@ -56,7 +55,7 @@ export namespace AutoMovieEngineSolidMeshAuthorities {
     loops: readonly IAutoMovieSolidMesh.ILoop[],
     chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
     period: number | undefined,
-  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
     return solidMeshAuthoritiesCollect(mesh, loops, chart, period);
   }
 }

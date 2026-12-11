@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { jets } from "./jets";
@@ -38,7 +38,7 @@ const close = (actual: IAutoMovieViewSectionField.IStationJet[], expected: numbe
 
 describe("jets", () => {
   test("reads extent jets as positive distances and repeats the owner shoulder", () => {
-    const out: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = jets(
+    const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = jets(
       source({ kind: "shoulder", owner: line(0.4), departures: null }),
       5,
     );

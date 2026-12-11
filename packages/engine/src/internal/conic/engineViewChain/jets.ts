@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConicFieldJet,
-  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -23,7 +22,7 @@ import { read } from "./read";
  */
 export function jets(
   input: IAutoMovieViewChain.IFieldInput,
-): IAutoMovieResult<(phi: number) => IAutoMovieViewChain.IReading | null, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<(phi: number) => IAutoMovieViewChain.IReading | null> {
   const section: IAutoMovieViewChain.ISection = of(primal(input));
   if (section.fault !== null) return refuseGeometry("surface", section.fault);
   const K: number = input.points.length;

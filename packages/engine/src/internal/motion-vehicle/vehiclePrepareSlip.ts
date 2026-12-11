@@ -23,10 +23,7 @@ export function vehiclePrepareSlip(
     AutoMovieEngineMotionVehicle.ISlip,
     "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
   >,
-) => IAutoMovieResult<
-  AutoMovieEngineMotionVehicle.ISlipResult,
-  AutoMovieEngineMotionVehicle.ISlipError
-> {
+) => IAutoMovieResult.ISuccess<AutoMovieEngineMotionVehicle.ISlipResult, AutoMovieEngineMotionVehicle.ISlipError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionVehicle.ISlipError> {
   const grip: number = vehicle.friction * STANDARD_GRAVITY;
   const halfTrack: number = vehicle.track / 2;
   const { wheelbase, rear, front, peak } = vehicle;
@@ -36,10 +33,7 @@ export function vehiclePrepareSlip(
       AutoMovieEngineMotionVehicle.ISlip,
       "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
     >,
-  ): IAutoMovieResult<
-    AutoMovieEngineMotionVehicle.ISlipResult,
-    AutoMovieEngineMotionVehicle.ISlipError
-  > => {
+  ): IAutoMovieResult.ISuccess<AutoMovieEngineMotionVehicle.ISlipResult, AutoMovieEngineMotionVehicle.ISlipError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionVehicle.ISlipError> => {
     const { curvature, reverse } = path;
     const turn: number = reverse === true ? -curvature : curvature;
     const bend: number = Math.abs(turn);
@@ -79,7 +73,7 @@ export function vehiclePrepareSlip(
             ? "reduce the longitudinal acceleration"
             : "lower the speed on the bend",
       });
-    if (offset > 1) return { success: false, errors };
+    if (offset > 1) return { success: false, value: null, errors };
     const forward: number = Math.sqrt((1 - offset) * (1 + offset));
     const side: number = rearToMass * turn;
     const angleDegrees: number = path.angle;
@@ -105,7 +99,7 @@ export function vehiclePrepareSlip(
           fix: "keep the longitudinal component of the axle velocity positive",
         });
     }
-    if (errors.length !== 0) return { success: false, errors };
+    if (errors.length !== 0) return { success: false, value: null, errors };
     // Rotate the mass centre's velocity into the yawed chassis frame.
     // Rigid-body point velocities then give each axle's contact direction.
     const angle: number = angleDegrees * DEGREE;

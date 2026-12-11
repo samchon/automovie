@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieResult, IAutoMovieViewOutline, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { create } from "../../curve/engineViewOutline/create";
 import { values } from "./values";
@@ -37,7 +37,7 @@ const close = (actual: number[], expected: number[]): void =>
 
 describe("values", () => {
   test("reads extents as positive distances and repeats the owner shoulder", () => {
-    const out: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> = values(
+    const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> = values(
       source({ kind: "shoulder", owner: line(0.4), departures: null }),
       5,
     );

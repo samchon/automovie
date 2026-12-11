@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
-  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -28,7 +27,7 @@ export function createConstructionWidthsLaw(
   side: "part" | "host",
   square: boolean,
   curve: IAutoMovieConstructionWidths.ITraced | null,
-): IAutoMovieResult<CreateConstructionWidthsWidthLaw, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<CreateConstructionWidthsWidthLaw> {
   switch (width.type) {
     case "chord":
       if (width.value <= 0)

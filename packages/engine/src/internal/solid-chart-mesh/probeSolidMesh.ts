@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieGeometryError,
@@ -14,7 +13,7 @@ export function probeSolidMesh(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   walk: IAutoMovieSolidMeshIncidence.IWalk,
   period: number | undefined,
-): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> {
   const count: number = walk.vertices.length;
   if (count === 0)
     return refuseGeometry("mesh", "visibility has an empty boundary walk");
@@ -23,7 +22,7 @@ export function probeSolidMesh(
     const next: number = (k + 1) % count;
     const turn: number =
       (next === 0 ? walk.winding : walk.lifts[next]!) - walk.lifts[k]!;
-    const found: IAutoMovieResult<Readonly<AutoMovieVector2Tuple> | null, IAutoMovieGeometryError> =
+    const found: IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple> | null> =
       probeSolidMeshCorridor(
         vertices,
         edges,

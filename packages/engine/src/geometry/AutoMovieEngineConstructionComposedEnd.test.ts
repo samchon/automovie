@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionComposedEnd,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -82,7 +81,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     }
     function compose(
       sections: IAutoMovieConstructionComposedEnd.ISection[],
-    ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
+    ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.IComposition> {
       return AutoMovieEngineConstructionComposedEnd.create({
         point: [0, 0, 0],
         normal: [0, 0, 1],

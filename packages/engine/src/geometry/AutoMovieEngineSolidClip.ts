@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
@@ -86,7 +85,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: IColumns,
     index: number[],
     count: number,
-  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> {
     return solidClipRail(body, join, blend, index, count);
   }
 
@@ -107,7 +106,7 @@ export namespace AutoMovieEngineSolidClip {
     blend: number,
     kind: IAutoMovieSolidCycle.ICycle["kind"],
     exact?: IAutoMovieSolidCycle.IExact,
-  ): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<null> {
     return solidClipTrim(body, rail, blend, kind, exact);
   }
 

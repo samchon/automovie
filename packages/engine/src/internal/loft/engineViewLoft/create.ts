@@ -6,7 +6,6 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMoviePolarSector,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewChain,
   IAutoMovieViewLoft,
@@ -268,7 +267,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const chains: IAutoMovieViewLoft.IChainStation[] = [];
   for (const s of stations) {
     const at: string = `station ${s} mm`;
-    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> | null =
+    const reading: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> | null =
       direct === null ? null : AutoMovieEngineLoftViewRead.values(direct, s);
     // Without a direct source there is no reading, and the generic readers
     // below take its place.
@@ -326,7 +325,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         actual.splits !== undefined ||
         actual.pieces !== undefined)
     ) {
-      const prepared: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError> =
+      const prepared: IAutoMovieGeometryError.IResult<IAutoMovieViewChain.ISection> =
         AutoMovieEngineLoftSectionNative.chain(actual);
       if (!prepared.success) {
         report("view chain", `${at}: ${readGeometryFailureReason(prepared)}`);
@@ -487,7 +486,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       closes.length === 2
         ? { type: "angle", bottom: first, top: last }
         : { type: "root", end: closes[0]!, pole: tips[0]! };
-    const coefficients: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+    const coefficients: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
       AutoMovieEngineLoftCoefficientSource.prepare(chain, parameter);
     if (!coefficients.success) {
       report("coefficient parameter", readGeometryFailureReason(coefficients));

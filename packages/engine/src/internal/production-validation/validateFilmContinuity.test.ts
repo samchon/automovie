@@ -22,8 +22,8 @@ const run = (props: object) =>
 
 describe("validateFilmContinuity", (): void => {
   test("fewer than two beats have no boundary, so none is resolved", (): void => {
-    assert.deepEqual(run({ beats: [] }), { success: true, value: undefined });
-    assert.deepEqual(run({ beats: [untouchable] }), { success: true, value: undefined });
+    assert.deepEqual(run({ beats: [] }), { success: true, value: null });
+    assert.deepEqual(run({ beats: [untouchable] }), { success: true, value: null });
   });
 
   test("an invalid tolerance refuses before any beat is resolved", (): void => {

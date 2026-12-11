@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { read } from "./read";
 import { transform } from "./transform";
@@ -30,7 +30,7 @@ const bridge = (s0: number, s1: number): IAutoMovieLoftSectionBoundary.IBridge =
 describe("read", () => {
   test("reproduces log-linear extents and constant shoulders inside the span", () => {
     for (const s of [2.5, 5, 7.25]) {
-      const out: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = read(bridge(0, 10), s);
+      const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = read(bridge(0, 10), s);
       assert.ok(out.success);
       if (!out.success) continue;
       const expected: IAutoMovieLoftViewRead.IJets = at(s);

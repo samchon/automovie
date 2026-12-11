@@ -1,6 +1,5 @@
 import type {
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieViewChain,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
@@ -12,11 +11,11 @@ import { lists } from "./lists";
 /** Build a value-only source's chain inputs at constant station jets. */
 export function valued(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewChain.IFieldInput> {
   function lift(v: number): IAutoMovieViewSectionField.IStationJet {
     return [v, 0, 0];
   }
-  const quarters: IAutoMovieResult<(readonly number[][])[] | undefined, IAutoMovieGeometryError> = lists(
+  const quarters: IAutoMovieGeometryError.IResult<(readonly number[][])[] | undefined> = lists(
     inputs.splits,
     inputs.pieces,
   );

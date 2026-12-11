@@ -6,7 +6,7 @@ Engine check output records only the constraints actually checked. A successful 
 
 ## @evidence contracts/development/design.md#principled-representation
 
-Error severity prevents success. Each finding keeps its input path, observed value and any signed overshoot. Advisory findings remain available when another constraint fails.
+Error severity prevents success. Each finding keeps its input path, observed value and any signed overshoot. Advisory findings remain available when another constraint fails. Both branches use explicit null because the checks produce findings without a new artifact.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

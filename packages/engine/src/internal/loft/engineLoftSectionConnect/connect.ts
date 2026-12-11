@@ -5,7 +5,6 @@ import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftSectionConnect,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -24,7 +23,7 @@ export function connect(
   lower: IAutoMovieLoftChain.ILayer,
   last: IAutoMovieFamily,
   upper: IAutoMovieLoftChain.ILayer,
-): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionConnect.ISpan> {
   const from: number = lower.y;
   const to: number = upper.y;
   if (to <= from)
@@ -41,7 +40,7 @@ export function connect(
     first.kind === "native" ? first.inputs : constant(native.inputs);
   const end: IAutoMovieLoftViewRead.IJets =
     last.kind === "native" ? last.inputs : constant(native.inputs);
-  const law: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError> = create(
+  const law: IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> = create(
     { station: from, inputs: start },
     { station: to, inputs: end },
   );

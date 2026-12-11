@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieResult,
   IAutoMovieViewJointedPath,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -18,7 +17,7 @@ import { integrate } from "./integrate";
 export function prepare(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],
-): IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> {
   const m: number = centres.length;
   if (m < 2)
     return refuseGeometry("surface", `${m} centres, at least two needed`);

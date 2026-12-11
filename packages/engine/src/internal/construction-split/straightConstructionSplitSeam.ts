@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -10,7 +9,7 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
 
 export function straightConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.IStraightInput,
-): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> {
   const pa: readonly number[] = input.host.jet(
     input.station,
     input.seam.startPhaseRad,

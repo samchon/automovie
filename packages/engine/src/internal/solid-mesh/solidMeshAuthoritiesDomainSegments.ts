@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -15,14 +14,12 @@ export function solidMeshAuthoritiesDomainSegments(
   input: IAutoMovieSolidMesh.IFace,
   chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
   period: number | undefined,
-): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
   const declared: IAutoMovieSolidMesh.ILoop[] | undefined = input.domainLoops;
   if (declared === undefined) return { success: true, value: [] };
   const loops: readonly IAutoMovieSolidMesh.ILoop[] = declared;
   if (loops.length === 0) return { success: true, value: [] };
-  const segments: IAutoMovieResult<
-    IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError
-  > = solidMeshAuthoritiesCollect(mesh, loops, chart, period);
+  const segments: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> = solidMeshAuthoritiesCollect(mesh, loops, chart, period);
   if (!segments.success)
     return mapGeometryFailureReason(segments, (reason) => `face domain authorities: ${reason}`);
   const low: number = input.stations[0]!;

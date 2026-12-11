@@ -4,7 +4,6 @@ import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -18,7 +17,7 @@ export function cutConstructionSplitCompose(
   host: IAutoMovieConstructionSplitCompose.IBasis,
   child: IAutoMovieConstructionSplitCompose.IChild,
   samples: number,
-): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSkinCut.ICut> {
   const frame: IAutoMovieConstructionSplitCompose.IBasis | null =
     declared.frame === "tree"
       ? null

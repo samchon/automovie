@@ -5,7 +5,6 @@ import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -30,7 +29,7 @@ function section(
 
 function compose(
   sections: IAutoMovieConstructionComposedEnd.ISection[],
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.IComposition> {
   return createConstructionComposedEnd({
     point: [0, 0, 0],
     normal: [0, 0, 1],

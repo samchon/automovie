@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -47,7 +46,7 @@ export namespace AutoMovieEngineConstructionPortBand {
    */
   export function create(
     input: IAutoMovieConstructionPortBand.IInput,
-  ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionBandEdge> {
     return createConstructionPortBand(input);
   }
 

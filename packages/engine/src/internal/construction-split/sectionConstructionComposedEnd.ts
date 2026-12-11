@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -17,7 +16,7 @@ export function sectionConstructionComposedEnd(
   cut: IAutoMovieConstructionSkinCut.ICut,
   into: 1 | -1,
   samples: number,
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.ISection> {
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;

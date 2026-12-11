@@ -5,7 +5,6 @@ import type {
   IAutoMovieConstructionSplitCompose,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -28,7 +27,7 @@ export function constructionSplitRealizeAdmit(
   state: IAutoMovieConstructionState.IState,
   snapshot: IAutoMovieConstructionState.ISnapshot,
   walk: (node: IAutoMovieConstructionNode) => void,
-): IAutoMovieResult<IConstructionSplitRealizeFace[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IConstructionSplitRealizeFace[]> {
   for (const child of node.children) walk(child.part);
   const out: IConstructionSplitRealizeFace[] = [];
   for (const child of node.children) {

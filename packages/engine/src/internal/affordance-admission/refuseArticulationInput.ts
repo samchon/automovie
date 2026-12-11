@@ -13,6 +13,7 @@ export function refuseArticulationInput(
 ): IAutoMovieAffordanceArticulation.IInput {
   return {
     success: false,
+    value: null,
     errors: [
       {
         ...rejected,

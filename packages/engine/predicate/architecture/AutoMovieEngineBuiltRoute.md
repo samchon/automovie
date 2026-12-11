@@ -20,8 +20,8 @@ The route reports range constraints in metres and names the refused input. An un
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The planner resolves both endpoint space ids before dimension admission. Independent dimension failures share one result. Once a floor's edge grid has its plan bounds, half the shorter side limits the disk clearance anywhere on that floor. The planner reports the ordinary cramped endpoint before taking a step or building visibility arcs for a disk beyond that limit.
+The planner resolves both endpoint space ids before dimension admission. Independent dimension failures share one result. Once a floor's edge grid has its plan bounds, half the shorter side limits the disk clearance anywhere on that floor. The planner reports the ordinary cramped endpoint before building visibility arcs for a disk beyond that limit. A failed route can reconstruct settled connector and floor legs and extend a clear final sweep toward the goal. The exact requested destination and every blocker stay in the findings.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-One space index serves both endpoint lookup and lazy floor preparation. Invalid dimensions do no connector geometry or route search. Admitted routes continue to share each prepared space floor and the same weighted frontier search.
+One space index serves both endpoint lookup and lazy floor preparation. Invalid dimensions do no connector geometry or route search. Complete routes share each prepared space floor and the weighted frontier search. Only failed routes use the prepared visibility graph to sample a closer endpoint and retain its checked segments. [Godot's reachable endpoint fallback](https://github.com/godotengine/godot/blob/7c97c297793ce/modules/navigation_3d/3d/nav_mesh_queries_3d.cpp#L358-L420) supplies the approach for this selection.

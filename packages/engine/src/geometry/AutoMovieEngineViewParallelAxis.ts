@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionParallelAxis,
-  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewParallelAxis,
   IAutoMovieGeometryError,
@@ -19,7 +18,7 @@ export namespace AutoMovieEngineViewParallelAxis {
     origin: IAutoMovieViewParallelAxis.IOrigin,
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
     return implementation.create(origin, u, v);
   }
 
@@ -29,7 +28,7 @@ export namespace AutoMovieEngineViewParallelAxis {
    */
   export function from(
     declaration: IAutoMovieConstructionParallelAxis,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
     return implementation.from(declaration);
   }
 

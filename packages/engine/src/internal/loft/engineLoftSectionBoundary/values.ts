@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -14,7 +13,7 @@ import { admit } from "./admit";
 export function values(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> {
   const fault: string | null = admit(bridge, station);
   if (fault !== null) return refuseGeometry("surface", fault);
   const [a, b]: readonly [

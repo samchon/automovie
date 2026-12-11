@@ -1,7 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidIntersectionWalk,
@@ -120,7 +119,7 @@ export function solidIntersectionTraceCreate(
     /*
      * Arc preparation with the unchanged public step constants.
      */
-    const walkedResult: IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError> =
+    const walkedResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidIntersectionWalk.IWalk> =
       solidIntersectionWalkCreate(
         part,
         host,
@@ -312,11 +311,11 @@ export function solidIntersectionTraceCreate(
     /*
      * Original ordered part-domain then host-domain observation.
      */
-    const partDomain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = solidIntersectionTraceBeyond(
+    const partDomain: IAutoMovieGeometryError.IResult<null> = solidIntersectionTraceBeyond(
       part,
       p.s,
     );
-    const domain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = !partDomain.success
+    const domain: IAutoMovieGeometryError.IResult<null> = !partDomain.success
       ? partDomain
       : solidIntersectionTraceBeyond(host.faces[p.face]!, p.y);
     if (!domain.success)

@@ -10,7 +10,6 @@ import type {
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -137,7 +136,7 @@ export function constructionSplitRealizeFan(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> | undefined =
+    const cutResult: IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(

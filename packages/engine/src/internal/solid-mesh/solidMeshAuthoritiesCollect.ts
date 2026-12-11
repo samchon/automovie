@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -12,7 +11,7 @@ export function solidMeshAuthoritiesCollect(
   loops: readonly IAutoMovieSolidMesh.ILoop[],
   chart: Map<number, Readonly<AutoMovieVector2Tuple>>,
   period: number | undefined,
-): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
   const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
   for (const loop of loops) {
     if (

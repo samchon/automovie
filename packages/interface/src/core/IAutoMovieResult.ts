@@ -1,11 +1,10 @@
 import type { IAutoMovieError } from "../validation/IAutoMovieError";
 
-/** A realized SDK value or its collected errors and optional declared fallback. */
+/** An SDK operation's value and the findings from producing it. */
 export type IAutoMovieResult<
   T,
   ErrorT extends IAutoMovieError = IAutoMovieError,
-  Fallback = never,
-> = IAutoMovieResult.ISuccess<T, ErrorT> | IAutoMovieResult.IFailure<ErrorT, Fallback>;
+> = IAutoMovieResult.ISuccess<T, ErrorT> | IAutoMovieResult.IFailure<T, ErrorT>;
 
 /** Branch shapes of a public SDK operation result. */
 export namespace IAutoMovieResult {
@@ -21,18 +20,13 @@ export namespace IAutoMovieResult {
     readonly warnings?: readonly ErrorT[];
   }
 
-  /** A refusal carries a value only when the operation declares a fallback. */
-  export type IFailure<
-    ErrorT extends IAutoMovieError = IAutoMovieError,
-    Fallback = never,
-  > = [Fallback] extends [never]
-    ? IRefused<ErrorT>
-    : IRefused<ErrorT> & { readonly value: Fallback };
-
-  /** Findings common to refusals with and without a fallback. */
-  interface IRefused<ErrorT extends IAutoMovieError> {
+  /** The operation's reported value and its collected errors. */
+  export interface IFailure<T, ErrorT extends IAutoMovieError = IAutoMovieError> {
     /** Failed realization discriminant. */
     readonly success: false;
+
+    /** The operation-specific value, such as a partial route or null. */
+    readonly value: T;
 
     /** Error-severity findings in the order documented by the operation. */
     readonly errors: readonly ErrorT[];

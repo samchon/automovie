@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -21,7 +20,7 @@ export function end<T>(
   r: T,
   shared: T,
   own: T,
-): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> {
   if (
     ![a, b, own, shared].every((value: T): boolean => ops.value(value) > 0) ||
     ops.value(r) <= 0 ||

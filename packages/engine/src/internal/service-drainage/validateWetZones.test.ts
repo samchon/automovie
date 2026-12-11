@@ -16,7 +16,7 @@ const bath = (fields: Partial<IAutoMovieWetZone>): IAutoMovieServiceNetwork =>
   withZone(serviceNetwork(), "bath-zone", (zone: IAutoMovieWetZone): IAutoMovieWetZone => ({ ...zone, ...fields }));
 
 void test("admits the bathhouse zones", (): void => {
-  assert.deepEqual(validateWetZones({ network: serviceNetwork(), environment: serviceEnvironment() }), { success: true, value: undefined });
+  assert.deepEqual(validateWetZones({ network: serviceNetwork(), environment: serviceEnvironment() }), { success: true, value: null });
 });
 
 void test("requires a tanked zone to waterproof every boundary, fall and drain", (): void => {

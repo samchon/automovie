@@ -3,7 +3,6 @@ import type {
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -23,7 +22,7 @@ export function constructionSplitRealizeRailOf(
   derived: IAutoMovieConstructionSkinCut.ICut | undefined,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
-): IAutoMovieResult<IConstructionSplitRealizeRail, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IConstructionSplitRealizeRail> {
   const [first, last]: [number, number] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =

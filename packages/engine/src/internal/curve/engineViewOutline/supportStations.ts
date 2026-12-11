@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -18,7 +17,7 @@ export function supportStations(
   slope: number,
   valueScale: number,
   domain: readonly [number, number],
-): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<number[]> {
   if (
     domain.length !== 2 ||
     domain[0] >= domain[1] ||
@@ -70,7 +69,7 @@ export function supportStations(
     }
     let roots: number[];
     if (p?.type === "angle") {
-      const found: IAutoMovieResult<number[], IAutoMovieGeometryError> = AutoMovieEngineConstruction.rootsViewSinPolynomial(
+      const found: IAutoMovieGeometryError.IResult<number[]> = AutoMovieEngineConstruction.rootsViewSinPolynomial(
         polynomial,
         x0,
         h,

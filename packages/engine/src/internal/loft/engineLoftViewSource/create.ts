@@ -29,6 +29,7 @@ export function create(
   if (first === undefined || last === undefined || last <= first)
     return {
       success: false,
+      value: null,
       errors: [readViewOutlineError("outline", "$input.stations", part.stations,
         "The view source has no increasing declared station interval.",
       )],
@@ -198,7 +199,7 @@ export function create(
         : { kind: "shoulder", owner, departures };
   }
   if (extents === null || admitted === null)
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   const tips: number[] = [ends.bottom, ends.top].flatMap(
     (s: number | undefined): number[] => (s === undefined ? [] : [s]),
   );

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -56,7 +55,7 @@ export namespace AutoMovieEngineViewOutline {
     slope: number,
     valueScale: number,
     domain: readonly [number, number],
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<number[]> {
     return implementation.supportStations(outline, slope, valueScale, domain);
   }
 
@@ -69,7 +68,7 @@ export namespace AutoMovieEngineViewOutline {
     targetStation: number,
     targetValue: number,
     domain: readonly [number, number],
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<number[]> {
     return implementation.distanceStations(
       outline,
       targetStation,

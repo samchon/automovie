@@ -5,7 +5,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewOutline,
@@ -23,7 +22,7 @@ export function create(
   origin: IAutoMovieViewParallelAxis.IOrigin,
   u: AutoMovieVector3Tuple,
   v: AutoMovieVector3Tuple,
-): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
   const U: AutoMovieVector3Tuple = [...u];
   const V: AutoMovieVector3Tuple = [...v];
   const tolerance: number = 64 * Number.EPSILON;
@@ -44,7 +43,7 @@ export function create(
   function at(station: number): IAutoMovieLoftSectionFrame {
     const point: AutoMovieVector3Tuple = [0, 0, 0];
     for (let c: number = 0; c < 3; c++) {
-      const value: IAutoMovieResult<number, IAutoMovieGeometryError> =
+      const value: IAutoMovieGeometryError.IResult<number> =
         AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
       if (!value.success)
         throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);
@@ -62,10 +61,10 @@ export function create(
       const first: AutoMovieVector3Tuple = [0, 0, 0];
       const second: AutoMovieVector3Tuple = [0, 0, 0];
       for (let c: number = 0; c < 3; c++) {
-        const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+        const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
           AutoMovieEngineViewOutlineRead.at(curves[c]!, station);
         if (!result.success) {
-          const value: IAutoMovieResult<number, IAutoMovieGeometryError> =
+          const value: IAutoMovieGeometryError.IResult<number> =
             AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
           if (!value.success)
             throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);

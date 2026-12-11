@@ -834,8 +834,7 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
           to: "closet",
         },
       ], "a door with no connector is named as the blocker");
-    const split: IAutoMovieBuiltRoute.IBlocker[] | null = blockersOf(
-      AutoMovieEngineBuiltRoute.plan(environment, {
+    const split = AutoMovieEngineBuiltRoute.plan(environment, {
         ...MOVER,
         from: office,
         to: hallEnd,
@@ -851,10 +850,15 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
             ],
           },
         ],
-      }),
-      ["office"],
-    );
-    assert.deepEqual(split, [{ type: "floor-split", space: "office" }], "a partition leaving a 0.3 m gap splits the office floor");
+    });
+    assert.deepEqual(blockersOf(split, ["office"]), [{ type: "floor-split", space: "office" }], "a partition leaving a 0.3 m gap splits the office floor");
+    assert.equal(split.success, false);
+    assert.equal(split.value.type, "partial");
+    const prefix: IAutoMovieBuiltRoute.IRoute = split.value.route;
+    assert.ok(prefix.length > 0);
+    assert.ok(vclose(prefix.waypoints[0]!, office.point));
+    assert.ok(prefix.waypoints.every((point) => point.x >= 11.7 + MOVER.radius - 1e-8));
+    assert.ok(prefix.legs.every((leg) => leg.type === "floor" && leg.space === "office"));
 
     // 5. Time.
     const timed: IAutoMovieBuiltEnvironment = levels({ doorOpensAt: 2 });

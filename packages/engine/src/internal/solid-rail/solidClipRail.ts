@@ -1,6 +1,5 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidSurface,
@@ -20,7 +19,7 @@ export function solidClipRail(
   blend: AutoMovieEngineSolidClip.IColumns,
   index: number[],
   count: number,
-): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> {
   const faces: number[] = (
     blend.host.faces ?? blend.host.chart.map((): number => 0)
   ).map((f: number): number => index[f]!);

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConicHermite,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -13,6 +12,6 @@ export function create(
   b: number,
   r: number,
   shared: number,
-): IAutoMovieResult<IAutoMovieConicHermite.IPatch | null, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch | null> {
   return prepare(NUMBER, a, b, r, shared);
 }

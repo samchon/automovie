@@ -87,6 +87,7 @@ describe("AutoMovieEngineNavigationMesh routes", (): void => {
     const offGoal: IAutoMovieVector3 = { ...to, y: 1 };
     const bothOutside = blocked.value.route(offStart, offGoal);
     assert.equal(bothOutside.success, false);
+    assert.deepEqual(bothOutside.value, { type: "unavailable", origin: null });
     assert.deepEqual(
       bothOutside.errors.map((error) => [error.kind, error.path, error.location?.point]),
       [
@@ -111,10 +112,13 @@ describe("AutoMovieEngineNavigationMesh routes", (): void => {
     if (!crossed.success) throw new Error(crossed.errors[0]?.reason);
     assert.deepEqual(crossed.value.links, [{ waypoint: 1, link: link.id }], "departure waypoint identifies the link");
     assert.ok(nclose(crossed.value.length, 6, 1e-12), "length includes the crossing");
-    assert.ok((() => {
-      const result = linked.value.route(to, from);
-      return !result.success && result.errors[0]?.kind === "unreachable";
-    })(), "a one-way link cannot be reversed");
+    const reversed = linked.value.route(to, from);
+    assert.equal(reversed.success, false, "a one-way link cannot be reversed");
+    assert.equal(reversed.errors[0]?.kind, "unreachable");
+    assert.deepEqual(reversed.value, {
+      type: "partial",
+      route: { waypoints: [to, link.to], links: [], length: 1 },
+    }, "the preview stops at the closest point of the reached side");
     const shortcuts = AutoMovieEngineNavigationMesh.prepare({
       ...body,
       links: [{ ...link, cost: 0, both: true }],
@@ -312,6 +316,7 @@ describe("AutoMovieEngineNavigationMesh numeric admission", (): void => {
     assert.deepEqual(mesh.clear(nonfinite, end), false, "nonfinite segment");
     const route = mesh.route(nonfinite, end);
     if (route.success) throw new Error("accepted a nonfinite departure");
+    assert.deepEqual(route.value, { type: "unavailable", origin: null });
     assert.deepEqual(
       route.errors.map((error) => [error.kind, error.path]),
       [["offFloor", "$input.from"]],

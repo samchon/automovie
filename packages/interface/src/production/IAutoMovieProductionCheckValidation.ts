@@ -1,4 +1,3 @@
-import type { IAutoMovieError } from "../validation/IAutoMovieError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieProductionCheck } from "./IAutoMovieProductionCheck";
 
@@ -22,8 +21,6 @@ export interface IAutoMovieProductionCheckValidation
 
 /** Result shapes retained in a validation check receipt. */
 export namespace IAutoMovieProductionCheckValidation {
-  /** SDK findings and available success or fallback data, serializable to JSON. */
-  export type IResult =
-    | IAutoMovieResult<unknown>
-    | IAutoMovieResult.IFailure<IAutoMovieError, unknown>;
+  /** The operation value and its findings, serializable to JSON. */
+  export type IResult = IAutoMovieResult<unknown>;
 }

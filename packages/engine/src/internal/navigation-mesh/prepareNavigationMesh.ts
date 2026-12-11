@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieRouteError,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,10 +18,7 @@ import { prepareWalkingCorridor } from "./prepareWalkingCorridor";
 /** Admit the authored mesh and prepare its fixed walking and link queries. */
 export function prepareNavigationMesh(
   props: AutoMovieEngineNavigationMesh.IProps,
-): IAutoMovieResult<
-  AutoMovieEngineNavigationMesh.IPrepared,
-  IAutoMovieConstraintError
-> {
+): AutoMovieEngineNavigationMesh.IPreparationResult {
   const {
     area,
     radius,
@@ -189,7 +185,7 @@ export function prepareNavigationMesh(
       crossings.push({ from: to, to: from, cost, length, link: link.id });
   }
   if (mesh === null || holds === null || errors.length !== 0)
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   const clear: AutoMovieEngineNavigationMesh.IPrepared["clear"] = prepareClear(mesh.cells, y);
   const corridor: ReturnType<typeof prepareWalkingCorridor> = crossings.length === 0
     ? prepareWalkingCorridor(mesh.cells, y)
@@ -204,6 +200,7 @@ export function prepareNavigationMesh(
       }
   for (const { from, ...edge } of crossings) graph[from]!.push(edge);
   const route: AutoMovieEngineNavigationMesh.IPrepared["route"] = prepareRoute(
+    mesh.cells,
     nodes,
     graph,
     clear,
@@ -442,40 +439,38 @@ function prepareNearest(
   cells: readonly IRectangle[],
   y: number,
 ): AutoMovieEngineNavigationMesh.IPrepared["nearest"] {
-  return (
-    point: IAutoMovieVector3,
-    within: number,
-  ): IAutoMovieVector3 | null => {
-    // dtNavMeshQuery::findNearestPoly (9f4ce64458df, zlib) validates its
-    // query centre before looking for a polygon.
-    if (
-      !Number.isFinite(point.x) ||
-      !Number.isFinite(point.y) ||
-      !Number.isFinite(point.z)
-    )
-      return null;
-    let best: IAutoMovieVector3 | null = null;
-    let budget: number = within;
-    const dy: number = point.y - y;
-    for (const cell of cells) {
-      const x: number = AutoMovieEngineMath.clamp(
-        point.x,
-        cell.min.x,
-        cell.max.x,
-      );
-      const z: number = AutoMovieEngineMath.clamp(
-        point.z,
-        cell.min.z,
-        cell.max.z,
-      );
-      const reach: number = Math.hypot(x - point.x, dy, z - point.z);
-      if (reach < budget || (reach === budget && best === null)) {
-        best = { x, y, z };
-        budget = reach;
-      }
+  return (point, within) => nearestProjection(cells, y, point, within);
+}
+
+/** The closest rectangle projection accepted by the query. */
+function nearestProjection(
+  cells: readonly IRectangle[],
+  y: number,
+  point: IAutoMovieVector3,
+  within: number,
+  accepts?: (point: IAutoMovieVector3) => boolean,
+): IAutoMovieVector3 | null {
+  // Detour's findNearestPoly validates its query centre before projecting.
+  if (!finitePoint(point)) return null;
+  let best: IAutoMovieVector3 | null = null;
+  let budget: number = within;
+  const dy: number = point.y - y;
+  for (const cell of cells) {
+    const x: number = AutoMovieEngineMath.clamp(point.x, cell.min.x, cell.max.x);
+    const z: number = AutoMovieEngineMath.clamp(point.z, cell.min.z, cell.max.z);
+    const reach: number = Math.hypot(x - point.x, dy, z - point.z);
+    if (reach < budget || (reach === budget && best === null)) {
+      const projected: IAutoMovieVector3 = { x, y, z };
+      if (accepts !== undefined && !accepts(projected)) continue;
+      best = projected;
+      budget = reach;
     }
-    return best;
-  };
+  }
+  return best;
+}
+
+function finitePoint(point: IAutoMovieVector3): boolean {
+  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
 }
 
 /**
@@ -484,6 +479,7 @@ function prepareNearest(
  * A discounted link can beat any distance estimate, so use zero heuristic.
  */
 function prepareRoute(
+  cells: readonly IRectangle[],
   nodes: readonly IAutoMovieVector3[],
   graph: readonly (readonly IEdge[])[],
   clear: AutoMovieEngineNavigationMesh.IPrepared["clear"],
@@ -496,17 +492,24 @@ function prepareRoute(
   return (
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
-  ): IAutoMovieResult<AutoMovieEngineNavigationMesh.IRoute, IAutoMovieRouteError> => {
+  ): AutoMovieEngineNavigationMesh.IRouteResult => {
     const fromOnMesh: boolean = holds(from);
     const toOnMesh: boolean = holds(to);
-    if (!fromOnMesh || !toOnMesh) {
-      const errors: IAutoMovieRouteError[] = [];
-      if (!fromOnMesh) errors.push(navigationRouteError("offFloor", "from", from));
-      if (!toOnMesh) errors.push(navigationRouteError("offFloor", "to", to));
-      return { success: false, errors };
-    }
-    const direct: boolean = clear(from, to);
-    const directLength: number = distance(from, to);
+    const errors: IAutoMovieRouteError[] = [];
+    if (!fromOnMesh) errors.push(navigationRouteError("offFloor", "from", from));
+    if (!toOnMesh) errors.push(navigationRouteError("offFloor", "to", to));
+    const refused = (
+      route: AutoMovieEngineNavigationMesh.IRoute | null = null,
+    ): AutoMovieEngineNavigationMesh.IRouteResult => ({
+      success: false,
+      value: route !== null && route.length > 0
+        ? { type: "partial", route }
+        : { type: "unavailable", origin: fromOnMesh ? { ...from } : null },
+      errors,
+    });
+    if (!fromOnMesh) return refused();
+    const direct: boolean = toOnMesh && clear(from, to);
+    const directLength: number = direct ? distance(from, to) : 0;
     if (direct && !hasShortcut)
       return {
         success: true,
@@ -517,11 +520,16 @@ function prepareRoute(
         },
       };
     if (corridor !== null) {
-      const waypoints: IAutoMovieVector3[] = corridor(from, to);
+      const endpoint: IAutoMovieVector3 | null = toOnMesh
+        ? to
+        : nearestProjection(cells, from.y, to, Infinity);
+      if (endpoint === null) return refused();
+      const waypoints: IAutoMovieVector3[] = corridor(from, endpoint);
       let length: number = 0;
       for (let i: number = 1; i < waypoints.length; ++i)
         length += distance(waypoints[i - 1]!, waypoints[i]!);
-      return { success: true, value: { waypoints, length, links: [] } };
+      const value: AutoMovieEngineNavigationMesh.IRoute = { waypoints, length, links: [] };
+      return toOnMesh ? { success: true, value } : refused(value);
     }
     const queue: IBinaryMinHeap<IQueueEntry> = createBinaryMinHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
@@ -576,9 +584,32 @@ function prepareRoute(
           value: buildRoute(nodes, previous, from, to, goal),
         };
       for (const edge of graph[node]!) relax(node, edge);
-      walk(node, goal, nodes[node]!, to);
+      if (toOnMesh) walk(node, goal, nodes[node]!, to);
     }
-    return { success: false, errors: [navigationRouteError("unreachable", "to", to)] };
+    if (toOnMesh) errors.push(navigationRouteError("unreachable", "to", to));
+    // Reuse Detour's reconstructed partial route and Godot's projection onto
+    // a reached polygon. Each projected endpoint needs a clear attachment to
+    // the origin or a finite-cost visibility node from this search.
+    const endpoint: IAutoMovieVector3 | null = nearestProjection(
+      cells,
+      from.y,
+      to,
+      Infinity,
+      (point): boolean => {
+        let best: number = Infinity;
+        for (let node: number = 0; node <= start; ++node) {
+          if (!Number.isFinite(costs[node])) continue;
+          const anchor: IAutoMovieVector3 = node === start ? from : nodes[node]!;
+          const length: number = distance(anchor, point);
+          const cost: number = costs[node]! + length;
+          if (cost >= best || !clear(anchor, point)) continue;
+          best = cost;
+          previous[goal] = { from: node, edge: { to: goal, length, cost: length, link: null } };
+        }
+        return best < Infinity;
+      },
+    );
+    return endpoint === null ? refused() : refused(buildRoute(nodes, previous, from, endpoint, goal));
   };
 }
 

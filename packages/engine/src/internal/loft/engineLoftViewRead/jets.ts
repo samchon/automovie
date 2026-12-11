@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
@@ -26,7 +25,7 @@ import { structure } from "./structure";
 export function jets(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> {
   try {
     structure(source);
     const extents: IAutoMovieViewSectionField.IStationJet[] =

@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftPhaseSource,
-  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -19,7 +18,7 @@ import { finiteWeights } from "./finiteWeights";
 export function prepare(
   coordinates: readonly number[],
   curves: readonly IAutoMovieViewConic.ICurve[],
-): IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftPhaseSource.ISource> {
   const knots: number[] = [...coordinates];
   const n: number = knots.length;
   if (

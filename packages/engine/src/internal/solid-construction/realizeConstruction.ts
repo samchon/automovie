@@ -15,7 +15,6 @@ import type {
   IAutoMovieConstructionWidths,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
@@ -171,7 +170,7 @@ export function realizeConstruction(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   ): void {
     try {
-      const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError> =
+      const part: IAutoMovieGeometryError.IResult<IAutoMovieViewPart> =
         partConstructionViews(node, props.sources);
       if (!part.success)
         return report(
@@ -188,7 +187,7 @@ export function realizeConstruction(
       const override: IAutoMovieConstructionState.IOverride | undefined =
         state.overrides.get(node.name);
       if (override !== undefined) {
-        const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+        const replaced: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
           override.apply(chain);
         if (!replaced.success) override.error = readGeometryFailureReason(replaced);
         else {
@@ -296,9 +295,7 @@ export function realizeConstruction(
       const layers: number[] = state.chains
         .get(node.seed.partFace)!
         .layers.map((l: IAutoMovieLoftChain.ILayer): number => l.y);
-      const seedResult: IAutoMovieResult<
-        IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError
-      > = createConstructionSeeds(
+      const seedResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidIntersection.IInput["seed"]> = createConstructionSeeds(
         node.seed,
         partSurface,
         layers,
@@ -340,7 +337,7 @@ export function realizeConstruction(
           diff: node.kind === "diff",
         };
       }
-      const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
+      const width: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
         createConstructionWidths(
           node.partWidth,
           node.hostWidth,

@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -24,7 +23,7 @@ export function insertSolidMeshPointsSide(
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
   indexed: boolean,
-): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle> {
   const next: number = (k + 1) % 3;
   const phases: number[] = [point[1], hit.chart[k]![1], hit.chart[next]![1]];
   const span: number = Math.max(...phases) - Math.min(...phases);

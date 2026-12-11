@@ -101,7 +101,7 @@ export namespace AutoMovieEngineGroundImprint {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieResult<IPrepared, IAutoMovieConstraintError> {
+  ): IAutoMovieResult.ISuccess<IPrepared, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return prepareGroundImprint(props);
   }
 }

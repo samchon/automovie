@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionBandEdge,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -58,7 +57,7 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     rail: (psi: number) => [number, number, number],
     childPhases: readonly number[],
     start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
-  ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionBandEdge> {
     return carriedConstructionSplitEdge(
       strip,
       length,

@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftViewRead, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { create } from "../engineLoftSectionBoundary/create";
 import { bind } from "../engineLoftSectionSource/bind";
@@ -29,7 +29,7 @@ const jets = (r: number): IAutoMovieLoftViewRead.IJets => ({
   extents: [[r, 0, 0], [r, 0, 0], [r, 0, 0], [r, 0, 0]],
   shoulders: [[0.4, 0, 0], [0.4, 0, 0], [0.4, 0, 0], [0.4, 0, 0]],
 });
-const success = (out: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError>): IAutoMovieFamily => {
+const success = (out: IAutoMovieGeometryError.IResult<IAutoMovieFamily>): IAutoMovieFamily => {
   if (!out.success) throw new Error(readGeometryFailureReason(out));
   return out.value;
 };

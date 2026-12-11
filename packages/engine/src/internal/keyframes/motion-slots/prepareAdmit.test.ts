@@ -28,7 +28,7 @@ describe("prepareAdmit", () => {
         claim("bench", "seat", "seat", 1, 2),
         claim("bench", "back", "back", 1, 3),
       ]),
-      { success: true, value: undefined },
+      { success: true, value: null },
     );
   });
 

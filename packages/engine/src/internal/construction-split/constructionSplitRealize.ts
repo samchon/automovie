@@ -9,7 +9,6 @@ import type {
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -126,7 +125,7 @@ export function constructionSplitRealize(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> | undefined =
+    const cutResult: IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(
@@ -222,7 +221,7 @@ export function constructionSplitRealize(
     let exactSeam: IAutoMovieConstructionSplitSeam.ISeam | undefined =
       seam?.curve;
     if (cut !== undefined && exactSeam === undefined) {
-      const straight: IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError> =
+      const straight: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> =
         straightConstructionSplitSeam({
           host,
           station: hostStation,

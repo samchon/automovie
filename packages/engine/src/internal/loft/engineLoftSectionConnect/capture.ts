@@ -7,7 +7,6 @@ import type {
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -26,7 +25,7 @@ export function capture(
   chain: IAutoMovieLoftChain,
   station: number,
   sign: 1 | -1 = 1,
-): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieFamily> {
   try {
     const [lo, hi]: [number, number] = readLoftChainLayerBracket(
       chain,
@@ -50,7 +49,7 @@ export function capture(
         station,
       );
       if (span?.kind === "native") {
-        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = read(
+        const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = read(
           span.law,
           station,
         );
@@ -71,7 +70,7 @@ export function capture(
             : span.basis;
         if (law.kind === "endpoint") field = law.field;
         else {
-          const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> =
+          const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
             law.kind === "view" ? jets(law, station) : read(law, station);
           if (!inputs.success) return inputs;
           field = { kind: "native", inputs: inputs.value };
@@ -79,7 +78,7 @@ export function capture(
       } else if (span?.kind === "basis" || source === null)
         field = captureBasis(chain, station);
       else {
-        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = jets(
+        const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = jets(
           source.data,
           station,
         );

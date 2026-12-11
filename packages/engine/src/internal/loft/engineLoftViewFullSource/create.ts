@@ -6,7 +6,6 @@ import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -56,7 +55,7 @@ export function create(
    */
   function pointAt(s: number): (t: number) => AutoMovieVector3Tuple {
     admit(s);
-    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> =
+    const reading: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> =
       readValues(source, s);
     if (!reading.success)
       throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(reading));
@@ -100,7 +99,7 @@ export function create(
         throw new AutoMovieEngineLoftAdmissionError(
           "The collapsed original pole has no regular physical2 chart.",
         );
-      const original: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> =
+      const original: IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> =
         worldJet(s, t);
       if (!original.success)
         throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(original));

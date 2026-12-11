@@ -2,9 +2,9 @@ import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/inter
 
 /** Add the containing operation to each finding without losing its evidence. */
 export function mapGeometryFailureReason(
-  failure: IAutoMovieResult.IFailure<IAutoMovieGeometryError>,
+  failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
   describe: (reason: string) => string,
-): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
   return {
     ...failure,
     errors: failure.errors.map((error) => ({ ...error, reason: describe(error.reason) })),

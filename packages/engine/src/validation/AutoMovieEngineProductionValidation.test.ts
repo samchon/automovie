@@ -546,7 +546,7 @@ describe("AutoMovieEngineProductionValidation", (): void => {
       AutoMovieEngineProductionValidation.validateSceneEnvironment({
         environment: base,
       }),
-      { success: true, value: undefined },
+      { success: true, value: null },
       "valid lower boundaries are admitted",
     );
     const failed: IAutoMovieConstraintValidation = AutoMovieEngineProductionValidation.validateSceneEnvironment(
@@ -1070,10 +1070,10 @@ describe("AutoMovieEngineProductionValidation.validateFilmContinuity walks", ():
    * @evidence contracts/development/testing.md#independent-expectations An empty or single-beat sequence has no adjacent pair. The fixture ends its first walk at x = 1, so a second beat staged at x = 1 resumes and one staged at x = 0 drifts by one metre at the next translation path.
    */
   test("the whole-film continuity linter (#1172): walk the film in playback order and compare each beat's opening against the previous beat's end", (): void => {
-    assert.deepEqual(AutoMovieEngineProductionValidation.validateFilmContinuity({ beats: [] }), { success: true, value: undefined }, "an empty film passes");
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateFilmContinuity({ beats: [] }), { success: true, value: null }, "an empty film passes");
     assert.deepEqual(AutoMovieEngineProductionValidation.validateFilmContinuity({
         beats: [beatProps("b1", 0, 0.5)],
-      }), { success: true, value: undefined }, "a single-beat film has no cut");
+      }), { success: true, value: null }, "a single-beat film has no cut");
 
     const resumed: ReturnType<
       typeof AutoMovieEngineProductionValidation.validateFilmContinuity

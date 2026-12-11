@@ -223,7 +223,7 @@ export namespace AutoMovieEngineStage {
 
     const { errors, ...advice }: ReturnType<typeof foldConstraintFindings> =
       foldConstraintFindings(out.items);
-    if (errors.length > 0) return { success: false, errors, ...advice };
+    if (errors.length > 0) return { success: false, value: null, errors, ...advice };
 
     const facingBy: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);

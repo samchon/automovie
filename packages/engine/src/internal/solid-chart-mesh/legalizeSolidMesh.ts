@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
@@ -24,7 +23,7 @@ export function legalizeSolidMesh(
     ids: readonly number[],
     charts: readonly [number, number][],
   ) => [number, number],
-): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
   if (scale <= 0)
     return refuseGeometry("mesh", "legalization metric scale must be positive");
   if (period !== undefined && period <= 0)
@@ -60,7 +59,7 @@ export function legalizeSolidMesh(
     count(segment.a, segment.b, 1);
   }
   const sides: Map<string, ILegalizeSolidMeshSide[]> = new Map();
-  function attach(triangle: number): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
+  function attach(triangle: number): IAutoMovieGeometryError.IResult<null> {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
       const owners: ILegalizeSolidMeshSide[] = sides.get(name) ?? [];
@@ -73,7 +72,7 @@ export function legalizeSolidMesh(
         return refuseGeometry("mesh", "legalization needs manifold diagonal incidence");
       sides.set(name, owners);
     }
-    return { success: true, value: undefined };
+    return { success: true, value: null };
   }
   function detach(triangle: number): void {
     for (let corner: number = 0; corner < 3; corner++) {
@@ -91,7 +90,7 @@ export function legalizeSolidMesh(
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieResult<undefined, IAutoMovieGeometryError> = attach(triangle);
+    const attached: IAutoMovieGeometryError.IResult<null> = attach(triangle);
     if (!attached.success) return attached;
   }
 
@@ -145,7 +144,7 @@ export function legalizeSolidMesh(
     result[first] = made[0];
     result[second] = made[1];
     for (const triangle of [first, second]) {
-      const attached: IAutoMovieResult<undefined, IAutoMovieGeometryError> = attach(triangle);
+      const attached: IAutoMovieGeometryError.IResult<null> = attach(triangle);
       if (!attached.success) return attached;
     }
     for (const triangle of [first, second])

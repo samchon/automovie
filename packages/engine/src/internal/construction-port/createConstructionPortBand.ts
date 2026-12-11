@@ -4,7 +4,6 @@ import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
   IAutoMovieConstructionPortField,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -28,7 +27,7 @@ import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
 export function createConstructionPortBand(
   input: IAutoMovieConstructionPortBand.IInput,
-): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionBandEdge> {
   const {
     host,
     curve,

@@ -8,7 +8,6 @@ import {
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieConstructionOutlineRange,
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -56,7 +55,7 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
     source: IAutoMovieViewOutline.IOutline,
     station: number,
   ): IAutoMovieViewOutline.IReading {
-    const reading: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+    const reading: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
       AutoMovieEngineViewOutlineRead.at(source, station);
     if (!reading.success) throw new Error(readGeometryFailureReason(reading));
     return reading.value;
@@ -107,7 +106,7 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
     [end.value, end.parameter],
     "4.004 reads the endpoint",
   );
-  const far: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+  const far: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
     AutoMovieEngineViewOutlineRead.at(angle, 4.1);
   assert(
     !far.success &&

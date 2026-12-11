@@ -303,11 +303,11 @@ export namespace AutoMovieEngineSchedule {
   export function resolveResult(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
-  ): IAutoMovieResult<IAutoMovieSchedule, PlacementError> {
+  ): IAutoMovieResult.ISuccess<IAutoMovieSchedule, PlacementError> | IAutoMovieResult.IFailure<null, PlacementError> {
     try {
       return { success: true, value: place(composition, laws) };
     } catch (error) {
-      if (error instanceof Failure) return { success: false, errors: [error.finding] };
+      if (error instanceof Failure) return { success: false, value: null, errors: [error.finding] };
       throw error;
     }
   }

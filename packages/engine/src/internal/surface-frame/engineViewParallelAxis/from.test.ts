@@ -1,7 +1,7 @@
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConstructionParallelAxis, IAutoMovieResult, IAutoMovieViewAxis, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieConstructionParallelAxis, IAutoMovieViewAxis, IAutoMovieGeometryError } from "@automovie/interface";
 
 
 import { from } from "./from";
@@ -23,7 +23,7 @@ const declaration = (u: { x: number; y: number; z: number }): IAutoMovieConstruc
 
 void test("reads the metre declaration in millimetres and keeps it for serialization", (): void => {
   const source: IAutoMovieConstructionParallelAxis = declaration({ x: 1, y: 0, z: 0 });
-  const result: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> = from(source);
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> = from(source);
   assert.ok(result.success);
   assert.ok(near(result.value.at(500).origin, [500, 2000, 3000]));
   assert.deepEqual(result.value.parallel, source);

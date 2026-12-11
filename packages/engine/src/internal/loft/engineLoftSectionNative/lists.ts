@@ -1,5 +1,5 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieGeometryError } from "@automovie/interface";
 
 /**
  * Read each quarter's ordered split points.
@@ -10,7 +10,7 @@ import type { IAutoMovieResult, IAutoMovieGeometryError } from "@automovie/inter
 export function lists<T>(
   splits: readonly T[] | undefined,
   pieces: readonly (readonly T[])[] | undefined,
-): IAutoMovieResult<(readonly T[])[] | undefined, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<(readonly T[])[] | undefined> {
   if (splits !== undefined && pieces !== undefined)
     return refuseGeometry("surface", "the source declares both one split per quarter and a split list per quarter");
   if (splits !== undefined)

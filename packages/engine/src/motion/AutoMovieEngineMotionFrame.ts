@@ -211,7 +211,7 @@ export namespace AutoMovieEngineMotionFrame {
    */
   export function attach(
     attachment: IAttachment,
-  ): IAutoMovieResult<IAttached, IAttachmentError> {
+  ): IAutoMovieResult.ISuccess<IAttached, IAttachmentError> | IAutoMovieResult.IFailure<null, IAttachmentError> {
     return frameAttach(attachment);
   }
 }

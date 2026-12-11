@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieSolidFoot,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTrim,
@@ -56,7 +55,7 @@ export function solidTrimCreate(
         "landmark foot",
         `no foot for landmark ${m} at ${landmarks[m]!.join(", ")}`,
       );
-    const placement: IAutoMovieResult<undefined, IAutoMovieGeometryError> =
+    const placement: IAutoMovieGeometryError.IResult<null> =
       solidIntersectionTraceBeyond(surface, foot.u);
     if (!placement.success)
       return fail(

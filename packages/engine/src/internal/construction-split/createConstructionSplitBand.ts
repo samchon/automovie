@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -11,9 +10,9 @@ import { createConstructionSplitBandRefine } from "./createConstructionSplitBand
 export function createConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IInput,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IBand> {
   const factor: number = createConstructionSplitBandRefine(input);
-  const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand, IAutoMovieGeometryError> = createConstructionSplitBandBuild(
+  const made: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IBand> = createConstructionSplitBandBuild(
     factor === 1 ? input : { ...input, count: factor * input.count },
     trace,
   );

@@ -4,7 +4,6 @@ import type {
   IAutoMovieBlendColumn,
   IAutoMovieConstructionLocalScaleMinorant,
   IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -40,7 +39,7 @@ export function constructionSplitBandLocal(
   factors: readonly number[],
   forward: readonly IAutoMovieBlendColumn[],
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<number[]> {
   const n: number = columns.length;
   if (forward.length === 0)
     return { success: true, value: columns.map((): number => 1) };

@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
   IAutoMovieViewAxis,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -104,7 +103,7 @@ export namespace AutoMovieEngineViewAxis {
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
     up: AutoMovieVector3Tuple,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
     return implementation.jointed(centres, halves, up);
   }
 
@@ -121,7 +120,7 @@ export namespace AutoMovieEngineViewAxis {
   export function runs(
     centres: readonly AutoMovieVector3Tuple[],
     halves: readonly number[],
-  ): IAutoMovieResult<IAutoMovieViewAxis.IRun[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IRun[]> {
     return implementation.runs(centres, halves);
   }
 

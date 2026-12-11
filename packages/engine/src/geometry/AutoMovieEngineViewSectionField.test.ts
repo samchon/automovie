@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConicArcField,
   IAutoMovieConicFieldJet,
-  IAutoMovieResult,
   IAutoMovieViewConic,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
@@ -213,7 +212,7 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
       return curve.value;
     }
     function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {
-      const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+      const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
         AutoMovieEngineViewOutlineRead.at(source, s);
       if (!result.success) throw new Error(readGeometryFailureReason(result));
       const reading: IAutoMovieViewOutline.IReading = result.value;

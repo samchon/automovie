@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import type {
   IAutoMovieLoftSectionFrame,
-  IAutoMovieResult,
   IAutoMovieViewCurves,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -16,10 +15,10 @@ export function at(
   curve: IAutoMovieViewCurves.ICurve,
   axis: IAutoMovieViewPart["axis"],
   station: number,
-): IAutoMovieResult<IAutoMovieViewCurves.IReading, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewCurves.IReading> {
   if (curve.outline === null)
     return refuseGeometry("surface", `${curve.name} has no admitted source outline`);
-  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
     atViewOutlineRead(curve.outline, station);
   if (!result.success)
     return mapGeometryFailureReason(result, (reason) => `${curve.name}: ${reason}`);

@@ -5,7 +5,6 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -32,7 +31,7 @@ export function jet(
     throw new AutoMovieEngineLoftAdmissionError(
       "The collapsed original pole has no regular physical2 chart.",
     );
-  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> =
+  const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
     jets(chain.nativeSource!.data, station);
   if (!inputs.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(inputs));

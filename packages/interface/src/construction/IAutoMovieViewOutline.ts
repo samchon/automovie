@@ -78,7 +78,7 @@ export namespace IAutoMovieViewOutline {
    * Result of preparing an original outline. A prepared value includes knots
    * and interpolation data. A refusal carries the source findings.
    */
-  export type IResult = IAutoMovieResult<IOutline, IError>;
+  export type IResult = IAutoMovieResult.ISuccess<IOutline, IError> | IAutoMovieResult.IFailure<null, IError>;
 
   /**
    * Original scalar outline value and derivative information at a physical

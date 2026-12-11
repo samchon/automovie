@@ -6,7 +6,7 @@ A route needs a positive clearance radius in metres and a nonnegative headroom r
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The validation discriminator separates a route with ordered legs and 3D waypoints from findings. Invalid dimensions carry the constraint domain and the refused input value. Endpoint and connectivity findings preserve their geometric cause.
+The result discriminator distinguishes a complete route from a preview attempt with findings. Invalid dimensions carry the constraint domain and the refused input value. Endpoint and connectivity findings preserve their geometric cause. Partial preview legs meet the same physical route constraints.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

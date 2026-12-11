@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -15,7 +14,7 @@ export function prepare<T>(
   b: T,
   r: T,
   shared: T,
-): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> {
   const own: T = curvature(ops, a, b, r);
   return end(ops, a, b, r, shared, own);
 }

@@ -4,10 +4,9 @@ import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstrai
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** A beat plan coherent with the script, staged world and timeline. */
-export type IAutoMovieBlockedBeat = IAutoMovieResult<
-  IAutoMovieBlockedBeat.IData,
-  IAutoMovieConstraintError
->;
+export type IAutoMovieBlockedBeat =
+  | IAutoMovieResult.ISuccess<IAutoMovieBlockedBeat.IData, IAutoMovieConstraintError>
+  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
 
 export namespace IAutoMovieBlockedBeat {
   /** Validated inputs ready for performance. */

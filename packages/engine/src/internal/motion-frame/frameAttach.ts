@@ -21,11 +21,12 @@ import { weightedQuaternionRow } from "./weightedQuaternionRow";
  */
 export function frameAttach(
   attachment: AutoMovieEngineMotionFrame.IAttachment,
-): IAutoMovieResult<AutoMovieEngineMotionFrame.IAttached, AutoMovieEngineMotionFrame.IAttachmentError> {
+): IAutoMovieResult.ISuccess<AutoMovieEngineMotionFrame.IAttached, AutoMovieEngineMotionFrame.IAttachmentError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionFrame.IAttachmentError> {
   const { child, time, parents } = attachment;
   if (!parents.length)
     return {
       success: false,
+      value: null,
       errors: [{
         domain: "constraint",
         kind: "range",
@@ -63,7 +64,7 @@ export function frameAttach(
       break;
     }
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   let rest: IAutoMovieRigidTransform | undefined;
   const offsets: IAutoMovieRigidTransform[] = parents.map(
     (parent: AutoMovieEngineMotionFrame.IParent, index: number): IAutoMovieRigidTransform =>

@@ -5,7 +5,6 @@ import type {
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -18,7 +17,7 @@ import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 export function createConstructionSplitBandBuild(
   input: IAutoMovieConstructionSplitBand.IInput,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieResult<IAutoMovieConstructionSplitBand.IBand, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IBand> {
   const n: number = input.count;
   const m: number = n / 2;
   const [alpha, beta]: [number, number] = input.arc;
@@ -128,7 +127,7 @@ export function createConstructionSplitBandBuild(
   function near(
     k: number,
     L: number,
-  ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
     if (k > m) {
       const reading: IAutoMovieConstructionSplitSeam.IPoint | null =
         seamAt[k] ?? null;
@@ -241,7 +240,7 @@ export function createConstructionSplitBandBuild(
   );
   if (outward === null)
     return refuseGeometry("construction", "the host's tangent plane at the arc's start is degenerate");
-  const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError> =
+  const made: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> =
     stripConstructionSplitBand(
       input.name,
       loop,

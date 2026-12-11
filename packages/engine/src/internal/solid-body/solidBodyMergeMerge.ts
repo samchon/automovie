@@ -1,7 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
@@ -238,7 +237,7 @@ export function solidBodyMergeMerge(
   /*
    * Host rail including existing cross-face bisection observations.
    */
-  const railResult: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> =
+  const railResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> =
     solidClipRail(body, join, blend, index, input.count);
   if (!railResult.success)
     return fail(
@@ -355,7 +354,7 @@ export function solidBodyMergeMerge(
   /*
    * Existing clipping reason that triggers the returned-failure rollback.
    */
-  const clipped: IAutoMovieResult<undefined, IAutoMovieGeometryError> = solidClipTrim(
+  const clipped: IAutoMovieGeometryError.IResult<null> = solidClipTrim(
     body,
     rail,
     blendFace,

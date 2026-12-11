@@ -36,6 +36,7 @@ describe("supportPrepareMasses", () => {
     ]);
     assert.deepEqual(read(() => { throw new Error("unread"); }), {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint", kind: "type", severity: "error",

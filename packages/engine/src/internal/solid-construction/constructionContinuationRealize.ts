@@ -4,7 +4,6 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -60,12 +59,12 @@ export function constructionContinuationRealize(
   const override: IAutoMovieConstructionState.IOverride = {
     apply: (
       chain: IAutoMovieLoftChain,
-    ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> => {
+    ): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> => {
       // Both ends of one leaf can belong to enclosing continuation nodes.
       // Preserve their endpoint transformations and their distinct outcomes.
       let inherited: IAutoMovieLoftChain = chain;
       if (previous !== undefined) {
-        const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+        const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
           previous.apply(chain);
         if (!result.success) {
           previous.error = readGeometryFailureReason(result);

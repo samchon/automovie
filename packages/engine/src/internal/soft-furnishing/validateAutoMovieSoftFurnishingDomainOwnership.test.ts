@@ -21,9 +21,9 @@ function drawing(id: string, domain: string): IAutoMovieSoftFurnishing {
 test("admits furnishings that each draw their own domain", () => {
   assert.deepEqual(
     validateAutoMovieSoftFurnishingDomainOwnership([drawing("a", "d0"), drawing("b", "d1")]),
-    { success: true, value: undefined },
+    { success: true, value: null },
   );
-  assert.deepEqual(validateAutoMovieSoftFurnishingDomainOwnership([]), { success: true, value: undefined });
+  assert.deepEqual(validateAutoMovieSoftFurnishingDomainOwnership([]), { success: true, value: null });
 });
 
 test("keeps the lowest id per domain and reports the rest at their rows, domains in code-unit order", () => {
@@ -35,6 +35,7 @@ test("keeps the lowest id per domain and reports the rest at their rows, domains
   ]);
   assert.deepEqual(validation, {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",

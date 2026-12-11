@@ -1,6 +1,5 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -13,7 +12,7 @@ export function value(
   station: number,
   name: string,
 ): number {
-  const result: IAutoMovieResult<number, IAutoMovieGeometryError> = read(outline, station);
+  const result: IAutoMovieGeometryError.IResult<number> = read(outline, station);
   if (!result.success) throw new Error(`${name}: ${readGeometryFailureReason(result)}`);
   return result.value;
 }

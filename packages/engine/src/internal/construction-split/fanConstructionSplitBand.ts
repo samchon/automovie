@@ -6,7 +6,6 @@ import type {
   IAutoMovieConstructionSplitBandStretchSeam,
   IAutoMovieConstructionSplitBandTrace,
   IAutoMovieConstructionSplitSeam,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -19,7 +18,7 @@ export function fanConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IFanInput,
   count: number,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IFan> {
   const stretches: IAutoMovieConstructionSplitBand.IStretch[] =
     input.stretches;
   if (stretches[0]?.kind !== "arc")
@@ -129,8 +128,8 @@ export function fanConstructionSplitBand(
   function near(
     k: number,
     L: number,
-  ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> {
-    const made: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> = turned(k, L);
+  ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
+    const made: IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> = turned(k, L);
     if (!made.success || reach === 1) return made;
     const lambda: number =
       reach +
@@ -156,7 +155,7 @@ export function fanConstructionSplitBand(
   function turned(
     k: number,
     L: number,
-  ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
     const i: number = owner[k]!;
     const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
     const fromStart: number = within[k]! * step;
@@ -275,7 +274,7 @@ export function fanConstructionSplitBand(
   );
   if (outward === null)
     return refuseGeometry("construction", "the host's tangent plane at the loop's start is degenerate");
-  const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError> =
+  const made: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> =
     stripConstructionSplitBand(
       input.name,
       loop,

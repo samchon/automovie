@@ -1,6 +1,5 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
@@ -31,7 +30,7 @@ export function solidClipClipPair(
     a: IAutoMovieSolidClip.IRailPoint,
     b: IAutoMovieSolidClip.IRailPoint,
   ) => IAutoMovieSolidCycle.INeighbour,
-): IAutoMovieResult<undefined, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<null> {
   const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
   const period: number | undefined = f.surface.period;
   const [e1, x1, e2, x2]: IAutoMovieSolidClip.IRailPoint[] = [
@@ -238,5 +237,5 @@ export function solidClipClipPair(
   }
   f.cycles.splice(f.cycles.indexOf(a), 1, chosen);
   f.cycles.splice(f.cycles.indexOf(b), 1);
-  return { success: true, value: undefined };
+  return { success: true, value: null };
 }

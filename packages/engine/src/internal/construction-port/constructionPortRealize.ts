@@ -13,7 +13,6 @@ import type {
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
@@ -152,7 +151,7 @@ export function constructionPortRealize(
     function near(
       k: number,
       L: number,
-    ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> {
+    ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
       const [du, dv]: [number, number] = inward[k]!;
       const speed: number = AutoMovieEngineSolidVector.norm(

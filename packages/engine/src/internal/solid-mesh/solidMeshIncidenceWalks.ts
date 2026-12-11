@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieGeometryError,
@@ -14,7 +13,7 @@ export function solidMeshIncidenceWalks(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   period?: number,
-): IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshIncidence.IWalk[]> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "incidence period must be positive");
   for (const entry of vertices) {

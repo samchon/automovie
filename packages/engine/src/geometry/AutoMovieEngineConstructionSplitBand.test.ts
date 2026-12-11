@@ -6,7 +6,6 @@ import type {
   IAutoMovieBlendColumn,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -129,14 +128,14 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
       name: string,
       host: Near,
     ): {
-      result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError>;
+      result: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip>;
       prepared: Prepared;
       passes: Pass[];
       certificates: Minorant[];
       refusals: number;
     } {
       const events: Event[] = [];
-      const result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError> =
+      const result: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> =
         Band.strip(
           name,
           loop,

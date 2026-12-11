@@ -63,6 +63,7 @@ export function prepareStance(
           }
         : {
             success: false,
+            value: null,
             errors: [{
               ...readStrideError(
                 "physics",

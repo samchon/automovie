@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionOutlineJet,
-  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -16,7 +15,7 @@ import { create } from "./create";
 function pair(
   jet: IAutoMovieConstructionOutlineJet | undefined,
   maximum: number,
-): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> {
   const knots: IAutoMovieViewPart.IKnot[] = [
     { site: "low", station: 0, value: 0.5, jet },
     { site: "high", station: 1, value: 0.5 },

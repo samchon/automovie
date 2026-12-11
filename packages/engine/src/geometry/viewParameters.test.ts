@@ -4,7 +4,6 @@ import { throwsError } from "@automovie/config";
 import { AutoMovieEngineViewParameter } from "../index";
 import type {
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -96,7 +95,7 @@ describe("view parameters", () => {
       [0, 0],
       "tolerated end",
     );
-    const copied: IAutoMovieResult<P | undefined, IAutoMovieGeometryError> = V.prepare(angle);
+    const copied: IAutoMovieGeometryError.IResult<P | undefined> = V.prepare(angle);
     assert(
       copied.success &&
         copied.value !== angle &&

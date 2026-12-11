@@ -45,5 +45,5 @@ export namespace IAutoMovieConstructionSharedLoop {
   }
 
   /** The realized shared contact and kernel join or its construction findings. */
-  export type IResult = IAutoMovieResult<IPrepared, IError>;
+  export type IResult = IAutoMovieResult.ISuccess<IPrepared, IError> | IAutoMovieResult.IFailure<null, IError>;
 }

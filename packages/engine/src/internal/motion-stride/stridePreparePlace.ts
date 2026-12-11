@@ -34,7 +34,7 @@ export function stridePreparePlace(
   }
   const spacing: number = props.foothold?.spacing ?? FILM_REFINEMENT;
   readStrideFrameErrors(props, spacing, errors);
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
   return prepareFoot(props, ground, windows, spacing);
 }

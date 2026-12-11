@@ -1,7 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidRail,
@@ -49,7 +48,7 @@ export function solidSharedCurveCreate(
   function evaluate(
     t: number,
     guess: readonly [number, number],
-  ): IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<ISolidSharedCurveFootRead> {
     const c: ReturnType<IAutoMovieSolidSharedCurve.Loop> = input.loop(t);
     const b: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
       face,
@@ -241,7 +240,7 @@ export function solidSharedCurveCreate(
   const gaps: number[] = [];
   for (let i: number = 0; i < input.count; ++i) {
     const t: number = (turn * i) / input.count;
-    const read: IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError> = evaluate(
+    const read: IAutoMovieGeometryError.IResult<ISolidSharedCurveFootRead> = evaluate(
       t,
       guess,
     );
@@ -278,7 +277,7 @@ export function solidSharedCurveCreate(
 
   // One turn must bring the foot back onto itself, the part's phase by whole periods.
   const first: IAutoMovieSolidIntersection.IPoint = points[0]!;
-  const closing: IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError> = evaluate(
+  const closing: IAutoMovieGeometryError.IResult<ISolidSharedCurveFootRead> = evaluate(
     turn,
     guess,
   );
@@ -413,7 +412,7 @@ export function solidSharedCurveCreate(
           const k: number = ((nearest % count) + count) % count;
           const base: IAutoMovieSolidIntersection.IPoint = points[k]!;
           if ((turn * nearest) / count === t && nearest === k) return base;
-          const read: IAutoMovieResult<ISolidSharedCurveFootRead, IAutoMovieGeometryError> = evaluate(
+          const read: IAutoMovieGeometryError.IResult<ISolidSharedCurveFootRead> = evaluate(
             t,
             [base.s, base.phi + ((nearest - k) / count) * partWinding * period],
           );

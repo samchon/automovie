@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionOutlineRange,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -16,7 +15,7 @@ export function create(
   spline: IAutoMovieNaturalCubicSpline,
   knots: readonly IAutoMovieViewPart.IKnot[],
   range: IAutoMovieConstructionOutlineRange | undefined,
-): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> {
   const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
   const n: number = xs.length;
   const span: number = xs[n - 1]! - xs[0]!;

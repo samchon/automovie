@@ -37,7 +37,7 @@ export function createConstructionSharedLoop(
     return refuse("shared loop", `the loop needs a centre, positive semi-axes with the phase one under pi and, when shaped, ${node.count} shares`, "$input.loop", loop);
   if (node.count < 8 || node.count % 4 !== 0)
     return refuse("shared loop", `the count ${node.count} is not a multiple of 4 of at least 8`, "$input.count", node.count);
-  const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError> =
+  const curve: IAutoMovieGeometryError.IResult<IAutoMovieConstructionPortCurve.ICurve> =
     curveConstructionPortCurve(loop, node.count, host.faces[face]!.period);
   if (!curve.success)
     return annotate(curve, "shared loop");
@@ -64,6 +64,7 @@ export function createConstructionSharedLoop(
       ? refuse("shared loop", "the contact could not be built", "$input.loop", loop)
       : {
           success: false,
+          value: null,
           errors: made.diagnostics.flatMap(({ contract, detail }) =>
             refuse(contract, detail, "$input.loop", loop).errors,
           ),
@@ -72,7 +73,7 @@ export function createConstructionSharedLoop(
   const shared: IAutoMovieSolidSharedCurve.IShared = made.shared;
 
   // The widths, read on the contact: its clock is not the part's phase, so both rails offset square to it.
-  const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
+  const width: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
     createConstructionWidths(node.partWidth, node.hostWidth, false, {
       curve: shared.curve,
       part,
@@ -105,17 +106,18 @@ export function createConstructionSharedLoop(
     },
   };
 
-  function refuse(contract: string, reason: string, path: string, value: unknown): IAutoMovieResult.IFailure<IAutoMovieConstructionSharedLoop.IError> {
+  function refuse(contract: string, reason: string, path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
     return annotate(refuseGeometry("construction", reason, { path, value }), contract);
   }
 
   function annotate(
-    failure: IAutoMovieResult.IFailure<IAutoMovieGeometryError>,
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
     contract: string,
-  ): IAutoMovieResult.IFailure<IAutoMovieConstructionSharedLoop.IError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
     const tag = (error: IAutoMovieGeometryError): IAutoMovieConstructionSharedLoop.IError => ({ ...error, contract });
     return {
       success: false,
+      value: null,
       errors: failure.errors.map(tag),
       ...(failure.warnings === undefined ? {} : { warnings: failure.warnings.map(tag) }),
     };

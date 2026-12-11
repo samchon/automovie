@@ -6,7 +6,6 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetWorld,
-  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxisJet,
   IAutoMovieGeometryError,
@@ -32,11 +31,11 @@ export function readOriginalViewJet(
   axis: IAutoMovieAxis,
   station: number,
   phase: number,
-): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> {
   const readAxis: IAutoMovieAxis["jet"] = axis.jet;
   if (readAxis === undefined)
     return refuseGeometry("construction", "Original view world2 requires actual axis2, not frame values alone.");
-  const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> =
+  const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
     AutoMovieEngineLoftViewRead.jets(source, station);
   if (!inputs.success)
     return mapGeometryFailureReason(inputs, (reason) => `Original view world2: ${reason}`);

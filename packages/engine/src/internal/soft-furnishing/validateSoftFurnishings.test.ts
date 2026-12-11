@@ -115,7 +115,7 @@ function refusals(validation: IAutoMovieConstraintValidation): [string, string][
 }
 
 test("admits a resolved furnishing whose held particles stay in its room", () => {
-  assert.deepEqual(validateSoftFurnishings(props()), { success: true, value: undefined });
+  assert.deepEqual(validateSoftFurnishings(props()), { success: true, value: null });
 });
 
 test("reports the first particle a held named state carries out of the room", () => {
@@ -123,6 +123,7 @@ test("reports the first particle a held named state carries out of the room", ()
     validateSoftFurnishings(props({ furnishings: [drape({ state: "drawn" })] })),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -144,7 +145,7 @@ test("inspects no particle in a space without a volume or with a malformed rest"
   assert.equal(validateSoftFurnishings(props({ domains: [outside] })).success, false);
   assert.deepEqual(
     validateSoftFurnishings(props({ domains: [outside], furnishings: [drape({ space: "yard" })] })),
-    { success: true, value: undefined },
+    { success: true, value: null },
   );
   assert.deepEqual(
     refusals(validateSoftFurnishings(props({ domains: [panel({ rest: [0, 1, 0] })] }))).length > 0,
@@ -159,7 +160,7 @@ test("reports ownership duplicates unless they are prevalidated", () => {
   ]);
   assert.deepEqual(
     validateSoftFurnishings(props({ furnishings, domainOwnership: "prevalidated" })),
-    { success: true, value: undefined },
+    { success: true, value: null },
   );
 });
 

@@ -73,7 +73,7 @@ export function create(
     ends.top <= ends.bottom
   )
     poleErrors.push(readViewOutlineError("pole knot", "$input.ends", ends, "the top pole does not stand above the bottom pole"));
-  if (poleErrors.length !== 0) return { success: false, errors: poleErrors };
+  if (poleErrors.length !== 0) return { success: false, value: null, errors: poleErrors };
   const inferred: IAutoMovieConstructionOutlineParameter | undefined =
     ends.bottom !== undefined && ends.top !== undefined
       ? { type: "angle", bottom: ends.bottom, top: ends.top }
@@ -82,9 +82,7 @@ export function create(
         : ends.top !== undefined
           ? { type: "root", end: "top", pole: ends.top }
           : undefined;
-  const prepared: IAutoMovieResult<
-    IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError
-  > = prepareViewParameter(outline.parameter ?? inferred);
+  const prepared: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = prepareViewParameter(outline.parameter ?? inferred);
   if (!prepared.success)
     return prefix(prepared);
   const chosen: IAutoMovieConstructionOutlineParameter | undefined =
@@ -144,7 +142,7 @@ export function create(
   const requested: boolean =
     outline.range !== undefined ||
     knots.some((k: IAutoMovieViewPart.IKnot): boolean => k.jet !== undefined);
-  const hermite: IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError> | undefined =
+  const hermite: IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> | undefined =
     requested ? createViewHermite(spline, knots, outline.range) : undefined;
   // An outline without declared jets or range has no Hermite curve to refuse.
   if (hermite !== undefined && !hermite.success)
@@ -166,16 +164,17 @@ export function create(
     path: string,
     value: unknown,
     reason: string,
-  ): IAutoMovieResult.IFailure<IAutoMovieViewOutline.IError> {
-    return { success: false, errors: [readViewOutlineError(contract, path, value, reason)] };
+  ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
+    return { success: false, value: null, errors: [readViewOutlineError(contract, path, value, reason)] };
   }
 
   function prefix(
-    failed: IAutoMovieResult.IFailure<IAutoMovieGeometryError>,
-  ): IAutoMovieResult.IFailure<IAutoMovieViewOutline.IError> {
+    failed: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieViewOutline.IError> {
     const append = (error: IAutoMovieGeometryError): IAutoMovieViewOutline.IError => ({ ...error, contract: "outline" });
     return {
       success: false,
+      value: null,
       errors: failed.errors.map(append),
       ...(failed.warnings === undefined ? {} : { warnings: failed.warnings.map(append) }),
     };

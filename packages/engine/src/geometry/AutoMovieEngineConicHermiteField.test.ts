@@ -7,7 +7,6 @@ import type {
   IAutoMovieConicHermite,
   IAutoMovieConicHermiteField,
   IAutoMoviePolarSector,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -135,7 +134,7 @@ describe("AutoMovieEngineConicHermiteField.projective", (): void => {
     // 2.
     const E: number = Math.SQRT2 - 1;
     for (const tau of [1e-12, 1e-30, 1e-60, 1e-120, 1e-240]) {
-      const result: IAutoMovieResult<IAutoMovieConicHermite.IPatch | null, IAutoMovieGeometryError> =
+      const result: IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch | null> =
         AutoMovieEngineConicHermite.create(1, 1, E, tau);
       if (!result.success) throw new Error(`G2 fixture ${tau}: ${readGeometryFailureReason(result)}`);
       const prepared: IAutoMovieConicHermite.IPatch | null = result.value;

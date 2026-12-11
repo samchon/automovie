@@ -16,7 +16,6 @@ import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieLoftSurfaceJet,
-  IAutoMovieResult,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -160,7 +159,7 @@ export namespace ConstructionNativeContinuation {
         );
         layer.liftCurvatures = new Array<number>(current.order).fill(0.6);
       }
-    const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+    const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
       AutoMovieEngineConstructionContinuation.apply(
         host,
         "top",
@@ -200,7 +199,7 @@ export namespace ConstructionNativeContinuation {
     derivative: number,
     delta: number,
   ): void {
-    const field: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> =
+    const field: IAutoMovieGeometryError.IResult<IAutoMovieFamily> =
       AutoMovieEngineLoftSectionConnect.capture(chain, chain.layers[0]!.y);
     if (!field.success) throw new Error(readGeometryFailureReason(field));
     if (field.value.kind !== "native") throw new Error(String(field.value));
@@ -300,7 +299,7 @@ export namespace ConstructionNativeContinuation {
       change(part);
       let refused: boolean = false;
       try {
-        const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+        const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
           AutoMovieEngineConstructionContinuation.apply(
             host,
             "top",
@@ -329,7 +328,7 @@ export namespace ConstructionNativeContinuation {
       AutoMovieEngineViewLoft.create(singular);
     if (unavailable.chain === null)
       throw new Error(JSON.stringify(unavailable.diagnostics));
-    const result: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> =
+    const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
       AutoMovieEngineConstructionContinuation.apply(
         host,
         "top",

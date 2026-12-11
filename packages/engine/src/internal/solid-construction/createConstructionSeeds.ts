@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieConstructionSeed,
   IAutoMovieConstructionSeedTrace,
-  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -20,7 +19,7 @@ export function createConstructionSeeds(
   face: number,
   tolerance: number,
   trace?: IAutoMovieConstructionSeedTrace.Sink,
-): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidIntersection.IInput["seed"]> {
   seed = readConstructionSeed(seed);
   if (seed.type === "point")
     return {

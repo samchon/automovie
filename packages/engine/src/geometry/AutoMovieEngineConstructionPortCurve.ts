@@ -3,7 +3,6 @@ import type {
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -44,7 +43,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
     loop: IAutoMovieConstructionPortLoop,
     count: number,
     period: number | undefined,
-  ): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionPortCurve.ICurve> {
     return curveConstructionPortCurve(loop, count, period);
   }
 
@@ -56,7 +55,7 @@ export namespace AutoMovieEngineConstructionPortCurve {
     child: IAutoMovieConstructionSplitBand.ISide,
     loop: readonly AutoMovieVector3Tuple[],
     kind: "angle" | "length",
-  ): IAutoMovieResult<number[], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<number[]> {
     return correspondenceConstructionPortCurve(child, loop, kind);
   }
 }

@@ -142,5 +142,5 @@ export namespace IAutoMovieMotionSlot {
   }
 
   /** The ledger admits every claim or returns their authored constraints. */
-  export type IAdmission = IAutoMovieResult<undefined, IError>;
+  export type IAdmission = IAutoMovieResult<null, IError>;
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
@@ -26,8 +27,8 @@ import type { IAutoMovieBuiltRouteUnreachable } from "./IAutoMovieBuiltRouteUnre
  * A route runs on walkable surfaces and through declared connectors only, and
  * keeps a disc of the stated radius clear of every floor edge, hole rim and
  * staged obstacle. It uses only what is open at the planned time and high
- * enough for the mover. When no such route exists, the planner refuses with the
- * cause and a fix instead of walking as far as it can.
+ * enough for the mover. When no such route exists, the result reports the cause,
+ * a fix and the available preview progress.
  */
 export namespace IAutoMovieBuiltRoute {
   /** What a route is planned from. */
@@ -94,8 +95,13 @@ export namespace IAutoMovieBuiltRoute {
     footprint: readonly IAutoMovieVector3[];
   }
 
-  /** A clear route or findings from dimension, endpoint or connectivity checks. */
-  export type IResult = IAutoMovieResult<IRoute, IError>;
+  /** A complete route or findings with the available preview progress. */
+  export type IResult =
+    | IAutoMovieResult.ISuccess<IRoute, IError>
+    | IAutoMovieResult.IFailure<IRouteAttempt, IError>;
+
+  /** The route prefix or position available to preview on failure. */
+  export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A dimension constraint, endpoint placement error or blocked route. */
   export type IError =

@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -22,7 +21,7 @@ export function applyConstructionContinuation(
   hostEnd: "bottom" | "top",
   part: IAutoMovieLoftChain,
   partEnd: "bottom" | "top",
-): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
   if (host.basis !== "spline" || part.basis !== "spline")
     return refuseGeometry("construction", "both chains must carry spline sections");
   if (AutoMovieEngineLoftChain.closed(host, hostEnd))
@@ -69,7 +68,7 @@ export function applyConstructionContinuation(
     !AutoMovieEngineLoftSection.present(part)
   )
     return { success: true, value: { ...part, layers } };
-  const field: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError> =
+  const field: IAutoMovieGeometryError.IResult<IAutoMovieFamily> =
     AutoMovieEngineLoftSectionConnect.capture(
       host,
       source.y,

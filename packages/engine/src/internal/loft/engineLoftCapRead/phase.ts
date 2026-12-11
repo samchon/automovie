@@ -6,7 +6,6 @@ import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -30,7 +29,7 @@ export function phase(
   const owner: IAutoMovieLoftCapSource.ISource | null =
     capAt(chain, station);
   if (owner === null) return null;
-  const result: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> =
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> =
     values(chain.nativeSource!.data, station);
   if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(result));

@@ -3,7 +3,6 @@ import type {
   AutoMovieViewLoftInputsQuarters,
   AutoMovieViewLoftInputsScalar,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieViewLoftInputsInputs,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -67,7 +66,7 @@ export function viewLoftInputs(
     }
     const source: IAutoMovieViewOutline.IOutline = prepared;
     return (station: number): number | null => {
-      const value: IAutoMovieResult<number, IAutoMovieGeometryError> = AutoMovieEngineViewOutlineRead.value(
+      const value: IAutoMovieGeometryError.IResult<number> = AutoMovieEngineViewOutlineRead.value(
         source,
         station,
       );

@@ -67,7 +67,7 @@ function never(): number {
 test("admits a well-formed lattice", () => {
   assert.deepEqual(inspectSoftBodyDomain({ domain: pair() }, never), {
     success: true,
-    value: undefined,
+    value: null,
   });
 });
 
@@ -85,6 +85,7 @@ test("names a wrong schema version and wrong units", () => {
     ),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -126,6 +127,7 @@ test("refuses a lattice of one particle", () => {
     ),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -150,6 +152,7 @@ test("refuses a step that travels past the shortest lattice edge", () => {
   domain.solver.referenceSpeed = 4;
   assert.deepEqual(inspectSoftBodyDomain({ domain }, never), {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -174,7 +177,7 @@ test("reads an indexed cloth's shortest edge through the given reader", () => {
       read.push(cloth);
       return 1;
     }),
-    { success: true, value: undefined },
+    { success: true, value: null },
   );
   assert.equal(read.length, 1);
   // A shortest edge of 1 / 4 m makes the 0.5 s step travel 2 edges.
@@ -182,6 +185,7 @@ test("reads an indexed cloth's shortest edge through the given reader", () => {
     inspectSoftBodyDomain({ domain: triangle() }, () => 0.25),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -207,6 +211,7 @@ test("turns a reader's RangeError into an index violation and rethrows others", 
     }),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -262,6 +267,7 @@ test("names duplicate, inverted, degenerate and embedding colliders", () => {
     ),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",
@@ -326,6 +332,7 @@ test("refuses a zero wind direction", () => {
     ),
     {
       success: false,
+      value: null,
       errors: [
         {
           domain: "constraint",

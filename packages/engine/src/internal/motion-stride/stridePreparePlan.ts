@@ -27,7 +27,7 @@ export function stridePreparePlan(
     errors.push(readStrideError("range", "footfall.touchdown", touchdown, "A touchdown share in [0, 1).", `the touchdown share ${touchdown} is not inside [0, 1)`, "Set the touchdown phase at or above 0 and below 1."));
   const spacing: number = props.foothold?.spacing ?? FILM_REFINEMENT;
   readStrideFrameErrors(props, spacing, errors);
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
 
   // Include the stances that bound a swing at either end of the window.

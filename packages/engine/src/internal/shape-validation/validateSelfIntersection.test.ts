@@ -77,7 +77,7 @@ describe("validateSelfIntersection", (): void => {
   });
 
   test("a declared physics intent suppresses the near-contact warnings", (): void => {
-    assert.deepEqual(check(0, { physicsIntent: "embrace" }), { success: true, value: undefined });
+    assert.deepEqual(check(0, { physicsIntent: "embrace" }), { success: true, value: null });
   });
 
   test("a nonpositive sample rate is refused before any pose is read", (): void => {

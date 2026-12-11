@@ -2,7 +2,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -16,7 +15,7 @@ import type { ICreateConstructionComposedEndReadResult } from "./ICreateConstruc
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,
-): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.IComposition> {
   const { sections, normal }: IAutoMovieConstructionComposedEnd.IInput =
     input;
   const m: number = input.samples;
@@ -111,7 +110,7 @@ export function createConstructionComposedEnd(
   function crossings(
     i: number,
     k: number,
-  ): IAutoMovieResult<[number, number][], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<[number, number][]> {
     const found: [number, number][] = [];
     for (let a: number = 0; a < m; ++a) {
       const p: CreateConstructionComposedEndV2 = polygons[i]![a]!;

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
-  IAutoMovieResult,
   IAutoMovieSolidJoin,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -79,7 +78,7 @@ export namespace AutoMovieEngineConstructionWidths {
     host: IAutoMovieConstructionWidth,
     phase: boolean,
     curve: IAutoMovieConstructionWidths.ITraced | null,
-  ): IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> {
     return createConstructionWidths(part, host, phase, curve);
   }
 }

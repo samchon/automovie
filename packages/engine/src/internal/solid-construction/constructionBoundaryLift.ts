@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -12,7 +11,7 @@ import type {
 export function constructionBoundaryLift(
   layer: IAutoMovieLoftChain.ILayer,
   order: number,
-): IAutoMovieResult<readonly number[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<readonly number[]> {
   const rows: (number[] | undefined)[] = [
     layer.lift,
     layer.liftSlopes,

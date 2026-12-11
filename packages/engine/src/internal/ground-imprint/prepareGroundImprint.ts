@@ -45,7 +45,7 @@ import { readNoGroundImprint } from "./readNoGroundImprint";
  */
 export function prepareGroundImprint(
   props: AutoMovieEngineGroundImprint.IProps,
-): IAutoMovieResult<AutoMovieEngineGroundImprint.IPrepared, IAutoMovieConstraintError> {
+): IAutoMovieResult.ISuccess<AutoMovieEngineGroundImprint.IPrepared, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { compliance, depth, compression, repose, spacing }: AutoMovieEngineGroundImprint.IMaterial =
     props.material;
   const errors: IAutoMovieConstraintError[] = [];
@@ -260,7 +260,7 @@ export function prepareGroundImprint(
     prints.push({ contact: index, depth: penetration, time: start });
   }
 
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const ground: IAutoMovieMotionGround = props.ground;
   return {
     success: true,

@@ -24,7 +24,7 @@ export function insertSolidMeshPoints(
   keeps: (u: number, v: number) => boolean,
   period?: number,
   indexed: boolean = false,
-): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "interior insertion needs a positive period");
   const constrained: Set<number> = new Set(
@@ -58,7 +58,7 @@ export function insertSolidMeshPoints(
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (present.has(id) || constrained.has(id) || !keeps(point[0], point[1]))
       continue;
-    const located: IAutoMovieResult<IInsertSolidMeshPointsHit[], IAutoMovieGeometryError> = insertSolidMeshPointsLocate(
+    const located: IAutoMovieGeometryError.IResult<IInsertSolidMeshPointsHit[]> = insertSolidMeshPointsLocate(
       vertices,
       result,
       point,
@@ -72,7 +72,7 @@ export function insertSolidMeshPoints(
      * A named refusal with the inserted point and the triangles that located
      * it.
      */
-    function refuse(failure: string | IAutoMovieResult.IFailure<IAutoMovieGeometryError>): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+    function refuse(failure: string | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
       const describe = (detail: string): string => insertSolidMeshPointsDescribe(
           detail,
           vertices,
@@ -135,7 +135,7 @@ export function insertSolidMeshPoints(
     for (let h: number = 0; h < hits.length; h++)
       for (let k: number = 0; k < 3; k++) {
         if (k === onEdges[h]) continue;
-        const triangle: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle, IAutoMovieGeometryError> =
+        const triangle: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle> =
           insertSolidMeshPointsSide(
             result[hits[h]!.index]!,
             hits[h]!,
@@ -166,9 +166,7 @@ export function insertSolidMeshPoints(
           indexed,
         ),
     );
-    const expanded: IAutoMovieResult<
-      IAutoMovieSolidMeshPlan.ITriangle[] | null, IAutoMovieGeometryError
-    > = insertSolidMeshPointsCavity(
+    const expanded: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[] | null> = insertSolidMeshPointsCavity(
       vertices,
       result,
       hits,

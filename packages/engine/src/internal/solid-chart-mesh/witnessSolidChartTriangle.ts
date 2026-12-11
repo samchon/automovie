@@ -1,7 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
   AutoMovieVector2Tuple,
-  IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -17,7 +16,7 @@ export function witnessSolidChartTriangle(
   edge: IAutoMovieSolidMeshConstraints.ISegment,
   probe: Readonly<AutoMovieVector2Tuple>,
   period?: number,
-): IAutoMovieResult<boolean, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<boolean> {
   const a: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(edge.a);
   const stored: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
     edge.b,

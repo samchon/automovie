@@ -42,7 +42,7 @@ export function supportPrepareMasses<Link extends string>(
     });
   }
   if (errors.length !== 0)
-    return (): IAutoMovieMotionSupport.IResult<IAutoMovieMotionSupport.IMass[]> => ({ success: false, errors });
+    return (): IAutoMovieMotionSupport.IResult<IAutoMovieMotionSupport.IMass[]> => ({ success: false, value: null, errors });
   return (
     frame: (link: Link) => IAutoMovieTransform,
   ): IAutoMovieMotionSupport.IResult<IAutoMovieMotionSupport.IMass[]> => {

@@ -3,7 +3,6 @@ import type {
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -19,7 +18,7 @@ export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
   count: number,
   period: number | undefined,
-): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieConstructionPortCurve.ICurve> {
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,

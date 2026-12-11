@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -12,7 +11,7 @@ export namespace AutoMovieEngineViewOutlineRead {
   export function value(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): IAutoMovieResult<number, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<number> {
     return implementation.value(outline, station);
   }
 
@@ -23,7 +22,7 @@ export namespace AutoMovieEngineViewOutlineRead {
   export function at(
     outline: IAutoMovieViewOutline.IOutline,
     station: number,
-  ): IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> {
     return implementation.at(outline, station);
   }
 }

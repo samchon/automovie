@@ -58,6 +58,7 @@ export namespace AutoMovieEngineShotContract {
       const message: string = errorText(error);
       return {
         success: false,
+        value: null,
         errors: [
           {
             code: "builder-failed",
@@ -83,13 +84,13 @@ export namespace AutoMovieEngineShotContract {
     try {
       const contract: IAutoMovieAuthoringDiagnostic[] =
         validateShotProgramContract(props.shot, program);
-      if (contract.length !== 0) return { success: false, errors: contract };
+      if (contract.length !== 0) return { success: false, value: null, errors: contract };
 
       phase = "stage";
       const advice: IAutoMovieAuthoringDiagnostic[] = validateShotPhysicsAdvice(
         props.runtime.advice ?? [],
       );
-      if (advice.length !== 0) return { success: false, errors: advice };
+      if (advice.length !== 0) return { success: false, value: null, errors: advice };
 
       const authoredStage: IAutoMovieStagedSet.IResult = AutoMovieEngineStage.stageScene(
         program.script,
@@ -99,6 +100,7 @@ export namespace AutoMovieEngineShotContract {
       if (authoredStage.success === false)
         return {
           success: false,
+          value: null,
           errors: fromViolations("stage", authoredStage.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
@@ -114,6 +116,7 @@ export namespace AutoMovieEngineShotContract {
       if (blocked.success === false)
         return {
           success: false,
+          value: null,
           errors: fromViolations("blocking", blocked.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
@@ -141,6 +144,7 @@ export namespace AutoMovieEngineShotContract {
       if (resumedStage.success === false)
         return {
           success: false,
+          value: null,
           errors: fromViolations("stage", resumedStage.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
@@ -185,7 +189,9 @@ export namespace AutoMovieEngineShotContract {
       if (performed.success === false)
         return {
           success: false,
+          value: null,
           errors: fromViolations("performance", performed.errors),
+          value: null,
           ...(warnings.length === 0 ? {} : { warnings }),
         };
 
@@ -268,6 +274,7 @@ export namespace AutoMovieEngineShotContract {
       };
       return {
         success: true,
+        value: null,
         ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           source,

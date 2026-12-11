@@ -42,7 +42,7 @@ describe("validateShotArtifact", (): void => {
   test("admits a structurally consistent shot against its staged scene and motion table", (): void => {
     assert.deepEqual(
       validateShotArtifact(VALID_SHOT, SCENE, new Set(["walk"])),
-      { success: true, value: undefined },
+      { success: true, value: null },
     );
   });
 

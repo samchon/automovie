@@ -89,4 +89,5 @@ export type * from "./IAutoMovieEngineMotionRetargetChainsForward";
 export type * from "./IAutoMovieEngineMotionRetargetChainsInverse";
 export type * from "./IAutoMovieEngineMotionRetargetChainsPelvis";
 export type * from "./IAutoMovieEngineMotionRetargetChainsPlant";
+export type * from "./IAutoMovieEngineKernelError";
 export type * from "./IAutoMovieEngineRefusal";

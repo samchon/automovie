@@ -5,7 +5,6 @@ import type {
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
@@ -34,7 +33,7 @@ export function createConstructionSplitBoundary(
   basis: IAutoMovieConstructionSplitCompose.IBasis | null,
   out: 1 | -1,
   count: number,
-): IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> {
   const host: IAutoMovieSolidSurface = face.surface;
   const stations: number[] = chain.layers
     .map((layer: IAutoMovieLoftChain.ILayer): number => layer.y)
@@ -59,7 +58,7 @@ export function createConstructionSplitBoundary(
       declared.frame === "tree" ? null : basis,
     );
     if (plane === null) return refuseGeometry("construction", "the host cut has no plane normal");
-    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError> = createConstructionSkinCut(
+    const cut: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSkinCut.ICut> = createConstructionSkinCut(
       {
         surface: host,
         stations,

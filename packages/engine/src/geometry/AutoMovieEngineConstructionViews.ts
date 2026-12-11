@@ -3,7 +3,6 @@ import type {
   IAutoMovieConstructionParameter,
   IAutoMovieConstructionSource,
   IAutoMovieConstructionView,
-  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieVector3,
   IAutoMovieViewAxis,
@@ -44,7 +43,7 @@ export namespace AutoMovieEngineConstructionViews {
   export function part(
     view: IAutoMovieConstructionView | IAutoMovieConstructionSource,
     sources?: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewPart> {
     return partConstructionViews(view, sources);
   }
 
@@ -59,7 +58,7 @@ export namespace AutoMovieEngineConstructionViews {
    */
   export function frame(
     axis: IAutoMovieConstructionAxis,
-  ): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
     return frameConstructionViews(axis);
   }
 

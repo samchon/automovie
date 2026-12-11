@@ -62,7 +62,7 @@ function refusals(domain: IAutoMoviePlantingDomain): [string, string][] {
 
 test("admits a recipe exactly at its own caps", () => {
   // Branches 1 + 1; leaves floor(4 * 1) + floor(4 * 0.5).
-  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true, value: undefined });
+  assert.deepEqual(validatePlantingDomain({ domain: recipe() }), { success: true, value: null });
 });
 
 test("refuses a fractional seed and an out-of-range level count", () => {
@@ -109,6 +109,7 @@ test("refuses a zero trunk axis and each scalar outside its interval", () => {
 test("refuses a law without children", () => {
   assert.deepEqual(validatePlantingDomain({ domain: recipe(structure({ children: [] })) }), {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -135,6 +136,7 @@ test("refuses seventeen children with an overshoot of one", () => {
   });
   assert.deepEqual(validation, {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -182,6 +184,7 @@ test("refuses an onset that would keep the deepest level from emerging", () => {
   });
   assert.deepEqual(validation, {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -256,6 +259,7 @@ test("refuses caps the unpruned worst case exceeds, with the excess as overshoot
   });
   assert.deepEqual(validation, {
     success: false,
+    value: null,
     errors: [
       {
         domain: "constraint",
@@ -291,7 +295,7 @@ test("counts no worst case for an out-of-range depth or without foliage", () => 
   ]);
   assert.deepEqual(
     validatePlantingDomain({ domain: recipe({ foliage: null, budget: { maxBranches: 2, maxLeaves: 0 } }) }),
-    { success: true, value: undefined },
+    { success: true, value: null },
   );
 });
 

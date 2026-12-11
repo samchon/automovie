@@ -2,7 +2,6 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -24,7 +23,7 @@ import { value } from "./value";
 export function values(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> {
   try {
     structure(source);
     const extents: number[] = source.extents.map(

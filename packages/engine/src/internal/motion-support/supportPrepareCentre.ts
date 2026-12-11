@@ -23,6 +23,7 @@ export function supportPrepareCentre(): (
     if (mass <= 0)
       return {
         success: false,
+        value: null,
         errors: [{
           domain: "constraint", kind: "range", severity: "error",
           path: "$input", value: mass, expected: "positive total mass in kilograms",

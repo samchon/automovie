@@ -30,7 +30,7 @@ export namespace IAutoMovieSolidMeshPlan {
    * refusal whose `type` tells a planned triangle that left the kept source
    * partition from every other construction failure.
    */
-  export type IResult = IAutoMovieResult<IPlan, IError>;
+  export type IResult = IAutoMovieResult.ISuccess<IPlan, IError> | IAutoMovieResult.IFailure<null, IError>;
 
   /** The geometric cause of an inadmissible triangle or construction. */
   export type IError =

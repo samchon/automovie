@@ -1,7 +1,6 @@
 import type {
   IAutoMovieLoftSectionBoundary,
   IAutoMovieLoftViewRead,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -21,7 +20,7 @@ export namespace AutoMovieEngineLoftSectionBoundary {
   export function create(
     first: IAutoMovieLoftSectionBoundary.IEnd,
     last: IAutoMovieLoftSectionBoundary.IEnd,
-  ): IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> {
     return implementation.create(first, last);
   }
 
@@ -32,7 +31,7 @@ export namespace AutoMovieEngineLoftSectionBoundary {
   export function read(
     bridge: IAutoMovieLoftSectionBoundary.IBridge,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> {
     return implementation.read(bridge, station);
   }
 
@@ -40,7 +39,7 @@ export namespace AutoMovieEngineLoftSectionBoundary {
   export function values(
     bridge: IAutoMovieLoftSectionBoundary.IBridge,
     station: number,
-  ): IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> {
     return implementation.values(bridge, station);
   }
 

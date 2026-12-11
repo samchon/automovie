@@ -1,7 +1,7 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { ConstructionBlendFixture as Fixture } from "../test/engine/construction/ConstructionBlendFixture";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
@@ -43,7 +43,7 @@ function flatBody(shared: boolean): IAutoMovieSolidBody.IBody {
 }
 
 function railOf(fixture: Fixture.IFixture): IAutoMovieSolidClip.IRailPoint[] {
-  const read: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError> = solidClipRail(fixture.body, fixture.join, fixture.blend, fixture.index, fixture.count);
+  const read: IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> = solidClipRail(fixture.body, fixture.join, fixture.blend, fixture.index, fixture.count);
   if (!read.success) throw new Error(`rail: ${readGeometryFailureReason(read)}`);
   return read.value;
 }

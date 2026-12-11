@@ -18,10 +18,7 @@ export function vehiclePrepareAckermann(
   >,
 ): (
   path: Pick<IAutoMovieMotionVehicle.IAckermann, "curvature" | "reverse">,
-) => IAutoMovieResult<
-  IAutoMovieMotionVehicle.ISteer,
-  AutoMovieEngineMotionVehicle.IRadiusError
-> {
+) => IAutoMovieResult.ISuccess<IAutoMovieMotionVehicle.ISteer, AutoMovieEngineMotionVehicle.IRadiusError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionVehicle.IRadiusError> {
   const { wheelbase, rear } = props;
   const halfTrack: number = props.track / 2;
   return ({
@@ -30,16 +27,14 @@ export function vehiclePrepareAckermann(
   }: Pick<
     IAutoMovieMotionVehicle.IAckermann,
     "curvature" | "reverse"
-  >): IAutoMovieResult<
-    IAutoMovieMotionVehicle.ISteer,
-    AutoMovieEngineMotionVehicle.IRadiusError
-  > => {
+  >): IAutoMovieResult.ISuccess<IAutoMovieMotionVehicle.ISteer, AutoMovieEngineMotionVehicle.IRadiusError> | IAutoMovieResult.IFailure<null, AutoMovieEngineMotionVehicle.IRadiusError> => {
     const turn: number = reverse === true ? -curvature : curvature;
     const bend: number = Math.abs(turn);
     const offset: number = rear * bend;
     if (offset > 1)
       return {
         success: false,
+        value: null,
         errors: [readVehicleRadiusError(rear, curvature)],
       };
     // The rear axle's radius times |κ|, formed as a product of factors so it

@@ -3,10 +3,9 @@ import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstrai
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Editorial validation of a cut and its source-shot requirements. */
-export type IAutoMovieCut = IAutoMovieResult<
-  IAutoMovieCut.IData,
-  IAutoMovieConstraintError
->;
+export type IAutoMovieCut =
+  | IAutoMovieResult.ISuccess<IAutoMovieCut.IData, IAutoMovieConstraintError>
+  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
 
 export namespace IAutoMovieCut {
   /** Edited timeline ready for playback. */

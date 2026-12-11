@@ -2,7 +2,7 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieResult, IAutoMovieViewJointedPath, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieViewJointedPath, IAutoMovieGeometryError } from "@automovie/interface";
 
 
 import { prepare } from "./prepare";
@@ -32,7 +32,7 @@ void test("prepares lengths, unit directions and a dated straight turn", (): voi
 });
 
 void test("sets a right-angle turn back symmetrically about its centre", (): void => {
-  const result: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> = prepare(
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> = prepare(
     [
       [0, 0, 0],
       [10, 0, 0],
@@ -97,7 +97,7 @@ void test("refuses a malformed path with its diagnostic", (): void => {
 });
 
 void test("refuses set-backs that overrun a segment", (): void => {
-  const result: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> = prepare(
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> = prepare(
     [
       [0, 0, 0],
       [1, 0, 0],

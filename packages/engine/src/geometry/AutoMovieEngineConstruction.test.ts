@@ -13,7 +13,6 @@ import type {
   IAutoMovieConstructionView,
   IAutoMovieLoftChain,
   IAutoMovieLoftRelief,
-  IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidRail,
@@ -289,7 +288,7 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         3,
         1,
       )), "search shares 0.2 and 0.2 must lie in [0, 1] and differ", "invalid search shares are a tagged premise failure");
-    const widths: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
+    const widths: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
       AutoMovieEngineConstructionWidths.create(
         { type: "chord", value: 0.006 },
         { type: "chord", value: 0.008 },
@@ -301,7 +300,7 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
         widths.value.part.type === "sampled" &&
         widths.value.part.width(0) === 6 &&
         widths.value.host(0) === 8, "successful sampled widths retain their values in millimetres");
-    const station: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> =
+    const station: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
       AutoMovieEngineConstructionWidths.create(
         { type: "station", value: 0.125 },
         { type: "chord", value: 0.008 },

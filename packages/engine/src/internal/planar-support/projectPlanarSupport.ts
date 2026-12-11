@@ -22,7 +22,7 @@ import { readLockedPlanarSupport } from "./readLockedPlanarSupport";
 export function projectPlanarSupport(
   props: AutoMovieEnginePlanarSupport.IProps,
   search: boolean = true,
-): IAutoMovieResult<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
+): IAutoMovieResult.ISuccess<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> | IAutoMovieResult.IFailure<null, AutoMovieEnginePlanarSupport.IError> {
   const { root, links, joints, terminal } = props;
   const tau: number = 2 * Math.PI;
   const angleRoundoff: number = 64 * Number.EPSILON * Math.max(
@@ -41,7 +41,7 @@ export function projectPlanarSupport(
     invalid("terminal", terminal, "An ordered longitudinal interval.");
   if (terminal.lift !== undefined && terminal.lift < 0)
     invalid("terminal.lift", terminal.lift, "A terminal lift at or above the floor.");
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
 
   const reach: number = links.reduce((total, link) => total + link.length, 0);
   const roundoff: number = 64 * Number.EPSILON * Math.max(
@@ -171,9 +171,10 @@ export function projectPlanarSupport(
   function refuse(
     cause: "infeasible" | "resolution",
     reason: string,
-  ): IAutoMovieResult<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> {
+  ): IAutoMovieResult.ISuccess<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> | IAutoMovieResult.IFailure<null, AutoMovieEnginePlanarSupport.IError> {
     return {
       success: false,
+      value: null,
       errors: [{
         domain: "constraint",
         kind: "physics",

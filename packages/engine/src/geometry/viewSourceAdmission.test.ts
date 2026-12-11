@@ -10,7 +10,6 @@ import {
 } from "../index";
 import type {
   IAutoMovieConstructionOutlineParameter,
-  IAutoMovieResult,
   IAutoMovieViewJointedPath,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -39,9 +38,7 @@ describe("view source admission", () => {
       bottom: 0,
       top: 8,
     };
-    const identity: IAutoMovieResult<
-      IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError
-    > = AutoMovieEngineViewParameter.prepare(undefined);
+    const identity: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = AutoMovieEngineViewParameter.prepare(undefined);
     check(
       "identity map at finite station",
       identity.success &&
@@ -49,9 +46,7 @@ describe("view source admission", () => {
         AutoMovieEngineViewParameter.at(undefined, 4) === 4 &&
         AutoMovieEngineViewParameter.contains(undefined, 4),
     );
-    const copied: IAutoMovieResult<
-      IAutoMovieConstructionOutlineParameter | undefined, IAutoMovieGeometryError
-    > = AutoMovieEngineViewParameter.prepare(root);
+    const copied: IAutoMovieGeometryError.IResult<IAutoMovieConstructionOutlineParameter | undefined> = AutoMovieEngineViewParameter.prepare(root);
     check(
       "copied root map and 9mm roundtrip",
       copied.success &&
@@ -94,7 +89,7 @@ describe("view source admission", () => {
       return Math.abs(x - y) <= 1e-12;
     }
 
-    const straight: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> =
+    const straight: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -111,7 +106,7 @@ describe("view source admission", () => {
         straight.value.directions[0]![2] === 0,
     );
     for (const length of [Number.MIN_VALUE, Number.MAX_VALUE / 4]) {
-      const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> =
+      const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
         AutoMovieEngineViewJointedPath.prepare(
           [
             [0, 0, 0],
@@ -130,14 +125,14 @@ describe("view source admission", () => {
       [0, 0, 0],
       [Number.MAX_VALUE, Number.MAX_VALUE, 0],
     ] as const) {
-      const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> =
+      const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
         AutoMovieEngineViewJointedPath.prepare([[0, 0, 0], [...end]], []);
       check(
         "unrepresentable centre separation " + end,
         !path.success && readGeometryFailureReason(path).includes("centres 0 and 1"),
       );
     }
-    const badTurn: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> =
+    const badTurn: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -150,7 +145,7 @@ describe("view source admission", () => {
       "straight centre still needs a nonnegative authored turn half length",
       !badTurn.success && readGeometryFailureReason(badTurn).includes("at centre 1"),
     );
-    const tooLong: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError> =
+    const tooLong: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
       AutoMovieEngineViewJointedPath.prepare(
         [
           [0, 0, 0],
@@ -216,9 +211,9 @@ describe("view source admission", () => {
     check("finite natural line admitted", source.success);
     if (source.success) {
       const line: IAutoMovieViewOutline.IOutline = source.value;
-      const midpoint: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+      const midpoint: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
         AutoMovieEngineViewOutlineRead.at(line, 1);
-      const extension: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> =
+      const extension: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
         AutoMovieEngineViewOutlineRead.at(line, 3);
       check(
         "finite natural midpoint and first derivative",

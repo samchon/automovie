@@ -6,14 +6,14 @@ import type {
 
 import { foldConstraintFindings } from "./foldConstraintFindings";
 
-/** Partition collected findings and construct admitted data only on success. */
+/** Partition findings and realize an admitted value only on success. */
 export function toValidation<T>(
   violations: readonly IAutoMovieConstraintViolation[],
-  data: () => T,
-): IAutoMovieResult<T, IAutoMovieConstraintError> {
+  realize: () => T,
+): IAutoMovieResult.ISuccess<T, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { errors, ...advice }: ReturnType<typeof foldConstraintFindings> =
     foldConstraintFindings(violations);
   return errors.length === 0
-    ? { success: true, value: data(), ...advice }
-    : { success: false, errors, ...advice };
+    ? { success: true, value: realize(), ...advice }
+    : { success: false, value: null, errors, ...advice };
 }

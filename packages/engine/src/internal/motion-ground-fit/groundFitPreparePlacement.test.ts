@@ -9,6 +9,7 @@ describe("groundFitPreparePlacement", () => {
     const read = groundFitPreparePlacement({ contacts: [] });
     assert.deepEqual(read({ translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } }), {
       success: false,
+      value: null,
       errors: [{
         domain: "constraint", kind: "range", severity: "error", path: "$input.contacts", value: 0,
         expected: "at least one support point", reason: "no support point carries the plane",

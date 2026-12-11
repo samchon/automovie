@@ -164,8 +164,8 @@ export namespace AutoMovieEngineShot {
         (finding: IAutoMovieConstraintViolation): boolean => finding.severity === "error",
       );
     }
-    function failure(): IAutoMovieResult.IFailure<IAutoMovieConstraintError> {
-      return { success: false, ...foldConstraintFindings(out.items) };
+    function failure(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+      return { success: false, value: null, ...foldConstraintFindings(out.items) };
     }
     const formationMotions: readonly IAutoMovieFormationMotion[] =
       props.formationMotions ?? [];

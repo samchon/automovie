@@ -29,16 +29,14 @@ export function solidMeshPlanTriangulate(
     charts: readonly [number, number][],
   ) => [number, number],
 ): IAutoMovieSolidMeshPlan.IResult {
-  const splitResult: IAutoMovieResult<
-    IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError
-  > = solidMeshConstraintsSplit(vertices, constraints, period);
+  const splitResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.IEdge[]> = solidMeshConstraintsSplit(vertices, constraints, period);
   if (!splitResult.success) return solidMeshPlanRefused(splitResult);
   const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
   const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
   if (vertices.size === 0)
     return { success: true, value: { triangles: [], constraints: split } };
 
-  const initial: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError> = solidMeshPlanComponents(
+  const initial: IAutoMovieGeometryError.IResult<ISolidMeshPlanComponent[]> = solidMeshPlanComponents(
     vertices,
     edges,
     keeps,
@@ -54,7 +52,7 @@ export function solidMeshPlanTriangulate(
     const selected: number = boundaries.findIndex(
       (component: ISolidMeshPlanComponent): boolean => !component.outer,
     );
-    const joined: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment, IAutoMovieGeometryError> = solidMeshPlanBridge(
+    const joined: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment> = solidMeshPlanBridge(
       vertices,
       edges,
       boundaries,
@@ -66,7 +64,7 @@ export function solidMeshPlanTriangulate(
     );
     if (!joined.success) return solidMeshPlanRefused(joined);
     edges.push(joined.value);
-    const next: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError> = solidMeshPlanComponents(
+    const next: IAutoMovieGeometryError.IResult<ISolidMeshPlanComponent[]> = solidMeshPlanComponents(
       vertices,
       edges,
       keeps,
@@ -81,7 +79,7 @@ export function solidMeshPlanTriangulate(
   }
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [];
   for (const component of boundaries) {
-    const made: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> =
+    const made: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
       AutoMovieEngineConstruction.triangulateSolidBoundary(
         vertices,
         component.walk,
@@ -97,7 +95,7 @@ export function solidMeshPlanTriangulate(
           vertices.get(id)![1] + triangle.lifts[index]! * (period ?? 0),
         ],
       );
-      const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError> =
+      const probed: IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> =
         solidMeshPlanCentroid(points);
       if (!probed.success)
         return solidMeshPlanRefused(
@@ -114,7 +112,7 @@ export function solidMeshPlanTriangulate(
       triangles.push(triangle);
     }
   }
-  const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> =
+  const inserted: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
     AutoMovieEngineConstruction.insertSolidMeshPoints(
       vertices,
       split,
@@ -124,7 +122,7 @@ export function solidMeshPlanTriangulate(
       indexed,
     );
   if (!inserted.success) return solidMeshPlanRefused(inserted);
-  const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> =
+  const legalized: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> =
     AutoMovieEngineConstruction.legalizeSolidMesh(
       vertices,
       split,
@@ -154,7 +152,7 @@ export function solidMeshPlanTriangulate(
   );
   const sampled: Set<number> = new Set();
   for (let index: number = 0; index < legal.length; index++) {
-    const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError> =
+    const probed: IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> =
       solidMeshPlanCentroid(covers[index]!);
     if (!probed.success) continue;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
@@ -177,9 +175,10 @@ export function solidMeshPlanTriangulate(
   function refusePartition(
     reason: string,
     probe: Readonly<AutoMovieVector2Tuple>,
-  ): IAutoMovieResult.IFailure<IAutoMovieSolidMeshPlan.IError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieSolidMeshPlan.IError> {
     return {
       success: false,
+      value: null,
       errors: [{
         domain: "geometry",
         kind: "mesh",

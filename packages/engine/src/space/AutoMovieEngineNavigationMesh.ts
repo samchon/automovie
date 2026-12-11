@@ -1,6 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFootprint,
+  IAutoMovieRouteAttempt,
   IAutoMovieRouteError,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -79,6 +80,19 @@ export namespace AutoMovieEngineNavigationMesh {
     length: number;
   }
 
+  /** The reachable route prefix or origin available to preview on failure. */
+  export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
+
+  /** A complete route or its preview attempt with findings. */
+  export type IRouteResult =
+    | IAutoMovieResult.ISuccess<IRoute, IAutoMovieRouteError>
+    | IAutoMovieResult.IFailure<IRouteAttempt, IAutoMovieRouteError>;
+
+  /** Prepared queries or the findings that prevent construction. */
+  export type IPreparationResult =
+    | IAutoMovieResult.ISuccess<IPrepared, IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+
   /** An authored crossing along one route segment. */
   export interface IRouteLink {
     /** Index of the waypoint the crossing starts at. */
@@ -99,11 +113,11 @@ export namespace AutoMovieEngineNavigationMesh {
       within: number,
     ) => IAutoMovieVector3 | null;
 
-    /** Minimum-cost route in metres, or findings for either endpoint or connectivity. */
+    /** Minimum-cost route in metres, or a reachable attempt with findings. */
     route: (
       from: IAutoMovieVector3,
       to: IAutoMovieVector3,
-    ) => IAutoMovieResult<IRoute, IAutoMovieRouteError>;
+    ) => IRouteResult;
 
     /** Whether the complete segment lies on the walking mesh. */
     clear: (from: IAutoMovieVector3, to: IAutoMovieVector3) => boolean;
@@ -134,7 +148,7 @@ export namespace AutoMovieEngineNavigationMesh {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieResult<IPrepared, IAutoMovieConstraintError> {
+  ): IPreparationResult {
     return prepareNavigationMesh(props);
   }
 }

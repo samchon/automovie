@@ -32,7 +32,7 @@ export function prepareFoot(
     if (planted.success) stances.push(planted.value);
     else errors.push(...planted.errors);
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const sample: (t: number) => IAutoMovieMotionStride.IFoot = prepareSample(
     props,
     stances,

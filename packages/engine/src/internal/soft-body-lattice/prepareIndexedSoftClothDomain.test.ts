@@ -43,6 +43,7 @@ const initial: IAutoMovieSoftBodyBoundarySample = {
 test("returns the admission failure of a malformed cloth", () => {
   assert.deepEqual(prepareIndexedSoftClothDomain(triangle([0, 1, 7])), {
     success: false,
+    value: null,
     errors: [
       {
         kind: "range",

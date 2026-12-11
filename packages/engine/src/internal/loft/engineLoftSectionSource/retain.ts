@@ -4,7 +4,6 @@ import type {
   IAutoMovieLoftSectionSourceBinding,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
-  IAutoMovieResult,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
@@ -20,7 +19,7 @@ export function retain(
     (
       layer: IAutoMovieLoftChain.ILayer,
     ): IAutoMovieLoftSectionSourceBinding => {
-      const jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError> = readJets(
+      const jets: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> = readJets(
         data,
         layer.y,
       );

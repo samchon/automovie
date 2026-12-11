@@ -2,7 +2,7 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieViewSectionField, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { CHAIN } from "./CHAIN";
 import { create } from "./create";
@@ -20,7 +20,7 @@ const last: IAutoMovieLoftSectionBoundary.IEnd = { station: 10, inputs: jets([3,
 
 describe("create", () => {
   test("bridges copies of the endpoint jets with their transformed controls", () => {
-    const out: IAutoMovieResult<IAutoMovieLoftSectionBoundary.IBridge, IAutoMovieGeometryError> = create(first, last);
+    const out: IAutoMovieGeometryError.IResult<IAutoMovieLoftSectionBoundary.IBridge> = create(first, last);
     assert.ok(out.success);
     if (!out.success) return;
     assert.equal(out.value.kind, "native");

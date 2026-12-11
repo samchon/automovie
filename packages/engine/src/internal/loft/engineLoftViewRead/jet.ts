@@ -1,6 +1,5 @@
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
-  IAutoMovieResult,
   IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
   IAutoMovieGeometryError,
@@ -14,7 +13,7 @@ export function jet(
   station: number,
   name: string,
 ): IAutoMovieViewSectionField.IStationJet {
-  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> = at(
+  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> = at(
     outline,
     station,
   );

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionOutlineRange,
   IAutoMovieNaturalCubicSpline,
-  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieViewPart,
   IAutoMovieGeometryError,
@@ -22,7 +21,7 @@ export namespace AutoMovieEngineViewHermite {
     spline: IAutoMovieNaturalCubicSpline,
     knots: readonly IAutoMovieViewPart.IKnot[],
     range: IAutoMovieConstructionOutlineRange | undefined,
-  ): IAutoMovieResult<IAutoMovieViewHermite.ICurve, IAutoMovieGeometryError> {
+  ): IAutoMovieGeometryError.IResult<IAutoMovieViewHermite.ICurve> {
     return implementation.create(spline, knots, range);
   }
 

@@ -1,7 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftContract,
-  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
@@ -199,9 +198,9 @@ export function solidJoinCompose(
             )
           : [index],
       );
-    const partDomain: IAutoMovieResult<undefined, IAutoMovieGeometryError> =
+    const partDomain: IAutoMovieGeometryError.IResult<null> =
       solidIntersectionTraceBeyond(input.part, c.rail.s);
-    const domain: IAutoMovieResult<undefined, IAutoMovieGeometryError> = !partDomain.success
+    const domain: IAutoMovieGeometryError.IResult<null> = !partDomain.success
       ? partDomain
       : solidIntersectionTraceBeyond(
           host.faces[c.rail.hostFace]!,

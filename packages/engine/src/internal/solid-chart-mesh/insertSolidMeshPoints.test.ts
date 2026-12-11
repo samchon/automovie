@@ -150,7 +150,7 @@ describe("insertSolidMeshPoints", () => {
       ) as [AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple];
       return ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) / 2;
     };
-    const inserted: IAutoMovieResult<Triangle[], IAutoMovieGeometryError> = insertSolidMeshPoints(
+    const inserted: IAutoMovieGeometryError.IResult<Triangle[]> = insertSolidMeshPoints(
       vertices,
       [],
       triangles,

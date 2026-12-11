@@ -49,6 +49,7 @@ describe("toValidation", (): void => {
     });
     assert.ok(!result.success);
     assert.equal("data" in result, false);
+    assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(({ domain, path, value, overshoot }) => [domain, path, value, overshoot]), [
       ["constraint", "$input.angle", 45, 15],
       ["constraint", "$input.marker", "unknown", undefined],

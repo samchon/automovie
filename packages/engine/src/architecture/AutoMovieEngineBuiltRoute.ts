@@ -61,8 +61,8 @@ export namespace AutoMovieEngineBuiltRoute {
    * coordinates within one, lowest first. Clearance is compared with a relative
    * slack of 1e-9 of the radius.
    *
-   * An unreachable goal is refused, never replaced by the nearest reachable
-   * point. The planner resolves the named endpoint spaces and reports
+   * An unreachable goal produces findings and any clear progress for preview.
+   * The planner resolves the named endpoint spaces and reports
    * independent dimension constraints before preparing floor geometry. With
    * admitted dimensions it checks both endpoints in walking order. When both
    * endpoints are admitted but no route exists, the error lists reached spaces
@@ -78,7 +78,8 @@ export namespace AutoMovieEngineBuiltRoute {
    * @param props The ends, the radius, the mover's height, the planned second,
    *   the tolerance and any obstacles.
    * @returns The route, with world waypoints for `followPathMotion` or a crowd
-   *   agent's goal and the legs it is made of, or the refusal.
+   *   agent's goal and the legs it is made of. An unsuccessful plan carries
+   *   its findings and a partial route or an available origin.
    * @throws {Error} When an endpoint names an undeclared space.
    */
   export function plan(

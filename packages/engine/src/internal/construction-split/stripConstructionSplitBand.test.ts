@@ -3,7 +3,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitBandTrace, IAutoMovieResult, IAutoMovieSolidSurface, IAutoMovieGeometryError } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitBandTrace, IAutoMovieSolidSurface, IAutoMovieGeometryError } from "@automovie/interface";
 
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
@@ -24,7 +24,7 @@ const tube = (z0: number): IAutoMovieSolidSurface => ({
 const N: number = 16;
 // The loop: the radius-2 ring at z = 0; its ribbons point straight down.
 const loop: AutoMovieVector3Tuple[] = Array.from({ length: N }, (_: unknown, k: number): AutoMovieVector3Tuple => [2 * Math.cos((2 * Math.PI * k) / N), 2 * Math.sin((2 * Math.PI * k) / N), 0]);
-const down = (k: number, L: number): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError> => ({ success: true, value: { point: loop[k]!, first: [0, 0, -L], second: [0, 0, 0] } });
+const down = (k: number, L: number): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> => ({ success: true, value: { point: loop[k]!, first: [0, 0, -L], second: [0, 0, 0] } });
 const child: IAutoMovieConstructionSplitBand.ISide = { surface: tube(-3), station: 0, into: 1 };
 
 describe("stripConstructionSplitBand", () => {

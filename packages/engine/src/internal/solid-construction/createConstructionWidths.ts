@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstructionWidth,
   IAutoMovieConstructionWidths,
-  IAutoMovieResult,
   IAutoMovieSolidJoin,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -16,12 +15,12 @@ export function createConstructionWidths(
   host: IAutoMovieConstructionWidth,
   phase: boolean,
   curve: IAutoMovieConstructionWidths.ITraced | null,
-): IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError> {
+): IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> {
   if (host.type === "station")
     return createConstructionWidthsFailure("a station width is the part's only, never the host's");
   if (part.type === "station" && !phase)
     return createConstructionWidthsFailure("a station width needs the phase parameter");
-  const hostLaw: IAutoMovieResult<CreateConstructionWidthsWidthLaw, IAutoMovieGeometryError> = createConstructionWidthsLaw(
+  const hostLaw: IAutoMovieGeometryError.IResult<CreateConstructionWidthsWidthLaw> = createConstructionWidthsLaw(
     host,
     "host",
     true,
@@ -41,7 +40,7 @@ export function createConstructionWidths(
     };
 
   // The part's rail offsets square to the curve unless the curve uses the part's phase (`AutoMovieEngineSolidJoin`'s rail mode).
-  const partLaw: IAutoMovieResult<CreateConstructionWidthsWidthLaw, IAutoMovieGeometryError> = createConstructionWidthsLaw(
+  const partLaw: IAutoMovieGeometryError.IResult<CreateConstructionWidthsWidthLaw> = createConstructionWidthsLaw(
     part,
     "part",
     !phase,
