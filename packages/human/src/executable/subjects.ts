@@ -34,6 +34,7 @@ import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "../capture/HUMAN_CAPTURE_EXPRESSION_VIEWS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "../capture/HUMAN_CAPTURE_TONGUE_POSES";
+import { humanCaptureBodyDistance } from "../capture/humanCaptureBodyDistance";
 import type { IHumanCaptureBodyFrame } from "../capture/IHumanCaptureBodyFrame";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
@@ -54,13 +55,15 @@ import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
  * prepare one immutable skinned Human once and seek across the 16-pose ROM
  * matrix or 12 tight joint close-up cameras in milliseconds with zero geometry
  * regeneration or rebind. `f1@body-matrix` and `f1@body-closeups` seek the
- * same way across the frames of the whole-body comparison with MetaHuman
- * (#5118) that `listHumanCaptureBodyFrames` lists, one frame per second.
+ * same way across the whole-body comparison (#5118) that
+ * `listHumanCaptureBodyFrames` lists, one frame per second. Whole-body
+ * views use a fixed distance that includes raised hands. Each closeup
+ * follows its region's bone at that region's distance.
  * `f1@expression-matrix` seeks across the face's expression matrix (#5089)
- * that `listHumanCaptureExpressionFrames` lists: the neutral pose, each
- * undriven morph target alone and each expression preset, one frame per
- * second. `f1@tongue-matrix` seeks across the tongue's poses (#5090), the
- * rest and each tongue pose field at 1 and -1, with the jaw half open, from
+ * that `listHumanCaptureExpressionFrames` lists. It draws neutral, each
+ * ARKit channel, the remaining undriven targets and each expression preset,
+ * one frame per second. `f1@tongue-matrix` shows the tongue at rest and
+ * each tongue pose field at 1 and -1 with `jawOpen` at 0.8 (#5090), from
  * the front and from above. `f1@contact-matrix` seeks across the poses of
  * the skin's self-contact (#5093) that `listHumanCaptureContactPoses` lists,
  * marking each pose's crossing triangles and reporting its region pairs.
@@ -189,6 +192,7 @@ async function buildPoseMatrix(
   const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
   const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
   const size: number = box.getSize(new THREE.Vector3()).length();
+  const neutralDistance: number = size * 1.8;
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
     35,
     1,
@@ -197,7 +201,7 @@ async function buildPoseMatrix(
   );
   camera.position
     .copy(centre)
-    .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(size * 1.8));
+    .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(neutralDistance));
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
 
@@ -232,6 +236,16 @@ async function buildPoseMatrix(
       prepared.skeleton,
       pose === "body-matrix" ? "matrix" : "closeups",
     );
+    // Fit the same view sphere at every orientation, including raised arms.
+    const fullDistance: number =
+      pose === "body-matrix"
+        ? humanCaptureBodyDistance(
+            prepared,
+            frames,
+            rootGroup.worldToLocal(centre.clone()),
+            size,
+          )
+        : neutralDistance;
     const framed: THREE.Vector3 = new THREE.Vector3();
     return {
       scene,
@@ -252,13 +266,12 @@ async function buildPoseMatrix(
           joints: frame.entry.joints.map((joint) => ({ ...joint })),
         });
         rootGroup.updateMatrixWorld(true);
-        let distance: number = size * 1.8;
+        const distance: number = frame.region?.distance ?? fullDistance;
         framed.copy(centre);
         if (frame.region !== null) {
           instance.model.bones
             .get(frame.region.centre)
             ?.getWorldPosition(framed);
-          distance = frame.region.distance;
         }
         const [dx, dy, dz] = frame.view.direction;
         camera.up.set(...frame.view.up);

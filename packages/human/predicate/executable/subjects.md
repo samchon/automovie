@@ -10,6 +10,8 @@ The catalog and the resolver read the same ordered person and pose declarations.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
+Whole-body framing accounts for the farthest posed joints as well as the neutral mesh. A single camera distance covers every full-body view, including the raised hands. Regional closeups use their declared bone and distance. Both framing paths leave the posed model unchanged.
+
 The input builder returns only a pending skin and the oral anatomy used for speech. The temporary construction, its chains and its surface records leave scope before the draw scene awaits the skin and allocates render geometry. Both cache paths use the same inputs and retain the same scene data.
 
 The subject reports elapsed milliseconds from its start at each phase boundary. Construction, realization and the separate pieces precede the cache lookup even for a hit. Template preparation, instance creation, bounding and matrix construction follow it. These boundaries distinguish a browser that stops before loading a skin from one that stops while preparing geometry for display.
