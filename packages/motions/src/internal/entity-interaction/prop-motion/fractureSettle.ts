@@ -39,14 +39,22 @@ export function fractureSettle(
     prepared.value,
     ZERO,
   );
-  if (!flight.success)
-    return {
-      success: false,
-      value: { instant, end: start, contacts: [], at: (t: number) => t < start
-        ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })) },
-      errors: flight.errors.map((error) => describePropMotionFinding("", "fractureSettle", error.cause,
-        error, { filmTime: start, point: frame.position })),
+  if (!flight.success || flight.value === null) {
+    const value: AutoMovieMotionProp.IFractureSettlePlan = {
+      instant,
+      end: start,
+      contacts: [],
+      at: (t: number) => t < start ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
     };
+    return flight.success
+      ? { success: true, value }
+      : {
+          success: false,
+          value,
+          errors: flight.errors.map((error) => describePropMotionFinding("", "fractureSettle", error.cause,
+            error, { filmTime: start, point: frame.position })),
+        };
+  }
   const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;
   const rotation: IAutoMovieRigidTransform["rotation"] = {
     ...frame.rotation,

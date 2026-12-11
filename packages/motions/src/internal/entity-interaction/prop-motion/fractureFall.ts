@@ -59,15 +59,17 @@ export function fractureFall(
   if (!flight.success)
     return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
+  const leg = flight.value;
+  if (leg === null) return { success: true, value: held(prepared.value) };
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
-    flight.value,
+    leg,
     floor,
   );
   if (!clear.success)
     return { success: false, value: held(prepared.value), errors: clear.errors.map((error) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
   const stop: number = clear.value === null ? end : start + clear.value.time;
-  const elapsedLimit: number = clear.value?.time ?? flight.value.interval.end;
+  const elapsedLimit: number = clear.value?.time ?? leg.interval.end;
   const value: AutoMovieMotionProp.IFractureFallPlan = {
     instant,
     end: stop,
@@ -77,7 +79,7 @@ export function fractureFall(
         position,
         rotation,
         velocity,
-      }: AutoMovieEngineMotionBallistic.IFlightLegState = flight.value.at(
+      }: AutoMovieEngineMotionBallistic.IFlightLegState = leg.at(
         t >= stop ? elapsedLimit : t - start,
       );
       return { frame: { position, rotation: rotation! }, shards, velocity: t > stop ? ZERO : velocity };

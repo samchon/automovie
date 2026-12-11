@@ -65,6 +65,7 @@ export function fractureSeparate(
     if (!flight.success)
       return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
         describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
+    if (flight.value === null) return { success: true, value: held(prepared.value) };
     flights.push(flight.value);
   }
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(

@@ -92,7 +92,7 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionAircraft.along": {
       const { trajectory, ...input } = law.params;
       const route = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-      if (!route.success) return drawResult(route);
+      if (!route.success || route.value === null) return drawResult({ ...route, value: null });
       const flown = AutoMovieMotionAircraft.along({ ...input, entity: shape(), plan: route.value });
       return drawResult({ ...flown, warnings: [...(route.warnings ?? []), ...(flown.warnings ?? [])] });
     }
@@ -117,7 +117,7 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionBird.walk": {
       const { trajectory, ...input } = law.params;
       const road = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-      if (!road.success) return drawResult(road);
+      if (!road.success || road.value === null) return drawResult({ ...road, value: null });
       const bird = model as Parameters<typeof AutoMovieArchetypeBird.entity>[0];
       const entity: IAutoMovieEntity = {
         ...AutoMovieArchetypeBird.entity(bird),
@@ -187,7 +187,7 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionRail.tram": {
       const { path, run, length } = law.params;
       const prepared = AutoMovieEngineMotionPath.prepare(path);
-      if (!prepared.success) return drawResult(prepared);
+      if (!prepared.success || prepared.value === null) return drawResult({ ...prepared, value: null });
       const tram = AutoMovieMotionRail.tram({
         path: prepared.value,
         run,
@@ -218,7 +218,7 @@ export function playgroundEntityLaw(
       const car = model as Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
       const vehicle = AutoMovieArchetypeCar.vehicle(car);
       const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory);
-      if (!trajectory.success) return drawResult(trajectory);
+      if (!trajectory.success || trajectory.value === null) return drawResult({ ...trajectory, value: null });
       const props = { entity: shape(), vehicle, trajectory: trajectory.value };
       const result = law.name === "AutoMovieMotionVehicle.drift"
         ? AutoMovieMotionVehicle.drift({ ...props, slide: law.params.slide })
@@ -230,14 +230,15 @@ export function playgroundEntityLaw(
     case "AutoMovieMotionInvertebrate.insectWings": {
       const { wings, end } = law.params;
       const result = AutoMovieMotionInvertebrate.insectWings(wings);
-      if (!result.success) return drawResult(result);
+      if (!result.success || result.value === null) return drawResult({ ...result, value: null });
+      const wings = result.value;
       const root: IAutoMovieRigidTransform = placed();
       return drawResult({ ...result, value: {
         entity: shape(), start: 0, end, cycles: [], instants: [],
         pose: (seconds: number): IAutoMovieMotionPose => {
           // Both stock hinges have positive rearward travel, while the stroke
           // kernel reports forward sweep as positive.
-          const sweep: number = result.value.at(Math.min(end, seconds)).sweep;
+          const sweep: number = wings.at(Math.min(end, seconds)).sweep;
           return { root, links: {}, travels: { leftWing: -sweep, rightWing: -sweep } };
         },
         rate: () => null,
