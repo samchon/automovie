@@ -44,8 +44,8 @@ import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
  * RULA's second band (`HUMAN_MEETING_COMFORT`, 45 degrees from hanging)
  * while a height between the band heights keeps both within it: between
  * partners of unequal stature the contact then lies where both upper arms
- * rise equally (`humanMeetingKindElevation`), the height whose higher arm is
- * lowest. Between two hand roles it lies where both
+ * rise equally (`humanMeetingKindElevation`) where that works. An available
+ * comfortable band boundary can supply the height otherwise. Between two hand roles it lies where both
  * reach the same share of their arms, the root in [0, 1] of the quadratic
  * `Rb^2 (t^2 L^2 + dya^2) = Ra^2 ((1 - t)^2 L^2 + dyb^2)` along the floor gap
  * `L`; with a site role it lies on that role's sphere, at the horizontal
@@ -156,13 +156,9 @@ export function motionHumanMeetingKind(
     }
 
     // The height: a site role's band; else the mean of the hand roles' band
-    // heights, unless there either upper arm rises past the comfortable band
-    // (`HUMAN_MEETING_COMFORT`) while some height keeps both within it. Both
-    // elevations rise with the contact's height, so the height between the
-    // two band heights where they rise equally is the one whose higher arm
-    // is lowest: it is taken when it keeps both arms comfortable, and the
-    // mean otherwise. The difference changes sign once between the bands,
-    // and its crossing is the same whichever role is first.
+    // heights, unless an arm leaves the comfortable band there. Try an even
+    // elevation first, then a comfortable boundary closer to the mean.
+    // The worse angle and band endpoints are symmetric under role reversal.
     function lift(height: number): readonly [number, number] {
       const contact: IAutoMovieVector3 = contactAt(height, share(height));
       return [
@@ -194,21 +190,37 @@ export function motionHumanMeetingKind(
       }
       const lowDifference: number = difference(low);
       const highDifference: number = difference(high);
-      if (lowDifference === 0 || highDifference === 0) {
-        const met: number = lowDifference === 0 ? low : high;
-        return comfortable(lift(met)) ? met : mean;
+      if ((lowDifference > 0) !== (highDifference > 0) && lowDifference !== 0 && highDifference !== 0) {
+        const equal: number = AutoMovieEngineMath.bracketedCrossing({
+          f: difference,
+          past: (residual: number): boolean =>
+            residual > 0 === highDifference > 0,
+          low,
+          high,
+          known: { low: lowDifference, high: highDifference },
+          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+        }).low;
+        if (comfortable(lift(equal))) return equal;
       }
-      if (lowDifference > 0 === highDifference > 0) return mean;
-      const equal: number = AutoMovieEngineMath.bracketedCrossing({
-        f: difference,
-        past: (residual: number): boolean =>
-          residual > 0 === highDifference > 0,
-        low,
-        high,
-        known: { low: lowDifference, high: highDifference },
-        tolerance: AutoMovieEngineFilmTolerance.RIGID,
-      }).low;
-      return comfortable(lift(equal)) ? equal : mean;
+      function discomfort(at: number): number {
+        const [first, second] = lift(at);
+        return Math.max(first, second) - HUMAN_MEETING_COMFORT;
+      }
+      if (discomfort(low) <= 0) {
+        const boundary = AutoMovieEngineMath.bracketedCrossing({
+          f: discomfort, past: (value: number) => value > 0, low, high: mean,
+          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+        });
+        if (discomfort(boundary.low) <= 0) return boundary.low;
+      }
+      if (discomfort(high) <= 0) {
+        const boundary = AutoMovieEngineMath.bracketedCrossing({
+          f: discomfort, past: (value: number) => value <= 0, low: mean, high,
+          tolerance: AutoMovieEngineFilmTolerance.RIGID,
+        });
+        if (discomfort(boundary.high) <= 0) return boundary.high;
+      }
+      return mean;
     }
     const h: number = ha === null ? hb : height(ha);
 
