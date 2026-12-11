@@ -838,10 +838,11 @@ function measureComposition(
     workload,
     seed,
     source,
-    (): IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError> => {
-      const result: ReturnType<typeof PlaygroundPerformance.prepare> =
-        source.PlaygroundPerformance.prepare(composition);
-      return { ...result, value: result.value.performance };
+    (): IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError, null> => {
+      const result = source.PlaygroundPerformance.prepare(composition);
+      return result.success
+        ? { ...result, value: result.value.performance }
+        : { ...result, value: null };
     },
     inputHash,
   );
@@ -852,7 +853,7 @@ function measureHuman(
   workload: string,
   seed: number,
   { engine, PlaygroundBodies }: Pick<IHumanSource, "engine" | "PlaygroundBodies">,
-  prepare: () => IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError>,
+  prepare: () => IAutoMovieResult<Motions.AutoMovieMotionHumanPerformance, IAutoMovieError, Motions.AutoMovieMotionHumanPerformance | null>,
   inputHash: string = hash(JSON.stringify(composition)),
 ): IAutoMovieResult<null, IAutoMovieError> {
   const count = composition.performers.length;
@@ -861,11 +862,11 @@ function measureHuman(
   const fixture = measure(() => {
     for (const body of bodies) PlaygroundBodies.get(body);
   });
-  const cold = measure((): IAutoMovieResult<number, IAutoMovieError> => {
+  const cold = measure((): IAutoMovieResult<number, IAutoMovieError, null> => {
     const result: ReturnType<typeof prepare> = prepare();
-    return { ...result, value: result.value.end };
+    return result.success ? { ...result, value: result.value.end } : { ...result, value: null };
   });
-  if (!cold.value.success) return { ...cold.value, value: null };
+  if (!cold.value.success) return cold.value;
   const warm = measure(prepare);
   if (!warm.value.success) return { ...warm.value, value: null };
   const warnings: readonly IAutoMovieError[] | undefined = warm.value.warnings?.length
@@ -2126,10 +2127,23 @@ function measureOffice(
   const job = checkSceneTakesApi.list(["office"])[0]!;
   const composition = measure(() => checkSceneTakesApi.compose(job));
   const inputHash = hash(JSON.stringify(composition.value));
-  const result: ReturnType<typeof measureComposition> = measureComposition(composition.value, "office", seed, source, inputHash);
+  const { PlaygroundChain } = source.galleryCompute;
+  let result: ReturnType<typeof measureComposition>;
+  try {
+    result = measureComposition(composition.value, "office", seed, source, inputHash);
+  } catch (error: unknown) {
+    // Earlier benchmark arms expose the missing binding as this exception.
+    const legacy = "MissingAction" in PlaygroundChain ? PlaygroundChain.MissingAction : undefined;
+    if (
+      typeof legacy !== "function" || !(error instanceof legacy) ||
+      !(error instanceof Error) || !("action" in error) || typeof error.action !== "string"
+    ) throw error;
+    print("office-refusal", { job, inputHash, kind: "missing-action", action: error.action, reason: error.message });
+    return false;
+  }
   if (!result.success) {
     const missing: IAutoMovieError | undefined = result.errors.find(
-      (error: IAutoMovieError): boolean => error.path === source.galleryCompute.PlaygroundChain.MISSING_ACTION_PATH,
+      (error: IAutoMovieError): boolean => error.path === PlaygroundChain.MISSING_ACTION_PATH,
     );
     print("office-refusal", {
       job,
