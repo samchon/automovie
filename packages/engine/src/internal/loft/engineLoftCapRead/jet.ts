@@ -1,4 +1,3 @@
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
   IAutoMovieLoftCapRead,
   IAutoMovieLoftCapSource,
@@ -9,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../AutoMovieEngineLoftAdmissionError";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at } from "../engineLoftCapSource/at";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import { jets } from "../engineLoftViewRead/jets";
@@ -18,8 +17,7 @@ import { finite } from "./finite";
 /**
  * Read the second-order jet of a cap at a station past the layers.
  *
- * Returns `null` outside every retained cap source. Throws at the collapsed
- * pole or where the native view or cap axis has no second-order reading.
+ * A station outside retained cap ownership succeeds with null.
  */
 export function jet(
   chain: IAutoMovieLoftChain,
@@ -27,18 +25,21 @@ export function jet(
 ): IAutoMovieLoftCapRead.IJetResult {
   const owner: IAutoMovieLoftCapSource.ISource | null =
     at(chain, station);
-  if (owner === null) return null;
+  if (owner === null) return { success: true, value: null };
   if (station === owner.station)
-    throw new AutoMovieEngineLoftAdmissionError(
+    return refuseGeometry(
+      "surface",
       "The collapsed original pole has no regular physical2 chart.",
+      { path: "$input.station", value: station },
     );
   const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
     jets(chain.nativeSource!.data, station);
-  if (!inputs.success)
-    throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(inputs));
+  if (!inputs.success) return inputs;
   if (owner.axis.jet === undefined)
-    throw new AutoMovieEngineLoftAdmissionError(
+    return refuseGeometry(
+      "surface",
       "The original cap axis has no physical2 owner.",
+      { path: "$input.axis.jet", value: station },
     );
   const frame: ReturnType<NonNullable<typeof owner.axis.jet>> =
     owner.axis.jet(station);
@@ -46,11 +47,15 @@ export function jet(
     frame === null ||
     ![frame.value, frame.first, frame.second].every(finite)
   )
-    throw new AutoMovieEngineLoftAdmissionError(
+    return refuseGeometry(
+      "surface",
       "The original cap axis has no physical2 at this station.",
+      { path: "$input.axis.jet", value: station },
     );
-  return {
-    native: nativeJet(inputs.value),
+  const local: ReturnType<typeof nativeJet> = nativeJet(inputs.value);
+  if (!local.success) return local;
+  return { ...local, value: {
+    native: local.value,
     f: [frame.value, frame.first, frame.second].map(
       (value: IAutoMovieLoftSectionFrame): number[] => [
         ...value.origin,
@@ -58,5 +63,5 @@ export function jet(
         ...value.v,
       ],
     ),
-  };
+  } };
 }

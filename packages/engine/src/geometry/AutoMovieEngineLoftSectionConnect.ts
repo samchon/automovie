@@ -23,7 +23,9 @@ export namespace AutoMovieEngineLoftSectionConnect {
    * Publish complete changed-span laws after kept/transformed endpoint rows
    * exist.
    */
-  export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
+  export function finish(
+    chain: IAutoMovieLoftChain,
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return implementation.finish(chain);
   }
 

@@ -3,9 +3,12 @@ import type { IAutoMovieLoftCoefficientSource } from "./IAutoMovieLoftCoefficien
 import type { IAutoMovieLoftFrameSource } from "./IAutoMovieLoftFrameSource";
 import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
 import type { IAutoMovieLoftPhaseReading } from "./IAutoMovieLoftPhaseReading";
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLoftRelief } from "./IAutoMovieLoftRelief";
 import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnect";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
@@ -269,7 +272,11 @@ export namespace IAutoMovieLoftChain {
    * returned vectors are fresh and include frame, applicable lift and relief.
    * The capability retains its station preparation while it is in use.
    */
-  export type IPhaseSamplerResult = (t: number) => IAutoMovieLoftPhaseReading;
+  export type IPhaseSamplerResult = IAutoMovieResult<
+    IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftPhaseReading>,
+    IAutoMovieGeometryError,
+    null
+  >;
 
   /** The `pole` of `IAutoMovieLoftChain`. */
   export interface IPole {

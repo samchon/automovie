@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector2Tuple,
   IAutoMovieLoftSectionJet,
   IAutoMovieLoftSectionNative,
   IAutoMovieLoftSectionPhase,
@@ -12,9 +13,7 @@ import type {
 import * as implementation from "../internal/loft/engineLoftSectionNative";
 
 /**
- * Cartesian readings of the original native scalar generating field. Explicit
- * numeric rejection uses the internal admission error; exceptions raised by
- * input getters are not intercepted or reclassified here.
+ * Sample the original native scalar generating field.
  *
  * A source that declares touch offsets or quarter split points
  * (`IAutoMovieViewPartTop`) is read as its conic chain
@@ -38,42 +37,28 @@ export namespace AutoMovieEngineLoftSectionNative {
    */
   export function curve(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): IAutoMovieLoftSectionNative.ICurve {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.ICurve, IAutoMovieGeometryError, null> {
     return implementation.curve(inputs);
   }
 
   /** Prepare finite value/phase geometry using NUMBER alone. */
   export function phase(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): (phi: number) => IAutoMovieLoftSectionPhase {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionPhase>, IAutoMovieGeometryError, null> {
     return implementation.phase(inputs);
   }
 
-  /**
-   * Prepare the existing radial phase jet without inspection partitions.
-   *
-   * @throws AutoMovieEngineLoftAdmissionError when a split-quarter chain's
-   *   inputs or jets are refused, or a phase has no admitted reading; Error
-   *   from `AutoMovieEngineViewConic.radius` for a four-quarter phase without
-   *   an admitted ray.
-   */
+  /** Prepare the radial phase jet without inspection partitions. */
   export function radial(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): (phi: number) => IAutoMoviePolarSector.Jet {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMoviePolarSector.Jet>, IAutoMovieGeometryError, null> {
     return implementation.radial(inputs);
   }
 
-  /**
-   * Prepare the original radius value required by scalar dimension constraints.
-   *
-   * @throws AutoMovieEngineLoftAdmissionError when a split-quarter chain's
-   *   inputs or chain are refused, or a phase has no admitted reading; Error
-   *   from `AutoMovieEngineViewConic.value` for a four-quarter phase without a
-   *   positive admitted radius.
-   */
+  /** Prepare original radius values for scalar dimension constraints. */
   export function value(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): (phi: number) => number {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<number>, IAutoMovieGeometryError, null> {
     return implementation.value(inputs);
   }
 
@@ -87,14 +72,14 @@ export namespace AutoMovieEngineLoftSectionNative {
   /** Prepare exactly the finite Cartesian value capability of the native source. */
   export function point(
     inputs: IAutoMovieLoftViewRead.IValues,
-  ): (phi: number) => [number, number] {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
     return implementation.point(inputs);
   }
 
   /** Prepare actual physical source2 and retain its one numeric primal lookup. */
   export function jet(
     inputs: IAutoMovieLoftViewRead.IJets,
-  ): (phi: number) => IAutoMovieLoftSectionJet {
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
     return implementation.jet(inputs);
   }
 }

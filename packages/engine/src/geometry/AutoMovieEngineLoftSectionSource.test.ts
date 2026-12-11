@@ -2,6 +2,7 @@ import { readGeometryRefusal } from "../internal/test/engine/geometry/readGeomet
 import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
+import { requireLoftSample } from "../internal/test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieLoftChain,
@@ -140,8 +141,7 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
           const phase = AutoMovieEngineLoftSection.phase(owner, station);
           const jet = AutoMovieEngineLoftSection.jet(owner, station);
           const label: string = `${mode} ${copy} ${station}`;
-          assert.ok(phase !== null && jet !== null, `${label} owned`);
-          if (phase === null || jet === null) continue;
+          assert.ok(phase.success && phase.value !== null && jet.success && jet.value !== null, `${label} owned`);
           assert.ok([-0.37, 0, 0.23, Math.PI / 2, 2.31, 2 * Math.PI].every(
               (phi: number): boolean => {
                 const want: IAutoMovieLoftSectionPhase = analytic(
@@ -149,8 +149,8 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
                   mode === "touch" ? 0.2 : 0,
                   mode === "touch" ? 0.1 : 0,
                 );
-                const got: IAutoMovieLoftSectionPhase = phase(phi);
-                const full = jet(phi);
+                const got: IAutoMovieLoftSectionPhase = requireLoftSample(phase, phi);
+                const full = requireLoftSample(jet, phi);
                 return (["p", "t", "tt"] satisfies ("p" | "t" | "tt")[]).every(
                   (key) =>
                     [0, 1].every(

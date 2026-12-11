@@ -1,8 +1,10 @@
 import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
-  IAutoMovieLoftPhaseReading,
   IAutoMovieLoftSectionFrame,
-  IAutoMovieLoftSectionPhase,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
@@ -11,6 +13,7 @@ import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
 import { point as reliefPoint } from "../engineLoftReliefCompose/point";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
+import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
@@ -20,16 +23,24 @@ import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection"
 export function whole(
   chain: IAutoMovieLoftChain,
   s: number,
-): (t: number) => [number, number, number] {
-  const cap: ((phi: number) => IAutoMovieLoftPhaseReading) | null = capPhase(
+): IAutoMovieResult<IAutoMovieLoftSectionNative.IReader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
+  const cap: ReturnType<typeof capPhase> = capPhase(
     chain,
     s,
   );
-  if (cap !== null) return (t: number): [number, number, number] => cap(t).p;
-  const source: ((phi: number) => IAutoMovieLoftSectionPhase) | null =
-    sectionPhase(chain, s);
+  if (!cap.success) return cap;
+  const capRead = cap.value;
+  if (capRead !== null)
+    return { ...cap, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+      const at: ReturnType<typeof capRead> = capRead(t);
+      return at.success ? { ...at, value: at.value.p } : at;
+    } };
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, s);
+  if (!admitted.success) return admitted;
+  const source: ReturnType<typeof sectionPhase> = sectionPhase(chain, s);
+  if (!source.success) return source;
   const c: number[] | null =
-    source === null ? readLoftChainCoefficients(chain, s) : null;
+    source.value === null ? readLoftChainCoefficients(chain, s) : null;
   const f: IAutoMovieLoftSectionFrame = readLoftChainFrame(chain, s);
 
   // A lifted section leaves its plane along the frame normal by the
@@ -39,9 +50,11 @@ export function whole(
   const lifted: number[] | null = l === null ? null : [...l, ...l];
   const n: [number, number, number] = normal(f);
 
-  return (t: number): [number, number, number] => {
+  return { ...source, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+    const at = source.value?.(t);
+    if (at?.success === false) return at;
     const p: readonly number[] =
-      source === null ? readLoftChainSection(chain, c!, t) : source(t).p;
+      at === undefined ? readLoftChainSection(chain, c!, t) : at.value.p;
     const q: [number, number, number] = place(f, p[0]!, p[1]!);
     if (lifted !== null) {
       const h: number = AutoMovieEngineSplineCurve.evaluate(
@@ -51,7 +64,7 @@ export function whole(
       )[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
-    reliefPoint(q, chain.reliefs ?? [], s, t);
-    return q;
-  };
+    const relieved: ReturnType<typeof reliefPoint> = reliefPoint(q, chain.reliefs ?? [], s, t);
+    return relieved.success ? { ...relieved, value: q } : relieved;
+  } };
 }

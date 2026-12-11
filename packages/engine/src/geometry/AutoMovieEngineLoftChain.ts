@@ -1,6 +1,9 @@
 import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import * as implementation from "../internal/loft/engineLoftChain";
@@ -167,7 +170,7 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
     phases: readonly number[],
-  ): [number, number, number][] {
+  ): IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> {
     return implementation.ring(chain, s, phases);
   }
 }

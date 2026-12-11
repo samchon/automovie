@@ -5,7 +5,7 @@ import type { IAutoMovieLoftChain, IAutoMovieLoftSectionBoundary, IAutoMovieLoft
 import { create as outline } from "../../../curve/engineViewOutline/create";
 import { create } from "../../engineLoftSectionBoundary/create";
 import { bind } from "../../engineLoftSectionSource/bind";
-import { admitted } from "../admitted";
+import { requireGeometryValue as admitted } from "../../../test/engine/geometry/requireGeometryValue";
 import { owner } from "./owner";
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
