@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPhases,
@@ -32,9 +33,8 @@ export function everydayBrace(
     ],
   });
   if (!timed.success) return timed;
-  for (const warning of timed.warnings ?? []) context.notice?.(warning);
   const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.brace(
       context,
@@ -54,4 +54,6 @@ export function everydayBrace(
       ],
     },
   });
+  const warnings: readonly IAutoMovieMotionError[] = [...(timed.warnings ?? []), ...(prepared.warnings ?? [])];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }

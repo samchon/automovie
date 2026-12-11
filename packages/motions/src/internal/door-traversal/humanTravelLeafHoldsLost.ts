@@ -7,11 +7,13 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,7 +21,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
-import { motionHumanGripChoice } from "../../internal/grasp/motionHumanGripChoice";
+import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -43,7 +45,7 @@ import { humanTravelLeafHoldsLostShoulder as prepareShoulder } from "./humanTrav
 export function humanTravelLeafHoldsLost(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanTravelLeafHoldsProps,
-): number | undefined {
+): IAutoMovieResult<number | undefined, IAutoMovieMotionError, null> {
   const left: boolean = props.side === "left";
   const site: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.handle });
@@ -51,12 +53,14 @@ export function humanTravelLeafHoldsLost(
   const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     taken.rotation,
   );
-  const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(context, {
+  const gripped: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(context, {
     prop: props.handle.entity ?? context.subject,
     site: props.handle.site,
     side: props.side,
     time: props.take,
   });
+  if (!gripped.success) return { ...gripped, value: null };
+  const chosen: IHumanGripChoiceChosen = gripped.value;
   // The wrist in the site's frame at the take, bound there.
   const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     unturned,
@@ -221,12 +225,12 @@ export function humanTravelLeafHoldsLost(
   for (const time of knots) {
     if (fitted.at(-1)?.time === time) continue;
     const value: IMiss = time === props.take ? anchor : miss(fit(time));
-    if (value.lost) return time;
+    if (value.lost) return { ...gripped, value: time };
     fitted.push({ time, ...value });
   }
   for (let i: number = 1; i < fitted.length; ++i) {
     const found: number | undefined = refine(fitted[i - 1]!, fitted[i]!);
-    if (found !== undefined) return found;
+    if (found !== undefined) return { ...gripped, value: found };
   }
-  return undefined;
+  return { ...gripped, value: undefined };
 }

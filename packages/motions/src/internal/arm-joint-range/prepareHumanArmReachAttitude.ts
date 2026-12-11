@@ -7,9 +7,11 @@ import {
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSequentialConvex,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,7 +33,7 @@ import { prepareHumanArmReachJointsAliased } from "./prepareHumanArmReachJointsA
 import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBeyond";
 import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
 import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The reachable equivalent of a requested attitude, or a refusal.
@@ -43,14 +45,14 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function prepareHumanArmReachAttitude(
   fixed: IHumanArmReachRequestFixed,
-): (request: IHumanArmReachRequest) => IHumanArmReachResult {
+): (request: IHumanArmReachRequest, filmTime?: number) => IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> {
   const { name, side }: IHumanArmReachRequestFixed = fixed;
   const resolve: (request: IHumanArmReachRequest) => IResolved =
     prepareResolve(fixed);
-  return (request: IHumanArmReachRequest): IHumanArmReachResult => {
+  return (request: IHumanArmReachRequest, filmTime?: number): IAutoMovieResult<IHumanArmReachResult, IAutoMovieMotionError, null> => {
     const found: IResolved = resolve(request);
-    if (found.past === null) return found.result;
-    throw createHumanMotionAbort({
+    if (found.past === null) return { success: true, value: found.result };
+    return refuseHumanMotion({
       kind: "reach",
       axis: name,
       value: found.past.degrees,
@@ -62,7 +64,7 @@ export function prepareHumanArmReachAttitude(
       },
       reason: `the ${side} arm nearest the middle of its joints' ranges with the asked hand attitude turned about its free axis (Tolani, Goswami and Badler 2000, section 3.3) takes the ${found.past.bone}'s ${found.past.axis} ${found.past.degrees.toFixed(1)} degrees past its range (turned ${found.result.turn.toFixed(1)} degrees)`,
       fix: "place the hand where the arm can take the attitude, or free more of the attitude",
-    });
+    }, filmTime);
   };
 }
 

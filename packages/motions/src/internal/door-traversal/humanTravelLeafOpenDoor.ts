@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPhases,
@@ -92,8 +93,8 @@ export function humanTravelLeafOpenDoor(
     })(0).position,
     AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(0).position,
   );
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "reach",
@@ -108,8 +109,11 @@ export function humanTravelLeafOpenDoor(
         { name: "held", length: { type: "at", time: p.duration } },
       ],
     });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<Instant> = timed.value;
+  const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? [])];
   if (!(phases.time("held") < p.duration))
-    return refuseHumanMotion({
+    return { ...refuseHumanMotion({
       kind: "parameter",
       axis: "duration",
       value: p.duration,
@@ -122,16 +126,23 @@ export function humanTravelLeafOpenDoor(
       },
       reason: `the hand reaches the handle ${phases.time("held").toFixed(3)} s in, so a door held for ${p.duration} s is never held`,
       fix: "hold the door longer",
-    });
+    }), ...notices() };
   // Standing while the arm holds the handle from there; walking round
   // with the leaf, the take's stance kept in its frame, once standing
   // would lose it.
-  AutoMovieMotionHumanBase.requireStanding(context);
+  const entry: ReturnType<typeof AutoMovieMotionHumanBase.requireStanding> =
+    AutoMovieMotionHumanBase.requireStanding(context);
+  warnings.push(...(entry.warnings ?? []));
+  if (!entry.success) return { ...entry, ...notices() };
+  const stood: ReturnType<ReturnType<typeof prepareStand>> =
+    prepareStand({ ...context, params: {} })(phases.end);
+  warnings.push(...(stood.warnings ?? []));
+  if (!stood.success) return { ...stood, ...notices() };
   const standing: IAutoMovieMotionHumanActionPlan = {
-    ...prepareStand({ ...context, params: {} })(phases.end),
+    ...stood.value,
     events: [],
   };
-  const walked: IAutoMovieMotionHumanActionPlan | null =
+  const walked: ReturnType<typeof humanTravelLeafWalkPlan> =
     humanTravelLeafWalkPlan(context, {
       duration: phases.end,
       take: phases.time("held"),
@@ -139,7 +150,17 @@ export function humanTravelLeafOpenDoor(
       side,
       standing,
     });
-  const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
+  warnings.push(...(walked.warnings ?? []));
+  if (!walked.success) {
+    const prefix: IAutoMovieMotionHumanActionPlan | null = walked.value;
+    if (prefix === null || prefix.end <= 0) return { ...walked, value: null, ...notices() };
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: { end: prefix.end, events: () => [] },
+      base: { ...walked, ...notices(), value: prepareHumanPlan(planHumanAction(prefix, context)) },
+      parts: [],
+    });
+  }
+  const base: IAutoMovieMotionHumanActionPlan = walked.value ?? standing;
   const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     planHumanAction(base, context),
   );
@@ -151,7 +172,7 @@ export function humanTravelLeafOpenDoor(
     }),
     yields: ["head"],
     phases,
-    base: preparedBase,
+    base: { success: true, value: preparedBase, ...notices() },
     parts: [
       AutoMovieMotionHumanGrip.on(
         context,
@@ -177,4 +198,8 @@ export function humanTravelLeafOpenDoor(
       ),
     ],
   });
+
+  function notices(): Pick<ReturnType<typeof humanTravelLeafOpenDoor>, "warnings"> {
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }

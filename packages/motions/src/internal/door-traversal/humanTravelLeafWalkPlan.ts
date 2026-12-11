@@ -6,10 +6,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanWalkFacingToward,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,7 +20,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
 import { UP } from "../reference-frames/UP";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
@@ -41,7 +43,6 @@ import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOv
 import { humanTravelLeafWalkPlanTurned as turned } from "./humanTravelLeafWalkPlanTurned";
 import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";
 import { humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The walk that keeps the take's stance in the leaf's frame, on the act's
@@ -59,7 +60,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function humanTravelLeafWalkPlan(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanTravelLeafWalkProps,
-): IAutoMovieMotionHumanActionPlan | null {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan | null, IAutoMovieMotionError> {
   const take: number = Math.min(props.take, props.duration);
   const site: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.handle });
@@ -123,19 +124,19 @@ export function humanTravelLeafWalkPlan(
   for (let i: number = 1; i < readings.length; ++i)
     if (AutoMovieEngineVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
   const last: IHumanTravelLeafWalkReading = readings[rests]!;
-  if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN) return null;
+  if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN)
+    return { success: true, value: null };
   // Standing while the arm holds the handle from there throughout.
-  if (
-    humanTravelLeafHoldsLost(context, {
-      side: props.side,
-      handle: props.handle,
-      take,
-      rests: last.time,
-      tick: HUMAN_TRAVEL_LEAF_WALK_TICK,
-      standing: props.standing,
-    }) === undefined
-  )
-    return null;
+  const lost: ReturnType<typeof humanTravelLeafHoldsLost> = humanTravelLeafHoldsLost(context, {
+    side: props.side,
+    handle: props.handle,
+    take,
+    rests: last.time,
+    tick: HUMAN_TRAVEL_LEAF_WALK_TICK,
+    standing: props.standing,
+  });
+  if (!lost.success) return lost;
+  if (lost.value === undefined) return { ...lost, value: null };
 
   // The way, its points a spacing apart along the handle's path.
   const way: IAutoMovieVector3[] = [];
@@ -180,7 +181,7 @@ export function humanTravelLeafWalkPlan(
   const hurry: number = paced.hurry;
   // The walk keeps the level its entry stands on (`walkLevelSupport`), a
   // raised sill included.
-  const planned = planHumanGait(
+  const planned: ReturnType<typeof planHumanGait> = planHumanGait(
     {
       ...context,
       params: {
@@ -192,8 +193,11 @@ export function humanTravelLeafWalkPlan(
     },
     { gait: paced.gait },
   );
-  for (const warning of planned.warnings ?? []) context.notice?.(warning);
-  const walked: IWalkStationPlan = requireHumanValidation(planned);
+  const warnings: readonly IAutoMovieMotionError[] = [...(lost.warnings ?? []), ...(planned.warnings ?? [])];
+  const notices: Pick<ReturnType<typeof humanTravelLeafWalkPlan>, "warnings"> =
+    warnings.length === 0 ? {} : { warnings };
+  if (!planned.success) return { ...planned, ...notices };
+  const walked: IWalkStationPlan = planned.value;
   let root: WalkStationHorizontalRoot | undefined = walked.horizontalRoot;
   if (root === undefined) {
     const rootPosture: IAutoMovieMotionHumanActionPlan.Read =
@@ -264,7 +268,7 @@ export function humanTravelLeafWalkPlan(
     if (asked > fastest) {
       const followed: number = Math.abs(readings[i - 1]!.turn);
       const lost: number = Math.abs(readings[i]!.turn);
-      throw createHumanMotionAbort({
+      const refused: ReturnType<typeof humanValidationFailure> = humanValidationFailure(context, [{
         kind: "reach",
         axis: "handle",
         value: lost,
@@ -276,7 +280,8 @@ export function humanTravelLeafWalkPlan(
         },
         reason: `the hand loses the handle at ${readings[i]!.time.toFixed(3)} s, the door swung ${lost.toFixed(1)} degrees, faster than the person can walk round with it at the walk's fastest cadence; the largest swing followed is ${followed.toFixed(1)} degrees`,
         fix: `open the door at most ${followed.toFixed(1)} degrees, or swing it more slowly`,
-      });
+      }], readings[i]!.time, readings[i]!.at);
+      return { ...refused, ...notices };
     }
   }
   // Where the stance asks the body to be, walk seconds at each tick: the
@@ -345,8 +350,9 @@ export function humanTravelLeafWalkPlan(
       ),
     );
   }
-  return over(
+  const value: IAutoMovieMotionHumanActionPlan = over(
     prepareWalkPaced(walked, HUMAN_TRAVEL_LEAF_WALK_TICK, clock),
     props.duration,
   );
+  return { ...planned, value, ...notices };
 }

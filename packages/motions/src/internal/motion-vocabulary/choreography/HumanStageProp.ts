@@ -55,7 +55,6 @@ export function HumanStageProp(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const planned: ReturnType<typeof plan> = plan(context);
   if (!planned.success) return planned;
-  for (const warning of planned.warnings ?? []) context.notice?.(warning);
   const { wields: _wields, ...motion }: IHumanPlan = planHumanAction(
     planned.value,
     context,
@@ -63,14 +62,16 @@ export function HumanStageProp(
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"beat">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [{ name: "beat", length: motion.end, fixed: true, event: false }],
   });
-  if (!timed.success) return timed;
-  for (const warning of timed.warnings ?? []) context.notice?.(warning);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const warnings: IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(timed.warnings ?? [])];
+  if (!timed.success) return warnings.length === 0 ? timed : { ...timed, warnings };
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: readStrikingHeldInterrupts("stroke"),
     phases: timed.value,
     base: prepareHumanPlan(motion),
     parts: [],
   });
+  warnings.push(...(prepared.warnings ?? []));
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }
 
 /**
@@ -112,7 +113,7 @@ function plan(
     clock.time("stroke"),
   );
   if (!prepared.success) return prepared;
-  for (const warning of prepared.warnings ?? []) context.notice?.(warning);
+  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? [])];
   const held: IAutoMovieMotionHumanHeld.IHeld = prepared.value;
   const time: number = clock.time("stroke");
   const read: ReturnType<typeof readStrikingHeldFrame> = readStrikingHeldFrame(
@@ -120,13 +121,15 @@ function plan(
     { tip: mark },
     context.offset + time,
   );
-  if (!read.success) return read;
+  warnings.push(...(read.warnings ?? []));
+  if (!read.success) return { ...read, ...notices() };
   const marker: IAutoMovieAffordance = held.affordances.find(
     (site: IAutoMovieAffordance): boolean => site.id === mark,
   )!;
   const gripToMark: ReturnType<ReturnType<typeof readHumanHeldPoint>> =
     readHumanHeldPoint(held)(mark, context.offset + time);
-  if (!gripToMark.success) return gripToMark;
+  warnings.push(...(gripToMark.warnings ?? []));
+  if (!gripToMark.success) return { ...gripToMark, ...notices() };
   const roll: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(
       held.frame.rotation,
@@ -142,7 +145,8 @@ function plan(
   };
 
   const supporting: ReturnType<typeof supportGrip> = supportGrip(context, held, tool, other, time);
-  if (!supporting.success) return supporting;
+  warnings.push(...(supporting.warnings ?? []));
+  if (!supporting.success) return { ...supporting, ...notices() };
   const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null = supporting.value;
   const yaw: number = context.entry.posture.yaw;
   const sign: number = hand === "left" ? 1 : -1;
@@ -214,7 +218,11 @@ function plan(
     },
   });
   const { contact: _contact, wields: _wields, ...visual } = staged;
-  return { success: true, value: visual };
+  return { success: true, value: visual, ...notices() };
+
+  function notices(): Pick<ReturnType<typeof plan>, "warnings"> {
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }
 
 /**
