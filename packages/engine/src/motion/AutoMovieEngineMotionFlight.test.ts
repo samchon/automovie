@@ -117,6 +117,7 @@ function constantSpeedTrajectory(
 
 describe("AutoMovieEngineMotionFlight.prepare", (): void => {
   /**
+   * @evidence contracts/development/common.md#meaningful-documentation Identifies the accepted straight leg and rejected acceleration in the next leg.
    * @evidence contracts/development/testing.md#behavioral-verification Reads the admitted prefix and exact location through the public failed flight result.
    * @evidence contracts/development/testing.md#independent-expectations Four metres per second traverses the first eight metres in two seconds. A one-metre second leg cannot reach one hundred metres per second under the stated acceleration.
    */
