@@ -87,14 +87,17 @@ export function prepareBaseBodySlide<Instant extends string>(
       start,
       end,
     });
-  if (!prepared.success)
+  if (!prepared.success) {
+    const finding = prepared.errors[0]!;
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: "velocity",
-      value: velocity,
-      reason: "the motion must stay tangent to the supporting plane",
-      fix: "give a horizontal slide velocity",
+      axis: finding.axis,
+      value: finding.value,
+      feasible: finding.feasible,
+      reason: finding.reason,
+      fix: finding.fix,
     });
+  }
   const slide: AutoMovieEnginePhysicalProp.ISlidePlan = prepared.value;
   if (end < slide.rest)
     throw new AutoMovieMotionHumanRefusal({
