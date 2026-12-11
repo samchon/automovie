@@ -24,6 +24,8 @@ import {
 import { AutoMovieMotionHumanForce } from "./AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The force exchange's owner computes the pull, the break and the resistance
@@ -282,13 +284,13 @@ describe("force", () => {
     // inside the heels behind the ankles.
     const light: IAutoMovieMotionHumanActionContext = pulledBy(10);
     const lightRead: IAutoMovieMotionHumanForce.IResponse =
-      AutoMovieMotionHumanForce.response(light, { start: 0 });
+      requireMotionValue(AutoMovieMotionHumanForce.response(light, { start: 0 }));
     const resisting: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanForce.respond(light, {
+      requireMotionValue(AutoMovieMotionHumanForce.respond(light, {
         phases: answer,
         start: "answer",
         end: "end",
-      });
+      }));
     assert.ok(lightRead.outcome === "resist" &&
         lightRead.broken === Number.POSITIVE_INFINITY &&
         resisting.events.length === 1 &&
@@ -297,14 +299,14 @@ describe("force", () => {
         readPart(light, answer, resisting)(lightRead.braced).root.z !== light.entry.posture.root.z, "a light pull is resisted, braced at one pendulum time");
     const heavy: IAutoMovieMotionHumanActionContext = pulledBy(2000);
     const heavyRead: IAutoMovieMotionHumanForce.IResponse =
-      AutoMovieMotionHumanForce.response(heavy, { start: 0 });
+      requireMotionValue(AutoMovieMotionHumanForce.response(heavy, { start: 0 }));
     const drawnPart: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanForce.respond(heavy, {
+      requireMotionValue(AutoMovieMotionHumanForce.respond(heavy, {
         phases: answer,
         start: "answer",
         end: "end",
-      });
-    const stated: HumanMotionAbort | null = refusal(() =>
+      }));
+    const stated: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanForce.respond(heavy, {
         phases: answer,
         start: "answer",
@@ -312,7 +314,7 @@ describe("force", () => {
         outcome: "resist",
       }),
     );
-    const none: HumanMotionAbort | null = refusal(() =>
+    const none: ReturnType<typeof readMotionFinding> = readMotionFinding(
       AutoMovieMotionHumanForce.respond(motionActionContext(body, {}), {
         phases: answer,
         start: "answer",

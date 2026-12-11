@@ -256,8 +256,11 @@ export function preparePerturb(
     requested === "resist" ||
     requested === "yield" ||
     requested === "thrown"
-  )
-    return finished(prepare(context, requested, outcome));
+  ) {
+    const response: ReturnType<typeof prepare> = prepare(context, requested, outcome);
+    const combined: IAutoMovieMotionError[] = [...warnings, ...(response.warnings ?? [])];
+    return combined.length === 0 ? response : { ...response, warnings: combined };
+  }
   const asked: PlanAsked = requested;
   const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
   if (asked !== "auto" && asked !== outcome.outcome)

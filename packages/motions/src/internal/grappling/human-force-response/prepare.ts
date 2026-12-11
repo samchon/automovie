@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResolveBalanceOutcome,
 } from "@automovie/interface";
 
@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanForce } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { ResponseInstant } from "./ResponseInstant";
 import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a
@@ -53,11 +53,11 @@ export function prepare(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForceResponse.IParams>,
   chosen: IAutoMovieMotionHumanForceResponse.Outcome,
   outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   // An impulse at the start that already fells the body leaves nothing to
   // resist the pull with.
   if (chosen === "resist" && outcome.outcome === "fall")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "outcome",
       value: chosen,
@@ -70,24 +70,27 @@ export function prepare(
       reason:
         "an impulse at the start fells the body, which cannot then resist the pull",
       fix: "give a smaller impulse, or let the body fall",
-    });
+    }, context.offset);
   const pivot: IAutoMovieMotionHumanForce.IFulcrum | undefined =
     chosen === "thrown" ? humanForceResponseFulcrum(context) : undefined;
-  const read: IAutoMovieMotionHumanForce.IResponse =
+  const response: ReturnType<typeof AutoMovieMotionHumanForce.response> =
     AutoMovieMotionHumanForce.response(context, {
       start: 0,
       outcome: chosen === "resist" ? "resist" : "drawn",
       ...(pivot === undefined ? {} : { pivot }),
     });
+  if (response.value === null) return { ...response, value: null };
+  const read: IAutoMovieMotionHumanForce.IResponse = response.value;
+  const thrown: boolean = pivot !== undefined && response.success;
 
   // The answer's phases: the pull's own instants.
   const answer: number =
     chosen === "resist" ? Math.max(read.ends, read.braced) : read.broken;
-  const phases: IAutoMovieMotionHumanPhases<ResponseInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<ResponseInstant>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "answer", length: answer, fixed: true },
-        ...(pivot === undefined
+        ...(!thrown
           ? []
           : [
               {
@@ -98,26 +101,35 @@ export function prepare(
             ]),
       ],
     });
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<ResponseInstant> = timed.value;
+  const parts: IAutoMovieMotionHumanAuthoring.IPrepareResult["parts"][number][] = [
     AutoMovieMotionHumanForce.respond(context, {
       phases,
       start: "start",
-      end: pivot === undefined ? "end" : "throw",
+      end: thrown ? "throw" : "end",
       outcome: chosen === "resist" ? "resist" : "drawn",
     }),
-    ...(pivot === undefined
-      ? []
-      : [
+    ...(thrown
+      ? [
           AutoMovieMotionHumanForce.pivot(context, {
             phases,
             start: "start",
-            ...pivot,
+            ...pivot!,
           }),
-        ]),
+        ]
+      : response.success ? [] : [{ ...response, value: null }]),
   ];
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.stand(context, { phases }),
     parts,
-  });
+    });
+  const warnings: IAutoMovieMotionError[] = [
+    ...(response.success ? response.warnings ?? [] : []),
+    ...(timed.warnings ?? []),
+    ...(prepared.warnings ?? []),
+  ];
+  return warnings.length === 0 ? prepared : { ...prepared, warnings };
 }
