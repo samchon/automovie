@@ -20,6 +20,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { stagePropCueCase } from "./stagePropCueCase";
 
 /*
  * Capture cases of the stage-fight, grappling-hold, reaction and melee rows on
@@ -32,7 +33,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * foot's length, so the feet do not overlap). In each exchange `a` plays one
  * row and `b` plays its reaction synced to the row's `ready` (`stagefight-*`
  * and `grapplehold-*`), or stands (`grapplehold-headlock`, `melee-*`);
- * `evade` has `a` alone startle, wince, lean back and dodge.
+ * `evade` has `a` alone startle, wince, lean back and dodge. A separate
+ * held-marker case synchronizes an independent fall to the prop's accent.
  *
  * Every case reports each performer's foot slip at most 5 mm and no
  * range-of-motion overshoot. A touch row also reports, for the hand that
@@ -136,6 +138,7 @@ export function* stageFightCases(
         targets: [{ at: threat, radius: 0.04, color: 0xd04040 }],
         verdicts: everydayVerdicts.standard(performance, "a", who.body),
       });
+    stagePropCueCase(out, who, suffix);
     // Release this body's performances before the next body is built.
     yield* out.splice(0);
   }

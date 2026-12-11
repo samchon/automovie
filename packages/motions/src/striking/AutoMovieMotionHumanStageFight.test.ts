@@ -35,7 +35,7 @@ const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
  *
  * 1. The hand holds a digital prop during an accent and return; the plan
  *    declares itself composable over a carrier and emits no force or drive.
- * 2. The same cue is refused when the prop is already held by both hands.
+ * 2. The same cue is refused when the prop is held in the other hand or in both hands.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The single-grip cue and the two-grip refusal use the same staged pose.
  * @evidence contracts/development/testing.md#behavioral-verification Both cases enter the public propCue template and read the prepared action or its refusal.
@@ -77,6 +77,22 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
       motionActionContext(body, params, {
         props: [prop],
         holds: { left: prop.subject, right: prop.subject },
+      });
+    assert.throws(
+      (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal &&
+        error.kind === "affordance" &&
+        error.axis === "hand",
+    );
+  });
+
+  test("refuses a cue whose prop is held only by the other hand", async () => {
+    const { body, params, prop }: IPropCueFixture = await propCueFixture();
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue> =
+      motionActionContext(body, params, {
+        props: [prop],
+        holds: { left: prop.subject },
       });
     assert.throws(
       (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),

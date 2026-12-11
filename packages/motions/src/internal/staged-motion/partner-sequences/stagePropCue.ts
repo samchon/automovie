@@ -24,6 +24,14 @@ export function stagePropCue(
 ): IAutoMovieMotionHumanPrepared {
   const { approach, hand, hold, pose, prop, recover }: IAutoMovieMotionHumanStageProp.ICue =
     context.params;
+  if (context.entry.holds[hand] !== prop)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "hand",
+      value: hand,
+      reason: "the named hand does not hold the cue prop at entry",
+      fix: "enter after taking the prop in the named hand",
+    });
   if (context.entry.holds[AutoMovieMotionHumanDominance.other(hand)] === prop)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -45,7 +53,6 @@ export function stagePropCue(
           name: "accent",
           length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
           fixed: true,
-          still: true,
         },
         {
           name: "restore",
