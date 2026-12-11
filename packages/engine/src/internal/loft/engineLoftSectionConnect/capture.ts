@@ -3,7 +3,6 @@ import type {
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionBoundary,
-  IAutoMovieLoftSectionConnect,
   IAutoMovieLoftSectionSource,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
@@ -16,6 +15,7 @@ import { endpoint as readEndpoint } from "../engineLoftSectionSource/endpoint";
 import { validate } from "../engineLoftSectionSource/validate";
 import { jets } from "../engineLoftViewRead/jets";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
+import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import type { Layer } from "./Layer";
 import { active } from "./active";
 import { captureBasis } from "./captureBasis";
@@ -27,29 +27,28 @@ export function capture(
   station: number,
   sign: 1 | -1 = 1,
 ): IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> {
+  const admitted = admitLayerStation(chain, station);
+  if (!admitted.success) return admitted;
   try {
     const [lo, hi]: [number, number] = readLoftChainLayerBracket(
       chain,
       station,
     );
-    const source: IAutoMovieLoftSectionSource.ISource | null = validate(
-      chain,
-      lo,
-      hi,
-    );
+    const source = validate(chain, lo, hi);
+    if (!source.success) return source;
     const layer: Layer | undefined = chain.layers.find(
       (value: IAutoMovieLoftChain.ILayer): boolean => value.y === station,
     );
-    const endpoint: IAutoMovieLoftSectionSource.IEndpoint | null =
+    const endpoint =
       layer === undefined ? null : readEndpoint(layer);
+    if (endpoint !== null && !endpoint.success) return endpoint;
     let field: IAutoMovieFamily;
     let warnings: readonly IAutoMovieGeometryError[] | undefined;
-    if (endpoint !== null) field = endpoint.field;
+    if (endpoint?.value) field = endpoint.value.field;
     else {
-      const span: IAutoMovieLoftSectionConnect.ISpan | null = active(
-        chain,
-        station,
-      );
+      const readSpan = active(chain, station);
+      if (!readSpan.success) return readSpan;
+      const span = readSpan.value;
       if (span?.kind === "native") {
         const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = read(
           span.law,
@@ -79,11 +78,11 @@ export function capture(
           warnings = inputs.warnings;
           field = { kind: "native", inputs: inputs.value };
         }
-      } else if (span?.kind === "basis" || source === null)
+      } else if (span?.kind === "basis" || source.value === null)
         field = captureBasis(chain, station);
       else {
         const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = jets(
-          source.data,
+          source.value.data,
           station,
         );
         if (!inputs.success) return inputs;

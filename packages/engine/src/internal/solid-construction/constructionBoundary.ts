@@ -23,8 +23,8 @@ export function constructionBoundary(
   sign: 1 | -1,
 ): IAutoMovieResult<null, IAutoMovieGeometryError> {
   for (const chain of [host, part]) {
-    const fault: string | null = constructionBoundaryRows(chain);
-    if (fault !== null) return refuseGeometry("construction", fault);
+    const rows = constructionBoundaryRows(chain);
+    if (!rows.success) return rows;
     if ((chain.reliefs?.length ?? 0) !== 0)
       return refuseGeometry("construction", "Different section orders require native ends without relief fields.");
   }

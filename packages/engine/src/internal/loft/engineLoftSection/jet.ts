@@ -10,7 +10,6 @@ import type {
 import { read } from "../engineLoftSectionBoundary/read";
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
 import { jets } from "../engineLoftViewRead/jets";
-import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
 import { withSectionReading } from "../withSectionReading";
@@ -33,9 +32,9 @@ export function jet(
   station: number,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet> | null, IAutoMovieGeometryError, null> {
   if (!present(chain)) return { success: true, value: null };
-  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(chain, station);
+  const admitted = owner(chain, station);
   if (!admitted.success) return admitted;
-  const selected: Owner | null = owner(chain, station);
+  const selected: Owner | null = admitted.value;
   if (selected === null) return { success: true, value: null };
   if (selected.kind === "source")
     return withSectionReading(jets(selected.data, station), sectionJet);

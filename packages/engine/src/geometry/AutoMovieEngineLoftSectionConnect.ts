@@ -33,7 +33,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
   export function active(
     chain: IAutoMovieLoftChain,
     station: number,
-  ): IAutoMovieLoftSectionConnect.ISpan | null {
+  ): IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan | null, IAutoMovieGeometryError, null> {
     return implementation.active(chain, station);
   }
 

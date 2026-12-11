@@ -515,7 +515,12 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   chain = continued.value;
   if (direct !== null)
     chain = AutoMovieEngineLoftSectionSource.retain(chain, direct);
-  chain = AutoMovieEngineLoftCapSource.retain(chain, part.axis);
+  const capped = AutoMovieEngineLoftCapSource.retain(chain, part.axis);
+  if (!capped.success) {
+    report("retained cap", readGeometryFailureReason(capped), capped.errors);
+    return { ...empty(), chain, sections, chains };
+  }
+  chain = capped.value;
   // The part's reliefs ride on the chain it returns, as its owner composes
   // them (`{ ...chain, reliefs }`), so the surface and every reader of the
   // chain, a realized construction face included, carry them.

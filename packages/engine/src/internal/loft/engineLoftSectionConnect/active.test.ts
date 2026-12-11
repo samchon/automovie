@@ -5,6 +5,8 @@ import type { IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieLoftS
 
 import { create } from "../engineLoftSectionBoundary/create";
 import { bind } from "../engineLoftSectionSource/bind";
+import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
+import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import { active } from "./active";
 
 const inputs: IAutoMovieLoftViewRead.IJets = {
@@ -38,28 +40,28 @@ const basis: IAutoMovieLoftSectionSourceFamily = { kind: "basis", order: 1, rows
 
 describe("active", () => {
   test("finds no span without spans", () => {
-    assert.equal(active(chain(), 3), null);
+    assert.equal(requireGeometryValue(active(chain(), 3)), null);
   });
 
   test("finds the first span holding the station, ends included", () => {
     const low: IAutoMovieLoftSectionConnect.ISpan = { kind: "native", law: bridge };
     const high: IAutoMovieLoftSectionConnect.ISpan = { kind: "basis", from: 5, to: 10 };
     const at: IAutoMovieLoftChain = chain([low, high]);
-    assert.equal(active(at, 0), low);
-    assert.equal(active(at, 5), low);
-    assert.equal(active(at, 7), high);
-    assert.equal(active(at, 11), null);
+    assert.equal(requireGeometryValue(active(at, 0)), low);
+    assert.equal(requireGeometryValue(active(at, 5)), low);
+    assert.equal(requireGeometryValue(active(at, 7)), high);
+    assert.equal(requireGeometryValue(active(at, 11)), null);
   });
 
   test("refuses a span with inverted bounds", () => {
-    assert.throws(() => active(chain([{ kind: "basis", from: 4, to: 4 }]), 4), /invalid physical bounds/);
+    assert.match(readGeometryRefusal(active(chain([{ kind: "basis", from: 4, to: 4 }]), 4)), /invalid physical bounds/);
   });
 
   test("checks a mixed law's basis endpoint against its bound layer", () => {
-    assert.equal(active(chain([mixed(basis, layer(10))]), 7)?.kind, "mixed");
-    assert.throws(() => active(chain([mixed({ kind: "native", inputs }, layer(10))]), 7), /no complete basis endpoint/);
+    assert.equal(requireGeometryValue(active(chain([mixed(basis, layer(10))]), 7))?.kind, "mixed");
+    assert.match(readGeometryRefusal(active(chain([mixed({ kind: "native", inputs }, layer(10))]), 7)), /no complete basis endpoint/);
     // Bound when the layer read 3, 3: the chain's layer at 10 now reads 1, 1.
     const stale = mixed(basis, { ...layer(10), coefficients: [3, 3] });
-    assert.throws(() => active(chain([stale]), 7), /stale or malformed/);
+    assert.match(readGeometryRefusal(active(chain([stale]), 7)), /stale or malformed/);
   });
 });

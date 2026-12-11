@@ -208,8 +208,9 @@ describe("AutoMovieEngineLoftSectionSource.bind", (): void => {
     };
     for (const family of [basis, native]) {
       const sectionSource = AutoMovieEngineLoftSectionSource.bind(layer, family);
-      assert.deepEqual(AutoMovieEngineLoftSectionSource.endpoint({ ...layer, sectionSource }, 2)!
-          .field, family, "bound finite endpoint family");
+      const endpoint = AutoMovieEngineLoftSectionSource.endpoint({ ...layer, sectionSource }, 2);
+      assert.ok(endpoint.success && endpoint.value !== null);
+      assert.deepEqual(endpoint.value.field, family, "bound finite endpoint family");
       assert.ok(sectionSource.field !== family &&
           sectionSource.snapshot !== sectionSource.field, "field and snapshot are independent copies");
     }
