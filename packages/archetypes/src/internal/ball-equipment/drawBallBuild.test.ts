@@ -5,9 +5,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
 import { drawBallBuild } from "./drawBallBuild";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function built(kind: AutoMovieArchetypeBall.Kind, params: Omit<AutoMovieArchetypeBall.IParams, "kind">, seed: number) {
-  const { builder, d } = drawBallBuild<AutoMovieArchetypeBall.Affordance>(kind, params, seed, "rubber", "soft");
+  const { builder, d } = requireArchetypeFixture(drawBallBuild<AutoMovieArchetypeBall.Affordance>(kind, params, seed, "rubber", "soft"));
   builder.ball("ball", 0.05, AutoMovieEngineVector3.create(0, 0.05, 0));
   return { archetype: builder.build(1), d };
 }

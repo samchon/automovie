@@ -4,6 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
 import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
@@ -14,27 +16,29 @@ import { drawBallBuild } from "./drawBallBuild";
 export function createSphericalBallArchetype(
   params: AutoMovieArchetypeSphericalBall.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeSphericalBall.Affordance,
   AutoMovieArchetypeSphericalBall.Dimension
 > {
   const kind: AutoMovieArchetypeSphericalBall.Kind =
     params.kind === undefined ? "football" : params.kind;
   const { restitution, rolling } = params;
-  if (rolling !== undefined && (!Number.isFinite(rolling) || rolling < 0 || rolling > 1))
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter", archetype: "sphericalBall", axis: "rolling", value: rolling,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: "rolling resistance is a ratio of the normal load",
-      fix: "give a ground rolling coefficient in [0, 1]",
-    });
+  const errors: AutoMovieArchetypeRefusal[] = [];
+  for (const [axis, value] of [["rolling", rolling], ["restitution", restitution]] as const)
+    if (value !== undefined && (value < 0 || value > 1 || (axis === "rolling" && !Number.isFinite(value))))
+      errors.push(new AutoMovieArchetypeRefusal({
+        kind: "parameter", archetype: "sphericalBall", axis, value,
+        feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+        reason: `${axis} is a dimensionless coefficient for the authored contact pair`,
+        fix: `give a ${axis} coefficient in [0, 1]`,
+      }));
 
-  const {
-    builder,
-    d,
-  }: ReturnType<
-    typeof drawBallBuild<AutoMovieArchetypeSphericalBall.Affordance>
-  > = drawBallBuild(
+  const prepared = !AutoMovieArchetypeSphericalBall.KINDS.includes(kind)
+    ? refuseArchetypeVariant(
+        "sphericalBall", "kind", kind,
+        Object.fromEntries(AutoMovieArchetypeSphericalBall.KINDS.map((name) => [name, true])),
+      )
+    : drawBallBuild<AutoMovieArchetypeSphericalBall.Affordance>(
     kind,
     params,
     seed,
@@ -49,6 +53,10 @@ export function createSphericalBallArchetype(
       ? "plastic"
       : "soft",
   );
+  if (!prepared.success)
+    return { success: false, errors: [...prepared.errors, ...refusedArchetypeConstruction(errors).errors] };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;
 
   builder.ball(
@@ -109,9 +117,12 @@ export function createSphericalBallArchetype(
                       : kind === "fieldHockey"
                         ? { restitution: 0.653 }
                         : undefined;
-  return builder.build(d.mass!, {
-    ...profile,
-    ...(restitution === undefined ? {} : { restitution }),
-    ...(rolling === undefined ? {} : { outcome: { ...profile?.outcome, rolling } }),
-  });
+  return {
+    success: true,
+    value: builder.build(d.mass!, {
+      ...profile,
+      ...(restitution === undefined ? {} : { restitution }),
+      ...(rolling === undefined ? {} : { outcome: { ...profile?.outcome, rolling } }),
+    }),
+  };
 }

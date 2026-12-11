@@ -14,7 +14,7 @@ import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefuse
  * @evidence contracts/development/testing.md#independent-expectations Uses the authored heights and the ball's own geometry to judge the tee's bearing surface.
  */
 test("rests on the turf and bears a golf ball at the chosen height", () => {
-  const radius: number = AutoMovieArchetypeSphericalBall.create({ kind: "golf" }).dimensions.diameter! / 2;
+  const radius: number = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({ kind: "golf" })).dimensions.diameter! / 2;
   for (const height of [0.015, 0.0214, 0.04]) {
     const tee = requireArchetypeFixture(AutoMovieArchetypeGolfTee.create({ height }, 7));
     const bounds = archetypeExtent(tee, "y");

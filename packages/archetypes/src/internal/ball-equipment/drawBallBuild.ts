@@ -1,8 +1,11 @@
-import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+import type { AutoMovieAcousticMaterial, IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
 import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
 import type { BallBuildDrawMaterial } from "./BallBuildDrawMaterial";
@@ -18,11 +21,15 @@ export function drawBallBuild<Id extends AutoMovieArchetypeBall.Affordance>(
   seed: number | undefined,
   material: BallBuildDrawMaterial,
   acoustic?: AutoMovieAcousticMaterial,
-): IBallBuildDrawResult<Id> {
+): IAutoMovieResult<IBallBuildDrawResult<Id>, IAutoMovieArchetypeError> {
+  if (!Object.hasOwn(BALL_BUILD_BANDS, kind))
+    return refuseArchetypeVariant("ball", "kind", kind, BALL_BUILD_BANDS);
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const drawBallBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBall.Dimension> =
-    new AutoMovieArchetypeDrawSession("ball", BALL_BUILD_UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession("ball", BALL_BUILD_UNITS, seed, params, errors);
   const d: Partial<Record<AutoMovieArchetypeBall.Dimension, number>> =
     drawBallBuild.dimensions(BALL_BUILD_BANDS[kind], BALL_BUILD_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeBall.Dimension
@@ -33,5 +40,5 @@ export function drawBallBuild<Id extends AutoMovieArchetypeBall.Affordance>(
     name: kind === "puck" ? "puck" : `${kind} ball`,
     draw: drawBallBuild,
   });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

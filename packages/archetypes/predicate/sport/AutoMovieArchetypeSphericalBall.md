@@ -20,7 +20,7 @@ Creates the spherical geometry, sports dimensions and named grasp sites. Supplie
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The selected profile supplies the material and stock contact data. Each authored coefficient replaces its own field. The body builder admits normal restitution and the sphere producer checks the rolling range.
+The selected profile supplies the material and stock contact data. Each authored coefficient replaces its own field. Construction reports both coefficient ranges alongside any independent dimensional findings before geometry.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
