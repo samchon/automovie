@@ -10,8 +10,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { SHARED_CLOCK } from "./admit-human-shared-carry/SHARED_CLOCK";
 import { admitRole } from "./admit-human-shared-carry/admitRole";
@@ -35,9 +37,32 @@ export function admitHumanSharedCarry(
       ...person.overlays,
     ],
   );
-  for (const { sharedCarry } of self.props)
-    for (const episode of sharedCarry) {
-      for (const role of episode.roles) admitRole(self, episode, role);
+  for (const { prop, sharedCarry } of self.props)
+    for (const episode of [...sharedCarry]) {
+      let accepted: boolean = true;
+      for (const role of episode.roles) {
+        try {
+          admitRole(self, episode, role);
+        } catch (error) {
+          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          recordHumanRefusal(self, error.locate({ performer: role.subject, act: role.anchor, instance: 0 }),
+            role.start, prop.frame.position);
+          accepted = false;
+        }
+      }
+      if (accepted) {
+        try {
+          admit(episode);
+        } catch (error) {
+          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          recordHumanRefusal(self, error, episode.start, prop.frame.position);
+          accepted = false;
+        }
+      }
+      if (!accepted) sharedCarry.splice(sharedCarry.indexOf(episode), 1);
+    }
+
+  function admit(episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): void {
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         prepareReadHumanGrips(self, episode.prop)();
       if (
@@ -98,5 +123,5 @@ export function admitHumanSharedCarry(
           episode,
           "begin the prepared path at the prop's displayed closure frame",
         );
-    }
+  }
 }

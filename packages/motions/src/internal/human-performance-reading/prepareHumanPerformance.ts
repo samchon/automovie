@@ -130,14 +130,13 @@ export function prepareHumanPerformance(
         return flights;
       },
     );
-  for (const [i, { prop }] of self.props.entries()) {
-    try {
-      placeGripArrivals(self, prop.subject, held[i]!);
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      recordHumanRefusal(self, error);
-    }
+  for (const [i, state] of self.props.entries()) {
+    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = held[i]!;
+    discardUnseated(state, grips);
+    placeGripArrivals(self, state.prop.subject, grips);
   }
+  for (const seat of seats)
+    seat.unseated = seat.unseated.filter((grip): boolean => grip.offset !== undefined);
   const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
   for (const [i, state] of self.props.entries()) {
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
@@ -166,7 +165,7 @@ export function prepareHumanPerformance(
   for (const { index, unseated } of settled) {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState = self.props[index]!;
     const subject: string = state.prop.subject;
-    const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
+    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
     for (const grip of unseated) {
       try {
         grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
@@ -175,12 +174,8 @@ export function prepareHumanPerformance(
         recordHumanRefusal(self, error);
       }
     }
-    try {
-      placeGripArrivals(self, subject, grips);
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      recordHumanRefusal(self, error);
-    }
+    discardUnseated(state, grips);
+    placeGripArrivals(self, subject, grips);
     const prepared: ReturnType<typeof prepareHumanPropFrame> =
       prepareHumanPropFrame(self, state, grips, flown[index]!, state.custody);
     frames[index] = prepared;
@@ -208,4 +203,17 @@ export function prepareHumanPerformance(
       }
     }
   return hits;
+}
+
+/** A failed grip cannot displace the prop's last realized custody. */
+function discardUnseated(
+  state: IAutoMovieMotionHumanPerformanceState.IPropState,
+  grips: IAutoMovieMotionHumanPerformanceState.IGrip[],
+): void {
+  let kept: number = 0;
+  for (const grip of grips)
+    if (grip.offset !== undefined) grips[kept++] = grip;
+  if (kept === grips.length) return;
+  grips.length = kept;
+  if (state.prop.motion === undefined) state.custody = prepareSelectFixedHumanCustody(grips);
 }

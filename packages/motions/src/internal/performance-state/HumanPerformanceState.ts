@@ -297,8 +297,8 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           sharedCarry: [],
           driven: prepareHumanDrivenProp(prop.subject),
           tethered: listHumanTethersForProp(prop, props),
-          writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
-            collectHumanObjectWriters(this, prop),
+          writers: (refuseTrack): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
+            collectHumanObjectWriters(this, prop, refuseTrack),
           travel: (t: number): Record<string, number> | undefined =>
             readProvisionalHumanObjectTravel(state.writers(), t),
           flights: (
@@ -373,20 +373,11 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       indexed.people.set(subject, people.length);
       people.push(person);
     }
-    let placeGroupContacts:
+    const placeGroupContacts:
       | ReturnType<typeof prepareHumanGroupContacts>
-      | undefined;
-    if (input.groupContacts?.length) {
-      try {
-        placeGroupContacts = prepareHumanGroupContacts(
-          people,
-          input.groupContacts,
-        );
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        recordHumanRefusal(this, error);
-      }
-    }
+      | undefined = input.groupContacts?.length
+      ? prepareHumanGroupContacts(people, input.groupContacts, this)
+      : undefined;
     // Listed before anything is placed, so a law that reads another
     // person's path can tell a finished chain from one still to be placed,
     // and an action can read what its performer does next.
@@ -517,19 +508,9 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         }
       }
       // Every action ends where it is placed, so the props' drives are known.
-      let settleWriters: (() => void) | undefined;
-      try {
-        settleWriters = prepareHumanObjectSettlement(this);
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        recordHumanRefusal(this, error);
-      }
-      try {
-        admitHumanSharedCarry(this);
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        recordHumanRefusal(this, error);
-      }
+      const settleWriters: () => void = prepareHumanObjectSettlement(this);
+      settleWriters();
+      admitHumanSharedCarry(this);
       for (const { prop } of this.props)
         if (prop.soft !== undefined) {
           try {
@@ -543,24 +524,13 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       // Everything is resolved: every record a read evaluates is solved once
       // here, so every later read is a pure function of its film second.
       try {
-        settleWriters?.();
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        recordHumanRefusal(this, error);
-      }
-      try {
         this.hits = prepareHumanPerformance(this);
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
         recordHumanRefusal(this, error);
         this.hits = [];
       }
-      try {
-        this.groupContacts = placeGroupContacts?.();
-      } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        recordHumanRefusal(this, error);
-      }
+      this.groupContacts = placeGroupContacts?.();
     };
     if (options?.provisional !== true) this.finalize();
   }

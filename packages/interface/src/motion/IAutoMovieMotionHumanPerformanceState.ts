@@ -15,6 +15,7 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
@@ -214,9 +215,12 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /**
      * Its articulations' writers in film order: those of the actions placed so
-     * far, then the final ones once the performance is prepared.
+     * far, then the final ones once the performance is prepared. Settlement
+     * may collect refusals of authored tracks whose start cannot be resolved.
      */
-    writers: () => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
+    writers: (
+      refuseTrack?: (error: IAutoMovieMotionHumanRefusal) => void,
+    ) => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
 
     /** Read the writers' travel, absent only for a prop with no writers. */
     travel: (t: number) => Record<string, number> | undefined;

@@ -96,9 +96,9 @@ describe("locomotion template plan", () => {
         radius: 0.5,
         height: 2,
       });
-    if (!mesh.success) throw new Error(mesh.fix);
+    if (!mesh.success) assert.fail(JSON.stringify(mesh.errors));
     const params: AutoMovieMotionHumanLocomotion.INavigate = {
-      mesh: mesh.value,
+      mesh: mesh.data,
       from: { x: 0, y: 0, z: 0 },
       to: { x: 0, y: 0, z: 6 },
       wait: 0.4,
@@ -132,7 +132,7 @@ describe("locomotion template plan", () => {
       AutoMovieMotionHumanRefusal,
       () =>
         AutoMovieMotionHumanNavigation.walkPath({
-          mesh: mesh.value,
+          mesh: mesh.data,
           from: params.from,
           to: params.from,
         }),

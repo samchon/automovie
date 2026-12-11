@@ -290,7 +290,7 @@ describe("prepareHumanObjectState", () => {
         Math.abs(profiledAt(9.5).hinge! - 60) <= TRAVEL, "a prepared drive writes on its action's clock and holds its last value");
 
     assert.ok(refused(
-        () => prepareHumanObjectSettlement(overlapping.self)(),
+        () => prepareHumanObjectSettlement({ ...overlapping.self, diagnostics: undefined })(),
         (error: AutoMovieMotionHumanRefusal): boolean =>
           error.kind === "cut" &&
           error.axis === "drives" &&
@@ -300,7 +300,7 @@ describe("prepareHumanObjectState", () => {
           error.feasible.minimum === 1.247,
       ) &&
         refused(
-          () => prepareHumanObjectSettlement(overrun.self)(),
+          () => prepareHumanObjectSettlement({ ...overrun.self, diagnostics: undefined })(),
           (error: AutoMovieMotionHumanRefusal): boolean =>
             error.kind === "parameter" &&
             error.axis === "drives" &&

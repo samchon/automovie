@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
@@ -8,9 +9,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { testAffordance } from "../../test/motions/testAffordance";
 
-import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { indexSharedCarry } from "./indexSharedCarry";
 
 type IEpisode = IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
@@ -75,6 +80,68 @@ describe("indexSharedCarry", () => {
       axis: "sharedCarry.carton", kind: "parameter",
     });
   });
+});
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Prepare a single performance with an invalid rigid carry declaration, two unplayed carries and two invalid group contact declarations.
+ * @evidence contracts/development/testing.md#independent-expectations Both unplayed carries leave their own props at their original frames. The missing roles and independent declarations each contribute findings while displayed bodies remain available.
+ */
+test("performance collects separate group and shared-role refusals without playing rejected carries", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const performers: readonly IAutoMovieMotionHumanPerformer[] = ["a", "b"].map(
+    (subject: string, i: number): IAutoMovieMotionHumanPerformer => ({
+      subject, body, at: { x: i * 2, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }),
+  );
+  const fixed = { ...propState(true).prop, subject: "fixed" };
+  const first = { ...propState().prop, subject: "first" };
+  const second = { ...propState().prop, subject: "second" };
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "independent group and carry diagnostics",
+    performers,
+    props: [fixed, first, second],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "stand", template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 7, sway: 0 },
+    }).node,
+    groupContacts: [
+      { members: ["a", "a"], contacts: [] },
+      { members: ["b"], contacts: [] },
+    ],
+    sharedCarry: [
+      { ...carry(0), prop: fixed.subject },
+      { ...carry(0), prop: first.subject },
+      { ...carry(4), prop: second.subject },
+    ],
+  });
+  if (result.success) assert.fail("the declared groups and roles were infeasible");
+  assert.deepEqual(result.errors.map(({ axis }) => axis), [
+    "sharedCarry.fixed", "groupContacts[0]", "groupContacts[1]",
+    "sharedCarry.first", "sharedCarry.first", "sharedCarry.second", "sharedCarry.second",
+  ]);
+  assert.deepEqual(result.errors.slice(3).map(({ performer, act, location }) =>
+    [performer, act, location?.filmTime]), [
+    ["a", "a-0", 0], ["b", "b-0", 1], ["a", "a-4", 4], ["b", "b-4", 5],
+  ]);
+  assert.equal(result.data.end, 7);
+  for (const prop of [first, second])
+    for (const time of [1, 2, 5, 6])
+      assert.deepEqual(result.data.prop(prop.subject)(time), prop.frame);
+  assert.ok(result.data.bones("a")(1).some((bone) => bone !== undefined));
+});
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Read an absent group's required performer through public performance preparation.
+ * @evidence contracts/development/testing.md#independent-expectations The input names no declared performer, so there is no group member for the structural reference.
+ */
+test("a group referring to an absent performer refuses structurally", () => {
+  assert.throws(() => AutoMovieMotionHumanPerformance.prepare({
+    seed: "unknown group participant",
+    performers: [],
+    composition: { type: "sequence", parts: [] },
+    groupContacts: [{ members: ["unknown"], contacts: [] }],
+  }), { axis: "groupContacts[0]", structural: true, value: "unknown" });
 });
 
 function input(sharedCarry: readonly IEpisode[]): IAutoMovieMotionHumanPerformance.IInput {

@@ -1,73 +1,157 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceArticulation,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
 
-/** Refuse overlapping drives and out-of-range travel before installing settled readers. */
+/** Admit each prop's writers, then publish their settled readers together. */
 export function prepareHumanObjectSettlement(
   self: IHumanPerformanceState,
 ): () => void {
-  const settled: IHumanObjectSettlement[] = [];
-  for (const state of self.props) {
+  const settled: IHumanObjectSettlement[] = self.props.map((state): IHumanObjectSettlement => {
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
-    const all: readonly IHumanObjectWriter[] = state.writers();
-    const driven: IAutoMovieMotionHumanPerformanceState.IWriter[] =
-      all.filter(
-        (w: IAutoMovieMotionHumanPerformanceState.IWriter): boolean =>
-          w.source !== undefined,
-      );
-    for (let i: number = 0; i < driven.length; i++)
-      for (let j: number = i + 1; j < driven.length; j++) {
-        const a: IAutoMovieMotionHumanPerformanceState.IWriter = driven[i]!;
-        const b: IAutoMovieMotionHumanPerformanceState.IWriter = driven[j]!;
-        // The writers run by their start, so no later one meets this one
-        // either.
-        if (b.start >= a.end) break;
-        if (a.leader !== b.leader) continue;
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "cut",
-          performer: b.source!.subject,
-          act: b.source!.name,
-          axis: "drives",
-          value: `${prop.subject}.${a.leader}`,
-          feasible: {
-            kind: "range",
-            minimum: Math.ceil(a.end * 1000) / 1000,
-            maximum: null,
-            unit: "s",
-          },
-          reason: `${a.source!.subject}'s ${a.source!.name} drives ${prop.subject}'s ${a.articulation} from ${a.start.toFixed(2)} s to ${a.end.toFixed(2)} s, and ${b.source!.subject}'s ${b.source!.name} drives it from ${b.start.toFixed(2)} s, while the first still does`,
-          fix: `start ${b.source!.name} after ${a.source!.name} lets go of ${a.articulation}`,
-        });
+    const all: readonly IHumanObjectWriter[] = state.writers(
+      (error): void => recordHumanRefusal(self, error, undefined, prop.frame.position),
+    );
+    if (!all.some((writer): boolean => writer.source !== undefined))
+      return { state, all, travel: prepareSettledHumanObjectTravel(all) };
+
+    const accepted: IHumanObjectWriter[] = [];
+    const latest: Map<string, IHumanObjectWriter> = new Map();
+    const affordances: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
+      (prop.affordances ?? []).map((site): [string, IAutoMovieAffordance] => [site.id, site]),
+    );
+    const check: ReturnType<typeof AutoMovieEngineAffordanceArticulation.prepareInputs> | undefined =
+      prop.articulate === undefined ? undefined : AutoMovieEngineAffordanceArticulation.prepareInputs(affordances);
+    for (const writer of all) {
+      if (writer.source === undefined) {
+        accepted.push(writer);
+        continue;
       }
-    const travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
-      prepareSettledHumanObjectTravel(all);
-    settled.push({ state, all, travel });
-    if (prop.articulate === undefined) continue;
-    for (const w of driven)
-      for (const t of [w.start, w.end])
-        try {
-          // The writers collected above are the state's own.
-          prop.articulate(travel(t)!);
-        } catch (error) {
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            performer: w.source!.subject,
-            act: w.source!.name,
-            axis: "drives",
-            value: w.travel(t),
-            reason: `${w.source!.name} drives ${prop.subject}'s ${w.articulation} to ${w.travel(t).toFixed(3)} at ${t.toFixed(2)} s, which the prop refuses: ${(error as Error).message}`,
-            fix: `drive ${w.articulation} within its range`,
-          });
+      const previous: IHumanObjectWriter | undefined = latest.get(writer.leader);
+      if (previous !== undefined && writer.start < previous.end) {
+        recordHumanRefusal(self, conflict(prop, previous, writer), writer.start, prop.frame.position);
+        continue;
+      }
+      if (check !== undefined && affordances.has(writer.articulation)) {
+        let valid: boolean = true;
+        for (const time of [writer.start, writer.end]) {
+          const value: number = writer.travel(time);
+          const admitted: IAutoMovieAffordanceArticulation.IInput = check(writer.articulation, value);
+          if (!admitted.success) {
+            recordHumanRefusal(self, range(prop, writer, time, value, admitted.errors[0]!.reason),
+              time, prop.frame.position);
+            valid = false;
+            break;
+          }
         }
-  }
+        if (!valid) continue;
+      }
+      accepted.push(writer);
+      latest.set(writer.leader, writer);
+    }
+    let writes: readonly IHumanObjectWriter[] = accepted.length === all.length ? all : accepted;
+    let travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
+      prepareSettledHumanObjectTravel(writes);
+    if (prop.articulate !== undefined && latest.size !== 0 && rejectModel(prop, writes, travel) !== undefined) {
+      // A model may further constrain combinations of its coordinates.
+      // Recheck only the refusing prop, keeping each valid earlier writer.
+      let recovered: readonly IHumanObjectWriter[] = writes.filter((writer): boolean => writer.source === undefined);
+      travel = prepareSettledHumanObjectTravel(recovered);
+      for (const writer of writes) {
+        if (writer.source === undefined) continue;
+        const candidate: readonly IHumanObjectWriter[] = [...recovered, writer]
+          .sort((a, b): number => a.start - b.start);
+        const trial: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
+          prepareSettledHumanObjectTravel(candidate);
+        const rejected: ReturnType<typeof rejectModel> = rejectModel(prop, candidate, trial);
+        if (rejected !== undefined) {
+          const { time, reason } = rejected;
+          const value: number = writer.travel(Math.min(writer.end, Math.max(writer.start, time)));
+          recordHumanRefusal(self, range(prop, writer, time, value, reason), time, prop.frame.position);
+        } else {
+          recovered = candidate;
+          travel = trial;
+        }
+      }
+      writes = recovered;
+    }
+    return { state, all: writes, travel };
+  });
   return (): void => {
     for (const { state, all, travel } of settled) {
       state.writers = (): readonly IHumanObjectWriter[] => all;
       state.travel = travel;
     }
   };
+
+  function rejectModel(
+    prop: IAutoMovieMotionHumanProp,
+    writers: readonly IHumanObjectWriter[],
+    travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"],
+  ): { time: number; reason: string } | undefined {
+    const tested: Set<number> = new Set();
+    for (const writer of writers) {
+      if (writer.source === undefined) continue;
+      for (const time of [writer.start, writer.end]) {
+        if (tested.has(time)) continue;
+        tested.add(time);
+        try {
+          prop.articulate!(travel(time)!);
+        } catch (error) {
+          return { time, reason: error instanceof Error ? error.message : String(error) };
+        }
+      }
+    }
+    return undefined;
+  }
+
+  function conflict(
+    prop: IAutoMovieMotionHumanProp,
+    previous: IHumanObjectWriter,
+    writer: IHumanObjectWriter,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "cut",
+      performer: writer.source!.subject,
+      act: writer.source!.name,
+      axis: "drives",
+      value: `${prop.subject}.${writer.leader}`,
+      feasible: {
+        kind: "range",
+        minimum: Math.ceil(previous.end * 1000) / 1000,
+        maximum: null,
+        unit: "s",
+      },
+      reason: `${previous.source!.subject}'s ${previous.source!.name} drives ${prop.subject}'s ${previous.articulation} from ${previous.start.toFixed(2)} s to ${previous.end.toFixed(2)} s, and ${writer.source!.subject}'s ${writer.source!.name} drives it from ${writer.start.toFixed(2)} s, while the first still does`,
+      fix: `start ${writer.source!.name} after ${previous.source!.name} lets go of ${previous.articulation}`,
+    });
+  }
+
+  function range(
+    prop: IAutoMovieMotionHumanProp,
+    writer: IHumanObjectWriter,
+    time: number,
+    value: number,
+    reason: string,
+  ): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      performer: writer.source!.subject,
+      act: writer.source!.name,
+      axis: "drives",
+      value,
+      reason: `${writer.source!.name} drives ${prop.subject}'s ${writer.articulation} to ${value.toFixed(3)} at ${time.toFixed(2)} s, which the prop refuses: ${reason}`,
+      fix: `drive ${writer.articulation} within its range`,
+    });
+  }
 }
