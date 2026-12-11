@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
+import { prepareCrossingClearance } from "../internal/terrain/prepareCrossingClearance";
 import { prepareCrossingVault } from "../internal/terrain/prepareCrossingVault";
 
 /** Prepare body motion across a named fixture. */
@@ -35,5 +37,28 @@ export namespace AutoMovieMotionHumanCrossing {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
   ): IPreparedVault {
     return prepareCrossingVault(context);
+  }
+
+  /**
+   * Admit the body already prepared beneath this command against fixed solids.
+   * The motion's displayed colliders must clear each named fixture over the
+   * supplied action seconds. This form names uncontacted obstacles such as a
+   * high-jump bar, with empty fixture contact windows.
+   *
+   * @param context The prepared body parts and stationary props.
+   * @param props The obstacles and the number of action seconds to check.
+   * @throws {AutoMovieMotionHumanRefusal} For an unavailable stationary shape
+   *   or a displayed body collider that enters it beyond crossing tolerance.
+   */
+  export function clear(
+    context: IAutoMovieMotionHumanActionContext,
+    props: { obstacles: readonly string[]; end: number },
+  ): void {
+    prepareCrossingClearance(context, props.obstacles)({
+      end: props.end,
+      contacts: [],
+      events: [],
+      posture: prepareHumanBeneath(context, props.end),
+    });
   }
 }

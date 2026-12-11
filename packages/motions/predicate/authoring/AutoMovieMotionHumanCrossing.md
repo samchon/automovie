@@ -25,3 +25,17 @@ The London Parkour Step Vault 02 contact sequence is fitted by the existing name
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The duration and support plan are computed in preparation. Playback reads the prepared posture track using the caller's action second and does not search for a crossing again.
+
+# src/authoring/AutoMovieMotionHumanCrossing.ts#AutoMovieMotionHumanCrossing.clear
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+This admission reads the body already prepared below the command and named stationary fixtures over action seconds. The fixtures are obstacles with empty bearing windows.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The existing crossing clearance reads the body's displayed colliders against the actual shaped solids with the crossing tolerance. The command supplies those body tracks and leaves fixture contacts closed.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The checker binds the fixture colliders and their pairs once in preparation. It samples the prepared course over the requested interval and writes no motion track of its own.

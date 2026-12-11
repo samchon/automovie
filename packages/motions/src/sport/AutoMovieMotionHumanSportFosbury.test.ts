@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { test, vi } from "vitest";
+
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
+import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+
+/**
+ * The high jump owns the one-foot departure, bar and back-first mat reception.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The plan fixture names the last foot, bar and material mat and fixes the projected flight length.
+ * @evidence contracts/development/testing.md#behavioral-verification Observes the public commands called by the template and the resulting action clock.
+ * @evidence contracts/development/testing.md#independent-expectations The reception starts on the measured descent after the authored plant, and its command requires the back as the first part to touch.
+ */
+test("composes a one-foot Fosbury takeoff and a checked back landing", async () => {
+  const body = await humanFixtureBody("m-average");
+  const params: AutoMovieMotionHumanSport.IFosburyFlop = {
+    takeoffFoot: "right",
+    push: 0.25,
+    velocity: { x: 3, y: 3, z: 0 },
+    twists: 0.5,
+    to: {
+      type: "world",
+      transform: { position: { x: 2, y: 0.7, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    },
+    bar: "bar",
+    mat: { type: "site", entity: "mat", site: "top" },
+    frequency: 5,
+    travel: 0.3,
+    absorb: 0.25,
+  };
+  const context = motionActionContext(body, params);
+  const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue(prepareHumanPart({}));
+  const measure = vi.spyOn(AutoMovieMotionHumanFlight, "measureRotate").mockReturnValue({
+    success: true,
+    data: { duration: 0.5, momentum: 4, apex: 0.5 },
+  });
+  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({}));
+  const landing = vi.spyOn(AutoMovieMotionHumanFlight, "landOnMat").mockImplementation(
+    (_, props) => prepareHumanPart({ events: [{ name: "touchdown", time: props.phases.time(props.through) }] }),
+  );
+  const clear = vi.spyOn(AutoMovieMotionHumanCrossing, "clear").mockImplementation(() => {});
+  try {
+    const plan = AutoMovieMotionHumanSport.fosburyFlop(context);
+    assert.equal(takeoff.mock.lastCall?.[1].feet, "right");
+    assert.equal(measure.mock.lastCall?.[1].release, 0.25);
+    assert.equal(rotate.mock.lastCall?.[1].landing, "body");
+    assert.equal(landing.mock.lastCall?.[1].land, "back");
+    assert.deepEqual(clear.mock.lastCall?.[1], { obstacles: ["bar"], end: 0.75 });
+    assert.equal(plan.events.find(({ name }) => name === "touchdown")?.time, 0.75);
+    assert.equal(plan.decisive, "touchdown");
+    assert.equal(plan.end, 1);
+    assert.throws(
+      () => AutoMovieMotionHumanSport.fosburyFlop({ ...context, params: { ...params, push: 0 } }),
+      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "push",
+    );
+  } finally {
+    takeoff.mockRestore();
+    measure.mockRestore();
+    rotate.mockRestore();
+    landing.mockRestore();
+    clear.mockRestore();
+  }
+});

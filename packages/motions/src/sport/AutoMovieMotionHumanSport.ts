@@ -1,6 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAthletics,
@@ -17,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanRelayPass,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -35,6 +38,7 @@ import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
+import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
@@ -46,6 +50,60 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * build on.
  */
 export namespace AutoMovieMotionHumanSport {
+  /** A high jump from one planted foot over a bar to a sprung landing mat. */
+  export interface IFosburyFlop {
+    /** The bearing foot on the last step of the approach. */
+    takeoffFoot: AutoMovieHumanSide;
+
+    /** Seconds on the final plant before release. */
+    push: number;
+
+    /** The centre-of-mass launch velocity, world metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Turns about the long axis set by the run-up and bar orientation. */
+    twists: number;
+
+    /** The back-first arrival's root location and the mat's surface height. */
+    to: IAutoMovieMotionFrameTarget;
+
+    /** The bar's fixed collision prop. */
+    bar: string;
+
+    /** The separately movable mat's finite bearing site. */
+    mat: IAutoMovieMotionFrameTargetSite;
+
+    /** Loaded frequency of the receiving mat, hertz. */
+    frequency: number;
+
+    /** Available material compression, metres. */
+    travel: number;
+
+    /** Seconds of bearing response after the predicted descent. */
+    absorb: number;
+  }
+
+  /**
+   * Clear the high-jump bar from the last planted step and land on the back.
+   *
+   * The run-up supplies the supported entry and the author supplies its
+   * measured push and launch. The flight arches and opens one quarter-turn
+   * backward into the named mat. The body must clear the bar's displayed
+   * fixture and the back must reach the finite landing face first. The mat
+   * compresses with the athlete on it and `touchdown` is decisive.
+   *
+   * @param context The running entry, bar, receiving mat and measured release.
+   * @returns The prepared jump and its mat response.
+   * @throws {AutoMovieMotionHumanRefusal} For refused take-off, flight,
+   *   obstacle clearance or back reception.
+   * @mechanics delegated
+   */
+  export function fosburyFlop(
+    context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareFosburyFlop(context);
+  }
+
   /**
    * Step-vault a low obstacle with one bearing palm and the opposite foot.
    *

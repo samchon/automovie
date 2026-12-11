@@ -12,6 +12,34 @@ The public crossing command owns fit and admission. The template puts its fitted
 
 The law calls the crossing command once in preparation and sizes the action clock from the returned duration. It adds no calculation to playback.
 
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.IFosburyFlop
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The high jump uses the last bearing foot, an authored pull-off interval and release velocity, the requested axial turns, and the bar and receiving mat geometry. The mat's load data are hertz and metres.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The foot is the sole bearing contact at entry. The flight command checks the velocity and marked body arrival. The bar clearance and mat commands separately admit the fixture geometry and back contact.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The action names physical conditions and the runway's departure data. It consumes existing frame and mat-site inputs without a duplicate geometry or restitution representation.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.fosburyFlop
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The high jump composes the single-foot push, arched rotation and back-first reception, with the actual bar checked for clearance. `touchdown` comes from the finite mat support.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The flight measures its ground-to-mat interval from the displayed take-off and the complete posed exterior at arrival. A backward quarter-turn brings the back toward the mat and the mat command checks the actual first bearing part and its compression. The obstacle command requires the flight to pass the declared solids.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The push part is prepared once, feeds the flight measurement and stays the take-off writer. The measured interval determines its placement and the receiving window. The collision and compression calculations stay with their authoring commands.
+
 # src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.racket
 
 ## @evidence contracts/development/common.md#meaningful-documentation
