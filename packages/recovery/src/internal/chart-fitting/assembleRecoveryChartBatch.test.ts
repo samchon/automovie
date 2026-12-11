@@ -78,7 +78,9 @@ describe("assembleRecoveryChartBatch", (): void => {
         fitRefused.value.chart?.name === square.name &&
         fitRefused.value.fit === null &&
         fitRefused.value.sharedBoundaryQualified &&
-        fitRefused.errors[0]?.reason.startsWith("chart-map-or-fit: "),
+        fitRefused.errors[0]?.kind === "admission" &&
+        fitRefused.errors[0].path === "$input.maxPatches" &&
+        fitRefused.errors[0].reason === "Four side knot arrays and a positive safe leaf budget are required",
       true,
       "local fit refusal keeps the network's chart and its independent qualification",
     );
@@ -89,7 +91,9 @@ describe("assembleRecoveryChartBatch", (): void => {
         networkRefused.value.fit === null &&
         networkRefused.value.networkMaximumPointChangeMm === null &&
         !networkRefused.value.sharedBoundaryQualified &&
-        networkRefused.errors[0]?.reason.startsWith("boundary-network: ") &&
+        networkRefused.errors[0]?.kind === "admission" &&
+        networkRefused.errors[0].path === "$input.charts[0]" &&
+        networkRefused.errors[0].reason.includes("aligned points, keys") &&
         independent?.success === true &&
         !independent.value.sharedBoundaryQualified &&
         independent.value.fit !== null &&

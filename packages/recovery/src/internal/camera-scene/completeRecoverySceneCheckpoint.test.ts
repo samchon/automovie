@@ -34,7 +34,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
       fixture.input.policy,
       fixture.input.budget,
       work,
-      (): void => {},
+      (): undefined => undefined,
       (points: number, observations: number): void => {
         proposals.push([points, observations]);
       },
@@ -67,7 +67,7 @@ describe("completeRecoverySceneCheckpoint", (): void => {
       [poses[0], null, poses[2], null, null],
     ])
       assert.throws(
-        () => completeRecoverySceneCheckpoint(anchors, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(), (): void => {}),
+        () => completeRecoverySceneCheckpoint(anchors, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(), (): undefined => undefined),
         /explicit seed must anchor active component/u,
       );
   });

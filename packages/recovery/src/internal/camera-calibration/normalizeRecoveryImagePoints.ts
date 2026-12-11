@@ -1,4 +1,10 @@
-import type { IAutoMovieRecoveryImagePointsNormalization } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryError,
+  IAutoMovieRecoveryImagePointsNormalization,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
  * Normalize pixel points as Hartley's eight-point algorithm does.
@@ -9,15 +15,22 @@ import type { IAutoMovieRecoveryImagePointsNormalization } from "@automovie/inte
  *
  * @param points The matched image points, in pixels.
  * @returns The normalized coordinates and the row-major similarity transform.
- * @throws For an empty population, and for coincident points or a scale that
- *   overflows, rather than adding an arbitrary spread.
  * @see https://users.cecs.anu.edu.au/~hartley/Papers/fundamental/fundamental.pdf
  */
 export function normalizeRecoveryImagePoints(
   points: readonly (readonly [number, number])[],
-): IAutoMovieRecoveryImagePointsNormalization.IResult {
+  path: string = "$input.points",
+): IAutoMovieResult<IAutoMovieRecoveryImagePointsNormalization.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+    return refuseRecoveryAdmission(
+      path, value,
+      "A nonempty pixel population admitting a representable similarity transform.",
+      reason,
+      "Supply distinct matched pixel centres at a representable scale.",
+    );
+  }
   if (points.length === 0)
-    throw new Error("camera-design: empty point population");
+    return refuse(points.length, "camera-design: empty point population");
   let cx: number = 0,
     cy: number = 0;
   for (const point of points) {
@@ -38,7 +51,8 @@ export function normalizeRecoveryImagePoints(
     scale <= 0 ||
     scale === Infinity
   )
-    throw new Error(
+    return refuse(
+      { meanDistance: distance, scale },
       "camera-design: coincident or unrepresentable normalization",
     );
   const normalized: [number, number][] = points.map(
@@ -58,5 +72,7 @@ export function normalizeRecoveryImagePoints(
     0,
     1,
   ];
-  return { points: normalized, transform };
+  if (Math.abs(transform[2]!) === Infinity || Math.abs(transform[5]!) === Infinity)
+    return refuse({ centre: [cx, cy], scale }, "camera-design: coincident or unrepresentable normalization");
+  return { success: true, value: { points: normalized, transform } };
 }

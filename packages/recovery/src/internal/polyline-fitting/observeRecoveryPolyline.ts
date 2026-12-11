@@ -1,6 +1,7 @@
 import type {
   AutoMovieRecoveryCurveData,
   AutoMovieRecoveryCurveFormat,
+  IAutoMovieRecoveryError,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
   IAutoMovieRecoveryObservationOptions,
@@ -8,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { completeRecovery } from "../operation-results/completeRecovery";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
@@ -42,22 +44,32 @@ export function observeRecoveryPolyline<
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before fitting"]);
     if (!input.name.trim())
-      return terminateRecovery(
-        operator,
-        "refused",
-        [
+      return {
+        ...refuseRecoveryAdmission(
+          "$input.name", input.name,
+          "A named ordered physical polyline.",
           "A named ordered physical polyline, declared closure/corners and supported coefficient basis are required",
-        ],
-      );
+          "Supply the identity of the registered physical observations.",
+        ),
+        operator,
+        type: "refused",
+      };
 
     options.onProgress?.("polyline-fit", 0, 1);
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before fitting"]);
-    const fit: IAutoMoviePolylineFit = fitRecoveryBezierPolyline(input);
+    const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(input);
+    if (!fitted.success && fitted.value === null)
+      return { ...fitted, value: null, operator, type: "refused" };
+    const fit: IAutoMoviePolylineFit = fitted.value!;
     const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
       convertRecoveryCurveBundle(fit, options.curveFormat);
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before coefficient return"]);
+    if (!fitted.success) {
+      const errors: readonly IAutoMovieRecoveryError[] = fitted.errors;
+      return { success: false, value, errors, operator, type: "partial" };
+    }
     options.onProgress?.("polyline-fit", 1, 1);
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled before coefficient return"]);

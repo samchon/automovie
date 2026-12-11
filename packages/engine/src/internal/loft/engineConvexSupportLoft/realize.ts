@@ -91,15 +91,15 @@ export function realize(
         );
     }
   }
-  const plan = planSupportLoft64(
+  const plan: ReturnType<typeof planSupportLoft64> = planSupportLoft64(
     input.loft,
     input.minimumDirectionSine,
     input.tolerance,
     input.maxEvents,
     input.maxCells,
   );
-  if (plan.value === null) return { ...plan, value: null };
-  const emitted = emitSupportLoft64(plan.value, input.topologyDomain, input.maxVertices);
+  if (!plan.success && plan.value === null) return { ...plan, value: null };
+  const emitted: ReturnType<typeof emitSupportLoft64> = emitSupportLoft64(plan.value!, input.topologyDomain, input.maxVertices);
   if (plan.success) return emitted;
   return {
     success: false,

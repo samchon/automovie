@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarConsensusFitting,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
-  IAutoMovieRecoveryEpipolarMatrixFitting,
   IAutoMovieRecoveryEpipolarModelRefinement,
   IAutoMovieRecoveryError,
   IAutoMovieResult,
@@ -82,7 +81,7 @@ export function fitRecoveryEpipolarConsensus(
       let candidate: number[];
       let candidateScore: typeof score;
       try {
-        const original: IAutoMovieRecoveryEpipolarMatrixFitting.IResult =
+        const original: ReturnType<typeof fitRecoveryEpipolarMatrix> =
           fitRecoveryEpipolarMatrix(
             sample.map(
               (at: number): readonly [number, number] => firstPoints[at]!,
@@ -93,8 +92,12 @@ export function fitRecoveryEpipolarConsensus(
             policy.minimumDesignSingularRatio,
             budget.maxSingularSweeps,
           );
+        if (!original.success) {
+          numericalRefusals++;
+          continue;
+        }
         candidate = calibrateRecoveryEpipolarMatrix(
-          original.matrix,
+          original.value.matrix,
           first,
           second,
           budget.maxSingularSweeps,

@@ -68,8 +68,9 @@ export function fitRecoveryImageSupportLoft(
       throw new Error(
         "invalid-support-fit: explicit family, residual/rank and generation budgets required",
       );
-    const prepared: IAutoMovieRecoveryImageSupportsPreparation.IResult =
-      prepareRecoveryImageSupports(observation, policy);
+    const admitted: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(observation, policy);
+    if (!admitted.success) return { ...admitted, operator, type: "refused" };
+    const prepared: IAutoMovieRecoveryImageSupportsPreparation.IResult = admitted.value;
     if (2 * observation.views.length > policy.generation.maxPlanes)
       throw new Error(
         "support-plane-budget-exhausted: every view retains both oriented supports",

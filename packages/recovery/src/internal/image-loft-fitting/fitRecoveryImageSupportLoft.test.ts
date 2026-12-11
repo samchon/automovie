@@ -42,6 +42,18 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       assertRefusal(fitRecoveryImageSupportLoft(measuredSections(), { ...support, [key]: 0 }), /invalid-support-fit:/u, key);
   });
 
+  test("returns the original pixel chart finding before fitting support coefficients", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    const row = observation.views[0]!.rows[0]!;
+    row.lowerMm += 0.1;
+    const result = fitRecoveryImageSupportLoft(observation, support);
+    assert.ok(!result.success && result.type === "refused");
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "admission");
+    assert.equal(result.errors[0]?.path, "$input.views[0].rows[0]");
+    assert.equal(result.errors[0]?.value, row);
+  });
+
   test("refuses invalid generation controls at support admission", (): void => {
     const invalid: readonly [keyof IAutoMovieRecoverySupportFitPolicy["generation"], number][] = [
       ["tolerance", 0],
@@ -65,10 +77,17 @@ describe("fitRecoveryImageSupportLoft", (): void => {
   });
 
   test("preserves Engine vertex exhaustion and transfers no recovered value", (): void => {
+    const result = fitRecoveryImageSupportLoft(measuredSections(), { ...support, generation: { ...support.generation, maxVertices: 1 } });
     assertRefusal(
-      fitRecoveryImageSupportLoft(measuredSections(), { ...support, generation: { ...support.generation, maxVertices: 1 } }),
-      /support-vertex-budget-exhausted: no partial mesh transferred/u,
+      result,
+      /support-vertex-budget-exhausted: the next interval exceeds the maximum number of render vertices/u,
       "one vertex cannot encode the supported section",
+    );
+    const finding = result.success ? undefined : result.errors[0];
+    assert.ok(finding?.kind === "geometry");
+    assert.deepEqual(
+      [finding.source.kind, finding.source.path, finding.source.value],
+      ["surface", "$input.maxVertices", 1],
     );
   });
 

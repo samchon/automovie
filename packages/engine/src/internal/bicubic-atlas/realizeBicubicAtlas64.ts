@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAdmitBicubicAtlas,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieBicubicAtlasTessellation64,
   IAutoMovieGeometryError,
@@ -19,9 +20,10 @@ export function realizeBicubicAtlas64(
   IAutoMovieGeometryError,
   IAutoMovieRealizeBicubicAtlas64.IResult | null
 > {
-  const admission = admitBicubicAtlas(input);
-  if (admission.value === null) return { ...admission, value: null };
-  const admitted = admission.value;
+  const admission: ReturnType<typeof admitBicubicAtlas> = admitBicubicAtlas(input);
+  if (!admission.success && admission.value === null)
+    return { ...admission, value: null };
+  const admitted: IAutoMovieAdmitBicubicAtlas.IResult = admission.value!;
   let patchCoefficients: IAutoMovieBicubicAtlasTessellation64.ISummary["patchCoefficients"] =
     options.retainPatchCoefficients ? [] : undefined;
   const patchesWithCoefficients: Set<string> | undefined =

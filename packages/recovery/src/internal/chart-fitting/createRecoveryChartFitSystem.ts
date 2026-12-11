@@ -2,20 +2,23 @@ import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
   IAutoMovieRecoveryChartFitSystem,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 /**
  * Assemble weighted sparse normal equations from admitted chart
  * correspondence rows. Include optional signed physical-gradient observations
  * in the same declared units. Keep rank results and unsupported information
- * separate from the numerical system. Malformed chart-local rows throw.
+ * separate from the numerical system. Refuse unrepresentable rows at their source.
  */
 export function createRecoveryChartFitSystem(
   input: IAutoMovieRecoveryChartFit.IInput,
   prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
-): IAutoMovieRecoveryChartFitSystem.IResult {
+): IAutoMovieResult<IAutoMovieRecoveryChartFitSystem.IResult, IAutoMovieRecoveryError.IAdmission, null> {
   const {
     lower,
     upper,
@@ -37,7 +40,7 @@ export function createRecoveryChartFitSystem(
   let maximumRowTerms: number = 0,
     physicalJetRows: number = 0,
     leastSquaresConstant: number = 0;
-  for (const sample of input.observations) {
+  for (const [index, sample] of input.observations.entries()) {
     if (
       sample.patch < 0 ||
       sample.patch >= input.patches.length ||
@@ -50,7 +53,12 @@ export function createRecoveryChartFitSystem(
       sample.v < 0 ||
       sample.v > 1
     )
-      throw new Error("Chart-local point correspondences are required");
+      return refuseRecoveryAdmission(
+        `$input.observations[${index}]`, sample,
+        "A positive-weight chart-local correspondence inside the prepared enclosure.",
+        "Chart-local point correspondences are required",
+        "Supply the original observation for this prepared fit.",
+      );
     for (const row of streamRecoveryChartFitRows(sample)) {
       if (row.kind === "physical-gradient") physicalJetRows++;
       const terms: Map<number, number> = new Map();
@@ -73,12 +81,19 @@ export function createRecoveryChartFitSystem(
         weight: number = sample.weight / totalWeight;
       maximumRowTerms = Math.max(maximumRowTerms, ids.length);
       if (maximumRowTerms > maximumRowBudget)
-        throw new Error(
+        return refuseRecoveryAdmission(
+          "$input.relationBudget.maxRowTerms",
+          { observation: index, kind: row.kind, terms: maximumRowTerms, limit: maximumRowBudget },
+          "A reduced row within its declared term limit.",
           "Reduced observation stencil exceeds its explicit assembly-work budget",
+          "Raise the work limit or reduce active terms in this observation's relations.",
         );
       if (weight <= 0)
-        throw new Error(
+        return refuseRecoveryAdmission(
+          `$input.observations[${index}].weight`, sample.weight,
+          "A positive representable normalized observation weight.",
           "An observation weight cannot be represented after normalization",
+          "Adjust the observation weights to a common representable scale.",
         );
       leastSquaresConstant +=
         0.5 *
@@ -230,18 +245,21 @@ export function createRecoveryChartFitSystem(
     );
 
   return {
-    diagonal,
-    hessian,
-    rhs,
-    maximumRowTerms,
-    physicalJetRows,
-    leastSquaresConstant,
-    diagnostics,
-    unseen,
-    dataRowRank,
-    dataQrDiagonalRatio,
-    rankTolerance,
-    observationRank,
-    gramPivotRatio,
+    success: true,
+    value: {
+      diagonal,
+      hessian,
+      rhs,
+      maximumRowTerms,
+      physicalJetRows,
+      leastSquaresConstant,
+      diagnostics,
+      unseen,
+      dataRowRank,
+      dataQrDiagonalRatio,
+      rankTolerance,
+      observationRank,
+      gramPivotRatio,
+    },
   };
 }

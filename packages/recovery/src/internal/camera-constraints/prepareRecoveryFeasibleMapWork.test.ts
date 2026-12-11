@@ -79,7 +79,7 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
       intrinsics,
       budget,
       options(11000, 451, 52202),
-      (amount: number): void => {
+      (amount: number): undefined => {
         charged += amount;
       },
     );
@@ -107,12 +107,12 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
       intrinsics,
       budget,
       options(11872, 451, 52202, true),
-      (): void => {},
+      (): undefined => undefined,
     );
     assert.ok(work.success);
     assert.deepEqual([work.value.adaptive, work.value.retained, work.value.agreementWork], [true, 11872, 4416]);
     assert.deepEqual(
-      refusal(prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, options(11871, 451, 52202, true), (): void => {})),
+      refusal(prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, options(11871, 451, 52202, true), (): undefined => undefined)),
       { resource: "resident", required: 11872, limit: 11871 },
     );
   });
@@ -125,20 +125,20 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
       { policy: options(11000, 451, 52201), expected: { resource: "direction-work", required: 52202, limit: 52201 } },
     ];
     for (const { policy, expected } of cases)
-      assert.deepEqual(refusal(prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, policy, (): void => {})), expected);
+      assert.deepEqual(refusal(prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, policy, (): undefined => undefined)), expected);
   });
 
   test("keeps malformed populations and the gauge as core errors even when capacity is short", (): void => {
     const small: IAutoMovieRecoveryFeasibleJointOptions = options(1, 1, 1);
     const shifted: IAutoMovieRecoveryMapPose[] = [{ ...poses[0], translation: [0, 0, 1] }, poses[1]];
     const cases: readonly [string, () => unknown][] = [
-      ["five landmarks", () => prepareRecoveryFeasibleMapWork(poses, landmarks.slice(0, 5), intrinsics, budget, small, (): void => {})],
-      ["one camera", () => prepareRecoveryFeasibleMapWork(poses.slice(0, 1), landmarks, intrinsics, budget, small, (): void => {})],
-      ["tracks over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxTracks: 5 }, small, (): void => {})],
-      ["observations over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxObservations: 11 }, small, (): void => {})],
-      ["one calibration", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics.slice(0, 1), budget, small, (): void => {})],
-      ["a moved first camera", () => prepareRecoveryFeasibleMapWork(shifted, landmarks, intrinsics, budget, small, (): void => {})],
-      ["zero direction iterations", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, { ...small, directionBudget: { maxIterations: 0, maxEntries: 1, maxWork: 1 } }, (): void => {})],
+      ["five landmarks", () => prepareRecoveryFeasibleMapWork(poses, landmarks.slice(0, 5), intrinsics, budget, small, (): undefined => undefined)],
+      ["one camera", () => prepareRecoveryFeasibleMapWork(poses.slice(0, 1), landmarks, intrinsics, budget, small, (): undefined => undefined)],
+      ["tracks over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxTracks: 5 }, small, (): undefined => undefined)],
+      ["observations over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxObservations: 11 }, small, (): undefined => undefined)],
+      ["one calibration", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics.slice(0, 1), budget, small, (): undefined => undefined)],
+      ["a moved first camera", () => prepareRecoveryFeasibleMapWork(shifted, landmarks, intrinsics, budget, small, (): undefined => undefined)],
+      ["zero direction iterations", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, { ...small, directionBudget: { maxIterations: 0, maxEntries: 1, maxWork: 1 } }, (): undefined => undefined)],
     ];
     for (const [label, call] of cases) assert.throws(call, /camera-feasible:/u, label);
   });

@@ -10,6 +10,7 @@ import type { IPlanarSupportSearchEntry } from "./IPlanarSupportSearchEntry";
 import { PLANAR_SUPPORT_BOX_BUDGET } from "./PLANAR_SUPPORT_BOX_BUDGET";
 import { PLANAR_SUPPORT_LINKS } from "./PLANAR_SUPPORT_LINKS";
 import type { PlanarSupportBox } from "./PlanarSupportBox";
+import { closePlanarSupportBoundary, PLANAR_SUPPORT_BOUNDARY_TRIALS } from "./closePlanarSupportBoundary";
 import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";
 import { preparePlanarSupportBounds } from "./preparePlanarSupportBounds";
 import { preparePlanarSupportCandidate } from "./preparePlanarSupportCandidate";
@@ -101,13 +102,14 @@ export function projectPlanarSupport(
   const exact: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(nominal.z, nominal.heading, nominal.turn);
   if (exact !== undefined) return { success: true, value: exact };
 
-  const fits: ReturnType<typeof preparePlanarSupportBounds> = preparePlanarSupportBounds(props, roundoff);
+  const fits: ReturnType<typeof preparePlanarSupportBounds> = preparePlanarSupportBounds(props, roundoff, angleRoundoff);
   const queue = createBinaryMinHeap<IPlanarSupportSearchEntry>((a, b) => a.rank < b.rank || (a.rank === b.rank && a.visit < b.visit));
   const angleStep: number = FILM_REFINEMENT_ANGLE * DEG2RAD;
   let visit: number = 0;
   let stoppedAtResolution: boolean = false;
   enqueue({ z, heading: directions, turn: joints.fourth });
-  for (let checked: number = 0; queue.size() !== 0 && checked < PLANAR_SUPPORT_BOX_BUDGET; ++checked) {
+  const midpointBudget: number = PLANAR_SUPPORT_BOX_BUDGET - PLANAR_SUPPORT_BOUNDARY_TRIALS;
+  for (let checked: number = 0; queue.size() !== 0 && checked < midpointBudget; ++checked) {
     const { box }: IPlanarSupportSearchEntry = queue.pop();
     const center: IPlanarSupportCoordinates<number> = {
       z: middle(box.z),
@@ -137,9 +139,12 @@ export function projectPlanarSupport(
     }
   }
 
-  return queue.size() !== 0 || stoppedAtResolution
+  if (queue.size() === 0 && !stoppedAtResolution)
+    return refuse("infeasible", "The bounded terminal positions and angles cannot close the proximal links above the floor.");
+  const boundary: AutoMovieEnginePlanarSupport.IPose | undefined = closePlanarSupportBoundary(props, z, roundoff, angleRoundoff, candidate);
+  return boundary === undefined
     ? refuse("resolution", "The remaining support region reached the preparation resolution or work budget.")
-    : refuse("infeasible", "The bounded terminal positions and angles cannot close the proximal links above the floor.");
+    : { success: true, value: boundary };
 
   function enqueue(box: PlanarSupportBox): void {
     if (!fits(box)) return;

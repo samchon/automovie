@@ -9,11 +9,13 @@ import type {
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryChartRefinementClosure,
   IAutoMovieRecoveryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   prepareRecoveryChartLeafBoundary,
 } from "../chart-boundaries/prepareRecoveryChartLeafBoundary";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { closeRecoveryChartRefinement } from "./closeRecoveryChartRefinement";
 import {
   collectRecoveryChartAreaObservations,
@@ -28,7 +30,7 @@ import { prepareRecoveryChartCollar } from "./prepareRecoveryChartCollar";
  */
 export function fitRecoveryChartLeaf(
   input: IAutoMovieRecoveryChartLeafFit.IInput,
-): IAutoMovieRecoveryChartLeafFit.IResult {
+): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
   const splits: NonNullable<
       IAutoMovieRecoveryChartCollar.IInput["splits"]
     >[number][] = [],
@@ -39,21 +41,45 @@ export function fitRecoveryChartLeaf(
     retainedEnclosureMm:
       | IAutoMovieRecoveryChartFit.IInput["enclosureMm"]
       | undefined;
+  function retainFailure(
+    failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
+    round: number,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryChartLeafFit.IResult | null, IAutoMovieRecoveryError> {
+    if (previous !== undefined)
+      previous.refinement = {
+        rounds: round,
+        reason: "local-refinement-closure-or-budget-failed-prior-area-best-retained",
+        residualsMm: [...residualsMm],
+        areaRmsMm: [...areaRmsMm],
+        attemptedPatches: [...attemptedPatches],
+      };
+    return { ...failure, value: previous ?? null };
+  }
   for (let round: number = 0; ; round++)
     try {
-      const layout: IAutoMovieRecoveryChartCollar.IResult = prepareRecoveryChartCollar(
+      const prepared: ReturnType<typeof prepareRecoveryChartCollar> = prepareRecoveryChartCollar(
         {
           knots: input.knots,
           maxLeaves: input.maxPatches,
           splits,
         },
       );
-      const registry: IAutoMovieRecoveryChartLeafControls.IResult = createRecoveryChartLeafControls(
+      if (!prepared.success) return retainFailure({
+        ...prepared,
+        errors: prepared.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+          ...finding,
+          path: finding.path === "$input.maxLeaves" ? "$input.maxPatches" : finding.path,
+        })),
+      }, round);
+      const layout: IAutoMovieRecoveryChartCollar.IResult = prepared.value;
+      const registered: ReturnType<typeof createRecoveryChartLeafControls> = createRecoveryChartLeafControls(
         {
           leaves: layout.leaves,
           maxControls: 16 * input.maxPatches,
         },
       );
+      if (!registered.success) return retainFailure(registered, round);
+      const registry: IAutoMovieRecoveryChartLeafControls.IResult = registered.value;
       const patches: IRecoveryChartLeafFitPatch[] = registry.patches.map(
         (
           patch: IAutoMovieRecoveryChartLeafControls.IResult["patches"][number],
@@ -62,8 +88,9 @@ export function fitRecoveryChartLeaf(
           controlIds: patch.controlIds,
         }),
       );
-      const controls: (Readonly<AutoMovieVector3Tuple> | null)[] =
-        prepareRecoveryChartLeafBoundary(input, registry);
+      const boundary: ReturnType<typeof prepareRecoveryChartLeafBoundary> = prepareRecoveryChartLeafBoundary(input, registry);
+      if (!boundary.success) return retainFailure(boundary, round);
+      const controls: (Readonly<AutoMovieVector3Tuple> | null)[] = boundary.value;
       let initialControlsMm: Readonly<AutoMovieVector3Tuple>[] | undefined,
         prolongationDifferenceMm: number = 0;
       if (previous) {
@@ -187,7 +214,7 @@ export function fitRecoveryChartLeaf(
     }
       const weights: Float64Array = new Float64Array(input.verticesMm.length);
       let sourceAreaMm2: number = 0;
-      for (const t of input.triangles) {
+      for (const [index, t] of input.triangles.entries()) {
         const a: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[0]]!,
           b: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[1]]!,
           c: Readonly<AutoMovieVector3Tuple> = input.verticesMm[t[2]]!;
@@ -204,7 +231,12 @@ export function fitRecoveryChartLeaf(
             x[0]! * y[1]! - x[1]! * y[0]!,
           ) / 2;
         if (area <= 0)
-          throw new Error("Positive private source triangles are required");
+          return retainFailure(refuseRecoveryAdmission(
+            `$input.triangles[${index}]`, { triangle: t, area },
+            "A noncollapsed registered source triangle.",
+            "Positive private source triangles are required",
+            "Correct the triangle to use three vertices enclosing positive area.",
+          ), round);
         sourceAreaMm2 += area;
         for (const id of t) weights[id] += area / 3;
         add(
@@ -260,33 +292,25 @@ export function fitRecoveryChartLeaf(
       ];
       // The initial problem owns the box; restricted boundary hulls cannot shrink it.
       retainedEnclosureMm ??= { lower, upper };
-      let area: IAutoMovieRecoveryChartAreaObservations.IResult | undefined,
-        reason: string | null = null,
-        findings: readonly IAutoMovieRecoveryError[] = [];
-      try {
-        const quadrature: ReturnType<typeof collectRecoveryChartAreaObservations> = collectRecoveryChartAreaObservations({
-          verticesMm: input.verticesMm,
-          triangles: input.triangles,
-          parameters: input.parameters,
-          u: [0, 1],
-          v: [0, 1],
-          rectangles: layout.leaves.map(
-            (
-              leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
-            ): [number, number, number, number] => leaf.bounds,
-          ),
-          maxObservations: input.maxObservationRows,
-          physicalGradientLengthMm: input.physicalGradientLengthMm,
-        });
-        if (quadrature.success) area = quadrature.value;
-        else {
-          findings = quadrature.errors;
-          reason = findings.map(({ reason: cause }): string => cause).join("\n");
-        }
-      } catch (failure: unknown) {
-        reason = failure instanceof Error ? failure.message : String(failure);
-      }
-      const joint: IAutoMovieRecoveryChartFit.IResult = fitRecoveryChart({
+      const quadrature: ReturnType<typeof collectRecoveryChartAreaObservations> = collectRecoveryChartAreaObservations({
+        verticesMm: input.verticesMm,
+        triangles: input.triangles,
+        parameters: input.parameters,
+        u: [0, 1],
+        v: [0, 1],
+        rectangles: layout.leaves.map(
+          (
+            leaf: IAutoMovieRecoveryChartCollar.IResult["leaves"][number],
+          ): [number, number, number, number] => leaf.bounds,
+        ),
+        maxObservations: input.maxObservationRows,
+        physicalGradientLengthMm: input.physicalGradientLengthMm,
+      });
+      if (!quadrature.success && previous !== undefined) return retainFailure(quadrature, round);
+      const area: IAutoMovieRecoveryChartAreaObservations.IResult | null = quadrature.success ? quadrature.value : null;
+      const findings: readonly IAutoMovieRecoveryError[] = quadrature.success ? [] : quadrature.errors;
+      const reason: string | null = quadrature.success ? null : findings.map(({ reason: cause }): string => cause).join("\n");
+      const fitted: ReturnType<typeof fitRecoveryChart> = fitRecoveryChart({
         controls,
         patches: patches.map(
           (
@@ -307,6 +331,9 @@ export function fitRecoveryChartLeaf(
         gradientTolerance: 1e-10,
         maxIterations: input.maxIterations,
       });
+      if (!fitted.success && (previous !== undefined || fitted.value === null))
+        return retainFailure({ ...fitted, errors: [...findings, ...fitted.errors] }, round);
+      const joint: IAutoMovieRecoveryChartFit.IResult = fitted.value!;
       if (previous)
         joint.diagnostics.push(
           `Previous field initialized by tensor de Casteljau restriction; maximum duplicate-owner binary64 differenceMm=${prolongationDifferenceMm}; initialization is not an exact-arithmetic certificate`,
@@ -345,13 +372,13 @@ export function fitRecoveryChartLeaf(
           ),
         },
         areaObservation: {
-          qualified: area !== undefined,
+          qualified: area !== null,
           rows: area?.observations.length ?? observations.length,
           sourceAreaMm2,
           quadratureMinimumRows: 49 * input.triangles.length,
-          integratedAreaMm2: area?.integratedAreaMm2 ?? null,
+          integratedAreaMm2: quadrature.value?.integratedAreaMm2 ?? null,
           maximumRelativeAreaDiscrepancy:
-            area?.maximumRelativeAreaDiscrepancy ?? null,
+            quadrature.value?.maximumRelativeAreaDiscrepancy ?? null,
           reason,
           ...(findings.length === 0 ? {} : { findings }),
         },
@@ -365,10 +392,11 @@ export function fitRecoveryChartLeaf(
           attemptedPatches: [...attemptedPatches],
         },
       };
+      if (!fitted.success) return { ...fitted, value: candidate, errors: [...findings, ...fitted.errors] };
+      if (!quadrature.success) return { ...quadrature, value: candidate };
       if (
         previous &&
-        (!area ||
-          joint.rmsMm > previous.joint.rmsMm ||
+        (joint.rmsMm > previous.joint.rmsMm ||
           joint.objectiveRmsMm >= previous.joint.objectiveRmsMm)
       ) {
         previous.refinement = {
@@ -376,7 +404,7 @@ export function fitRecoveryChartLeaf(
           reason:
             "local-refinement-did-not-improve-declared-objective-without-area-regression",
         };
-        return previous;
+        return { success: true, value: previous };
       }
       const deficient: boolean =
         (joint.observationRank !== null &&
@@ -384,7 +412,6 @@ export function fitRecoveryChartLeaf(
         (joint.dataRowRank !== null &&
           joint.dataRowRank < joint.unknownControls);
       if (
-        !area ||
         joint.freeSupportMaximumMm <= input.toleranceMm ||
         deficient ||
         joint.unsupportedControls > 0 ||
@@ -392,7 +419,7 @@ export function fitRecoveryChartLeaf(
           input.toleranceMm ** 2 ||
         round >= input.maxRefinements
       )
-        return candidate;
+        return { success: true, value: candidate };
       let planned: typeof layout.leaves = layout.leaves;
       const wave: typeof splits = [];
       const marked: number[] = patches
@@ -466,7 +493,7 @@ export function fitRecoveryChartLeaf(
       }
       if (!wave.length) {
         candidate.refinement.reason = "no-residual-split-closure-within-budget";
-        return candidate;
+        return { success: true, value: candidate };
       }
       previous = candidate;
       splits.push(...wave);
@@ -483,7 +510,7 @@ export function fitRecoveryChartLeaf(
       previous.joint.diagnostics.push(
         `Local refinement failed atomically: ${failure instanceof Error ? failure.message : String(failure)}`,
       );
-      return previous;
+      return { success: true, value: previous };
     }
 }
 

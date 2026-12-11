@@ -8,7 +8,7 @@ describe("admitRecoveryMapCurvature", (): void => {
     // The camera and point dimensions determine the retained coefficients
     // before any curvature can be admitted.
     let charged: number = 0;
-    function charge(work: number): void {
+    function charge(work: number): undefined {
       charged += work;
     }
     const roomy = requireRecoveryValue(admitRecoveryMapCurvature(6, 2, 4, 100, 100000, 100000, charge));

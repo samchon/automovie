@@ -359,6 +359,22 @@ export namespace IAutoMovieContourLoft64 {
   /** Describe an unsupported relationship between saved cuts. */
   export interface IUnresolvedRelationship {
     /**
+     * Ordinal of the authored interval in the input array, when this record
+     * belongs to one declared group.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    interval?: number;
+    /**
+     * Ordinal of the authored group within that interval. Omitted for
+     * relationships without a single declared group.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    group?: number;
+    /**
      * Lower saved cut coordinate bounding the unresolved relationship,
      * millimetres.
      */

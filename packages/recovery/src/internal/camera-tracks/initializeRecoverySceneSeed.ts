@@ -24,7 +24,7 @@ export function initializeRecoverySceneSeed(
   pairs: readonly IAutoMovieRecoveryTrackPair[],
   tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraPairEstimate | null> {
+): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraPairEstimate | null> {
   const seedKeys: Set<string> = new Set();
   for (const track of tracks) {
     const first: IAutoMovieRecoveryMapObservation | undefined =

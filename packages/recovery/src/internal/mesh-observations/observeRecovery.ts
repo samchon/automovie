@@ -114,12 +114,21 @@ export function observeRecovery(
           report.isolatedContactsMm.length > 0 ||
           report.diagnostics.length > 0,
       );
-    return completeRecovery(
+    const complete = completeRecovery(
       operator,
       partial ? "partial" : "complete",
       coefficients(value),
       value.diagnostics.slice(),
     );
+    const findings = value.reports.flatMap((report, index) =>
+      (report.findings ?? []).map((finding) => ({
+        ...finding,
+        path: finding.path.replace(/^\$input/, `$input.sections[${index}]`),
+      })),
+    );
+    return complete.success && findings.length > 0
+      ? { ...complete, success: false, type: "partial", errors: findings }
+      : complete;
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,

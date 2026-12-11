@@ -357,7 +357,7 @@ export function observeRecoverySections<
           !terminal.singleTipQualified,
       ) ??
         false);
-    return completeRecovery(
+    const complete = completeRecovery(
       operator,
       partial ? "partial" : "complete",
       observation(),
@@ -373,6 +373,15 @@ export function observeRecoverySections<
         ) ?? []),
       ],
     );
+    const errors: IAutoMovieRecoveryError[] = reports.flatMap((report, index) =>
+      (report.findings ?? []).map((finding): IAutoMovieRecoveryError => ({
+        ...finding,
+        path: finding.path.replace(/^\$input/, `$input.sections[${index}]`),
+      })),
+    );
+    return complete.success && errors.length > 0
+      ? { ...complete, success: false, type: "partial", errors }
+      : complete;
   } catch (error: unknown) {
     return terminateRecovery(
       operator,

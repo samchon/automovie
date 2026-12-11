@@ -7,16 +7,16 @@ import type { IAutoMovieError } from "./IAutoMovieError";
  */
 export type IAutoMovieResult<
   T,
-  ErrorT extends IAutoMovieError = IAutoMovieError,
-  FallbackT = T,
+  Error extends IAutoMovieError = IAutoMovieError,
+  Fallback = T,
 > =
-  | IAutoMovieResult.ISuccess<T, ErrorT>
-  | IAutoMovieResult.IFailure<FallbackT, ErrorT>;
+  | IAutoMovieResult.ISuccess<T, Error>
+  | IAutoMovieResult.IFailure<Fallback, Error>;
 
 /** Branch shapes of a public SDK operation result. */
 export namespace IAutoMovieResult {
   /** Successful realization of the requested operation. */
-  export interface ISuccess<T, ErrorT extends IAutoMovieError = IAutoMovieError> {
+  export interface ISuccess<T, Error extends IAutoMovieError = IAutoMovieError> {
     /** Successful realization discriminant. */
     readonly success: true;
 
@@ -24,11 +24,11 @@ export namespace IAutoMovieResult {
     readonly value: T;
 
     /** Non-blocking findings in the order documented by the operation. */
-    readonly warnings?: readonly ErrorT[];
+    readonly warnings?: readonly Error[];
   }
 
   /** The operation's reported value and its collected errors. */
-  export interface IFailure<T, ErrorT extends IAutoMovieError = IAutoMovieError> {
+  export interface IFailure<T, Error extends IAutoMovieError = IAutoMovieError> {
     /** Failed realization discriminant. */
     readonly success: false;
 
@@ -36,9 +36,9 @@ export namespace IAutoMovieResult {
     readonly value: T;
 
     /** Error-severity findings in the order documented by the operation. */
-    readonly errors: readonly ErrorT[];
+    readonly errors: readonly Error[];
 
     /** Non-blocking findings collected alongside those errors. */
-    readonly warnings?: readonly ErrorT[];
+    readonly warnings?: readonly Error[];
   }
 }

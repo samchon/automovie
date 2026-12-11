@@ -83,14 +83,18 @@ describe("observeRecoverySlabs", (): void => {
     assert.deepEqual([unbound.type, recoveryReasons(unbound)], ["refused", ["Saved section 1: saved and raw contour counts differ"]]);
   });
 
-  test("stops before work when cancelled and fails on an unresolved plane", (): void => {
+  test("stops before work when cancelled and refuses an unresolved plane at its source", (): void => {
     const cancelled = observeRecoverySlabs(input, { cancelled: (): boolean => true });
     assert.equal(cancelled.success, false);
     assert.equal(cancelled.value, null);
     assert.deepEqual([cancelled.type, recoveryReasons(cancelled)], ["cancelled", ["Recovery cancelled at source-slab-admission"]]);
     assert.equal(cancelled.errors[0]?.path, "source-slab-admission");
     const parallel = observeRecoverySlabs({ ...input, reference: [0, 0, 2] });
-    assert.deepEqual([parallel.type, recoveryReasons(parallel)], ["failed", ["Plane reference is parallel to its normal"]]);
+    assert.ok(!parallel.success);
+    assert.equal(parallel.value, null);
+    assert.deepEqual([parallel.type, parallel.errors[0]?.path, recoveryReasons(parallel)], [
+      "refused", "$input.reference", ["Plane reference is parallel to its normal"],
+    ]);
   });
 
   test("retains a bound cut when cancelled before observing slabs", (): void => {

@@ -10,7 +10,7 @@ import type {
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryError,
-  IAutoMovieRecoveryImageChartAssert,
+  IAutoMovieRecoveryImageChartPreparation,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
   IAutoMovieRecoveryImageSupportsPreparation,
@@ -44,8 +44,8 @@ import {
   prepareRecoveryMeshIncidence,
 } from "../internal/chart-topology/prepareRecoveryMeshIncidence";
 import {
-  assertRecoveryImageChart,
-} from "../internal/image-observations/assertRecoveryImageChart";
+  prepareRecoveryImageChart,
+} from "../internal/image-observations/prepareRecoveryImageChart";
 import {
   prepareRecoveryImageSupports,
 } from "../internal/image-observations/prepareRecoveryImageSupports";
@@ -104,13 +104,13 @@ export namespace AutoMovieRecoveryShape {
    * camera uncertainty. A chart whose frame offset overwhelms pixel increments
    * refuses instead of publishing aliased stations as calibrated measurements.
    */
-  export function assertImageChart(
+  export function prepareImageChart(
     view: Pick<
       IAutoMovieRecoveryImageInput["views"][number],
       "width" | "height" | "camera"
     >,
-  ): IAutoMovieRecoveryImageChartAssert.IResult {
-    return assertRecoveryImageChart(view);
+  ): IAutoMovieResult<IAutoMovieRecoveryImageChartPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+    return prepareRecoveryImageChart(view);
   }
 
   /**
@@ -224,7 +224,7 @@ export namespace AutoMovieRecoveryShape {
   export function prepareChartLeafBoundary(
     input: IAutoMovieRecoveryChartLeafFit.IInput,
     registry: IAutoMovieRecoveryChartLeafControls.IResult,
-  ): (Readonly<AutoMovieVector3Tuple> | null)[] {
+  ): IAutoMovieResult<(Readonly<AutoMovieVector3Tuple> | null)[], IAutoMovieRecoveryError.IAdmission, null> {
     return prepareRecoveryChartLeafBoundary(input, registry);
   }
 
@@ -274,7 +274,7 @@ export namespace AutoMovieRecoveryShape {
   export function prepareImageSupports(
     observation: IAutoMovieRecoveryImageObservation,
     limits: IAutoMovieRecoveryImageSupportsPreparation.ILimits,
-  ): IAutoMovieRecoveryImageSupportsPreparation.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryImageSupportsPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return prepareRecoveryImageSupports(observation, limits);
   }
 
@@ -300,7 +300,7 @@ export namespace AutoMovieRecoveryShape {
    */
   export function refineChartBoundaryChords(
     input: IAutoMovieRecoveryChartBoundaryChordsRefinement.IInput,
-  ): IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return refineRecoveryChartBoundaryChords(input);
   }
 }

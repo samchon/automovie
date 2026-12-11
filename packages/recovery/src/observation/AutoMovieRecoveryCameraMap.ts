@@ -328,7 +328,7 @@ export namespace AutoMovieRecoveryCameraMap {
       IAutoMovieRecoveryCameraChartCreation.IResult,
     ],
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraPairEstimate | null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraPairEstimate | null> {
     return createRecoveryCameraEstimate(
       input,
       features,

@@ -96,7 +96,7 @@ export function compileRecoverySupportLoft(
     const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
     if (!realized.success && realized.value === null)
       return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
-    const generated: NonNullable<(typeof realized)["value"]> = realized.value;
+    const generated: NonNullable<(typeof realized)["value"]> = realized.value!;
     const value: IAutoMovieRecoverySupportRealization = {
         model: {
           id: recipe.objectId,

@@ -51,7 +51,7 @@ describe("refineRecoveryFeasibleState", (): void => {
           number,
           (IAutoMovieRecoveryUntiltedEstimate | null)?,
         ]
-      ): void => {
+      ): undefined => {
         argumentsCount = args.length;
         notifications++;
         const current: IAutoMovieRecoveryUntiltedEstimate | null | undefined =
@@ -253,7 +253,7 @@ describe("refineRecoveryFeasibleState", (): void => {
       requireRecoveryValue(refineRecoveryFeasibleState(
         {
           ...problem,
-          accepted: (): void => {
+          accepted: (): never => {
             throw marker;
           },
         },
@@ -349,7 +349,7 @@ describe("refineRecoveryFeasibleState", (): void => {
         increment: readonly number[],
         oldCost: number,
         newCost: number,
-      ): void => {
+      ): undefined => {
         notifications[at]++;
         function objective(q: readonly number[]): number {
           return specifications[at % 3].residuals(q).reduce(
@@ -635,9 +635,7 @@ describe("refineRecoveryFeasibleState", (): void => {
           ): ReturnType<
             IAutoMovieRecoveryFeasibleProblem<number[]>["linearize"]
           > => {
-            const rows: ReturnType<
-              IAutoMovieRecoveryFeasibleProblem<number[]>["linearize"]
-            >["rows"] = [
+            const rows: IAutoMovieRecoveryFeasibleModel["rows"] = [
               {
                 indices: [0, 1],
                 values: [0, -0.01 + (kind === "cost" ? 4 * state[1] : 0)],

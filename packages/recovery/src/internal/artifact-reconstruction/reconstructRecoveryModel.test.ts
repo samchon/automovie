@@ -34,6 +34,11 @@ describe("reconstructRecoveryModel", (): void => {
     const result = reconstructWithoutChanging(prism.makeInput(true));
     assert.ok(result.success && result.type === "partial" && result.value !== null);
     prism.measure(result);
+    const warning = result.warnings?.find(({ kind }) => kind === "geometry");
+    assert.ok(warning?.kind === "geometry");
+    assert.equal(warning.severity, "warning");
+    assert.equal(warning.source.path, "$input.intervals[0].groups[1]");
+    assert.equal(warning.source.reason, "General domain intentionally unsupported");
     assert.ok(
       result.value.unresolved.some(
         (record) =>
@@ -42,6 +47,23 @@ describe("reconstructRecoveryModel", (): void => {
           record.reason === "General domain intentionally unsupported",
       ),
     );
+  });
+
+  test("preserves an authored interval refusal and the independent lofted prism", (): void => {
+    const input: prism.Input = prism.makeInput(false);
+    const invalid: NonNullable<prism.Input["loft"]["intervals"]>[number] = {
+      beforeMm: 0, afterMm: 4, groups: [],
+    };
+    const result = reconstructWithoutChanging({
+      ...input,
+      loft: { ...input.loft, intervals: [invalid, ...input.loft.intervals!] },
+    });
+    assert.ok(!result.success && result.type === "partial");
+    const finding = result.errors[0];
+    assert.ok(finding?.kind === "geometry");
+    assert.equal(finding.source.path, "$input.intervals[0]");
+    assert.equal(finding.severity, "error");
+    assert.ok(result.value.model.parts.length > 0);
   });
 
   test("keeps successful geometry partial when the supplied sections are a prefix", (): void => {

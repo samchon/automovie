@@ -90,7 +90,8 @@ export namespace AutoMovieEnginePlanarSupport {
 
   /**
    * Try the nominal pose first, then search bounded terminal positions and
-   * angles near it. Every returned pose respects the supplied joint intervals,
+   * angles near it. If the midpoint trials are unresolved, try exact contact
+   * at the proximal angular bounds. Every returned pose respects the supplied joint intervals,
    * leaves every link above the floor and seats the terminal surface at the
    * requested height, to arithmetic roundoff. At the film's preparation
    * resolution or work budget, an unevaluated pose is reported as unresolved.

@@ -122,6 +122,80 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
     near(result.value.points.firstEnd.y, 1 + RADIUS);
   });
 
+  test("proves an impossible proximal capsule fold before reaching search resolution", (): void => {
+    const root = { x: 0.1674309493462425, y: 0.23207720321769792, z: 0.6560589522070399 };
+    const input: Support.IProps = {
+      root,
+      links: {
+        first: { type: "capsule", radius: 0.08733532615799178, length: 0.3001159389792809 },
+        second: { type: "capsule", radius: 0.055577025736903866, length: 0.3747479449688373 },
+        third: { type: "capsule", radius: 0.03493413046319671, length: 0.2747092986424106 },
+        fourth: { type: "cylinder", radius: 0.03493413046319671, length: 0.18102231240020117 },
+      },
+      joints: {
+        first: { minimum: -1.1274607276202617, maximum: 0.617868524374068 },
+        second: { minimum: 0.5480333851262187, maximum: 2.4137903555081572 },
+        third: { minimum: -2.7785641691749725, maximum: Math.PI },
+        fourth: { minimum: -1.308996938995747, maximum: 3.7105699897399447 },
+      },
+      floor: 0,
+      terminal: { minimum: -0.4745365427836903, maximum: 1.7866544471977701, preferred: 0.525320578946368 },
+      preferred: { third: -1.9198621771937625, fourth: 0.08726646259971647 },
+      bend: -1,
+    };
+    // Clearing the larger upper capsule forces a negative first heading.
+    // Even at their separate height maxima neither link can lift the second
+    // joint above the lower capsule's floor clearance.
+    const { first, second } = input.links;
+    const firstHeadingLimit: number = Math.acos((root.y - first.radius) / first.length);
+    assert.ok(input.joints.first.maximum < firstHeadingLimit);
+    const mostUpwardSecond: number = Math.max(
+      Math.abs(input.joints.first.minimum + input.joints.second.minimum),
+      Math.abs(input.joints.second.maximum - firstHeadingLimit),
+    );
+    assert.ok(mostUpwardSecond < Math.PI);
+    const secondEndMaximum: number = root.y
+      - first.length * Math.cos(input.joints.first.minimum)
+      - second.length * Math.cos(mostUpwardSecond);
+    assert.ok(secondEndMaximum < second.radius);
+    const result = Support.project(input);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, cause }) => [path, cause]), [["$input.terminal", "infeasible"]]);
+  });
+
+  test("finds terminal contact near the limits of a tightly folded proximal pair", (): void => {
+    const radius: number = 0.01577225486040683;
+    const input: Support.IProps = {
+      root: { x: 0.06969999999999998, y: 0.10430023153558737, z: 0.3596242 },
+      links: {
+        first: { type: "capsule", radius, length: 0.1510324612232229 },
+        second: { type: "capsule", radius, length: 0.18711698637447646 },
+        third: { type: "capsule", radius, length: 0.06227811789929702 },
+        fourth: { type: "cylinder", radius, length: 0.03076312091539499 },
+      },
+      joints: {
+        first: { minimum: -1.11713717747401, maximum: 0.6281920745203197 },
+        second: { minimum: -0.2792526803190929, maximum: 2.7052603405912103 },
+        third: { minimum: -2.8274333882308142, maximum: 0.6981317007977315 },
+        fourth: { minimum: -1.372341530194268, maximum: 0.634787109599211 },
+      },
+      floor: 0,
+      terminal: { minimum: -0.07156648641239144, maximum: 0.7908148864123914, preferred: 0.3527312754667402 },
+      preferred: { third: -2.0943951023931953, fourth: -0.8726646259971648 },
+      bend: -1,
+    };
+    const nominal = Support.close(input);
+    assert.ok(!nominal.success);
+
+    const result = Support.project(input);
+    assert.ok(result.success, result.success ? undefined : result.errors[0]?.reason);
+    const { points, directions } = result.value;
+    assert.ok(Math.min(points.root.y, points.firstEnd.y, points.secondEnd.y, points.thirdEnd.y) >= radius - 1e-12);
+    assert.ok(input.terminal.minimum <= points.terminal.z && points.terminal.z <= input.terminal.maximum);
+    near(Math.min(points.thirdEnd.y, points.terminal.y), radius * Math.abs(Math.sin(directions.fourth)));
+    assert.equal(result.value.bend, -1);
+  });
+
   test("gathers bad input paths and distinguishes beyond-reach terminal placement", (): void => {
     const input: Support.IProps = {
       root: { x: 0, y: 3 + RADIUS, z: 0 },

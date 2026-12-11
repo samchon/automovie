@@ -54,7 +54,7 @@ describe("prepareRecoveryFeasibleMapReporting", (): void => {
       intrinsics,
       budget,
       options(11512),
-      (amount: number): void => {
+      (amount: number): undefined => {
         charged += amount;
       },
     );
@@ -67,7 +67,7 @@ describe("prepareRecoveryFeasibleMapReporting", (): void => {
 
   test("refuses a fit whose retained arrays exceed the reporting remainder", (): void => {
     const result: ReturnType<typeof prepareRecoveryFeasibleMapReporting> =
-      prepareRecoveryFeasibleMapReporting(poses, landmarks, intrinsics, budget, options(11511), (): void => {});
+      prepareRecoveryFeasibleMapReporting(poses, landmarks, intrinsics, budget, options(11511), (): undefined => undefined);
     assert.ok(!result.success);
     assert.equal(result.value, null);
     assert.deepEqual(
@@ -85,7 +85,7 @@ describe("prepareRecoveryFeasibleMapReporting", (): void => {
       intrinsics,
       budget,
       options(11512),
-      (amount: number): void => {
+      (amount: number): undefined => {
         charged += amount;
       },
       capacity,
@@ -104,7 +104,7 @@ describe("prepareRecoveryFeasibleMapReporting", (): void => {
     ];
     for (const capacity of cases)
       assert.throws(
-        () => prepareRecoveryFeasibleMapReporting(poses, landmarks, intrinsics, budget, options(11512), (): void => {}, capacity),
+        () => prepareRecoveryFeasibleMapReporting(poses, landmarks, intrinsics, budget, options(11512), (): undefined => undefined, capacity),
         /owned reporting capacity/u,
         JSON.stringify(capacity),
       );

@@ -117,7 +117,7 @@ export function observeRecoverySection(
         )
           corners.push(i);
       }
-      const fit: IAutoMoviePolylineFit = fitRecoveryBezierPolyline(
+      const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
         {
           name: `${input.name ?? "section"}.${coordinateMm}.contour.${ci}`,
           pointsMm: points,
@@ -143,6 +143,20 @@ export function observeRecoverySection(
               });
             },
       );
+      if (!fitted.success) {
+        const findings: IAutoMovieRecoveryError[] = fitted.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+          ...finding,
+          path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
+        }));
+        (report.findings ??= []).push(...findings);
+        if (fitted.value !== null) (report.partial ??= []).push(fitted.value);
+        const diagnostic: string = findings.map(({ reason }) => reason).join("; ");
+        if (input.onSourceLineage) publication = { success: false, type: "failed", diagnostic };
+        defects.push(faceSupport);
+        report.diagnostics.push(`Contour ${ci} unresolved: ${diagnostic}`);
+        continue;
+      }
+      const fit: IAutoMoviePolylineFit = fitted.value;
       if (accepted !== undefined)
         acceptedFit = { contourIndex: ci, reversed, spans: accepted };
       observations += points.length;

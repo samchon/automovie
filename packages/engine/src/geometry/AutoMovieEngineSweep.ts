@@ -545,19 +545,17 @@ export namespace AutoMovieEngineSweep {
   /**
    * Prepare a spine transport from the authored path.
    *
-   * The frame table is optional. Degenerate tangents and rejected transport
-   * inputs throw.
+   * The frame table is optional. Refusals locate an inadmissible tangent or
+   * transport premise on the authored spine.
    *
    * @param spine The spine, only read.
    * @param frames Whether the transport builds its frame table.
-   * @returns The updated transport.
-   * @throws Error when an end tangent is zero, and whatever
-   *   `transportSweepSpine` and its `update` refuse.
+   * @returns The updated transport or the originating geometry finding.
    */
   export function loadSweepSpine(
     spine: IAutoMovieSweepSpine,
     frames: boolean,
-  ): IAutoMovieSweepTransport {
+  ): IAutoMovieResult<IAutoMovieSweepTransport, IAutoMovieGeometryError, null> {
     return loadSweepSpineImplementation(spine, frames);
   }
 

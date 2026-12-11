@@ -74,6 +74,8 @@ export function fitRecoveryImageLoft(
       throw new Error(
         "invalid-image-fit: a named frame, three to maxViews observations, residual/rank thresholds and positive budgets required",
       );
+    const prepared: ReturnType<typeof prepareRecoveryImageSupports> = prepareRecoveryImageSupports(observation, policy);
+    if (!prepared.success) return { ...prepared, operator, type: "refused" };
     const {
       lower,
       upper,
@@ -81,7 +83,7 @@ export function fitRecoveryImageLoft(
       stations,
       supports,
     }: IAutoMovieRecoveryImageSupportsPreparation.IResult =
-      prepareRecoveryImageSupports(observation, policy);
+      prepared.value;
     const unique: number[] = [];
     for (const direction of directions) {
       const squared: number = direction.c * direction.c;

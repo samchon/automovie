@@ -73,8 +73,15 @@ export function reconstructRecoveryModel(
       ...membership.diagnostics,
     ];
     const contourFindings: readonly IAutoMovieRecoveryError.IGeometry[] = value.contourFindings ?? [];
-    const errors: IAutoMovieRecoveryError.IGeometry[] =
-      contourFindings.filter(({ severity }) => severity === "error");
+    const errors: IAutoMovieRecoveryError[] = [
+      ...contourFindings.filter(({ severity }) => severity === "error"),
+      ...canonical.reports.flatMap((report, index) =>
+        (report.findings ?? []).map((finding): IAutoMovieRecoveryError => ({
+          ...finding,
+          path: finding.path.replace(/^\$input/, `$input.reports[${index}]`),
+        })),
+      ),
+    ];
     const omitted: boolean =
       input.topologyGaps.length > 0 ||
       input.unconsumedEvents.length > 0 ||
@@ -93,6 +100,7 @@ export function reconstructRecoveryModel(
           member.admitted !== true,
       ) ||
       value.unresolved.length > 0 ||
+      errors.length > 0 ||
       contourFindings.length > 0 ||
       value.tensorReports.some(
         (report: (typeof value.tensorReports)[number]): boolean =>

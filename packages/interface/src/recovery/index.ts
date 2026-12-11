@@ -177,7 +177,7 @@ export type * from "./IAutoMovieRecoveryImageBackground";
 export type * from "./IAutoMovieRecoveryImageBudget";
 export type * from "./IAutoMovieRecoveryImageCamera";
 export type * from "./IAutoMovieRecoveryImageChart";
-export type * from "./IAutoMovieRecoveryImageChartAssert";
+export type * from "./IAutoMovieRecoveryImageChartPreparation";
 export type * from "./IAutoMovieRecoveryImageDirectionRank";
 export type * from "./IAutoMovieRecoveryImageDirectionSolverCreation";
 export type * from "./IAutoMovieRecoveryImageFeaturesExtraction";

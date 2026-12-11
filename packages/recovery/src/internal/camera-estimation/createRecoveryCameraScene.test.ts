@@ -260,7 +260,7 @@ describe("createRecoveryCameraScene", (): void => {
         charts,
         fixture.pairs,
         fixture.comparisons,
-        (phase: string): void => {
+        (phase: string): undefined => {
           if (phase === "scene-seed-component") throw marker;
         },
         request(),

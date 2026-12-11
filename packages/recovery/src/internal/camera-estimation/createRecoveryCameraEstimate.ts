@@ -37,6 +37,7 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
+import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
  * Qualify the relative pose of two admitted calibrated views from their
@@ -51,7 +52,7 @@ export function createRecoveryCameraEstimate(
     IAutoMovieRecoveryCameraChartCreation.IResult,
   ],
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError.IInterruption, IAutoMovieRecoveryCameraPairEstimate | null> {
+): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraPairEstimate | null> {
   const identity: Pick<
     IAutoMovieRecoveryCameraPairEstimate.IObservations,
     "schema" | "objectId" | "cohort"
@@ -139,6 +140,7 @@ export function createRecoveryCameraEstimate(
     };
   }
   const refusalReasons: string[] = [];
+  const findings: IAutoMovieRecoveryError.IAdmission[] = [];
   const first: [number, number][] = matches.map(
     (match: (typeof matches)[number]): [number, number] => match.first,
   );
@@ -219,15 +221,26 @@ export function createRecoveryCameraEstimate(
   if (qualifying?.success === false) return interrupted(qualifying);
   if (epipolar.matrix !== null && indices.length >= 8) {
     try {
-      consensus.finalDesignSingularRatio = fitRecoveryEpipolarMatrix(
+      const design: ReturnType<typeof fitRecoveryEpipolarMatrix> = fitRecoveryEpipolarMatrix(
         inlierFirst,
         inlierSecond,
         p.minimumDesignSingularRatio,
         b.maxSingularSweeps,
-      ).designSingularRatio;
+      );
+      if (design.success) consensus.finalDesignSingularRatio = design.value.designSingularRatio;
+      else {
+        findings.push(...design.errors);
+        refusalReasons.push("final-design-degeneracy");
+      }
     } catch (error: unknown) {
       if (!isRecoveryCameraNumericalRefusal(error)) throw error;
       refusalReasons.push("final-design-degeneracy");
+      findings.push(...refuseRecoveryAdmission(
+        "$input.matches", { inlierIndices: indices, singularSweeps: b.maxSingularSweeps },
+        "A representable epipolar design on the retained inlier observations.",
+        error.message,
+        "Use distinct nondegenerate matches and sufficient singular-solver work.",
+      ).errors);
     }
     try {
       pose = selectRecoveryCameraPose(
@@ -383,5 +396,7 @@ export function createRecoveryCameraEstimate(
     };
   const finished: ReturnType<typeof checkpoint> = checkpoint("camera-qualification", 1, 1);
   if (finished?.success === false) return { ...finished, value: result };
-  return { success: true, value: result };
+  return findings.length === 0
+    ? { success: true, value: result }
+    : { success: false, value: result, errors: findings };
 }

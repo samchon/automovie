@@ -77,12 +77,17 @@ export function fitRecoveryHomographyConsensus(
     let candidate: IAutoMovieRecoveryHomographyFitting.IResult;
     let candidateScore: IAutoMovieRecoveryCameraResidualsScore.IResult;
     try {
-      candidate = fitRecoveryHomography(
+      const fitted: ReturnType<typeof fitRecoveryHomography> = fitRecoveryHomography(
         sample.map((at: number): readonly [number, number] => first[at]!),
         sample.map((at: number): readonly [number, number] => second[at]!),
         policy.minimumDesignSingularRatio,
         budget.maxSingularSweeps,
       );
+      if (!fitted.success) {
+        numericalRefusals++;
+        continue;
+      }
+      candidate = fitted.value;
       candidateScore = scoreRecoveryCameraResiduals(
         measureRecoveryHomographyErrors(candidate, first, second),
         policy.maximumHomographyTransferPx,
@@ -104,7 +109,7 @@ export function fitRecoveryHomographyConsensus(
       refit++
     ) {
       try {
-        const refined: typeof candidate = fitRecoveryHomography(
+        const fitted: ReturnType<typeof fitRecoveryHomography> = fitRecoveryHomography(
           candidateScore.indices.map(
             (at: number): readonly [number, number] => first[at]!,
           ),
@@ -114,6 +119,11 @@ export function fitRecoveryHomographyConsensus(
           policy.minimumDesignSingularRatio,
           budget.maxSingularSweeps,
         );
+        if (!fitted.success) {
+          refitRefusals++;
+          break;
+        }
+        const refined: typeof candidate = fitted.value;
         const next: typeof candidateScore = scoreRecoveryCameraResiduals(
           measureRecoveryHomographyErrors(refined, first, second),
           policy.maximumHomographyTransferPx,

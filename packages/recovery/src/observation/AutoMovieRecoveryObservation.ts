@@ -8,6 +8,8 @@ import type {
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
   IAutoMovieRecoveryAnnularChartPreparation,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
   IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryAtlasObservationCreases,
@@ -601,13 +603,12 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Reconcile chart sides over declared physical keys and base-edge cut
    * fractions. Return copied chart observations with fitted maximal-arc
-   * authority and measured displacement in millimetres. Ambiguous ancestry,
-   * collapsed incidence and unrepresentable phase throw. Missing banks remain
-   * diagnostic.
+   * authority and measured displacement in millimetres. Refusals preserve
+   * the original ancestry, incidence or phase finding.
    */
   export function reconcileChartBoundaryNetwork(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
-  ): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return reconcileRecoveryChartBoundaryNetwork(input);
   }
 
@@ -661,7 +662,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function prepareChartCollar(
     input: IAutoMovieRecoveryChartCollar.IInput,
-  ): IAutoMovieRecoveryChartCollar.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartCollar.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartCollar.IResult | null> {
     return prepareRecoveryChartCollar(input);
   }
 
@@ -718,8 +719,8 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Create a boundary owner for one fit policy in millimetres. For each
    * declared physical path, return a fitted cubic and its normalized phase
-   * registration. Reversed paths share the canonical fit. A conflicting
-   * measurement for an existing path throws. Keep the owner alive across all
+   * registration. Reversed paths share the canonical fit. Conflicting
+   * measurements preserve their original locations. Keep the owner alive across all
    * chart requests in the selected network.
    */
   export function createChartBoundary(
@@ -732,38 +733,37 @@ export namespace AutoMovieRecoveryObservation {
    * Insert registered base-edge cuts into the copied chart banks. Use registry
    * state from the same boundary selection. Preserve original triangle order
    * where faces are split and return the maximum measured point displacement in
-   * millimetres. Invalid ancestry, reversed incidence or a collapsed refined
-   * triangle throws.
+   * millimetres. Refusals identify invalid ancestry or triangle incidence.
    */
   export function augmentChartBoundaryNetwork(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
     context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieRecoveryError.IAdmission, null> {
     return augmentRecoveryChartBoundaryNetwork(input, context);
   }
 
   /**
    * Bind the augmented chart sides to fitted maximal physical arcs. Supply the
    * same registered selection used for augmentation. Return each oriented side
-   * with piece authority and normalized phase. Ambiguous or collapsed graph
-   * segments throw.
+   * with piece authority and normalized phase. Refusals identify ambiguous
+   * or collapsed graph segments.
    */
   export function bindChartBoundaryNetwork(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
     context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
-  ): IAutoMovieRecoveryChartBoundaryNetwork.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return bindRecoveryChartBoundaryNetwork(input, context);
   }
 
   /**
    * Create the registry for one selected boundary network. Borrow its
    * millimetre inputs and copy chart banks for later augmentation. Canonicalize
-   * insertion fractions under ordered base-edge identities. Conflicting keys,
-   * invalid insertion provenance or ambiguous chart identity throw.
+   * insertion fractions under ordered base-edge identities. Refusals identify
+   * conflicting keys, insertion provenance or chart identities.
    */
   export function createChartBoundaryNetworkRegistry(
     input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
-  ): IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryChartBoundaryNetworkRegistry(input);
   }
 
@@ -772,12 +772,12 @@ export namespace AutoMovieRecoveryObservation {
    *
    * Supply an exactly symmetric Gram matrix with nonnegative diagonal. Initial
    * values must be feasible and default to projected zero. At the attempt cap,
-   * returns the best retained feasible iterate. Invalid data, budget or row
-   * norm throws.
+   * returns the best retained feasible iterate. Refusals identify the
+   * failed premise and retain the best feasible iterate when available.
    */
   export function solveChartBox(
     input: IAutoMovieRecoveryChartBoxSolve.IInput,
-  ): IAutoMovieRecoveryChartBoxSolve.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartBoxSolve.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartBoxSolve.IResult | null> {
     return solveRecoveryChartBox(input);
   }
 
@@ -785,12 +785,12 @@ export namespace AutoMovieRecoveryObservation {
    * Flattens acyclic affine relations over original control IDs.
    *
    * Fixed coordinates and constants use millimetres. Signed coefficients
-   * combine by ID and exact zeros vanish. Cycles, conflicts, budget exhaustion
-   * or arithmetic overflow throw.
+   * combine by ID and exact zeros vanish. Refusals identify the control,
+   * relation or declared budget that failed.
    */
   export function relateChartControls(
     input: IAutoMovieRecoveryChartControlRelations.IInput,
-  ): IAutoMovieRecoveryChartControlRelations.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartControlRelations.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return relateRecoveryChartControls(input);
   }
 
@@ -798,11 +798,11 @@ export namespace AutoMovieRecoveryObservation {
    * Admit one chart enclosure, control registry and weighted observations
    * before building a sparse fit. Positions and enclosure use millimetres. The
    * returned preparation carries the origin and scale that normalize the fit.
-   * An unordered box, bad identities or nonpositive weights throw.
+   * Refusals identify the offending chart source or fit policy.
    */
   export function prepareChartFit(
     input: IAutoMovieRecoveryChartFit.IInput,
-  ): IAutoMovieRecoveryChartFitPrepare.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartFitPrepare.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return prepareRecoveryChartFit(input);
   }
 
@@ -837,14 +837,14 @@ export namespace AutoMovieRecoveryObservation {
   /**
    * Solve the prepared chart's sparse bounded control problem and reconstruct
    * its original millimetre coefficient registry. A warm start, when supplied,
-   * must address every coefficient inside the original enclosure. An
-   * unqualified reconstruction throws.
+   * must address every coefficient inside the original enclosure. A failed
+   * numerical proposal retains the best preceding feasible candidate.
    */
   export function solveChartFit(
     input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
     system: IAutoMovieRecoveryChartFitSystem.IResult,
-  ): IAutoMovieRecoveryChartFitSolve.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartFitSolve.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartFitSolve.IResult | null> {
     return solveRecoveryChartFit(input, prepared, system);
   }
 
@@ -852,12 +852,13 @@ export namespace AutoMovieRecoveryObservation {
    * Assemble weighted sparse normal equations from admitted chart
    * correspondence rows. Include optional signed physical-gradient observations
    * in the same declared units. Keep rank results and unsupported information
-   * separate from the numerical system. Malformed chart-local rows throw.
+   * separate from the numerical system. A malformed observation identifies
+   * the original row.
    */
   export function createChartFitSystem(
     input: IAutoMovieRecoveryChartFit.IInput,
     prepared: IAutoMovieRecoveryChartFitPrepare.IResult,
-  ): IAutoMovieRecoveryChartFitSystem.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartFitSystem.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryChartFitSystem(input, prepared);
   }
 
@@ -878,11 +879,11 @@ export namespace AutoMovieRecoveryObservation {
    * leaf partition. Shared UV endpoints identify common controls. Fine
    * subdivisions of one master boundary use its restriction. Invalid coverage,
    * nonnested overlaps, inconsistent equations or exceeded control counts
-   * throw.
+   * produce located refusals.
    */
   export function createChartLeafControls(
     input: IAutoMovieRecoveryChartLeafControls.IInput,
-  ): IAutoMovieRecoveryChartLeafControls.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafControls.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryChartLeafControls(input);
   }
 
@@ -895,7 +896,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function fitChartLeaf(
     input: IAutoMovieRecoveryChartLeafFit.IInput,
-  ): IAutoMovieRecoveryChartLeafFit.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartLeafFit.IResult, IAutoMovieRecoveryError, IAutoMovieRecoveryChartLeafFit.IResult | null> {
     return fitRecoveryChartLeaf(input);
   }
 
@@ -903,12 +904,12 @@ export namespace AutoMovieRecoveryObservation {
    * Build two physical tangent observation directions for one affine source
    * triangle and a leaf. Supply millimetre vertices, positive-oriented UV
    * coordinates and a positive leaf. The exchange length converts the
-   * derivative targets to millimetres. Unresolved geometry or arithmetic
-   * throws.
+   * derivative targets to millimetres. A refusal identifies the unresolved
+   * geometry or arithmetic.
    */
   export function createChartPhysicalJet(
     input: IAutoMovieRecoveryChartPhysicalJet.IInput,
-  ): IAutoMovieRecoveryChartPhysicalJet.IResult {
+  ): IAutoMovieResult<IAutoMovieRecoveryChartPhysicalJet.IResult, IAutoMovieRecoveryError.IAdmission, null> {
     return createRecoveryChartPhysicalJet(input);
   }
 

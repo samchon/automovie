@@ -49,6 +49,18 @@ describe("fitRecoveryImageLoft", (): void => {
     assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), frame: "" }, ellipse), /invalid-image-fit:/u, "frame");
   });
 
+  test("reports the original view row rejected by its metric pixel chart", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    const row = observation.views[0]!.rows[0]!;
+    row.lowerMm += 0.1;
+    const result = fitRecoveryImageLoft(observation, ellipse);
+    assert.ok(!result.success && result.type === "refused");
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.kind, "admission");
+    assert.equal(result.errors[0]?.path, "$input.views[0].rows[0]");
+    assert.equal(result.errors[0]?.value, row);
+  });
+
   test("returns cancelled before fitting and failed when the probe throws", (): void => {
     const cancelled = fitRecoveryImageLoft(measuredSections(), ellipse, { cancelled: (): boolean => true });
     assert.deepEqual(

@@ -184,8 +184,10 @@ export function observeRecoveryAtlasChart(
     });
     sides = disk.sides;
     insertions = disk.insertedBoundaryVertices;
-    const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
+    const refinement: ReturnType<typeof refineRecoveryChartBoundaryChords> =
       refineRecoveryChartBoundaryChords(disk);
+    if (!refinement.success) return refinement;
+    const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult = refinement.value;
     positions = refined.verticesMm;
     triangles = refined.triangles;
     keys = refined.vertexKeys;

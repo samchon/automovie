@@ -9,6 +9,7 @@ import type {
 
 import { createRecoveryChartBoundary } from "../chart-boundaries/createRecoveryChartBoundary";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { assembleRecoveryChartLeaf } from "./assembleRecoveryChartLeaf";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 
@@ -22,7 +23,7 @@ describe("assembleRecoveryChartLeaf", (): void => {
     triangles: [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
     parameters: [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]],
     curves: sides.map(([a, b], k: number) =>
-      fitRecoveryBezierPolyline({
+      requireRecoveryValue(fitRecoveryBezierPolyline({
         name: `square.boundary.${k}`,
         pointsMm: [verticesMm[a], verticesMm[b]],
         closed: false,
@@ -30,7 +31,7 @@ describe("assembleRecoveryChartLeaf", (): void => {
         toleranceMm: 1e-4,
         maxSpans: 4,
         parameterization: "chord",
-      })),
+      }))),
     knots: [[0, 1], [0, 1], [0, 1], [0, 1]],
     toleranceMm: 1e-4,
     maxPatches: 9,
@@ -38,10 +39,12 @@ describe("assembleRecoveryChartLeaf", (): void => {
     maxObservationRows: 250_000,
     maxRefinements: 0,
   };
-  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = fitRecoveryChartLeaf(input);
+  const result = fitRecoveryChartLeaf(input);
+  assert.ok(result.success);
+  const fitted: IAutoMovieRecoveryChartLeafFit.IResult = result.value;
   const owner = createRecoveryChartBoundary({ toleranceMm: 1e-4, maxSpans: 4, cornerDegrees: 45 });
   const boundaries: IAutoMovieRecoveryChartBoundary.IFittedBoundary[] = sides.map(([a, b]) =>
-    owner.get([`v${a}`, `v${b}`], [verticesMm[a], verticesMm[b]]));
+    requireRecoveryValue(owner.get([`v${a}`, `v${b}`], [verticesMm[a], verticesMm[b]])));
   const chart: IAutoMovieRecoveryChartLeafAssembly.IChartsItem = {
     name: "square",
     controlsMm: fitted.controlsMm,

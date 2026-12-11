@@ -130,6 +130,7 @@ export function resumeRecoveryContours<
       true,
     );
     const cuts: Map<number, IAutoMovieMeshPlaneContour[]> = new Map();
+    const findings: IAutoMovieRecoveryError[] = [];
     const value: IAutoMovieRecoveryContourResume<Format> = {
       name: input.name,
       sourceIdentity: input.sourceIdentity,
@@ -349,6 +350,10 @@ export function resumeRecoveryContours<
           });
         if (!observation.success) return interrupted(observation);
         const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
+        findings.push(...(observed.report.findings ?? []).map((finding): IAutoMovieRecoveryError => ({
+          ...finding,
+          path: finding.path.replace(/^\$input/, `$input.targets[${targetIndex}]`),
+        })));
         stopped = checkpoint("contour-resume-fit");
         if (stopped?.success === false) return interrupted(stopped);
         const loop: (typeof observed.section.loops)[number] | undefined =
@@ -388,7 +393,7 @@ export function resumeRecoveryContours<
         !target.outcome.success ||
         !fits[target.outcome.patchCurveIndex]!.toleranceMet,
     );
-    return completeRecovery<IAutoMovieRecoveryContourResume<Format>>(
+    const result: IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> = completeRecovery(
       operator,
       partial ? "partial" : "complete",
       value,
@@ -399,6 +404,9 @@ export function resumeRecoveryContours<
         "Complete qualifies requested patch tolerance only; normal curve correctness, material correspondence, smooth surface error and transverse jets are not inferred",
       ],
     );
+    return result.success && findings.length > 0
+      ? { ...result, success: false, type: "partial", errors: findings }
+      : result;
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,

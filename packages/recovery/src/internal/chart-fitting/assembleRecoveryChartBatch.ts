@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryChartBatch,
   IAutoMovieRecoveryChartBoundaryChordsRefinement,
   IAutoMovieRecoveryChartBoundaryNetwork,
-  IAutoMovieRecoveryChartSurface,
+  IAutoMovieRecoveryError,
 } from "@automovie/interface";
 
 import {
@@ -26,36 +26,30 @@ import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 export function* assembleRecoveryChartBatch(
   input: IAutoMovieRecoveryChartBatch.IInput,
 ): Generator<IAutoMovieRecoveryChartBatch.IResult, void, void> {
-  let network: IAutoMovieRecoveryChartBoundaryNetwork.IResult,
-    sharedBoundaryQualified: boolean = true;
-  try {
-    network = reconcileRecoveryChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
-  } catch (failure: unknown) {
-    sharedBoundaryQualified = false;
-    network = {
+  const reconciled: ReturnType<typeof reconcileRecoveryChartBoundaryNetwork> =
+    reconcileRecoveryChartBoundaryNetwork({ charts: input.charts, owner: input.owner });
+  const sharedBoundaryQualified: boolean = reconciled.success;
+  const warnings: IAutoMovieRecoveryError[] = reconciled.success ? [] : reconciled.errors.map(
+    (finding): IAutoMovieRecoveryError.IAdmission => ({ ...finding, severity: "warning" }),
+  );
+  const network: IAutoMovieRecoveryChartBoundaryNetwork.IResult = reconciled.success
+    ? reconciled.value
+    : {
       charts: [],
       maximumPointChangeMm: 0,
       diagnostics: [
-        `Selected-domain common network failed; independent finite siblings remain without shared-bank qualification: ${failure instanceof Error ? failure.message : String(failure)}`,
+        `Selected-domain common network failed; independent finite siblings remain without shared-bank qualification: ${reconciled.errors.map(({ reason }) => reason).join("; ")}`,
       ],
     };
-    for (const prepared of input.charts)
-      try {
-        const independent: IAutoMovieRecoveryChartBoundaryNetwork.IResult = reconcileRecoveryChartBoundaryNetwork(
-          {
-            charts: [prepared],
-            owner: input.owner,
-          },
-        );
-        network.charts.push(...independent.charts);
-        network.maximumPointChangeMm = Math.max(
-          network.maximumPointChangeMm,
-          independent.maximumPointChangeMm,
-        );
-        network.diagnostics.push(...independent.diagnostics);
-      } catch (error: unknown) {
+  if (!reconciled.success)
+    for (const [index, prepared] of input.charts.entries()) {
+      const independent: ReturnType<typeof reconcileRecoveryChartBoundaryNetwork> = reconcileRecoveryChartBoundaryNetwork({
+        charts: [prepared],
+        owner: input.owner,
+      });
+      if (!independent.success) {
         yield {
-          success: false,
+          ...independent,
           value: {
             type: "boundary-network-refused",
             name: prepared.name,
@@ -65,26 +59,48 @@ export function* assembleRecoveryChartBatch(
             networkMaximumPointChangeMm: null,
             diagnostics: network.diagnostics,
           },
-          errors: [
-            recoveryFinding(
-              prepared.name,
-              "boundary-network-refused",
-              `boundary-network: ${error instanceof Error ? error.message : String(error)}`,
-            ),
-          ],
+          errors: independent.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+            ...finding,
+            path: finding.path.replace(/^\$input\.charts\[0\]/, `$input.charts[${index}]`),
+          })),
+          ...(warnings.length === 0 ? {} : { warnings }),
         };
+        continue;
       }
-  }
+      network.charts.push(...independent.value.charts);
+      network.maximumPointChangeMm = Math.max(
+        network.maximumPointChangeMm,
+        independent.value.maximumPointChangeMm,
+      );
+      network.diagnostics.push(...independent.value.diagnostics);
+    }
   for (const chart of network.charts)
     try {
-      const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult =
+      const refinement: ReturnType<typeof refineRecoveryChartBoundaryChords> =
         refineRecoveryChartBoundaryChords({
           verticesMm: chart.verticesMm,
           triangles: chart.triangles,
           vertexKeys: chart.physicalKeys,
           sides: chart.sides,
         });
-      const fit: IAutoMovieRecoveryChartSurface.IFitResult = fitRecoveryChartSurface(
+      if (!refinement.success) {
+        yield {
+          ...refinement,
+          ...(warnings.length === 0 ? {} : { warnings }),
+          value: {
+            type: "chart-fit-refused",
+            name: chart.name,
+            chart,
+            fit: null,
+            sharedBoundaryQualified,
+            networkMaximumPointChangeMm: network.maximumPointChangeMm,
+            diagnostics: network.diagnostics,
+          },
+        };
+        continue;
+      }
+      const refined: IAutoMovieRecoveryChartBoundaryChordsRefinement.IResult = refinement.value;
+      const fit: ReturnType<typeof fitRecoveryChartSurface> = fitRecoveryChartSurface(
         {
           ...input.fit,
           name: chart.name,
@@ -95,9 +111,10 @@ export function* assembleRecoveryChartBatch(
         },
       );
       yield {
-        success: true,
+        ...fit,
+        ...(warnings.length === 0 ? {} : { warnings: [...warnings, ...(fit.warnings ?? [])] }),
         value: {
-          type: "fitted",
+          type: fit.success ? "fitted" : "chart-fit-refused",
           name: chart.name,
           chart: {
             ...chart,
@@ -105,7 +122,7 @@ export function* assembleRecoveryChartBatch(
             triangles: refined.triangles,
             physicalKeys: refined.vertexKeys,
           },
-          fit,
+          fit: fit.value,
           sharedBoundaryQualified,
           networkMaximumPointChangeMm: network.maximumPointChangeMm,
           diagnostics: network.diagnostics,
@@ -114,6 +131,7 @@ export function* assembleRecoveryChartBatch(
     } catch (failure: unknown) {
       yield {
         success: false,
+        ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           type: "chart-fit-refused",
           name: chart.name,

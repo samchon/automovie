@@ -6,9 +6,13 @@ import { boundPlanarSupportCosine } from "./boundPlanarSupportCosine";
 export function preparePlanarSupportBounds(
   props: AutoMovieEnginePlanarSupport.IProps,
   roundoff: number,
+  angleRoundoff: number,
 ): (box: PlanarSupportBox) => boolean {
   const { first: upper, second: lower, third: middle, fourth: terminal } = props.links;
-  const { first, second: firstTurn } = props.joints;
+  const first: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.first);
+  const firstTurn: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.second);
+  const middleTurn: AutoMovieEnginePlanarSupport.IBounds = widened(props.joints.third);
+  const fullTurn: number = 2 * Math.PI;
   const floor: number = props.floor - props.root.y;
   const contact: number = floor + (props.terminal.lift ?? 0);
   const reachCosine: AutoMovieEnginePlanarSupport.IBounds = magnitude(
@@ -18,15 +22,31 @@ export function preparePlanarSupportBounds(
   const difference: number = upper.length - lower.length;
   const near: number = Math.hypot(difference, ratio * (2 * reachCosine.minimum));
   const far: number = Math.hypot(difference, ratio * (2 * reachCosine.maximum));
-  const second: AutoMovieEnginePlanarSupport.IBounds = add(first, firstTurn);
-  const yReach: AutoMovieEnginePlanarSupport.IBounds = add(
-    multiply(boundPlanarSupportCosine(first), -upper.length),
-    multiply(boundPlanarSupportCosine(second), -lower.length),
+  const floorLimit: number = floor - roundoff;
+  const firstEndRadius: number = Math.max(
+    upper.type === "capsule" ? upper.radius : 0,
+    lower.type === "capsule" ? lower.radius : 0,
   );
-  const zReach: AutoMovieEnginePlanarSupport.IBounds = add(
-    multiply(sine(first), upper.length),
-    multiply(sine(second), lower.length),
-  );
+  // Caps share the first joint's height. Bound its allowed cosine before
+  // bounding the two-link reach, and keep distinct angle spans separate.
+  const firstSpans: AutoMovieEnginePlanarSupport.IBounds[] = upper.type === "capsule" && -upper.radius < floorLimit
+    ? []
+    : headings(first, -(floorLimit + firstEndRadius) / upper.length);
+  const secondEndMinimum: number = floorLimit + (lower.type === "capsule" ? lower.radius : 0);
+  const reach: IPlanarSupportProximalReach[] = [];
+  for (const span of firstSpans) {
+    const firstY: AutoMovieEnginePlanarSupport.IBounds = multiply(boundPlanarSupportCosine(span), -upper.length);
+    const firstZ: AutoMovieEnginePlanarSupport.IBounds = multiply(sine(span), upper.length);
+    for (const second of headings(add(span, firstTurn), (firstY.maximum - secondEndMinimum) / lower.length)) {
+      const y: AutoMovieEnginePlanarSupport.IBounds = add(firstY, multiply(boundPlanarSupportCosine(second), -lower.length));
+      if (y.maximum < secondEndMinimum) continue;
+      reach.push({
+        y: { minimum: Math.max(y.minimum, secondEndMinimum), maximum: y.maximum },
+        z: add(firstZ, multiply(sine(second), lower.length)),
+        second,
+      });
+    }
+  }
 
   return ({ z: z4, heading: fourth, turn }: PlanarSupportBox): boolean => {
     const third: AutoMovieEnginePlanarSupport.IBounds = add(fourth, multiply(turn, -1));
@@ -48,10 +68,16 @@ export function preparePlanarSupportBounds(
       add(z4, multiply(fourthSine, -terminal.length)),
       multiply(thirdSine, -middle.length),
     );
-    if (
-      y2.minimum > yReach.maximum + roundoff || yReach.minimum > y2.maximum + roundoff ||
-      z2.minimum > zReach.maximum + roundoff || zReach.minimum > z2.maximum + roundoff
-    )
+    if (!reach.some(({ y, z, second }): boolean => {
+      if (y2.minimum > y.maximum + roundoff || y.minimum > y2.maximum + roundoff ||
+          z2.minimum > z.maximum + roundoff || z.minimum > z2.maximum + roundoff)
+        return false;
+      // The third link must turn from one of these floor-clearing second
+      // headings by an allowed native angle, including across a full turn.
+      const firstRevolution: number = Math.ceil((third.minimum - second.maximum - middleTurn.maximum) / fullTurn);
+      const lastRevolution: number = Math.floor((third.maximum - second.minimum - middleTurn.minimum) / fullTurn);
+      return firstRevolution <= lastRevolution;
+    }))
       return false;
     const yMagnitude: AutoMovieEnginePlanarSupport.IBounds = magnitude(y2);
     const zMagnitude: AutoMovieEnginePlanarSupport.IBounds = magnitude(z2);
@@ -60,6 +86,30 @@ export function preparePlanarSupportBounds(
       Math.hypot(yMagnitude.maximum, zMagnitude.maximum) >= near - roundoff
     );
   };
+
+  function widened(bounds: AutoMovieEnginePlanarSupport.IBounds): AutoMovieEnginePlanarSupport.IBounds {
+    return { minimum: bounds.minimum - angleRoundoff, maximum: bounds.maximum + angleRoundoff };
+  }
+
+  function headings(
+    bounds: AutoMovieEnginePlanarSupport.IBounds,
+    maximumCosine: number,
+  ): AutoMovieEnginePlanarSupport.IBounds[] {
+    if (maximumCosine >= 1) return [bounds];
+    if (maximumCosine < -1) return [];
+    const arc: number = Math.max(0, Math.acos(maximumCosine) - angleRoundoff);
+    if (!(arc > 0)) return [bounds];
+    const original: number = Math.floor((bounds.minimum - arc) / fullTurn);
+    const windows: number = Math.ceil((bounds.maximum - bounds.minimum) / fullTurn) + 2;
+    const spans: AutoMovieEnginePlanarSupport.IBounds[] = [];
+    for (let offset: number = 0; offset < windows; offset++) {
+      const revolution: number = (original + offset) * fullTurn;
+      const minimum: number = Math.max(bounds.minimum, revolution + arc);
+      const maximum: number = Math.min(bounds.maximum, revolution + fullTurn - arc);
+      if (minimum <= maximum) spans.push({ minimum, maximum });
+    }
+    return spans;
+  }
 
   function sine(bounds: AutoMovieEnginePlanarSupport.IBounds): AutoMovieEnginePlanarSupport.IBounds {
     return boundPlanarSupportCosine(bounds, -Math.PI / 2);
@@ -98,4 +148,10 @@ export function preparePlanarSupportBounds(
       ? { minimum: link.radius, maximum: link.radius }
       : multiply(magnitude(sines), link.radius);
   }
+}
+
+interface IPlanarSupportProximalReach {
+  y: AutoMovieEnginePlanarSupport.IBounds;
+  z: AutoMovieEnginePlanarSupport.IBounds;
+  second: AutoMovieEnginePlanarSupport.IBounds;
 }

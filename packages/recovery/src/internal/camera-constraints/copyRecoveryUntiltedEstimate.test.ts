@@ -10,7 +10,7 @@ describe("copyRecoveryUntiltedEstimate", (): void => {
 
   test("copies admitted sparse estimates under exact work charges", (): void => {
     const charged: number[] = [];
-    function charge(work: number): void {
+    function charge(work: number): undefined {
       charged.push(work);
     }
     assert.equal(requireRecoveryValue(copyRecoveryUntiltedEstimate(null, 2, 4, charge)), null, "no estimate");

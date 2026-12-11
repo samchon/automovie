@@ -225,9 +225,7 @@ export function collectRecoveryChartAreaObservations(
         minimum[1]! >= v1
       )
         continue;
-      const physicalJet:
-        | IAutoMovieRecoveryChartPhysicalJet.IResult
-        | undefined = input.physicalGradientLengthMm
+      const jet: ReturnType<typeof createRecoveryChartPhysicalJet> | undefined = input.physicalGradientLengthMm
           ? createRecoveryChartPhysicalJet({
               pointsMm: [source[0]!.point, source[1]!.point, source[2]!.point],
               parameters: [source[0]!.uv, source[1]!.uv, source[2]!.uv],
@@ -235,6 +233,18 @@ export function collectRecoveryChartAreaObservations(
               lengthMm: input.physicalGradientLengthMm,
             })
           : undefined;
+      if (jet?.success === false)
+        return retain({
+          ...jet,
+          errors: jet.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+            ...finding,
+            path: finding.path === "$input.lengthMm"
+              ? "$input.physicalGradientLengthMm"
+              : `$input.triangles[${face}]`,
+            value: { patch, measured: finding.value },
+          })),
+        });
+      const physicalJet: IAutoMovieRecoveryChartPhysicalJet.IResult | undefined = jet?.value;
       let polygon: Vertex[] = clip(source, 0, u0, true);
       polygon = clip(polygon, 0, u1, false);
       polygon = clip(polygon, 1, v0, true);
@@ -246,16 +256,18 @@ export function collectRecoveryChartAreaObservations(
         const childArea: number = area(a.point, b.point, c.point);
         if (childArea === 0) continue;
         if (childArea <= 0)
-          throw new Error("Clipped observation area is not representable");
+          return retain(refuseRecoveryAdmission(
+            `$input.triangles[${face}]`, { areaMm2: childArea, patch },
+            "A representable positive clipped source area.",
+            "Clipped observation area is not representable",
+            "Use source triangle coordinates and a partition that retain physical area.",
+          ));
         if (observations.length + 49 > input.maxObservations)
           return retain(refuseRecoveryAdmission("$input.maxObservations", { required: observations.length + 49, limit: input.maxObservations, face, patch },
             "Capacity for the next complete quadrature batch.", "Private chart area-observation budget exhausted before fitting",
             "Increase the observation budget or use a smaller admitted chart partition."),
           Math.max(maximumRelativeAreaDiscrepancy, Math.abs(retainedArea - sourceArea) / sourceArea));
-        children++;
-        retainedChildren++;
-        integratedAreaMm2 += childArea;
-        retainedArea += childArea;
+        const previousRows: number = observations.length;
         for (let r: number = 0; r < 7; r++)
           for (let s: number = 0; s < 7; s++) {
             const x: number = nodes[r]!,
@@ -281,10 +293,15 @@ export function collectRecoveryChartAreaObservations(
             ];
             const weight: number =
               2 * childArea * x * weights[r]! * weights[s]!;
-            if (weight <= 0)
-              throw new Error(
+            if (weight <= 0) {
+              observations.length = previousRows;
+              return retain(refuseRecoveryAdmission(
+                `$input.triangles[${face}]`, { patch, areaMm2: childArea, weight },
+                "Positive representable weights over one complete clipped quadrature batch.",
                 "A positive source-area quadrature weight is not representable",
-              );
+                "Use a physical scale and partition that preserve quadrature weights.",
+              ));
+            }
             observations.push({
               patch,
               u: (uv[0]! - u0) / (u1 - u0),
@@ -294,6 +311,10 @@ export function collectRecoveryChartAreaObservations(
               physicalJet,
             });
           }
+        children++;
+        retainedChildren++;
+        integratedAreaMm2 += childArea;
+        retainedArea += childArea;
       }
     }
     if (!retainedChildren)
