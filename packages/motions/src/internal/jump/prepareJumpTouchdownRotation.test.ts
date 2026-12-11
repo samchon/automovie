@@ -101,3 +101,25 @@ test("reports a turned landing and expects the heading's turn", async (): Promis
   );
   assert.ok(aligned.success);
 });
+
+test("checks the returned rotation when the feet keep the original heading", async (): Promise<void> => {
+  const { body, centre, touchdown }: ITouchdownFixture = await prepared(0);
+  const turning: IJumpAirborneTurningTurning = prepareJumpAirborneTurning(
+    body,
+    { somersault: 1 },
+    0.5,
+    1.2,
+    2,
+    1.6,
+    touchdown,
+  );
+  const asked: number[] = [];
+  const result: ReturnType<IJumpAirborneTurningTurning["turned"]> =
+    turning.turned((t: number): IAutoMovieHumanPostureRotation => {
+      asked.push(t);
+      return { about: centre, turn: aboutX(Math.PI) };
+    });
+  assert.deepEqual(asked, [1.2]);
+  assert.equal(result.value, null);
+  assert.equal(readMotionFinding(result).path, "turns");
+});

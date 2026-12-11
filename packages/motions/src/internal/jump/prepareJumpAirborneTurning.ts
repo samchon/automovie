@@ -81,11 +81,17 @@ export function prepareJumpAirborneTurning(
     turned(
       turn: (t: number) => IAutoMovieHumanPostureRotation,
     ): IAutoMovieResult<IJumpAirborneTurningReaders, IAutoMovieMotionError, null> {
+      const terminal: IAutoMovieHumanPostureRotation | undefined =
+        landing === undefined && !settles ? undefined : turn(end);
       const checked:
         | ReturnType<IAutoMovieMotionHumanFlight.ITouchdown["check"]>
         | undefined =
-        landing?.turnedLanding === true ? landing.check(turn(end)) : undefined;
+        landing === undefined || terminal === undefined
+          ? undefined
+          : landing.check(terminal);
       if (checked?.success === false) return checked;
+      const settledTurn: IAutoMovieHumanPostureRotation | undefined =
+        checked?.value ?? terminal;
       const turnedAt: ReturnType<typeof prepareHumanPosturePreparationTurned> =
         prepareHumanPosturePreparationTurned(body);
       return {
@@ -99,9 +105,9 @@ export function prepareJumpAirborneTurning(
             t: number,
           ): IHumanPosturePreparationPlaced =>
             start <= t && t < end ? turnedAt(placed)(turn(t)) : placed,
-          landed: settles
+          landed: settles && settledTurn !== undefined
             ? prepareJumpAirborneLanded(
-                jumpAirborneTouchdownOf(turn(end)),
+                jumpAirborneTouchdownOf(settledTurn),
                 end,
                 settled,
               )
