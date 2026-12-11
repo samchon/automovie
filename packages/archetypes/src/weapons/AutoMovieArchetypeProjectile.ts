@@ -423,6 +423,9 @@ export namespace AutoMovieArchetypeProjectile {
     /**
      * The normal restitution of a sphere striking soil: the ratio of rebound to
      * impact speed, from 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     ground: number;
   }

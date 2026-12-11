@@ -419,6 +419,9 @@ export namespace AutoMovieArchetypeBuilder {
     /**
      * Explicit normal restitution ratio in [0, 1]; unknown when absent, since a
      * material never supplies one.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     restitution?: number;
 

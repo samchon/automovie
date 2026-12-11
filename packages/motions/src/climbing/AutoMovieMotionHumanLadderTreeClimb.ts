@@ -18,7 +18,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
     /** Seconds to keep the entry grips before release. Zero releases on entry. */
     holdSeconds: number;
 
-    /** Positive seconds from release through the landing hold. */
+    /**
+     * Positive seconds from release through the landing hold.
+     *
+     * @exclusiveMinimum 0
+     */
     dropSeconds: number;
 
     /** World Y of the body root when standing on the Y = 0 floor, in metres. */

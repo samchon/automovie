@@ -91,6 +91,8 @@ export namespace AutoMovieArchetypeEquineBank {
     /**
      * The static friction coefficient between a loaded hoof and the face,
      * dimensionless, nonnegative.
+     *
+     * @minimum 0
      */
     friction: number;
     /** Where the friction comes from: a citation, or "authored". */
@@ -98,9 +100,15 @@ export namespace AutoMovieArchetypeEquineBank {
     /**
      * Seconds the horse takes to sit onto its haunches at the top of the face,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     entry: number;
-    /** Seconds the horse takes to rise off its haunches at the foot, positive. */
+    /**
+     * Seconds the horse takes to rise off its haunches at the foot, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     exit: number;
   }
 

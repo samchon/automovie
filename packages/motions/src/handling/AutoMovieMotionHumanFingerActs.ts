@@ -151,7 +151,11 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** Taps in playback order. Without `held`, include at least one per thumb. */
     taps: readonly [IThumbTap, IThumbTap, ...IThumbTap[]];
 
-    /** Positive time for the digits and any typing wrist to return, seconds. */
+    /**
+     * Positive time for the digits and any typing wrist to return, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     settle: number;
 
     /** A touchscreen already in the other hand's custody. */
@@ -184,10 +188,18 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** Time from the previous lift or the act's start to this tap, seconds. */
     approach: number;
 
-    /** Positive time on the key before release, seconds. */
+    /**
+     * Positive time on the key before release, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     dwell: number;
 
-    /** Positive time from release to the lifted pad, seconds. */
+    /**
+     * Positive time from release to the lifted pad, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     lift: number;
   }
 
@@ -205,10 +217,18 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** Time from entry to the closed pinch, seconds. */
     approach: number;
 
-    /** Positive time from closure to the leaf's destination, seconds. */
+    /**
+     * Positive time from closure to the leaf's destination, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     turn: number;
 
-    /** Positive time to return the released hand to entry, seconds. */
+    /**
+     * Positive time to return the released hand to entry, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 
@@ -247,7 +267,11 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** How the object moves in or with the hand. */
     move: IAutoMovieMotionHumanCustody.IRegripMove;
 
-    /** Positive time from entry to the closed new grip, seconds. */
+    /**
+     * Positive time from entry to the closed new grip, seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
   }
 

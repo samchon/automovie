@@ -17,10 +17,18 @@ export namespace AutoMovieEnginePhysicsFaceContactTypes {
     /** Solid pose relative to the given parent. */
     transform: IAutoMovieRigidTransform;
 
-    /** Positive local axial height, metres. */
+    /**
+     * Positive local axial height, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
 
-    /** Positive circular base radius, metres. */
+    /**
+     * Positive circular base radius, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
   }
 

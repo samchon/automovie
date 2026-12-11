@@ -16,7 +16,11 @@ export namespace AutoMovieEngineMotionBrachiation {
     /** At least two level points in world metres, ordered by a repeated displacement. */
     holds: readonly IAutoMovieVector3[];
 
-    /** Arm length from hold to centre of mass in metres, positive. */
+    /**
+     * Arm length from hold to centre of mass in metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     arm: number;
 
     /** Fly between holds or transfer at rest while bearing continuously. */

@@ -35,7 +35,11 @@ export namespace AutoMovieEngineNavigationMesh {
     /** Arrival point in world metres on the mesh. */
     to: IAutoMovieVector3;
 
-    /** Nonnegative cost in walking metres, or endpoint distance when absent. */
+    /**
+     * Nonnegative cost in walking metres, or endpoint distance when absent.
+     *
+     * @minimum 0
+     */
     cost?: number;
 
     /** Whether the arrival point can also serve as the departure. */
@@ -56,13 +60,26 @@ export namespace AutoMovieEngineNavigationMesh {
     /** Authored crossings, empty when absent. */
     links?: readonly ILink[];
 
-    /** Radius of the body in metres, strictly positive. */
+    /**
+     * Radius of the body in metres, strictly positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
-    /** Height of the body above ground in metres, strictly positive. */
+    /**
+     * Height of the body above ground in metres, strictly positive.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
 
-    /** Maximum walking incline in [0, 90] degrees, default 45. */
+    /**
+     * Maximum walking incline in [0, 90] degrees, default 45.
+     *
+     * @minimum 0
+     * @maximum 90
+     */
     slope?: number;
 
     /** Maximum ascent per ordinary step in metres, default 0. */

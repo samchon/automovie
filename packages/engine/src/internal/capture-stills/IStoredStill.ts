@@ -14,6 +14,8 @@ export interface IStoredStill {
   readonly file: string;
   /**
    * Lowercase hexadecimal SHA-256 of the encoded file.
+   *
+   * @pattern ^[0-9a-f]{64}$
    */
   readonly fileSha256: string;
   /**

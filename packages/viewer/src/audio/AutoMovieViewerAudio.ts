@@ -10,7 +10,11 @@ export namespace AutoMovieViewerAudio {
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
-    /** Positive film seconds per wall second. */
+    /**
+     * Positive film seconds per wall second.
+     *
+     * @exclusiveMinimum 0
+     */
     rate: number;
     /** Decoded source lengths in seconds, keyed by asset id. */
     lengths: Readonly<Record<string, number>>;
@@ -42,7 +46,12 @@ export namespace AutoMovieViewerAudio {
     duration: number;
     /** Linear gain. */
     gain: number;
-    /** Equal-power pan in [-1, 1]. */
+    /**
+     * Equal-power pan in [-1, 1].
+     *
+     * @minimum -1
+     * @maximum 1
+     */
     pan: number;
     /** Source seconds per wall second. */
     playbackRate: number;

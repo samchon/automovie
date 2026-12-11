@@ -49,13 +49,25 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     IAutoMovieMotionHumanBase.IGlideTravel,
     "start" | "end" | "strokes"
   > {
-    /** Positive seconds for the left push and return. */
+    /**
+     * Positive seconds for the left push and return.
+     *
+     * @exclusiveMinimum 0
+     */
     leftPush: number;
 
-    /** Positive seconds for the right push and return. */
+    /**
+     * Positive seconds for the right push and return.
+     *
+     * @exclusiveMinimum 0
+     */
     rightPush: number;
 
-    /** Positive seconds to coast after the two pushes. */
+    /**
+     * Positive seconds to coast after the two pushes.
+     *
+     * @exclusiveMinimum 0
+     */
     coast: number;
 
     /** Knee flexion in degrees, or the glide command's stance when absent. */
@@ -64,10 +76,18 @@ export namespace AutoMovieMotionHumanVehicleRiding {
 
   /** The supported feet, live pull, and two hand contacts for a water glide. */
   export interface IWaterGlide {
-    /** Positive seconds of glide after the hands reach the control. */
+    /**
+     * Positive seconds of glide after the hands reach the control.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
-    /** Positive seconds to reach the boom, bar or handle. */
+    /**
+     * Positive seconds to reach the boom, bar or handle.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
     /** The deck or ski sites that bear the two feet. */
@@ -91,7 +111,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     IAutoMovieMotionHumanBase.IRide,
     "site" | "share" | "attitude"
   > {
-    /** Positive seconds carried after any grip approach. */
+    /**
+     * Positive seconds carried after any grip approach.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
   }
 
@@ -103,7 +127,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
 
   /** A one-handed ride on a mechanical bull. */
   export interface IMechanicalBull extends ISeatRide {
-    /** Positive seconds to reach the handle. */
+    /**
+     * Positive seconds to reach the handle.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
     /** The bull's handle. */
@@ -118,7 +146,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     ISeatRide,
     "share" | "attitude"
   > {
-    /** Positive seconds to reach the bar grips. */
+    /**
+     * Positive seconds to reach the bar grips.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
     /** The two peg sites fixed to the motorcycle seat's prop, or live scooter rests. */

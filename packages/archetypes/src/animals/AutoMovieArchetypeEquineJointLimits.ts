@@ -144,7 +144,12 @@ export namespace AutoMovieArchetypeEquineJointLimits {
     /** Source row whose angle convention the caller must reproduce. */
     readonly observation: IObservation;
 
-    /** Caller-measured included angle, degrees within [0, 360]. */
+    /**
+     * Caller-measured included angle, degrees within [0, 360].
+     *
+     * @minimum 0
+     * @maximum 360
+     */
     readonly includedAngle: number;
 
     /** Pure ordering against the reported endpoint means, inclusive inside. */

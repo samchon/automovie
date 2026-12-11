@@ -48,7 +48,11 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /** Resting terminal offset from the standing footprint along model `+Z`, metres. */
     readonly distance: number;
 
-    /** Positive peak clearance above the terminal's supported height, metres. */
+    /**
+     * Positive peak clearance above the terminal's supported height, metres.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly lift: number;
   }
 
@@ -72,18 +76,33 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     /** Horizontal floor position on the model's `+Y` axis, in metres. */
     floorY: number;
 
-    /** Positive standing-to-belly transition time in seconds. */
+    /**
+     * Positive standing-to-belly transition time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     loweringSeconds: number;
 
-    /** Nonnegative duration in seconds for the belly-supported hold. */
+    /**
+     * Nonnegative duration in seconds for the belly-supported hold.
+     *
+     * @minimum 0
+     */
     restingSeconds: number;
 
-    /** Positive belly-to-standing transition time in seconds. */
+    /**
+     * Positive belly-to-standing transition time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     risingSeconds: number;
 
     /**
      * Rest angle about model `+X`, with absolute value below 90°. Positive
      * raises the rear.
+     *
+     * @exclusiveMinimum -90
+     * @exclusiveMaximum 90
      */
     restPitch: number;
 

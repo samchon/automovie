@@ -9,6 +9,11 @@ export interface IPolygonTrackDetailThresholds {
   /** Minimum projected pixel height to keep the full frame sample rate. */
   readonly bodyPixels: number;
 
-  /** Integer frame-rate divisor applied in the `distant` detail level. */
+  /**
+   * Integer frame-rate divisor applied in the `distant` detail level.
+   *
+   * @minimum 2
+   * @multipleOf 1
+   */
   readonly distantRateDivisor: number;
 }

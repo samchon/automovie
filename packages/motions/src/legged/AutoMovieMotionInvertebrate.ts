@@ -118,7 +118,12 @@ export namespace AutoMovieMotionInvertebrate {
     /** Elevation strokes, horizontal hover sweep or a held spread glide. */
     mode: "flap" | "flapGlide" | "hover" | "glide";
 
-    /** Active share of a `flapGlide` period, in (0, 1]. Defaults to 1. */
+    /**
+     * Active share of a `flapGlide` period, in (0, 1]. Defaults to 1.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     duty?: number;
   }
 

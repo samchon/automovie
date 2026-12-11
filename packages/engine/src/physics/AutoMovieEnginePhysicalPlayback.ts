@@ -202,16 +202,32 @@ export class AutoMovieEnginePhysicalPlayback {
 export namespace AutoMovieEnginePhysicalPlayback {
   /** The `budget` argument of `AutoMovieEnginePhysicalPlayback.decode`. */
   export interface IDecodeBudget {
-    /** The most archive bytes admitted; a positive safe integer. */
+    /**
+     * The most archive bytes admitted; a positive safe integer.
+     *
+     * @minimum 1
+     * @type int64
+     * @maximum 9007199254740991
+     */
     maximumBytes: number;
 
     /**
      * The most cached frames admitted, counting both ends of the duration; a
      * positive safe integer.
+     *
+     * @minimum 1
+     * @type int64
+     * @maximum 9007199254740991
      */
     maximumFrames: number;
 
-    /** The most cached segments admitted; a positive safe integer. */
+    /**
+     * The most cached segments admitted; a positive safe integer.
+     *
+     * @minimum 1
+     * @type int64
+     * @maximum 9007199254740991
+     */
     maximumSegments: number;
   }
 }

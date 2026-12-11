@@ -165,7 +165,11 @@ export namespace AutoMovieCliCaptureTypes {
     /** Path to the complete capture record, relative to root or absolute. */
     readonly record: string;
 
-    /** SHA-256 of the expected record bytes, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the expected record bytes, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly recordSha256: string;
 
     /** Recorded subject identity. */
@@ -248,7 +252,11 @@ export namespace AutoMovieCliCaptureTypes {
   export interface IVideoSource {
     /** Discriminates an encoded video file. */
     readonly type: "video";
-    /** SHA-256 of the expected encoded video, lowercase hexadecimal. */
+    /**
+     * SHA-256 of the expected encoded video, lowercase hexadecimal.
+     *
+     * @pattern ^[0-9a-f]{64}$
+     */
     readonly fileSha256: string;
     /** Absolute selected stream index in the input video. */
     readonly streamIndex: number;

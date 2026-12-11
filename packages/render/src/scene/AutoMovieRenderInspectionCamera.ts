@@ -198,7 +198,12 @@ export namespace AutoMovieRenderInspectionCamera {
   export interface INearSurfaceLimit {
     /** Depth along the view axis below which a surface is near, metres. */
     readonly distance: number;
-    /** Largest fraction of the frame near surfaces may cover, in [0, 1]. */
+    /**
+     * Largest fraction of the frame near surfaces may cover, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     readonly maxCoverage: number;
   }
 
@@ -220,7 +225,12 @@ export namespace AutoMovieRenderInspectionCamera {
   export interface INearSurface {
     /** Rays cast, each standing for an equal share of the frame. */
     rays: number;
-    /** Fraction of the frame whose first opaque surface is near, in [0, 1]. */
+    /**
+     * Fraction of the frame whose first opaque surface is near, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     fraction: number;
     /** Triangles of near meshes read. */
     triangles: number;
@@ -238,7 +248,12 @@ export namespace AutoMovieRenderInspectionCamera {
   export interface INearSurfaceNode {
     /** Inspection path of the near mesh. */
     path: string;
-    /** Fraction of the frame it covers, in [0, 1]. */
+    /**
+     * Fraction of the frame it covers, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     fraction: number;
     /** Its smallest depth among the rays it took, metres. */
     depth: number;
@@ -477,6 +492,9 @@ export namespace AutoMovieRenderInspectionCamera {
     /**
      * Projected surface area inside the frame, as a share in [0, 1]. Absent
      * when the surface projects to no area.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     fraction?: number;
   }

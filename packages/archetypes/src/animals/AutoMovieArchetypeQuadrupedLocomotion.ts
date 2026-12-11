@@ -15,13 +15,27 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
     /**
      * Positive speed in metres per second. Speeds increase strictly across
      * rows.
+     *
+     * @exclusiveMinimum 0
      */
     speed: number;
-    /** Positive stride period in seconds. */
+    /**
+     * Positive stride period in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     stride: number;
-    /** Positive fore contact seconds, strictly shorter than the stride. */
+    /**
+     * Positive fore contact seconds, strictly shorter than the stride.
+     *
+     * @exclusiveMinimum 0
+     */
     foreStance: number;
-    /** Positive hind contact seconds, strictly shorter than the stride. */
+    /**
+     * Positive hind contact seconds, strictly shorter than the stride.
+     *
+     * @exclusiveMinimum 0
+     */
     hindStance: number;
   }
 

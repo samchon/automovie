@@ -269,7 +269,11 @@ export namespace IPlaygroundComposition {
     /** The blade's handle affordance id, such as `grip`. */
     handle: string;
 
-    /** How far the drawn tip clears the mouth, metres; positive. */
+    /**
+     * How far the drawn tip clears the mouth, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     clearance: number;
   }
 

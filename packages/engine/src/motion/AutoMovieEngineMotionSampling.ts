@@ -730,10 +730,18 @@ export namespace AutoMovieEngineMotionSampling {
     /** The displayed pose and its velocity at the cut. */
     source: IAutoMoviePoseState;
 
-    /** Seconds the incoming motion takes to fade in, positive. */
+    /**
+     * Seconds the incoming motion takes to fade in, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
-    /** Seconds the outgoing velocity takes to halve, positive. */
+    /**
+     * Seconds the outgoing velocity takes to halve, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     halflife: number;
 
     /** The rig the joints are read through; rest-relative when absent. */
@@ -745,10 +753,18 @@ export namespace AutoMovieEngineMotionSampling {
     /** The displayed frame and its rates at the cut. */
     source: IAutoMovieMotionFrameSample;
 
-    /** Seconds the incoming motion takes to fade in, positive. */
+    /**
+     * Seconds the incoming motion takes to fade in, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
-    /** Seconds the outgoing velocity takes to halve, positive. */
+    /**
+     * Seconds the outgoing velocity takes to halve, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     halflife: number;
   }
 

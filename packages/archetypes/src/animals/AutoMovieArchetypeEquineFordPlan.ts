@@ -66,14 +66,24 @@ export namespace AutoMovieArchetypeEquineFordPlan {
    * (forelimb and hindlimb studies, Table 1); one cycle serves both ends here.
    */
   export interface ISwim {
-    /** The straight distance swum, metres, positive. */
+    /**
+     * The straight distance swum, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     length: number;
     /**
      * The swimming speed, metres per second, positive; also the wading's end
      * speed and the climbing's start speed.
+     *
+     * @exclusiveMinimum 0
      */
     speed: number;
-    /** One stroke cycle, seconds, positive. */
+    /**
+     * One stroke cycle, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     cycle: number;
     /**
      * The neutral back's depth below the water while floating, metres; negative
@@ -104,7 +114,11 @@ export namespace AutoMovieArchetypeEquineFordPlan {
      * ground under its start is its datum.
      */
     recovery: IGrounded;
-    /** Each cut's inertialization decay, seconds, positive. */
+    /**
+     * Each cut's inertialization decay, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     transition: number;
   }
 

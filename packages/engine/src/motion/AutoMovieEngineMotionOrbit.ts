@@ -79,16 +79,32 @@ export namespace AutoMovieEngineMotionOrbit {
 
   /** One powered stage. */
   export interface IStage {
-    /** Its dry mass, kilograms, positive. */
+    /**
+     * Its dry mass, kilograms, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     dry: number;
 
-    /** Its propellant, kilograms, positive. */
+    /**
+     * Its propellant, kilograms, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     propellant: number;
 
-    /** Its thrust, newtons, positive. */
+    /**
+     * Its thrust, newtons, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     thrust: number;
 
-    /** Its specific impulse, seconds, positive. */
+    /**
+     * Its specific impulse, seconds, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     impulse: number;
   }
 
@@ -115,7 +131,12 @@ export namespace AutoMovieEngineMotionOrbit {
     /** Seconds after ignition the pitch-over begins. */
     pitchTime: number;
 
-    /** The pitch-over's kick from vertical, degrees, above 0 and under 90. */
+    /**
+     * The pitch-over's kick from vertical, degrees, above 0 and under 90.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
     pitch: number;
   }
 
@@ -157,10 +178,19 @@ export namespace AutoMovieEngineMotionOrbit {
     /** The greatest thrust acceleration, metres per second squared. */
     maximum: number;
 
-    /** The greatest tilt from vertical, degrees, above 0 and under 90. */
+    /**
+     * The greatest tilt from vertical, degrees, above 0 and under 90.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
     tilt: number;
 
-    /** Gravity, metres per second squared, positive. */
+    /**
+     * Gravity, metres per second squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     gravity: number;
   }
 
@@ -184,10 +214,18 @@ export namespace AutoMovieEngineMotionOrbit {
     /** The port's outward direction in the target's frame, unit. */
     axis: IAutoMovieVector3;
 
-    /** Metres from the port the straight approach begins, positive. */
+    /**
+     * Metres from the port the straight approach begins, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     corridor: number;
 
-    /** The closing speed at contact, metres per second, positive. */
+    /**
+     * The closing speed at contact, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     contact: number;
 
     /** The film second it starts. */

@@ -60,7 +60,12 @@ export namespace AutoMovieArchetypeEquineBreathing {
 
   /** One second's breath. */
   export interface IBreath {
-    /** The cycle's phase in [0, 1), zero at the girth's fullest. */
+    /**
+     * The cycle's phase in [0, 1), zero at the girth's fullest.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     phase: number;
 
     /** Breaths per minute. */

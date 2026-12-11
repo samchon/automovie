@@ -29,7 +29,11 @@ export namespace AutoMovieEngineCompositionContact {
     readonly a: number;
     /** The second collider's slot in the props' `shapes`. */
     readonly b: number;
-    /** Nonempty, ascending, disjoint windows of positive width in seconds. */
+    /**
+     * Nonempty, ascending, disjoint windows of positive width in seconds.
+     *
+     * @minItems 1
+     */
     readonly windows: readonly IAutoMovieMotionInterval[];
   }
 

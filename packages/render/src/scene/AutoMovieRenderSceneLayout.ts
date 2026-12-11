@@ -29,19 +29,39 @@ import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureRes
 export namespace AutoMovieRenderSceneLayout {
   /** Inputs for a calibrated horizontal metric pixel chart. */
   export interface ICreateMetricOrthographicCameraProps {
-    /** Positive physical output width in pixels. */
+    /**
+     * Positive physical output width in pixels.
+     *
+     * @exclusiveMinimum 0
+     */
     width: number;
-    /** Positive physical output height in pixels. */
+    /**
+     * Positive physical output height in pixels.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
-    /** Positive world metres represented by one horizontal pixel. */
+    /**
+     * Positive world metres represented by one horizontal pixel.
+     *
+     * @exclusiveMinimum 0
+     */
     pixelPitchMeters: number;
     /** Principal point in pixel-edge coordinates. */
     principalPointPx: IAutoMovieRenderPixelPoint;
     /** Horizontal viewing azimuth in radians. */
     azimuthRadians: number;
-    /** Positive camera distance in metres; selects depth admission only. */
+    /**
+     * Positive camera distance in metres; selects depth admission only.
+     *
+     * @exclusiveMinimum 0
+     */
     distanceMeters: number;
-    /** Positive near depth in metres. */
+    /**
+     * Positive near depth in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     nearMeters: number;
     /** Far depth in metres, greater than near. */
     farMeters: number;
@@ -55,9 +75,17 @@ export namespace AutoMovieRenderSceneLayout {
     scene: THREE.Scene;
     /** Explicit calibrated camera. */
     camera: THREE.Camera;
-    /** Positive physical output width in pixels. */
+    /**
+     * Positive physical output width in pixels.
+     *
+     * @exclusiveMinimum 0
+     */
     width: number;
-    /** Positive physical output height in pixels. */
+    /**
+     * Positive physical output height in pixels.
+     *
+     * @exclusiveMinimum 0
+     */
     height: number;
     /** Maximum admitted output pixel count. */
     maxPixels: number;
@@ -299,6 +327,8 @@ export namespace AutoMovieRenderSceneLayout {
     /**
      * Positive finite local-metre radius whose output remains representable.
      * Defaults to 1.
+     *
+     * @exclusiveMinimum 0
      */
     radius?: number;
     /**

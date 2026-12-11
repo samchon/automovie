@@ -2088,7 +2088,11 @@ export namespace AutoMovieEngineMath {
     /** The readings at both ends when the caller already has them. */
     known?: IBracketedCrossingPropsKnown;
 
-    /** The final bracket width, in the argument's unit; positive. */
+    /**
+     * The final bracket width, in the argument's unit; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     tolerance: number;
   }
 }

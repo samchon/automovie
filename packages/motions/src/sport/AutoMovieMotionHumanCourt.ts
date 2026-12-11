@@ -45,7 +45,11 @@ export namespace AutoMovieMotionHumanCourt {
     /** Where the ball's centre is aimed, in world metres. */
     at: IAutoMovieVector3;
 
-    /** Positive flight seconds to `at`, 0.42 when absent. */
+    /**
+     * Positive flight seconds to `at`, 0.42 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     flightDuration?: number;
 
     /** Pace and hold of the delivery and recovery, on the action clock. */
@@ -147,7 +151,11 @@ export namespace AutoMovieMotionHumanCourt {
     /** Paired hands are specified by their own variant. */
     hands?: never;
 
-    /** Positive seconds after the launch, including any intervening rebound. */
+    /**
+     * Positive seconds after the launch, including any intervening rebound.
+     *
+     * @exclusiveMinimum 0
+     */
     intercept: number;
   }
 

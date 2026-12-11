@@ -125,6 +125,10 @@ export namespace AutoMovieArchetypeStairs {
     /**
      * Integer number of risers, 2 through 20, including the final rise onto the
      * landing. Defaults to 12.
+     *
+     * @minimum 2
+     * @maximum 20
+     * @multipleOf 1
      */
     steps?: number;
 

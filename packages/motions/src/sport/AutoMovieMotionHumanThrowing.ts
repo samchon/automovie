@@ -33,11 +33,23 @@ export namespace AutoMovieMotionHumanThrowing {
     release: IAutoMovieRigidTransform;
     /** Release velocity in world metres per second, with positive magnitude. */
     velocity: IAutoMovieVector3;
-    /** Seconds from entry through the wind-up and swing to release, positive. */
+    /**
+     * Seconds from entry through the wind-up and swing to release, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     deliver: number;
-    /** Seconds after release for the follow-through and return, positive. */
+    /**
+     * Seconds after release for the follow-through and return, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
-    /** Metres beyond the release along `velocity` before the arm returns, positive. */
+    /**
+     * Metres beyond the release along `velocity` before the arm returns, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     follow: number;
   }
 
@@ -146,7 +158,11 @@ export namespace AutoMovieMotionHumanThrowing {
     partner: string;
     /** The launched portable sphere. */
     ball: string;
-    /** Positive seconds from the launch to interception. */
+    /**
+     * Positive seconds from the launch to interception.
+     *
+     * @exclusiveMinimum 0
+     */
     intercept: number;
   }
 

@@ -1149,7 +1149,12 @@ export namespace AutoMovieEnginePhysicalBalance {
     /** Every endpoint goal, world metres, by bone. */
     goals: Record<string, IAutoMovieVector3>;
 
-    /** The root's tracking strength in [0, 1]. */
+    /**
+     * The root's tracking strength in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     rootStrength: number;
 
     /** The bracing policy's horizontal root-target shift, world metres. */

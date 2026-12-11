@@ -23,16 +23,32 @@ export namespace AutoMovieMotionHumanVehicleCabin {
     /** The hand that stays with the primary control while the other works the lever. */
     primaryHand: AutoMovieHumanSide;
 
-    /** Positive seconds to take the primary control. */
+    /**
+     * Positive seconds to take the primary control.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
-    /** Positive seconds to scan the target and reach the lever. */
+    /**
+     * Positive seconds to scan the target and reach the lever.
+     *
+     * @exclusiveMinimum 0
+     */
     scan: number;
 
-    /** Positive seconds from contact with the lever to completion of its stroke. */
+    /**
+     * Positive seconds from contact with the lever to completion of its stroke.
+     *
+     * @exclusiveMinimum 0
+     */
     stroke: number;
 
-    /** Positive seconds for the operating hand to return to its entry position. */
+    /**
+     * Positive seconds for the operating hand to return to its entry position.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 

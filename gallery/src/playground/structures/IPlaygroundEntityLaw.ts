@@ -97,7 +97,11 @@ interface ITrajectoryInputs {
 }
 
 interface IFishTail {
-  /** Positive tail amplitude as a fraction of the drawn fish's length. */
+  /**
+   * Positive tail amplitude as a fraction of the drawn fish's length.
+   *
+   * @exclusiveMinimum 0
+   */
   tailAmplitude: number;
   /** Tail beats per second. */
   frequency: number;

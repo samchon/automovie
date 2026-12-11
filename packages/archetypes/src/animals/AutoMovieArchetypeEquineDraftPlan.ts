@@ -38,13 +38,25 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
   export interface IParams {
     /** Where the horse starts and its heading, facing away from the cart. */
     start: AutoMovieArchetypeTrajectory.ITrajectory["start"];
-    /** The rein-back distance into the shafts, metres, positive. */
+    /**
+     * The rein-back distance into the shafts, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
-    /** Seconds standing while the traces are hooked, positive. */
+    /**
+     * Seconds standing while the traces are hooked, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     connect: number;
     /** The drawn legs, ending in the brake to a stop; at least one. */
     pull: readonly AutoMovieArchetypeQuadruped.IRideLeg[];
-    /** Seconds standing while the traces are unhooked, positive. */
+    /**
+     * Seconds standing while the traces are unhooked, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     release: number;
     /** The unloaded legs out of the shafts; at least one. */
     depart: readonly AutoMovieArchetypeQuadruped.IRideLeg[];

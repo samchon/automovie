@@ -103,7 +103,12 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly from: number;
     /** Shot-local second when the swing reaches its final angle. */
     readonly to: number;
-    /** Positive hinge rotation in degrees, below 180 and within travel. */
+    /**
+     * Positive hinge rotation in degrees, below 180 and within travel.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
+     */
     readonly degrees: number;
   };
 
@@ -322,7 +327,11 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     gap: number;
 
-    /** Positive landing floor depth beyond its edge, metres along local +Z. */
+    /**
+     * Positive landing floor depth beyond its edge, metres along local +Z.
+     *
+     * @exclusiveMinimum 0
+     */
     landingDepth: number;
 
     /** The catalogue car choices. The composer owns the instance id. */

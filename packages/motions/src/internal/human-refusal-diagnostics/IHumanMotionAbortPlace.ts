@@ -6,6 +6,11 @@ export interface IHumanMotionAbortPlace {
   /** The action. */
   act: string;
 
-  /** The occurrence of the action in the performer's chain, from 1. */
+  /**
+   * The occurrence of the action in the performer's chain, from 1.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   instance: number;
 }

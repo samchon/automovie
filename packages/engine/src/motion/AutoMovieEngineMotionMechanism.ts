@@ -33,10 +33,18 @@ export namespace AutoMovieEngineMotionMechanism {
     /** The link whose joint drives. */
     leader: string;
 
-    /** The driver's teeth, at least 1. */
+    /**
+     * The driver's teeth, at least 1.
+     *
+     * @minimum 1
+     */
     driver: number;
 
-    /** The driven gear's teeth, at least 1. */
+    /**
+     * The driven gear's teeth, at least 1.
+     *
+     * @minimum 1
+     */
     driven: number;
 
     /** Whether one gear is an internal ring, turning them the same way. */
@@ -54,7 +62,11 @@ export namespace AutoMovieEngineMotionMechanism {
     /** Which of the two leads. */
     from: "pinion" | "rack";
 
-    /** The pinion's pitch radius, metres, positive. */
+    /**
+     * The pinion's pitch radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /** The follower's value at the leader's 0; 0 when absent. */
@@ -78,10 +90,18 @@ export namespace AutoMovieEngineMotionMechanism {
     /** The link whose joint drives. */
     leader: string;
 
-    /** The driver's radius, metres, positive. */
+    /**
+     * The driver's radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     driver: number;
 
-    /** The driven wheel's radius, metres, positive. */
+    /**
+     * The driven wheel's radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     driven: number;
 
     /** Whether the belt crosses, turning them opposite ways. */
@@ -93,7 +113,11 @@ export namespace AutoMovieEngineMotionMechanism {
     /** The link whose joint turns the crank. */
     leader: string;
 
-    /** The crank's throw, metres, positive. */
+    /**
+     * The crank's throw, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     crank: number;
 
     /** The rod's length, metres. */

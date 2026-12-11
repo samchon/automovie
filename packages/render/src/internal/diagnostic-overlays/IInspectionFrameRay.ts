@@ -27,6 +27,8 @@ export interface IInspectionFrameRay {
   /**
    * Depth gained per metre of travel: the cosine between the ray and the
    * view axis, positive.
+   *
+   * @exclusiveMinimum 0
    */
   along: number;
 

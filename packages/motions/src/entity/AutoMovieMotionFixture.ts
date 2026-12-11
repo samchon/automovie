@@ -38,7 +38,12 @@ export namespace AutoMovieMotionFixture {
     /** The cradle's revolute link, with its axis through both anchors. */
     hanger: Link;
 
-    /** The first turning angle in degrees, from -15 through 15. */
+    /**
+     * The first turning angle in degrees, from -15 through 15.
+     *
+     * @minimum -15
+     * @maximum 15
+     */
     start: number;
   }
 

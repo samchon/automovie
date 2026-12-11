@@ -15,22 +15,44 @@ import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError"
 export namespace AutoMovieEngineMotionHop {
   /** A body hopping on one spring leg or on legs that move as one. */
   export interface IProps {
-    /** Finite positive mass in kilograms. */
+    /**
+     * Finite positive mass in kilograms.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
 
-    /** Finite positive spring stiffness in newtons per metre. */
+    /**
+     * Finite positive spring stiffness in newtons per metre.
+     *
+     * @exclusiveMinimum 0
+     */
     stiffness: number;
 
-    /** Finite positive rest length from the body point to support in metres. */
+    /**
+     * Finite positive rest length from the body point to support in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     leg: number;
 
-    /** Finite positive rise above takeoff in metres. */
+    /**
+     * Finite positive rise above takeoff in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     apex: number;
 
     /** Horizontal distance per hop in metres. Supply zero for fixed support. */
     distance: number;
 
-    /** Number of hops, a positive safe integer. */
+    /**
+     * Number of hops, a positive safe integer.
+     *
+     * @minimum 1
+     * @type int64
+     * @maximum 9007199254740991
+     */
     count: number;
 
     /** Support point in world metres. A ground reader overrides its Y coordinate. */

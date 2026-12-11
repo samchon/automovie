@@ -56,7 +56,11 @@ export namespace AutoMovieMotionHumanFirearm {
     /** The carriage; `aim` when absent. */
     carriage?: Carriage;
 
-    /** Seconds the carriage is held once reached, at least 0; 1 when absent. */
+    /**
+     * Seconds the carriage is held once reached, at least 0; 1 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
   }
 
@@ -183,7 +187,11 @@ export namespace AutoMovieMotionHumanFirearm {
 
   /** A surrender held with the hands on the head. */
   export interface ISurrender {
-    /** Seconds held once the hands are on the head, at least 0; 2 when absent. */
+    /**
+     * Seconds held once the hands are on the head, at least 0; 2 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
   }
 

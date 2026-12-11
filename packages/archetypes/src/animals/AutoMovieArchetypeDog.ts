@@ -54,7 +54,11 @@ export namespace AutoMovieArchetypeDog {
   export interface IParams {
     /** Scene-unique model ID. Defaults to `dog`. */
     id?: string;
-    /** Finite positive whole-model kilograms, including tack when fitted. */
+    /**
+     * Finite positive whole-model kilograms, including tack when fitted.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
     /**
      * Morphometric cohort. An omitted cohort is drawn, with Pet as the seedless

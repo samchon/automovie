@@ -24,6 +24,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * Positive integer count of dining groups. A count the room cannot hold is
      * refused with an `IAutoMovieArchetypeError` at `tables` whose feasible
      * maximum is the count that fits.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     readonly tables: number;
   }
@@ -34,6 +37,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * Positive integer count of desk groups. A count the room cannot hold is
      * refused with an `IAutoMovieArchetypeError` at `desks` whose feasible
      * maximum is the count that fits.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     readonly desks: number;
   }
@@ -70,6 +76,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
      * Positive integer count of free-weight stations. A count the room cannot
      * hold is refused with an `IAutoMovieArchetypeError` at `stations` whose
      * feasible maximum is the count that fits.
+     *
+     * @minimum 1
+     * @multipleOf 1
      */
     readonly stations: number;
   }

@@ -32,7 +32,12 @@ export interface ISoundOccurrenceSample {
   /** Square root of the member count. */
   densityGain: number;
 
-  /** Camera-relative pan in `[-1, 1]`, from left to right. */
+  /**
+   * Camera-relative pan in `[-1, 1]`, from left to right.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   pan: number;
 
   /** Level at the root-mean-square distance. */

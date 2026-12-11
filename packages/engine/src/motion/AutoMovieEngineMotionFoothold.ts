@@ -83,7 +83,11 @@ export namespace AutoMovieEngineMotionFoothold {
     /** Its velocity then, metres per second, along the ground. */
     velocity: IAutoMovieVector3;
 
-    /** Seconds until it is lifted or caught, positive. */
+    /**
+     * Seconds until it is lifted or caught, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
   }
 

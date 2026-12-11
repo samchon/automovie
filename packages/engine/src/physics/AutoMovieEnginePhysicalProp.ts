@@ -35,16 +35,28 @@ export namespace AutoMovieEnginePhysicalProp {
     /** The sliding friction, dimensionless, not negative. */
     friction: number;
 
-    /** Rolling resistance torque over the normal force times radius, nonnegative. */
+    /**
+     * Rolling resistance torque over the normal force times radius, nonnegative.
+     *
+     * @minimum 0
+     */
     resistance: number;
   }
 
   /** A round prop rolling. */
   export interface IRoll {
-    /** Its radius, metres, positive. */
+    /**
+     * Its radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
-    /** Its moment of inertia over mass times radius squared, positive. */
+    /**
+     * Its moment of inertia over mass times radius squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     gyration: number;
 
     /**
@@ -120,16 +132,33 @@ export namespace AutoMovieEnginePhysicalProp {
 
   /** A coin or disc spinning down on its rim. */
   export interface ISpinDown {
-    /** Its radius, metres, positive. */
+    /**
+     * Its radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
-    /** Its thickness, metres, positive. */
+    /**
+     * Its thickness, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     thickness: number;
 
-    /** Its mass, kilograms, positive. */
+    /**
+     * Its mass, kilograms, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
 
-    /** Initial angle of the face to the support, from 0 to below 90 degrees. */
+    /**
+     * Initial angle of the face to the support, from 0 to below 90 degrees.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 90
+     */
     tilt: number;
 
     /** The point it spins over, world metres, on the surface. */
@@ -156,7 +185,11 @@ export namespace AutoMovieEnginePhysicalProp {
 
   /** A thin plate falling through air. */
   export interface IFlutter {
-    /** Its chord, metres, positive. */
+    /**
+     * Its chord, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     chord: number;
 
     /** Its thickness in metres, positive and smaller than its chord. */

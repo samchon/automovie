@@ -96,16 +96,26 @@ export namespace AutoMovieEngineMotionAttitude {
     /** The film second the turn begins. */
     start: number;
 
-    /** The greatest turning speed, degrees per second, positive. */
+    /**
+     * The greatest turning speed, degrees per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     rate: number;
 
     /**
      * The greatest change of turning speed, degrees per second squared,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     acceleration: number;
 
-    /** The greatest jerk, degrees per second cubed, positive. */
+    /**
+     * The greatest jerk, degrees per second cubed, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     jerk: number;
   }
 

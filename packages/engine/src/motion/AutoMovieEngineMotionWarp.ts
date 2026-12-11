@@ -57,10 +57,18 @@ export namespace AutoMovieEngineMotionWarp {
 
   /** How far a warp may bend an authored path. */
   export interface IAdmitLimits {
-    /** The largest translation, as a share of the path's travel, from 0. */
+    /**
+     * The largest translation, as a share of the path's travel, from 0.
+     *
+     * @minimum 0
+     */
     stretch: number;
 
-    /** The largest turn, degrees, from 0. */
+    /**
+     * The largest turn, degrees, from 0.
+     *
+     * @minimum 0
+     */
     turn: number;
   }
 

@@ -25,7 +25,12 @@ export interface IAutoMovieRenderPreviewProps {
   /** Even output height in pixels. */
   height: number;
 
-  /** Playback speed in (0, 1]. The source sample times stay fixed. */
+  /**
+   * Playback speed in (0, 1]. The source sample times stay fixed.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   slowMotion: number;
 
   /** One view in the still-capture grammar. */

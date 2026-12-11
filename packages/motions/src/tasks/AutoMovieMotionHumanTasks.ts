@@ -302,7 +302,11 @@ export namespace AutoMovieMotionHumanTasks {
     prop: string;
     /** The carrying hand, inferred from entry custody when absent. */
     hand?: AutoMovieHumanSide;
-    /** Positive seconds from entry to the cradle. */
+    /**
+     * Positive seconds from entry to the cradle.
+     *
+     * @exclusiveMinimum 0
+     */
     approachSeconds: number;
     /** Seconds in the cradle before the end cut. */
     holdSeconds: number;

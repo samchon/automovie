@@ -36,6 +36,8 @@ export namespace AutoMovieArchetypePassage {
     /**
      * Metres the outline grows by on every side, at least 0: a disc's radius
      * about one point, a capsule's about two.
+     *
+     * @minimum 0
      */
     radius: number;
   }
@@ -51,7 +53,11 @@ export namespace AutoMovieArchetypePassage {
     /** Its footprint in its root's frame. */
     footprint: IFootprint;
 
-    /** The clearance it keeps from every other body, metres, at least 0. */
+    /**
+     * The clearance it keeps from every other body, metres, at least 0.
+     *
+     * @minimum 0
+     */
     margin: number;
   }
 
@@ -63,7 +69,11 @@ export namespace AutoMovieArchetypePassage {
     /** Its footprint in the world. */
     footprint: IFootprint;
 
-    /** The clearance it keeps from every participant, metres, at least 0. */
+    /**
+     * The clearance it keeps from every participant, metres, at least 0.
+     *
+     * @minimum 0
+     */
     margin: number;
   }
 
@@ -90,6 +100,8 @@ export namespace AutoMovieArchetypePassage {
     /**
      * Seconds between measured instants, positive, such as one film frame; each
      * sampled minimum between instants is refined.
+     *
+     * @exclusiveMinimum 0
      */
     step: number;
   }

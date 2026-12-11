@@ -35,7 +35,11 @@ export namespace AutoMovieArchetypeManoeuvre {
     /** The arc's centre on the floor, world metres. */
     centre: IAutoMovieVector3;
 
-    /** Its radius, metres, positive. */
+    /**
+     * Its radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /** The bearing of the start from the centre, degrees about `+Y` from `+Z`. */
@@ -65,10 +69,16 @@ export namespace AutoMovieArchetypeManoeuvre {
     /**
      * The radius of the file nearest the centre, the pivot flank, metres,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     inner: number;
 
-    /** The distance from file to file along the ray, metres, positive. */
+    /**
+     * The distance from file to file along the ray, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
 
     /** The number of files, at least one. */

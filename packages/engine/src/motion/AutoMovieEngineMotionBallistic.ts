@@ -145,6 +145,8 @@ export namespace AutoMovieEngineMotionBallistic {
      * Nonnegative Coulomb friction, zero when absent. Applied when the
      * flight supplies spin data and the ball has positive radius, including
      * a ball that arrives with zero angular velocity.
+     *
+     * @minimum 0
      */
     friction?: number;
   }
@@ -154,16 +156,32 @@ export namespace AutoMovieEngineMotionBallistic {
     /** The angular velocity at the start, world radians per second. */
     angular: IAutoMovieVector3;
 
-    /** The ball's mass, kilograms, positive. */
+    /**
+     * The ball's mass, kilograms, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     mass: number;
 
-    /** Its moment of inertia over mass times radius squared, positive. */
+    /**
+     * Its moment of inertia over mass times radius squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     gyration: number;
 
-    /** Nonnegative multiplier of the displaced-air mass; defaults to 1. */
+    /**
+     * Nonnegative multiplier of the displaced-air mass; defaults to 1.
+     *
+     * @minimum 0
+     */
     magnus?: number;
 
-    /** Positive seconds per halving in air, with a constant rate when absent. */
+    /**
+     * Positive seconds per halving in air, with a constant rate when absent.
+     *
+     * @exclusiveMinimum 0
+     */
     halflife?: number;
 
     /** Kilograms per cubic metre; `AutoMovieEngineAir.DENSITY` when absent. */
@@ -435,7 +453,11 @@ export namespace AutoMovieEngineMotionBallistic {
     /** The target's place by seconds of flight, world metres. */
     target: (t: number) => IAutoMovieVector3;
 
-    /** The launch speed, metres per second, positive. */
+    /**
+     * The launch speed, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
     /** Gravity, metres per second squared. */

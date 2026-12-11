@@ -66,7 +66,11 @@ export namespace AutoMovieEngineMotionFlight {
     /** The greatest acceleration along the path, metres per second squared. */
     acceleration: number;
 
-    /** The greatest braking, metres per second squared, positive. */
+    /**
+     * The greatest braking, metres per second squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     deceleration: number;
 
     /** The greatest bank, degrees; unlimited when absent. */

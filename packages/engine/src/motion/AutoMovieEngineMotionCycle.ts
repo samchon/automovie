@@ -56,13 +56,28 @@ export namespace AutoMovieEngineMotionCycle {
     /** The limb pairs, front to back, at least one. Each effector occurs once. */
     pairs: readonly IMetachronalPair[];
 
-    /** The share of a stride each foot is planted, above 0 and under 1. */
+    /**
+     * The share of a stride each foot is planted, above 0 and under 1.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     duty: number;
 
-    /** The stride share each pair lands before the one ahead, in [0, 1). */
+    /**
+     * The stride share each pair lands before the one ahead, in [0, 1).
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     lag: number;
 
-    /** The stride share the two sides are apart, in [0, 1); 0.5 when absent. */
+    /**
+     * The stride share the two sides are apart, in [0, 1); 0.5 when absent.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     opposition?: number;
   }
 

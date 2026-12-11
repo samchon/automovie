@@ -60,17 +60,29 @@ export namespace AutoMovieArchetypeEquineScramble {
     /**
      * The static friction coefficient between a loaded hoof and the face,
      * dimensionless, nonnegative.
+     *
+     * @minimum 0
      */
     friction: number;
     /** Where the friction comes from: a citation, or "authored". */
     source: string;
-    /** Trajectory metres one bound covers, positive. */
+    /**
+     * Trajectory metres one bound covers, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     bound: number;
-    /** Seconds the gait blends into the first bound, positive. */
+    /**
+     * Seconds the gait blends into the first bound, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     entry: number;
     /**
      * Seconds the last bound blends back into the gait on the run-out,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     exit: number;
   }

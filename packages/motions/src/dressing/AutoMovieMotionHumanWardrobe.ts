@@ -202,10 +202,18 @@ export namespace AutoMovieMotionHumanWardrobe {
     /** The helmet with `hold`, `brace` and `wear` sites. */
     prop: string;
 
-    /** Positive seconds from entry to clearing the crown. */
+    /**
+     * Positive seconds from entry to clearing the crown.
+     *
+     * @exclusiveMinimum 0
+     */
     lift: number;
 
-    /** Positive seconds from clearing the crown to seating the rim. */
+    /**
+     * Positive seconds from clearing the crown to seating the rim.
+     *
+     * @exclusiveMinimum 0
+     */
     lower: number;
 
     /** Seconds to hold the seated helmet before releasing it. */
@@ -277,12 +285,16 @@ export namespace AutoMovieMotionHumanWardrobe {
     /**
      * Positive seconds from the opening to the clear position; the measured
      * passage's own when absent.
+     *
+     * @exclusiveMinimum 0
      */
     passage?: number;
 
     /**
      * Positive seconds after the passage for the hand or foot to return; the
      * measured passage's own when absent.
+     *
+     * @exclusiveMinimum 0
      */
     recover?: number;
   }

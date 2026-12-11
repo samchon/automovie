@@ -48,7 +48,12 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     /** The chain's and its parent's fitted poses by segment, world. */
     fit: Readonly<Record<string, IAutoMovieRigidTransform>>;
 
-    /** The share of the fitted poses, in [0, 1]. */
+    /**
+     * The share of the fitted poses, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share: number;
   }
 

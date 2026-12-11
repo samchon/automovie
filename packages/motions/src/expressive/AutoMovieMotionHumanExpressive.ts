@@ -105,10 +105,18 @@ export namespace AutoMovieMotionHumanExpressive {
     /** The handshapes in spelling order. */
     letters: readonly [ILetter, ...ILetter[]];
 
-    /** Positive seconds to form the first handshape from entry. */
+    /**
+     * Positive seconds to form the first handshape from entry.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
-    /** Positive seconds after the last display to restore the entry angles. */
+    /**
+     * Positive seconds after the last display to restore the entry angles.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 
@@ -117,7 +125,11 @@ export namespace AutoMovieMotionHumanExpressive {
     /** The digit angles for this letter in context. Omitted digits retain their angles. */
     digits: Handshape;
 
-    /** Positive seconds to the next letter's key, or the last letter's display time. */
+    /**
+     * Positive seconds to the next letter's key, or the last letter's display time.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
   }
 
@@ -129,13 +141,25 @@ export namespace AutoMovieMotionHumanExpressive {
     /** The fixed world frame at the palm point, with +Y pointing out of the wall. */
     wall: IAutoMovieMotionFrameTargetWorld;
 
-    /** Positive seconds to reach the wall. */
+    /**
+     * Positive seconds to reach the wall.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
-    /** Nonnegative seconds the palm stays at the wall. */
+    /**
+     * Nonnegative seconds the palm stays at the wall.
+     *
+     * @minimum 0
+     */
     hold: number;
 
-    /** Positive seconds to withdraw to the entered arm goal. */
+    /**
+     * Positive seconds to withdraw to the entered arm goal.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 
@@ -150,13 +174,25 @@ export namespace AutoMovieMotionHumanExpressive {
     /** The displaying hand's open digit angles. Omitted digits retain their entry angles. */
     open: Handshape;
 
-    /** Positive seconds for the empty hand to open. */
+    /**
+     * Positive seconds for the empty hand to open.
+     *
+     * @exclusiveMinimum 0
+     */
     opening: number;
 
-    /** Positive seconds to display the open hand. */
+    /**
+     * Positive seconds to display the open hand.
+     *
+     * @exclusiveMinimum 0
+     */
     display: number;
 
-    /** Positive seconds to restore the displaying hand's entry angles. */
+    /**
+     * Positive seconds to restore the displaying hand's entry angles.
+     *
+     * @exclusiveMinimum 0
+     */
     recover: number;
   }
 }

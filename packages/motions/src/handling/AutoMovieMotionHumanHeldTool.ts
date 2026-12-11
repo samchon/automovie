@@ -88,9 +88,17 @@ export namespace AutoMovieMotionHumanHeldTool {
     segments: readonly [IWriteSegment, ...IWriteSegment[]];
     /** The last tip point in the site's frame, with positive Y. */
     lifted: IAutoMovieVector3;
-    /** Seconds from entry to the first mark, positive. */
+    /**
+     * Seconds from entry to the first mark, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     approach: number;
-    /** Seconds from the last mark to `lifted`, positive. */
+    /**
+     * Seconds from the last mark to `lifted`, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     lift: number;
   }
 
@@ -112,11 +120,19 @@ export namespace AutoMovieMotionHumanHeldTool {
     by: IAutoMovieMotionHumanHeldWork.IDigit;
     /** An approach to the working pose. Omit to operate in the entry pose. */
     position?: IWorkPosition;
-    /** Seconds from the entry travel to full travel, positive. */
+    /**
+     * Seconds from the entry travel to full travel, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     squeeze: number;
     /** Seconds at full travel, zero or greater. */
     dwell: number;
-    /** Seconds to return to the entry travel, positive. */
+    /**
+     * Seconds to return to the entry travel, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     release: number;
   }
 
@@ -126,7 +142,11 @@ export namespace AutoMovieMotionHumanHeldTool {
     frame: IAutoMovieMotionFrameTarget;
     /** The tool's reachable pose in that frame. */
     pose: IAutoMovieRigidTransform;
-    /** Seconds to place the tool at the working pose, positive. */
+    /**
+     * Seconds to place the tool at the working pose, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
     /** Body recourse in order. An empty list admits only arm reach. */
     recourse?: readonly IAutoMovieMotionHumanDefault.Recourse[];

@@ -195,6 +195,8 @@ export namespace AutoMovieEngineKinematicsTypes {
      * The positive width of the buckets two deviations are one in, the unit of
      * `deviation`, for a score with a second key (`tiebreak`); omitted,
      * deviations are compared exactly and `tiebreak` is not read.
+     *
+     * @exclusiveMinimum 0
      */
     tie?: number;
 

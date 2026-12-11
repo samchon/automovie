@@ -199,7 +199,12 @@ export namespace AutoMovieArchetypeLight {
     /** The bail wire's diameter, metres. */
     wire: number;
 
-    /** The blended globe's opacity, in [0, 1]. */
+    /**
+     * The blended globe's opacity, in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     globe: number;
   }
 }

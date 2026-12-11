@@ -32,7 +32,11 @@ export namespace AutoMovieMotionHumanMovingSupport {
     /** Seconds from lead landing to trailing landing. */
     transfer: number;
 
-    /** Positive seconds on the destination before the action ends. */
+    /**
+     * Positive seconds on the destination before the action ends.
+     *
+     * @exclusiveMinimum 0
+     */
     settle: number;
   }
 

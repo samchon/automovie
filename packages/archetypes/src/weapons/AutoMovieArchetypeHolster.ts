@@ -135,7 +135,11 @@ export namespace AutoMovieArchetypeHolster {
    * parameter.
    */
   export interface ISlots {
-    /** The most items it holds, a whole number. */
+    /**
+     * The most items it holds, a whole number.
+     *
+     * @multipleOf 1
+     */
     capacity: number;
 
     /** How many it holds when none are asked. */

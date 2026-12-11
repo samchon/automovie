@@ -169,6 +169,10 @@ export namespace AutoMovieArchetypeTree {
      * How many lower branches to draw below the crown, a whole number from 0 to
      * `MAX_BRANCHES`; none when absent, and a branch dimension fixed then is
      * not read.
+     *
+     * @minimum 0
+     * @maximum 6
+     * @multipleOf 1
      */
     branches?: number;
   }

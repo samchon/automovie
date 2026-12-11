@@ -20,7 +20,11 @@ export namespace IAutoMovieEngineMotionChainWave {
     /** The links' lengths, head to tail, metres, positive. */
     links: readonly number[];
 
-    /** The wave's length along the chain, metres, positive. */
+    /**
+     * The wave's length along the chain, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     wavelength: number;
 
     /** Waves a second, hertz; negative travels toward the head. */

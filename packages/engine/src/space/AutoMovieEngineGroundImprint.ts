@@ -18,10 +18,20 @@ export namespace AutoMovieEngineGroundImprint {
     /** Maximum penetration below the original ground in metres. */
     depth: number;
 
-    /** Fraction of displaced volume retained by compression, from 0 to 1. */
+    /**
+     * Fraction of displaced volume retained by compression, from 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     compression: number;
 
-    /** Maximum slope of the imprint displacement, in (0, 90] degrees. */
+    /**
+     * Maximum slope of the imprint displacement, in (0, 90] degrees.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 90
+     */
     repose: number;
 
     /** Spacing in metres of the XZ sample grid rooted at world zero. */
@@ -33,7 +43,11 @@ export namespace AutoMovieEngineGroundImprint {
     /** The world XZ outline in metres, read at the start of a loaded soft contact. */
     outline: (t: number) => readonly IAutoMovieVector3[];
 
-    /** A nonnegative vertical load in newtons, uniform over the outline. */
+    /**
+     * A nonnegative vertical load in newtons, uniform over the outline.
+     *
+     * @minimum 0
+     */
     load: number;
   }
 

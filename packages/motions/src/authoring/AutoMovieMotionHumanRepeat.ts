@@ -39,10 +39,20 @@ export namespace AutoMovieMotionHumanRepeat {
     /** Bones that contribute their flexion and abduction ranges. */
     bones: readonly AutoMovieHumanoidBone[];
 
-    /** The flexion range share at midcycle, in [-1, 1]. */
+    /**
+     * The flexion range share at midcycle, in [-1, 1].
+     *
+     * @minimum -1
+     * @maximum 1
+     */
     flexion: number;
 
-    /** The abduction range share at three quarters, in [-1, 1]. */
+    /**
+     * The abduction range share at three quarters, in [-1, 1].
+     *
+     * @minimum -1
+     * @maximum 1
+     */
     abduction: number;
   }
 

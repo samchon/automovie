@@ -31,7 +31,12 @@ export namespace AutoMovieMotionHumanBar {
      */
     bar: IAutoMovieMotionFrameTargetSite;
 
-    /** Positive whole repetitions. */
+    /**
+     * Positive whole repetitions.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /** Stay on the bar at the end, for another set to follow; drop and stand when absent. */
@@ -52,7 +57,12 @@ export namespace AutoMovieMotionHumanBar {
     /** The bar on the performer's right. */
     right: IAutoMovieMotionFrameTargetSite;
 
-    /** Positive whole repetitions. */
+    /**
+     * Positive whole repetitions.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /** Stay in the support at the end; drop and stand when absent. */

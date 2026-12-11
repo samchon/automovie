@@ -423,7 +423,11 @@ export namespace AutoMovieMotionHumanHandling {
     hands: Partial<Record<AutoMovieHumanSide, IBringHand>>;
     /** The targets' width for the aimed movement, metres; 0 (a point) when absent. */
     width?: number;
-    /** Seconds the sites stay on their frames, at least 0; 0 when absent. */
+    /**
+     * Seconds the sites stay on their frames, at least 0; 0 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
   }
 

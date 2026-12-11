@@ -132,6 +132,10 @@ export namespace AutoMovieArchetypeStartingGate {
     /**
      * The number of stalls, a whole number from 1 to `MOST_STALLS`; `STALLS`
      * when absent.
+     *
+     * @minimum 1
+     * @maximum 20
+     * @multipleOf 1
      */
     stalls?: number;
 

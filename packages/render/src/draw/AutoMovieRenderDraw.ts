@@ -129,7 +129,12 @@ export namespace AutoMovieRenderDraw {
     layer: IAutoMoviePlaybackLayer;
     /** Held display slot: 1 for the live layer, 0 for the outgoing one. */
     slot: 0 | 1;
-    /** Blend weight in (0, 1]. */
+    /**
+     * Blend weight in (0, 1].
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     weight: number;
   }
 

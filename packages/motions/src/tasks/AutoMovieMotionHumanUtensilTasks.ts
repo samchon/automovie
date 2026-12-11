@@ -121,11 +121,23 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export interface IWheelStroke {
     /** Signed degrees about the mechanism's positive hinge axis. */
     angle: number;
-    /** Seconds to reach it, positive. */
+    /**
+     * Seconds to reach it, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     approachSeconds: number;
-    /** Seconds of the turn, positive. */
+    /**
+     * Seconds of the turn, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     strokeSeconds: number;
-    /** Seconds to open or withdraw and return, positive. */
+    /**
+     * Seconds to open or withdraw and return, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     returnSeconds: number;
   }
 
@@ -161,15 +173,31 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     support: string;
     /** Axial withdrawal in metres, positive and clear of the hub. */
     clearance: number;
-    /** Seconds to take the supporting grip, positive. */
+    /**
+     * Seconds to take the supporting grip, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     braceSeconds: number;
-    /** Seconds to withdraw the wheel, positive. */
+    /**
+     * Seconds to withdraw the wheel, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     extractSeconds: number;
     /** Seconds to hold the wheel clear, zero or more. */
     holdSeconds: number;
-    /** Seconds to reinstall the wheel, positive. */
+    /**
+     * Seconds to reinstall the wheel, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     installSeconds: number;
-    /** Seconds to withdraw the hands after installation, positive. */
+    /**
+     * Seconds to withdraw the hands after installation, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     releaseSeconds: number;
   }
 
@@ -306,10 +334,18 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** A staged portion that rides the spoon from the loading cue. */
     food?: ISpoonFoodPortion;
 
-    /** Seconds from entry to the loading pose, positive. */
+    /**
+     * Seconds from entry to the loading pose, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     scoopSeconds: number;
 
-    /** Seconds from the loading pose to the lifted pose, positive. */
+    /**
+     * Seconds from the loading pose to the lifted pose, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     liftSeconds: number;
   }
 
@@ -469,11 +505,19 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     side: AutoMovieHumanSide;
     /** The thumb ring riding the opening hinge, `thumbRing` on stock scissors. */
     thumbRing: string;
-    /** Positive opening time in seconds. */
+    /**
+     * Positive opening time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     openSeconds: number;
     /** Seconds at full opening, zero or greater. */
     dwellSeconds: number;
-    /** Positive closing time in seconds. */
+    /**
+     * Positive closing time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     closeSeconds: number;
   }
 
@@ -485,11 +529,19 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     side: AutoMovieHumanSide;
     /** A pad contact riding the upper stick's hinge, authored on the prop. */
     indexSite: string;
-    /** Positive closing time in seconds. */
+    /**
+     * Positive closing time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     pinchSeconds: number;
     /** Seconds at full closure, zero or greater. */
     dwellSeconds: number;
-    /** Positive reopening time in seconds. */
+    /**
+     * Positive reopening time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     openSeconds: number;
   }
 
@@ -509,7 +561,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     course: IAutoMovieMotionFrameTarget;
     /** Blade waypoints in the course frame, metres. */
     path: IAutoMovieMotionHumanTracePolyline;
-    /** Positive stroke duration in seconds. */
+    /**
+     * Positive stroke duration in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 
@@ -525,9 +581,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     far: IAutoMovieRigidTransform;
     /** Pose at the end of recovery. */
     recovered: IAutoMovieRigidTransform;
-    /** Positive working stroke duration in seconds. */
+    /**
+     * Positive working stroke duration in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     strokeSeconds: number;
-    /** Positive recovery duration in seconds. */
+    /**
+     * Positive recovery duration in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     recoverSeconds: number;
   }
 
@@ -561,7 +625,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     lifted: IAutoMovieRigidTransform;
     /** Positive turn time in seconds. */
     turnSeconds: number;
-    /** Positive lift time in seconds. */
+    /**
+     * Positive lift time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     liftSeconds: number;
   }
 
@@ -593,9 +661,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     via: IAutoMovieRigidTransform;
     /** Final wrench pose in the fastener frame. */
     turned: IAutoMovieRigidTransform;
-    /** Positive seconds from entry to the via pose. */
+    /**
+     * Positive seconds from entry to the via pose.
+     *
+     * @exclusiveMinimum 0
+     */
     firstSeconds: number;
-    /** Positive seconds from the via pose to the final pose. */
+    /**
+     * Positive seconds from the via pose to the final pose.
+     *
+     * @exclusiveMinimum 0
+     */
     finishSeconds: number;
   }
 
@@ -615,13 +691,29 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     ready: IAutoMovieVector3;
     /** End of feed in the work frame, metres. */
     depth: IAutoMovieVector3;
-    /** Positive seconds to press the trigger. */
+    /**
+     * Positive seconds to press the trigger.
+     *
+     * @exclusiveMinimum 0
+     */
     squeezeSeconds: number;
-    /** Positive seconds to feed the bit. */
+    /**
+     * Positive seconds to feed the bit.
+     *
+     * @exclusiveMinimum 0
+     */
     feedSeconds: number;
-    /** Positive seconds to withdraw the bit. */
+    /**
+     * Positive seconds to withdraw the bit.
+     *
+     * @exclusiveMinimum 0
+     */
     withdrawSeconds: number;
-    /** Positive seconds to release the trigger. */
+    /**
+     * Positive seconds to release the trigger.
+     *
+     * @exclusiveMinimum 0
+     */
     releaseSeconds: number;
   }
 

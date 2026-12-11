@@ -165,13 +165,26 @@ export namespace AutoMovieEngineMotionCrowd {
     /** Metres within which it moves toward them, at least `orientation`. */
     attraction: number;
 
-    /** The angle it sees over, degrees, above 0 to 360. */
+    /**
+     * The angle it sees over, degrees, above 0 to 360.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 360
+     */
     vision: number;
 
-    /** The speed it flies or swims, metres per second, positive. */
+    /**
+     * The speed it flies or swims, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
-    /** The fastest it turns, degrees per second, positive. */
+    /**
+     * The fastest it turns, degrees per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     turn: number;
 
     /** The spread of its heading's noise, degrees, not negative. */
@@ -210,7 +223,11 @@ export namespace AutoMovieEngineMotionCrowd {
     /** Its centre at a film second, world metres. */
     centre: (t: number) => IAutoMovieVector3;
 
-    /** Its radius, metres, positive. */
+    /**
+     * Its radius, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /** Metres beyond it at which animals flee it as a predator; 0 absent. */

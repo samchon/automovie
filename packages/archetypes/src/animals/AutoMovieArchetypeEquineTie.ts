@@ -37,13 +37,24 @@ export namespace AutoMovieArchetypeEquineTie {
     /**
      * Seconds carrying the lead between its hanging place and the bar,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     carry: number;
 
-    /** Turns round the bar, a whole number from one. */
+    /**
+     * Turns round the bar, a whole number from one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     wraps: number;
 
-    /** Seconds each turn takes, positive. */
+    /**
+     * Seconds each turn takes, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     wrap: number;
   }
 
@@ -58,12 +69,18 @@ export namespace AutoMovieArchetypeEquineTie {
     /** The bar's direction at the ring, horizontal, world. */
     axis: IAutoMovieVector3;
 
-    /** The radius the lead wraps the bar at, metres, positive. */
+    /**
+     * The radius the lead wraps the bar at, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /**
      * The longest the lead runs from the knot to the halter while tied, metres,
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     tether: number;
 

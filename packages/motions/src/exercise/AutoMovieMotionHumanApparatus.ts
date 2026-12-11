@@ -60,7 +60,11 @@ export namespace AutoMovieMotionHumanApparatus {
     /** The entry's angle from bottom, in degrees, between 0 and 180 exclusive. */
     amplitude: number;
 
-    /** Seconds displayed from the opening turning point, positive and finite. */
+    /**
+     * Seconds displayed from the opening turning point, positive and finite.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 

@@ -119,6 +119,8 @@ export function measureGeometryReach(
 interface IArmReachMeasurement {
   /**
    * Positive rest-chain deficit in model metres, or zero within radial reach.
+   *
+   * @exclusiveMinimum 0
    */
   gap: number;
 

@@ -35,12 +35,17 @@ export namespace AutoMovieArchetypeCat {
     /**
      * Positive finite bare mass in kilograms. The fixed reference supplies 4.5
      * kg when absent.
+     *
+     * @exclusiveMinimum 0
      */
     mass?: number;
 
     /**
      * Stride displacement in standard-deviation units from -1 to 1; seedless
      * defaults to zero.
+     *
+     * @minimum -1
+     * @maximum 1
      */
     tempo?: number;
   }

@@ -45,6 +45,8 @@ export interface IArmourProfileProfile {
   /**
    * Positive wall gauge, a minimum on unfitted ellipses, or mail's explicit
    * equivalent wall.
+   *
+   * @exclusiveMinimum 0
    */
   wall: number;
 }

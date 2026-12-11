@@ -29,10 +29,18 @@ export namespace AutoMovieArchetypeOval {
     /** The home straight's running direction, degrees about `+Y` from `+Z`. */
     heading: number;
 
-    /** Each straight's length, metres, positive. */
+    /**
+     * Each straight's length, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     straight: number;
 
-    /** The rail's radius on each turn, metres, positive. */
+    /**
+     * The rail's radius on each turn, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
   }
 
@@ -41,10 +49,18 @@ export namespace AutoMovieArchetypeOval {
     /** The rail distance of the mark, metres. */
     distance: number;
 
-    /** The runner's distance out from the rail there, metres, at least 0. */
+    /**
+     * The runner's distance out from the rail there, metres, at least 0.
+     *
+     * @minimum 0
+     */
     offset: number;
 
-    /** The runner's pace along the rail there, metres per second, positive. */
+    /**
+     * The runner's pace along the rail there, metres per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
   }
 

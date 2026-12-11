@@ -71,7 +71,11 @@ export namespace AutoMovieEngineMotionPath {
 
   /** A path prepared once. */
   export interface IPrepared {
-    /** The path's length, metres, positive. */
+    /**
+     * The path's length, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     length: number;
 
     /** Whether the path closes on itself. */

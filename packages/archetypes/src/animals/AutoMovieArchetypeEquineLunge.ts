@@ -57,7 +57,11 @@ export namespace AutoMovieArchetypeEquineLunge {
     /** The gait the laps are worked at. */
     gait: AutoMovieArchetypeQuadrupedGait.Gait;
 
-    /** Laps of the circle, positive, fractions allowed. */
+    /**
+     * Laps of the circle, positive, fractions allowed.
+     *
+     * @exclusiveMinimum 0
+     */
     laps: number;
 
     /**
@@ -93,13 +97,25 @@ export namespace AutoMovieArchetypeEquineLunge {
     /** The reins in order, alternating sides, at least one. */
     reins: readonly IRein[];
 
-    /** The rate it gathers and loses speed, metres per second squared, positive. */
+    /**
+     * The rate it gathers and loses speed, metres per second squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     acceleration: number;
 
-    /** Seconds each quarter turn on the centre takes, positive. */
+    /**
+     * Seconds each quarter turn on the centre takes, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     turn: number;
 
-    /** Seconds it stands facing the handler at each halt, at least 0. */
+    /**
+     * Seconds it stands facing the handler at each halt, at least 0.
+     *
+     * @minimum 0
+     */
     face: number;
   }
 

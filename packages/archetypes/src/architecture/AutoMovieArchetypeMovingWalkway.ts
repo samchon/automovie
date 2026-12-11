@@ -141,7 +141,12 @@ export namespace AutoMovieArchetypeMovingWalkway {
   export type RideDirection = "forward" | "backward";
   /** How the band runs. */
   export interface IRideParams {
-    /** Band speed, m/s, in (0, 0.75]. */
+    /**
+     * Band speed, m/s, in (0, 0.75].
+     *
+     * @exclusiveMinimum 0
+     * @maximum 0.75
+     */
     speed: number;
     /** `forward` runs toward the exit comb at `+Z`; `forward` when absent. */
     direction?: RideDirection;

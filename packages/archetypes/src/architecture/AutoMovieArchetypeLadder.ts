@@ -83,7 +83,13 @@ export namespace AutoMovieArchetypeLadder {
     /** Required choice of upright `fixed` or tilted `leaning` geometry. */
     kind: Kind;
 
-    /** Integer rung count from 2 through 30. Defaults to 10. */
+    /**
+     * Integer rung count from 2 through 30. Defaults to 10.
+     *
+     * @minimum 2
+     * @maximum 30
+     * @multipleOf 1
+     */
     rungs?: number;
 
     /** Scene-unique model ID. Defaults to `ladder`. */

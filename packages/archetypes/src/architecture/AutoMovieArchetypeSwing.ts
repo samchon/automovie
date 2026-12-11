@@ -148,12 +148,16 @@ export namespace AutoMovieArchetypeSwing {
     /**
      * Whole number of half swings the ride lasts; each takes pi / sqrt(g /
      * length) seconds, with standard gravity g.
+     *
+     * @multipleOf 1
      */
     halves: number;
 
     /**
      * Whole number of leading half swings that gain `increment`, at most
      * `halves`; later half swings keep their amplitude.
+     *
+     * @multipleOf 1
      */
     pumps: number;
 

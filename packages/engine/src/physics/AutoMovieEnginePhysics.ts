@@ -2956,7 +2956,12 @@ export namespace AutoMovieEnginePhysics {
     velocity: IAutoMovieVector3;
     /** Target relative angular velocity in the joint frame, rad/s. */
     targetVelocity: IAutoMovieVector3;
-    /** Tracking fraction in [0, 1]. */
+    /**
+     * Tracking fraction in [0, 1].
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     strength: number;
     /**
      * Optional joint-frame torque feed-forward, N m, scaled by strength. When
@@ -2966,11 +2971,17 @@ export namespace AutoMovieEnginePhysics {
     /**
      * Fraction of the declared stiffness kept, in [0, 1]; absent keeps all of
      * it.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     stiffnessScale?: number;
     /**
      * Fraction of the declared active damping kept, in (0, 1]; absent keeps all
      * of it.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
      */
     dampingScale?: number;
   }

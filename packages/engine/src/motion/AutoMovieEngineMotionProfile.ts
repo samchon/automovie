@@ -58,6 +58,8 @@ export namespace AutoMovieEngineMotionProfile {
      * Its exact period, seconds, positive, `4 K(m) / ω` with `m = sin^2(θ0 /
      * 2)` (DLMF 22.19.2): `2 π / ω` for an infinitesimal swing, growing without
      * bound as the release nears the inverted balance.
+     *
+     * @exclusiveMinimum 0
      */
     period: number;
   }
@@ -82,13 +84,25 @@ export namespace AutoMovieEngineMotionProfile {
     /** The state at the end. */
     to: ITransferState;
 
-    /** The greatest speed, the joint's unit per second, positive. */
+    /**
+     * The greatest speed, the joint's unit per second, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     rate: number;
 
-    /** The greatest acceleration, that unit per second squared, positive. */
+    /**
+     * The greatest acceleration, that unit per second squared, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     acceleration: number;
 
-    /** The greatest jerk, that unit per second cubed, positive. */
+    /**
+     * The greatest jerk, that unit per second cubed, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     jerk: number;
 
     /** The least value the joint may pass through; none when absent. */

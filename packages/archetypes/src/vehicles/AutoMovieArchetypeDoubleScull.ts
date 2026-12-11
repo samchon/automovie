@@ -80,11 +80,25 @@ export namespace AutoMovieArchetypeDoubleScull {
   export interface IRowing {
     /** Metres travelled per stroke. */
     stroke: number;
-    /** Positive clearance below the lower tip of the recovered blade, in metres. */
+    /**
+     * Positive clearance below the lower tip of the recovered blade, in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     bladeClearance: number;
-    /** Leg-drive completion as a fraction of the drive, in (0, 1]. */
+    /**
+     * Leg-drive completion as a fraction of the drive, in (0, 1].
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     driveEnd: number;
-    /** Start of forward seat travel as a fraction of recovery, in [0, 1). */
+    /**
+     * Start of forward seat travel as a fraction of recovery, in [0, 1).
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     recoveryStart: number;
   }
 

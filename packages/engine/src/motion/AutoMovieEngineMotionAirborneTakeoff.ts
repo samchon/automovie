@@ -160,7 +160,11 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
      */
     read: (t: number) => readonly number[];
 
-    /** The error budget, nonnegative, in the unit of the error measure. */
+    /**
+     * The error budget, nonnegative, in the unit of the error measure.
+     *
+     * @minimum 0
+     */
     tolerance: number;
 
     /** Prepare the error measure of the current whole integral. */

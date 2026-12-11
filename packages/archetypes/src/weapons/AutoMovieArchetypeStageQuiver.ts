@@ -43,7 +43,11 @@ export namespace AutoMovieArchetypeStageQuiver {
     AutoMovieArchetypeHolster.IParams,
     "id" | "length" | "diameter" | "mass"
   > {
-    /** Whole number of display sites within the original slot capacity. */
+    /**
+     * Whole number of display sites within the original slot capacity.
+     *
+     * @multipleOf 1
+     */
     slots?: number;
   }
 }

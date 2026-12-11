@@ -40,7 +40,12 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
     /** The holding hand, inferred from custody when absent. */
     hand?: AutoMovieHumanSide;
 
-    /** Positive whole number of bars. Defaults to two. */
+    /**
+     * Positive whole number of bars. Defaults to two.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     bars?: number;
 
     /** Beats per minute when unlocked. Defaults to 120. */

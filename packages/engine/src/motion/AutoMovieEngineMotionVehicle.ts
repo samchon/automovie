@@ -160,7 +160,11 @@ export namespace AutoMovieEngineMotionVehicle {
 
   /** A tracked vehicle on a curve. */
   export interface ITracked {
-    /** Between the belts' centrelines, metres, positive. */
+    /**
+     * Between the belts' centrelines, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     track: number;
 
     /** The path's curvature, one over metres, positive turning left. */
@@ -220,19 +224,35 @@ export namespace AutoMovieEngineMotionVehicle {
 
   /** A four-wheeled vehicle whose tyres slide. */
   export interface ISlip extends IAutoMovieMotionVehicle.IAckermann {
-    /** Metres per second along the path, positive. */
+    /**
+     * Metres per second along the path, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     speed: number;
 
     /** The path's acceleration along it, metres per second squared. */
     acceleration: number;
 
-    /** From the front axle to the centre of mass, metres, positive. */
+    /**
+     * From the front axle to the centre of mass, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     front: number;
 
-    /** The tyres' friction, dimensionless, positive. */
+    /**
+     * The tyres' friction, dimensionless, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     friction: number;
 
-    /** The slip angle a tyre's side force peaks at, degrees, positive. */
+    /**
+     * The slip angle a tyre's side force peaks at, degrees, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     peak: number;
 
     /** The body's angle from its path, degrees, positive nose left. */

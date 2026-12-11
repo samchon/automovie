@@ -61,10 +61,18 @@ export namespace AutoMovieMotionHumanFloor {
 
   /** Authored seconds for transferring from standing to hands and knees. */
   export interface ICrawlDown {
-    /** Positive seconds from entry until both palms plant. */
+    /**
+     * Positive seconds from entry until both palms plant.
+     *
+     * @exclusiveMinimum 0
+     */
     toPalms: number;
 
-    /** Positive seconds from palm contact until the body settles. */
+    /**
+     * Positive seconds from palm contact until the body settles.
+     *
+     * @exclusiveMinimum 0
+     */
     settle: number;
 
     /** Seconds to hold the settled stance, zero when absent. */

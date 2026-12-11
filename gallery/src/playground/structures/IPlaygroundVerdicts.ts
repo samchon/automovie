@@ -29,7 +29,12 @@ export namespace IPlaygroundVerdicts {
     /** The action the reading lies in; empty when it lies in none. */
     act: string;
 
-    /** Which occurrence of that action, from 1; 0 when `act` is empty. */
+    /**
+     * Which occurrence of that action, from 1; 0 when `act` is empty.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     instance: number;
 
     /** The reading. */

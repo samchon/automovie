@@ -56,25 +56,50 @@ export namespace AutoMovieEngineWind {
     /** Its direction at rest, unit, world. */
     direction: IAutoMovieVector3;
 
-    /** Its length, metres, positive. */
+    /**
+     * Its length, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     length: number;
 
-    /** The radius at its base, metres, positive. */
+    /**
+     * The radius at its base, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
-    /** The radius at its tip, metres, positive. */
+    /**
+     * The radius at its tip, metres, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     tip: number;
 
-    /** Young's modulus, pascals, positive. */
+    /**
+     * Young's modulus, pascals, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     stiffness: number;
 
-    /** Kilograms per cubic metre, positive. */
+    /**
+     * Kilograms per cubic metre, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     density: number;
 
     /** The leaf area it carries, square metres, not negative. */
     leaves: number;
 
-    /** The damping ratio, above 0 and under 1. */
+    /**
+     * The damping ratio, above 0 and under 1.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     damping: number;
   }
 
