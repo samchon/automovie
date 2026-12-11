@@ -3,12 +3,14 @@ import type {
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperFollowTerm,
+  IAutoMovieHelperTwistSwing,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateAngleRange } from "./validateAngleRange";
+import { validateHelperDrivers } from "./validateHelperDrivers";
 import { validateTransformScalars } from "./validateTransformScalars";
 
 /**
@@ -17,7 +19,9 @@ import { validateTransformScalars } from "./validateTransformScalars";
  * Each helper needs a name no bone or earlier helper takes, a parent among the
  * bones or the helpers before it, finite rest scalars, ordered ranges, a slide
  * range holding the rest on each axis, a clinical axis basis where it declares
- * one, and a follow source among the bones with finite shares.
+ * one, a follow source among the bones with finite shares, and a twist-swing
+ * source among the bones with shares in `[-1, 1]`. The skeleton's drivers
+ * are admitted by `validateHelperDrivers`.
  *
  * @param skeleton The skeleton declaring the helpers.
  * @param path Diagnostic path of `skeleton`.
@@ -101,6 +105,25 @@ export function validateSkeletonHelpers(
           `${hp}.axes`,
         ))
           collector.push("range", issue.path, issue.expected, issue.value);
+      const twistSwing: IAutoMovieHelperTwistSwing | null | undefined =
+        helper.twistSwing;
+      if (twistSwing !== undefined && twistSwing !== null) {
+        if (!bones.has(twistSwing.source))
+          collector.push(
+            "type",
+            `${hp}.twistSwing.source`,
+            `twist-swing source "${twistSwing.source}" is not a bone of the skeleton`,
+            twistSwing.source,
+          );
+        for (const part of ["twist", "swing"] as const)
+          if (!(Math.abs(twistSwing[part]) <= 1))
+            collector.push(
+              "range",
+              `${hp}.twistSwing.${part}`,
+              "twist-swing share must be finite in [-1, 1]",
+              twistSwing[part],
+            );
+      }
       if (helper.follow === undefined || helper.follow === null) return;
       if (!bones.has(helper.follow.source))
         collector.push(
@@ -123,6 +146,8 @@ export function validateSkeletonHelpers(
       );
     },
   );
+  if (skeleton.drivers !== undefined)
+    validateHelperDrivers(skeleton, path, collector);
 }
 
 const AXES: readonly AutoMovieClinicalAxis[] = ["flexion", "abduction", "twist"];

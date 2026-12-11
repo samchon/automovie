@@ -418,22 +418,32 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * Prepare the shares of humanoid bones' angles that following helpers
-   * (`IAutoMovieHelperBone.follow`) add to their own, as an eyelid follows its
-   * eye.
+   * Prepare what following helpers (`IAutoMovieHelperBone.follow`) and
+   * pose-space drivers (`IAutoMovieSkeleton.drivers`) add to a pose's helper
+   * articulation, as an eyelid follows its eye and a corrective joint follows
+   * an arm's swing.
    *
-   * Each term adds the share of its source angle that the angle's sign
-   * selects to the helper's angle on its axis; terms add, and the sum with the
-   * helper's own pose is clamped to its constraint. Read it on the pose about
-   * to be placed, after gaze and expression joints.
+   * Each follow term adds the share of its source angle that the angle's sign
+   * selects to the helper's angle on its axis. Each driver solves its radial
+   * basis kernel (Lewis et al. 2000) for the weights of its examples at its
+   * source's articulation and adds each example's helper articulation by its
+   * weight. Everything adds, and the sum with the helper's own pose is clamped
+   * to its constraint and slide range once. Read it on the pose about to be
+   * placed, after gaze and expression joints.
    *
-   * @param skeleton The skeleton declaring the helpers.
-   * @returns The reader of a pose; the pose itself when nothing follows.
+   * @param skeleton The skeleton declaring the helpers and drivers.
+   * @param jointAxes Clinical axes for the driver sources that declare none.
+   * @param restFrames Clinical rest frames of the driver sources, where given.
+   * @returns The reader of a pose; the pose itself when nothing follows or
+   *   drives a helper, or nothing moves one.
+   * @throws When a driver's kernel matrix is singular.
    */
   export function prepareResolveHelperFollow(
-    skeleton: Pick<IAutoMovieSkeleton, "helpers">,
+    skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers" | "drivers">,
+    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+    restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
   ): (pose: IAutoMoviePose) => IAutoMoviePose {
-    return prepareResolveHelperFollowOwner(skeleton);
+    return prepareResolveHelperFollowOwner(skeleton, jointAxes, restFrames);
   }
 
   /**

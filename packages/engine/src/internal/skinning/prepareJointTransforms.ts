@@ -7,16 +7,17 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSkinRollHelper,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHelperLocal } from "../helper-joints/IHelperLocal";
 import { indexResolvedBones } from "../kinematics/indexResolvedBones";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IBoundJoint } from "./IBoundJoint";
 import type { IJointTransform } from "./IJointTransform";
 import { resolveSkinRollHelperRotation } from "./resolveSkinRollHelperRotation";
+import { writeJointStretch } from "./writeJointStretch";
 
 /**
  * Prepare a skin joint-transform evaluator supporting canonical humanoid bones,
@@ -27,6 +28,13 @@ import { resolveSkinRollHelperRotation } from "./resolveSkinRollHelperRotation";
  * A skeleton helper rides its parent, a humanoid bone or an earlier helper, by
  * the local frame the caller resolved from the pose (`prepareHelperLocals`),
  * one per helper in `helpers` order; omitted, every helper rests.
+ *
+ * A helper's local scale scales the skin it carries about its origin along
+ * its posed axes: in bind space, along its rest axes about its rest origin
+ * before its rigid transform, the non-rigid part Kavan et al. 2008
+ * ("Geometric skinning with approximate dual quaternion blending", section
+ * 4.1) separate from the blended rigid part. Its children ride the unscaled
+ * frame.
  */
 export function prepareJointTransforms(
   joints: readonly AutoMovieSkinJoint[],
@@ -35,7 +43,7 @@ export function prepareJointTransforms(
   helpers?: readonly IAutoMovieHelperBone[],
 ): (
   posed: readonly IAutoMovieResolvedBone[],
-  helperLocals?: readonly Pick<IAutoMovieTransform, "translation" | "rotation">[],
+  helperLocals?: readonly IHelperLocal[],
 ) => readonly IJointTransform[] {
   const restBones: IAutoMovieResolvedBones = indexResolvedBones(rest);
   const rollByName: Map<string, IAutoMovieSkinRollHelper> = new Map(
@@ -133,14 +141,14 @@ export function prepareJointTransforms(
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       translation: { x: 0, y: 0, z: 0 },
       dual: { x: 0, y: 0, z: 0, w: 0 },
+      scaled: false,
+      stretch: new Float64Array(9),
+      offset: { x: 0, y: 0, z: 0 },
     }),
   );
   return (
     posed: readonly IAutoMovieResolvedBone[],
-    helperLocals?: readonly Pick<
-      IAutoMovieTransform,
-      "translation" | "rotation"
-    >[],
+    helperLocals?: readonly IHelperLocal[],
   ): readonly IJointTransform[] => {
     const posedBones: IAutoMovieResolvedBones = indexResolvedBones(posed);
     // Each helper's posed frame, parents first, once per call.
@@ -154,8 +162,7 @@ export function prepareJointTransforms(
         throw new Error(
           `skin helper "${link.helper.bone}" rides "${link.helper.parent}", which the posed bones lack`,
         );
-      const local: Pick<IAutoMovieTransform, "translation" | "rotation"> =
-        helperLocals?.[i] ?? link.helper.rest;
+      const local: IHelperLocal = helperLocals?.[i] ?? link.helper.rest;
       link.posed.worldPosition = ride(parent, local.translation);
       link.posed.worldRotation = multiply(parent.worldRotation, local.rotation);
     }
@@ -227,6 +234,18 @@ export function prepareJointTransforms(
       slot.dual.y = 0.5 * (ty * rw + tz * rx - tx * rz);
       slot.dual.z = 0.5 * (tz * rw + tx * ry - ty * rx);
       slot.dual.w = 0.5 * (-tx * rx - ty * ry - tz * rz);
+      const scale: IAutoMovieVector3 | undefined =
+        entry.link >= 0 ? helperLocals?.[entry.link]?.scale : undefined;
+      slot.scaled =
+        scale !== undefined &&
+        (scale.x !== 1 || scale.y !== 1 || scale.z !== 1);
+      if (slot.scaled)
+        writeJointStretch(
+          slot,
+          chain[entry.link]!.restRotation,
+          chain[entry.link]!.restPosition,
+          scale!,
+        );
     }
     return output;
   };

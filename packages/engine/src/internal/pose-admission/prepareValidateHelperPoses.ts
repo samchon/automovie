@@ -5,14 +5,16 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieSkeleton,
+  IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
 /**
  * Prepare the admission of a pose's helper articulation against the
  * skeleton's helpers: each helper declared and articulated once, each angle
- * finite and inside its constraint (a closed axis null or zero), and each
- * slide finite and inside the helper's slide range (none without one).
+ * finite and inside its constraint (a closed axis null or zero), each slide
+ * finite and inside the helper's slide range (none without one), and each
+ * scale finite and above zero.
  *
  * @param skeleton The skeleton declaring the helpers.
  * @returns The check of one pose's helpers, reporting to `collector`.
@@ -60,6 +62,16 @@ export function prepareValidateHelperPoses(
       seen.add(pose.bone);
       for (const axis of AXES)
         checkAngle(pose, axis, helper.constraint[axis], at, collector);
+      const scale: IAutoMovieVector3 | null | undefined = pose.scale;
+      if (scale !== undefined && scale !== null)
+        for (const key of ["x", "y", "z"] as const)
+          if (!(Number.isFinite(scale[key]) && scale[key] > 0))
+            collector.push(
+              "type",
+              `${at}.scale.${key}`,
+              `helper "${pose.bone}" scale ${key} must be finite and above zero, but was ${scale[key]}`,
+              scale[key],
+            );
       const slide = pose.translation;
       if (slide === undefined || slide === null) return;
       for (const key of ["x", "y", "z"] as const) {

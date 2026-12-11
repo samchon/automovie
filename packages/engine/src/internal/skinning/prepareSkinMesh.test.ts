@@ -141,3 +141,65 @@ describe("prepareSkinMeshInto with skeleton helpers", () => {
     assert.ok(Math.abs(moved[4]! - 1.58) > 0.01);
   });
 });
+
+describe("prepareSkinMeshInto with scaled helpers", () => {
+  const resolve = prepareResolvePose(HELPER_TEST_SKELETON);
+  const rest: IAutoMovieResolvedBone[] = resolve({ skeleton: HELPER_TEST_SKELETON.id, root: null, joints: [] });
+  // The tongue root rests at (0, 1.58, 0.03) on the jaw. One vertex on it 0.02
+  // ahead and 0.01 up, and one shared evenly with the head.
+  function tongue(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
+    return {
+      positions: [0, 1.59, 0.05, 0, 1.59, 0.05],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: ["tongueRoot", "head"],
+        boneIndices: [0, 0, 0, 0, 0, 1, 0, 0],
+        weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0],
+        method,
+      },
+    };
+  }
+  const swell = [{ bone: "tongueRoot" as const, flexion: null, abduction: null, twist: null, scale: { x: 1, y: 3, z: 2 } }];
+
+  for (const method of ["linear", "dual-quaternion"] as const) {
+    const skin = prepareSkinMeshInto(tongue(method), rest, HELPER_TEST_SKELETON.helpers);
+
+    test(`scales a helper's skin about its origin along its axes by ${method} blending`, () => {
+      // (0, 0.01, 0.02) from the origin becomes (0, 0.03, 0.04); the shared
+      // vertex takes the mean of that and its unscaled place.
+      close([...skin(rest, new Float64Array(6), undefined, swell)], [0, 1.61, 0.07, 0, 1.6, 0.06]);
+    });
+
+    test(`skins a unit scale exactly as no scale by ${method} blending`, () => {
+      const opened: IAutoMovieResolvedBone[] = resolve({ skeleton: HELPER_TEST_SKELETON.id, root: null, joints: [{ bone: "jaw", flexion: 20, abduction: null, twist: null }] });
+      const plain: number[] = [...skin(opened, new Float64Array(6), undefined, [{ bone: "tongueRoot", flexion: null, abduction: null, twist: null }])];
+      const unit: number[] = [...skin(opened, new Float64Array(6), undefined, [{ bone: "tongueRoot", flexion: null, abduction: null, twist: null, scale: { x: 1, y: 1, z: 1 } }])];
+      assert.deepEqual(unit, plain);
+    });
+  }
+
+  test("scales along the helper's posed axes as it turns", () => {
+    const skin = prepareSkinMeshInto(tongue("dual-quaternion"), rest, HELPER_TEST_SKELETON.helpers);
+    const opened: IAutoMovieResolvedBone[] = resolve({ skeleton: HELPER_TEST_SKELETON.id, root: null, joints: [{ bone: "jaw", flexion: 20, abduction: null, twist: null }] });
+    const scaled: number[] = [...skin(opened, new Float64Array(6), undefined, swell)];
+    const plain: number[] = [...skin(opened, new Float64Array(6))];
+    // The jaw turns the root and its vertex rigidly, so the vertex keeps its
+    // offset's length from the root's posed origin, scaled or not.
+    const origin: number[] = rootOf(opened);
+    function reach(p: readonly number[]): number {
+      return Math.hypot(p[0]! - origin[0]!, p[1]! - origin[1]!, p[2]! - origin[2]!);
+    }
+    assert.ok(Math.abs(reach(plain.slice(0, 3)) - Math.hypot(0.01, 0.02)) <= 1e-12);
+    assert.ok(Math.abs(reach(scaled.slice(0, 3)) - Math.hypot(0.03, 0.04)) <= 1e-12);
+  });
+
+  function rootOf(bones: readonly IAutoMovieResolvedBone[]): number[] {
+    // The jaw origin (0, 1.58, 0.01) carries the root 0.02 along its turned Z.
+    const jaw: IAutoMovieResolvedBone = bones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "jaw")!;
+    const q = jaw.worldRotation;
+    const z = { x: 2 * (q.x * q.z + q.w * q.y), y: 2 * (q.y * q.z - q.w * q.x), z: 1 - 2 * (q.x * q.x + q.y * q.y) };
+    return [jaw.worldPosition.x + 0.02 * z.x, jaw.worldPosition.y + 0.02 * z.y, jaw.worldPosition.z + 0.02 * z.z];
+  }
+});

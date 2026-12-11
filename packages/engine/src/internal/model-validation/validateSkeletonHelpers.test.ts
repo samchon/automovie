@@ -4,9 +4,11 @@ import type {
   AutoMovieSkinHelperBone,
   AutoMovieSkinJoint,
   IAutoMovieHelperBone,
+  IAutoMovieHelperDriver,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { HELPER_DRIVER_TEST_SKELETON } from "../test/helper-joints/HELPER_DRIVER_TEST_SKELETON";
 import { HELPER_TEST_SKELETON } from "../test/helper-joints/HELPER_TEST_SKELETON";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
@@ -44,5 +46,65 @@ describe("validateSkeletonHelpers", (): void => {
     assert.deepEqual(paths(edit(1, { slide: { min: { x: 0, y: 0, z: 0.01 }, max: { x: 0, y: 0, z: 0.02 } } })), ["$skeleton.helpers[1].slide.min.z"]);
     assert.deepEqual(paths(edit(1, { slide: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: Number.NaN } } })), ["$skeleton.helpers[1].slide.max.z"]);
     assert.deepEqual(paths(edit(0, { follow: { source: "rightEye", terms: [] } })), ["$skeleton.helpers[0].follow.source"]);
+  });
+});
+
+describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): void => {
+  function driverPaths(change: (skeleton: IAutoMovieSkeleton) => IAutoMovieSkeleton): string[] {
+    const out = new AutoMovieEngineViolationCollector();
+    validateSkeletonHelpers(change(HELPER_DRIVER_TEST_SKELETON), "$skeleton", out);
+    return out.items.map((item) => item.path);
+  }
+  const driver: IAutoMovieHelperDriver = HELPER_DRIVER_TEST_SKELETON.drivers![0]!;
+  function withDriver(change: Partial<IAutoMovieHelperDriver>): (skeleton: IAutoMovieSkeleton) => IAutoMovieSkeleton {
+    return (skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton => ({ ...skeleton, drivers: [{ ...driver, ...change }] });
+  }
+
+  test("admits a driver and twist-swing helpers", (): void => {
+    assert.deepEqual(driverPaths((s) => s), []);
+  });
+
+  test("refuses a twist-swing source that is no bone and a share outside [-1, 1]", (): void => {
+    assert.deepEqual(
+      driverPaths((s) => ({
+        ...s,
+        helpers: s.helpers!.map((h, i) => (i === 0 ? { ...h, twistSwing: { source: "rightUpperArm", twist: -1.5, swing: 0 } } : h)),
+      })),
+      ["$skeleton.helpers[0].twistSwing.source", "$skeleton.helpers[0].twistSwing.twist"],
+    );
+  });
+
+  test("refuses a repeated driver, an unknown source, a bad radius or threshold and too few examples", (): void => {
+    assert.deepEqual(
+      driverPaths((s) => ({ ...s, drivers: [driver, driver] })),
+      ["$skeleton.drivers[1].name"],
+    );
+    assert.deepEqual(driverPaths(withDriver({ source: "rightUpperArm" })), ["$skeleton.drivers[0].source"]);
+    assert.deepEqual(driverPaths(withDriver({ radius: 0, threshold: 1 })), ["$skeleton.drivers[0].radius", "$skeleton.drivers[0].threshold"]);
+    assert.deepEqual(driverPaths(withDriver({ poses: [driver.poses[0]!] })), ["$skeleton.drivers[0].poses"]);
+  });
+
+  test("refuses examples that are not distinct rotations or name unknown helpers and bad scales", (): void => {
+    assert.deepEqual(
+      driverPaths(withDriver({ poses: [driver.poses[0]!, { ...driver.poses[0]!, name: "twisted", twist: 30 }] })),
+      ["$skeleton.drivers[0].poses"],
+    );
+    assert.deepEqual(
+      driverPaths(
+        withDriver({
+          poses: [
+            driver.poses[0]!,
+            {
+              ...driver.poses[1]!,
+              helpers: [
+                { bone: "tongueTip", flexion: 10, abduction: null, twist: null },
+                { bone: "leftLowerArmTwist", flexion: 10, abduction: null, twist: null, scale: { x: 0, y: 1, z: 1 } },
+              ],
+            },
+          ],
+        }),
+      ),
+      ["$skeleton.drivers[0].poses[1].helpers[0].bone", "$skeleton.drivers[0].poses[1].helpers[1].scale.x"],
+    );
   });
 });

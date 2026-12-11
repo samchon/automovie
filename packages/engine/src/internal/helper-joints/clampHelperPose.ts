@@ -11,7 +11,7 @@ import type {
  *
  * An angle axis the constraint closes (`null`) holds the helper at zero, and a
  * helper without a slide range does not slide; a null angle stays null, the
- * neutral zero.
+ * neutral zero. A scale has no range and is carried as it is.
  *
  * @param helper The declared helper, with its constraint and slide range.
  * @param pose The helper's pose.
@@ -45,6 +45,7 @@ export function clampHelperPose(
         abduction,
         twist,
         ...(translation === undefined ? {} : { translation }),
+        ...(pose.scale === undefined ? {} : { scale: pose.scale }),
       };
 }
 

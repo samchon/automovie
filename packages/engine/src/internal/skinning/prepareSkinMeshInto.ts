@@ -1,6 +1,8 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
+  IAutoMovieJointAxes,
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieQuaternion,
@@ -19,12 +21,25 @@ import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
  *
  * Supports linear and dual-quaternion skinning, VRM-style roll-constrained
  * twist helper joints (`skin.rollHelpers`), the skeleton's helpers posed by
- * the pose's `helpers`, and pre-skinning morph targets.
+ * the pose's `helpers` (`prepareHelperLocals`), and pre-skinning morph
+ * targets. A scaled helper scales its skin in bind space before blending
+ * (`prepareJointTransforms`): linear skinning applies each influence's scale
+ * and rigid transform and blends the results; dual-quaternion skinning blends
+ * the scaled points linearly, then applies the blended dual quaternion, Kavan
+ * et al. 2008's two-phase skinning. A vertex no scaled joint influences skins
+ * exactly as without scale.
+ *
+ * @param mesh The skinned mesh.
+ * @param rest The skeleton's rest bones.
+ * @param helpers The skeleton's helpers, parents before children.
+ * @param jointAxes Clinical axes of the helpers' twist-swing sources, as
+ *   `AutoMovieEngineKinematics.skeletonJointAxes` merges them.
  */
 export function prepareSkinMeshInto(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   helpers?: readonly IAutoMovieHelperBone[],
+  jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   out: Float64Array,
@@ -38,7 +53,7 @@ export function prepareSkinMeshInto(
     posed: readonly IAutoMovieResolvedBone[],
     helperLocals?: readonly Pick<
       IAutoMovieTransform,
-      "translation" | "rotation"
+      "translation" | "rotation" | "scale"
     >[],
   ) => readonly IJointTransform[] = prepareJointTransforms(
     skin.joints,
@@ -46,10 +61,13 @@ export function prepareSkinMeshInto(
     skin.rollHelpers,
     helpers,
   );
-  const locals: (pose: {
-    helpers?: IAutoMovieHelperPose[];
-  }) => readonly Pick<IAutoMovieTransform, "translation" | "rotation">[] =
-    prepareHelperLocals(helpers ?? []);
+  const locals: (
+    pose: { helpers?: IAutoMovieHelperPose[] },
+    posed?: readonly IAutoMovieResolvedBone[],
+  ) => readonly Pick<
+    IAutoMovieTransform,
+    "translation" | "rotation" | "scale"
+  >[] = prepareHelperLocals(helpers ?? [], rest, jointAxes);
   const helperPose: { helpers?: IAutoMovieHelperPose[] } = {};
   const morphed: (
     morphWeights: readonly (number | undefined)[] | undefined,
@@ -88,7 +106,7 @@ export function prepareSkinMeshInto(
     helperPose.helpers = helperPoses as IAutoMovieHelperPose[] | undefined;
     const joints: readonly IJointTransform[] = transforms(
       posed,
-      locals(helperPose),
+      locals(helperPose, posed),
     );
     const positions: Float64Array = morphed(morphWeights);
     if (!dualQuaternion) {
@@ -107,13 +125,22 @@ export function prepareSkinMeshInto(
           if (w === 0) continue;
           const joint: IJointTransform = joints[boneIndices[wOff + k]!]!;
           const q: IAutoMovieQuaternion = joint.rotation;
+          let sx: number = px;
+          let sy: number = py;
+          let sz: number = pz;
+          if (joint.scaled) {
+            const m: Float64Array = joint.stretch;
+            sx = m[0]! * px + m[1]! * py + m[2]! * pz + joint.offset.x;
+            sy = m[3]! * px + m[4]! * py + m[5]! * pz + joint.offset.y;
+            sz = m[6]! * px + m[7]! * py + m[8]! * pz + joint.offset.z;
+          }
           // Rotate point by unit quaternion q: p + 2 q_v x (q_v x p + q_w p)
-          const tx: number = 2 * (q.y * pz - q.z * py);
-          const ty: number = 2 * (q.z * px - q.x * pz);
-          const tz: number = 2 * (q.x * py - q.y * px);
-          const rx: number = px + q.w * tx + (q.y * tz - q.z * ty);
-          const ry: number = py + q.w * ty + (q.z * tx - q.x * tz);
-          const rz: number = pz + q.w * tz + (q.x * ty - q.y * tx);
+          const tx: number = 2 * (q.y * sz - q.z * sy);
+          const ty: number = 2 * (q.z * sx - q.x * sz);
+          const tz: number = 2 * (q.x * sy - q.y * sx);
+          const rx: number = sx + q.w * tx + (q.y * tz - q.z * ty);
+          const ry: number = sy + q.w * ty + (q.z * tx - q.x * tz);
+          const rz: number = sz + q.w * tz + (q.x * ty - q.y * tx);
           ox += w * (rx + joint.translation.x);
           oy += w * (ry + joint.translation.y);
           oz += w * (rz + joint.translation.z);
@@ -127,12 +154,37 @@ export function prepareSkinMeshInto(
       return out;
     }
 
+    let scaling: boolean = false;
+    for (const joint of joints) scaling ||= joint.scaled;
     for (let v: number = 0; v < vertexCount; ++v) {
       const pOff: number = v * 3;
-      const px: number = positions[pOff]!;
-      const py: number = positions[pOff + 1]!;
-      const pz: number = positions[pOff + 2]!;
+      let px: number = positions[pOff]!;
+      let py: number = positions[pOff + 1]!;
+      let pz: number = positions[pOff + 2]!;
       const wOff: number = v * 4;
+      // The scale phase: the weighted mean of the influences' scaled points.
+      let total: number = 0;
+      let ex: number = 0;
+      let ey: number = 0;
+      let ez: number = 0;
+      let stretched: boolean = false;
+      for (let k: number = 0; scaling && k < 4; ++k) {
+        const w: number = weights[wOff + k]!;
+        if (w === 0) continue;
+        total += w;
+        const joint: IJointTransform = joints[boneIndices[wOff + k]!]!;
+        if (!joint.scaled) continue;
+        const m: Float64Array = joint.stretch;
+        ex += w * (m[0]! * px + m[1]! * py + m[2]! * pz + joint.offset.x - px);
+        ey += w * (m[3]! * px + m[4]! * py + m[5]! * pz + joint.offset.y - py);
+        ez += w * (m[6]! * px + m[7]! * py + m[8]! * pz + joint.offset.z - pz);
+        stretched = true;
+      }
+      if (stretched) {
+        px += ex / total;
+        py += ey / total;
+        pz += ez / total;
+      }
       const ref: IAutoMovieQuaternion = joints[pivots[v]!]!.rotation;
       let r0: number = 0;
       let r1: number = 0;
