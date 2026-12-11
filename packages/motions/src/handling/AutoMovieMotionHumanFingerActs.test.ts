@@ -48,6 +48,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("handling finger acts plan", () => {
   /** Check alternating contacts, recovery, fixed cues and refusal. */
@@ -181,7 +182,7 @@ describe("handling finger acts plan", () => {
   function verifyPageTurn(body: IAutoMovieMotionHumanBody): void {
     const book: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "book",
-      AutoMovieArchetypeBook.create(),
+      requireArchetypeFixture(AutoMovieArchetypeBook.create()),
       { at: { x: -0.28, y: 1.02, z: 0.30 }, yaw: 0 },
     );
     const params: AutoMovieMotionHumanFingerActs.ITurnPage = {

@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -128,8 +129,8 @@ export function toolUtensilCases(
     {
       row: "cutlery",
       props: [
-        object("tool", AutoMovieArchetypeTableKnife.create(), right),
-        object("steady", AutoMovieArchetypeFork.create(), left),
+        object("tool", requireArchetypeFixture(AutoMovieArchetypeTableKnife.create()), right),
+        object("steady", requireArchetypeFixture(AutoMovieArchetypeFork.create()), left),
       ],
       takes: [
         ["steady", "grip", "left"],
@@ -159,7 +160,7 @@ export function toolUtensilCases(
     },
     {
       row: "scoop",
-      props: [object("tool", AutoMovieArchetypeSpoon.create(), right)],
+      props: [object("tool", requireArchetypeFixture(AutoMovieArchetypeSpoon.create()), right)],
       takes: [],
       act: (c) =>
         c.play({
@@ -264,7 +265,7 @@ export function toolUtensilCases(
     {
       row: "sweep",
       props: [
-        object("tool", AutoMovieArchetypeBroom.create(), { x: 0, y: 0, z: 0.4 }),
+        object("tool", requireArchetypeFixture(AutoMovieArchetypeBroom.create()), { x: 0, y: 0, z: 0.4 }),
       ],
       takes: [
         ["tool", "shaft", "left"],
@@ -280,7 +281,7 @@ export function toolUtensilCases(
     {
       row: "mop",
       props: [
-        object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 }),
+        object("tool", requireArchetypeFixture(AutoMovieArchetypeMop.create()), { x: 0, y: 0, z: 0.4 }),
       ],
       takes: [
         ["tool", "upperGrip", "left"],
@@ -296,7 +297,7 @@ export function toolUtensilCases(
     {
       row: "vacuum",
       props: [
-        object("tool", AutoMovieArchetypeMop.create(), { x: 0, y: 0, z: 0.4 }),
+        object("tool", requireArchetypeFixture(AutoMovieArchetypeMop.create()), { x: 0, y: 0, z: 0.4 }),
       ],
       takes: [["tool", "upperGrip", "right"]],
       act: (c) =>

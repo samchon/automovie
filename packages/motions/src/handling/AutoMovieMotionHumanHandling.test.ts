@@ -289,8 +289,7 @@ describe("handling instrument performance plan", () => {
     };
     const seated = motionActionContext(body, {}, options);
     const [, ball] = AutoMovieMotionHumanFoot.prepareSockets(seated, { side: "right" })();
-    const piano: ReturnType<typeof AutoMovieArchetypeUprightPiano.create> =
-      AutoMovieArchetypeUprightPiano.create();
+    const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const plate: IAutoMovieAffordance = piano.affordances.find(
       ({ id }) => id === "damperPedal",
     )!;
