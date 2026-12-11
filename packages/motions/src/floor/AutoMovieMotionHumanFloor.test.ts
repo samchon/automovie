@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanBody,
@@ -9,12 +10,14 @@ import type {
 
 import {
   AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanObject,
   AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("floor historical rows plan", () => {
   /** Read a required event at its action-relative second. */
@@ -143,6 +146,32 @@ describe("floor historical rows plan", () => {
         supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "chair" } }],
       },
     }), (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base");
+  });
+
+  test("A raised-surface rise cannot start from standing or a different bed", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const bed = AutoMovieMotionHumanObject.prop(
+      "bed",
+      requireArchetypeFixture(AutoMovieArchetypeBed.create({ kind: "single" })),
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    );
+    const context = motionActionContext(
+      body,
+      { prop: "bed", edge: "rightSide", rise: true },
+      { props: [bed] },
+    );
+    const refusal = (error: unknown): boolean =>
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "base" && error.axis === "surface";
+    assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface(context), refusal);
+    assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface({
+      ...context,
+      entry: {
+        ...context.entry,
+        base: { kind: "lying" },
+        supports: [{ part: "back", kind: "lie", support: { kind: "prop", subject: "other", point: "surface" } }],
+      },
+    }), refusal);
   });
 
   /** The two roll rows use the same cuts and travel in opposite directions. */

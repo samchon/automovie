@@ -1301,9 +1301,9 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence, including its entry posture and supports.
    * @param props The receiving prop, posture route and named phase instants.
    * @returns The base, ending lying or seated.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `edge` when lying down
-   *   starts away from a seat. Sit on the edge first. `affordance` on `edge` or
-   *   `surface` when the matching site is missing or the receiving face is
+   * @throws {AutoMovieMotionHumanRefusal} `base` if descent lacks the named
+   *   edge bearing or the rise lacks the named lying surface. `affordance`
+   *   on `edge` or `surface` when the matching site is missing or the receiving face is
    *   undefined or tilted. Name a matching seat or dimensioned level face.
    *   `reach` on `length`, `width` or `surface` when the face is too small or
    *   the torso misses it. Use a larger support or move nearer its centre.

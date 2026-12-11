@@ -78,8 +78,8 @@ import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
  * Parameter props: The phases, the prop's surface and edge, the position, the
  * direction, the start and the arrivals.
  * Returns: The base plan, lying or seated.
- * `base` on `edge` for a lie down not entered seated; `affordance` for a
- * surface or edge the prop does not declare, a surface with no lying face or
+ * `base` without the entered bearing on the named edge or surface;
+ * `affordance` for a surface or edge the prop does not declare, a surface with no lying face or
  * not level; the dimension's refusal for a surface shorter than the body and
  * `MARGIN` or narrower than the shoulders and twice `MARGIN`; `reach` on
  * `surface` when the torso misses it; `parameter` on `at` for a count of
@@ -92,17 +92,6 @@ export function motionHumanLieOn<Instant extends string>(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const rise: boolean = props.rise === true;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const seatedEntry: boolean = context.entry.supports.some(
-    (s: IAutoMovieMotionHumanEntryState.ISupport): boolean => s.kind === "seat",
-  );
-  if (!rise && !seatedEntry)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "edge",
-      value: props.edge,
-      reason: "lying down onto a raised surface starts seated on its edge",
-      fix: "sit on the edge first",
-    });
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const surface: IAutoMovieAffordance = lieOnSurfaceSite(
     reader,
@@ -114,6 +103,22 @@ export function motionHumanLieOn<Instant extends string>(
     props.edge,
     "seat",
   );
+  const enteredSite: string = rise ? surface.id : edge.id;
+  const enteredBearing: boolean = context.entry.supports.some(
+    ({ kind, support }: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+      kind === (rise ? "lie" : "seat") && support.kind === "prop" &&
+      support.subject === props.prop && support.point === enteredSite,
+  );
+  if (context.entry.base.kind !== (rise ? "lying" : "seated") || !enteredBearing)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: rise ? "surface" : "edge",
+      value: enteredSite,
+      reason: rise
+        ? "sitting up starts lying on the named surface"
+        : "lying down onto a raised surface starts seated on its named edge",
+      fix: rise ? "lie down on the named surface first" : "sit on the named edge first",
+    });
   const { offset: film } = context;
   const { end } = props.phases;
   const openingMaterial: IHumanMaterialContactSnapshot =
@@ -196,14 +201,11 @@ export function motionHumanLieOn<Instant extends string>(
         },
       )
     : entryHips;
-  const perched: ILieOnSurfaceSeatKey = prepareLieOnSurfaceSeatKey(body)(
-    seatedHips.y,
-    0,
-  );
+  const perched: ILieOnSurfaceSeatKey | undefined = rise
+    ? prepareLieOnSurfaceSeatKey(body)(seatedHips.y, 0)
+    : undefined;
   const seated: IKey = {
-    pose: rise
-      ? perched.pose
-      : { pitch: entry.pitch, roll: entry.roll, joints: entry.joints },
+    pose: perched?.pose ?? { pitch: entry.pitch, roll: entry.roll, joints: entry.joints },
     yaw: rise ? yaw : entry.yaw,
     hips: seatedHips,
     lying: false,
@@ -485,7 +487,7 @@ export function motionHumanLieOn<Instant extends string>(
           false,
         ),
         { part: "seat", kind: "seat", start: turned, end: 1, support },
-        ...(perched.planted ? (["leftFoot", "rightFoot"] as const) : []).map(
+        ...(perched?.planted === true ? (["leftFoot", "rightFoot"] as const) : []).map(
           (
             part: "leftFoot" | "rightFoot",
           ): IAutoMovieMotionHumanContactWindow => ({

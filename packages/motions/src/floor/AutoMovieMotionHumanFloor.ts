@@ -345,8 +345,8 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The occurrence, with the `prop`, its `edge` and `surface`,
    *   the `position`, `rise`, `hold` and `manner`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
-   *   negative hold; give 0 or more.
+   * @throws {AutoMovieMotionHumanRefusal} `base` when the entry lacks the
+   *   named edge or surface bearing, or `parameter` for a negative hold.
    * @mechanics delegated
    */
   export function lieOnSurface(

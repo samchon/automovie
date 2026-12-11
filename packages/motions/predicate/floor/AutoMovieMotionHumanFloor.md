@@ -31,3 +31,9 @@ The floor law prepares its timed keys and support tracks before playback.
 ## @evidence contracts/development/implementation.md#principled-implementation
 
 The entered contact identifies a material seat on the floor. The first loaded stance uses the existing symmetric floor rise and acquires both foot supports before releasing the seat into the squat. A seat on a prop uses the separate raised-seat rise.
+
+# src/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.lieOnSurface
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The forward transition requires a seat bearing on the named edge. Its reverse requires a lying bearing on the named surface. Both check the entered support's prop and affordance identities before fitting any transition.
