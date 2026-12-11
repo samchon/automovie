@@ -1,8 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
 import type { ClubBuildContactsGrip } from "./ClubBuildContactsGrip";
 
@@ -18,10 +17,7 @@ import type { ClubBuildContactsGrip } from "./ClubBuildContactsGrip";
  * @param grip The grip convention used by the stored prop shape.
  */
 export function contactsClubBuild(
-  builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeClub.Affordance,
-    AutoMovieArchetypeClub.Dimension
-  >,
+  builder: Pick<AutoMovieArchetypeBuilder<"grip" | "strike", string>, "affordance">,
   length: number,
   thick: number,
   held: number,

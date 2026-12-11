@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
 import { contactsClubBuild } from "./contactsClubBuild";
 import { drawClubBuild } from "./drawClubBuild";
@@ -14,15 +15,15 @@ export function createPracticeBatonArchetype(
   AutoMovieArchetypePracticeBaton.Affordance,
   AutoMovieArchetypePracticeBaton.Dimension
 > {
-  const admitted = drawClubBuild(
+  const admitted = drawClubBuild<AutoMovieArchetypePracticeBaton.Affordance>(
     "baton",
     params,
     seed,
     "baton",
     "plastic",
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const length: number = d.length!;
   const thick: number = d.diameter! / 2;
 

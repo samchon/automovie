@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
@@ -22,8 +23,8 @@ export function createLampPostArchetype(
     seed,
     "metal",
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const height: number = d.height!;
   const diameter: number = d.diameter!;
   const foot: number = d.baseHeight!;

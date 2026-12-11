@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLadle } from "../../props/AutoMovieArchetypeLadle";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
@@ -24,8 +25,8 @@ export function createLadleArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const length: number = d.length;
   const radius: number = d.gripDiameter / 2;
 

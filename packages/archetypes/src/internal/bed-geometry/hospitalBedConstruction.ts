@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import type { BedConstructionHospitalContact } from "./BedConstructionHospitalContact";
 import { drawBedConstruction } from "./drawBedConstruction";
@@ -17,8 +18,8 @@ export function hospitalBedConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   hospitalCareBedConstruction(builder, d);
   return { success: true, value: builder.build(d.mass!) };
 }

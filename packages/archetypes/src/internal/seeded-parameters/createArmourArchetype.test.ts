@@ -23,10 +23,10 @@ const JOINT: number = 1e-12;
 type Cells = ReadonlyMap<string, readonly IAutoMovieVector3[]>;
 
 function refusedOn(params: AutoMovieArchetypeArmour.IParams, axis: string): void {
-  const result: Extract<ReturnType<typeof AutoMovieArchetypeArmour.create>, { success: true }>["value"] =
+  const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
     AutoMovieArchetypeArmour.create(params);
   assert.equal(result.success, false);
-  assert.deepEqual(result.errors.map(({ path }): string => path), [axis]);
+  assert.deepEqual(result.errors.map(({ path }): string => path), [`$input.${axis}`]);
 }
 
 /** The clearance of a segment against the actual convex cells, without an aggregate cavity-filling hull. */
@@ -236,7 +236,7 @@ describe("createArmourArchetype", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations The Met catalogue sets cuirass mass, the cuirass has no padding, and the steel plate band excludes 0.1 m. The two nonpositive measures and lower shoulder height separately prevent fit.
    */
   test("reports independent catalogue, band and body fit errors for one construction", (): void => {
-    const result: Extract<ReturnType<typeof AutoMovieArchetypeArmour.create>, { success: true }>["value"] =
+    const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
       AutoMovieArchetypeArmour.create({
         kind: "cuirass",
         mass: 2,
@@ -250,19 +250,19 @@ describe("createArmourArchetype", (): void => {
         },
       });
     assert.equal(result.success, false);
-    assert.equal(Object.hasOwn(result, "data"), false);
+    assert.equal(result.value, null);
     assert.deepEqual(structuredClone(result), result);
     assert.deepEqual(
       result.errors.map(({ domain, kind, severity, path, feasible }) =>
         [domain, kind, severity, path, feasible?.kind ?? null],
       ),
       [
-        ["archetype", "parameter", "error", "mass", "alternatives"],
-        ["archetype", "parameter", "error", "pad", "alternatives"],
-        ["archetype", "parameter", "error", "thickness", "range"],
-        ["archetype", "parameter", "error", "measure.chestBreadth", null],
-        ["archetype", "parameter", "error", "measure.chestDepth", null],
-        ["archetype", "parameter", "error", "measure.shoulderHeight", null],
+        ["archetype", "parameter", "error", "$input.mass", "alternatives"],
+        ["archetype", "parameter", "error", "$input.pad", "alternatives"],
+        ["archetype", "parameter", "error", "$input.thickness", "range"],
+        ["archetype", "parameter", "error", "$input.measure.chestBreadth", null],
+        ["archetype", "parameter", "error", "$input.measure.chestDepth", null],
+        ["archetype", "parameter", "error", "$input.measure.shoulderHeight", null],
       ],
     );
   });

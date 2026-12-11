@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
@@ -20,8 +21,8 @@ export function mountedPodScenicContainerConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, dimensions } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, dimensions } = requireStockArchetype(admitted);
   const {
     width,
     depth,

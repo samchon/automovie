@@ -216,9 +216,7 @@ const KNIGHT_STEP: number = 0.35;
 type Car = Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
 
 function referenceCar(kind: AutoMovieArchetypeCar.Kind): Car {
-  const result = AutoMovieArchetypeCar.create({ kind });
-  if (!result.success) throw new ArchetypeRegistry.ConstructionRefusal(result.errors);
-  return result.value;
+  return ArchetypeRegistry.requireValue(AutoMovieArchetypeCar.create({ kind }));
 }
 
 /**
@@ -785,7 +783,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
       person("driver", "m1", 2.9, 0.62, 0, [
         act("walk", { to: to(2.9, 3.3), pace: "slow" }),
-        act("look", { target: at("ox", "head"), duration: 1 }),
+        act("look", { target: { kind: "prop", subject: "ox", point: "head" }, duration: 1 }),
       ]),
     ],
     [
@@ -1231,13 +1229,10 @@ function heavyHaul(): IScene {
   const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley" });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
-  const createdDoor = AutoMovieArchetypeDoor.create({ kind: "hinged", ...doorParams });
-  if (!createdDoor.success)
-    throw new ArchetypeRegistry.ConstructionRefusal(createdDoor.errors);
-  const door = createdDoor.value;
-  const resistance = AutoMovieArchetypeDoor.hingeResistance(door);
-  if (!resistance.success)
-    throw new ArchetypeRegistry.ConstructionRefusal(resistance.errors);
+  const door = ArchetypeRegistry.requireValue(
+    AutoMovieArchetypeDoor.create({ kind: "hinged", ...doorParams }),
+  );
+  const resistance = ArchetypeRegistry.requireValue(AutoMovieArchetypeDoor.hingeResistance(door));
   const handle = door.affordance("pull").frame.translation;
   const doorX = -2.65;
   const doorZ = 2.9;
@@ -1287,7 +1282,7 @@ function heavyHaul(): IScene {
             at: { kind: "prop", subject: "door", point: "pull" },
             swing: 20,
             // Mel's authored pull budget in newtons.
-            load: { ...resistance.value, maxForce: 35 },
+            load: { ...resistance, maxForce: 35 },
           },
         }, { anchor: "door-hinge" }),
       ]),

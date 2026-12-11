@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 
@@ -21,8 +22,8 @@ export function createStageSpongeRammerArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   buildSpongeRammerFieldImplement(
     builder,
     d.length,

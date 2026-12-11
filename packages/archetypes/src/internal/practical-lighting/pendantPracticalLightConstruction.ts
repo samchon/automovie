@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import { LIGHT_CORD } from "./LIGHT_CORD";
@@ -19,8 +20,8 @@ export function pendantPracticalLightConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   // A shade whose mouth faces down, hanging on its cord from the hook at the origin.
   const drop: number = d.cord!;
   const mouth: number = -drop - d.height!;

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 import type { VesselConstructionAshtrayContact } from "./VesselConstructionAshtrayContact";
 import { dishGripVesselConstruction } from "./dishGripVesselConstruction";
@@ -16,8 +17,8 @@ export function ashtrayVesselConstruction(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   dishGripVesselConstruction(builder, "precision");
   return { success: true, value: builder.build(d.mass) };
 }

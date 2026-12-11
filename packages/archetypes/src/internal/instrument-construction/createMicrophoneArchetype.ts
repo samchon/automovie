@@ -96,7 +96,7 @@ export function createMicrophoneArchetype(
       ),
       extent: null,
     });
-    return builder.build(d.mass!);
+    return { success: true, value: builder.build(d.mass!) };
   }
 
   // The tripod: three legs from the hub to feet on the cited spread's circle, one back along -Z, away from the boom.

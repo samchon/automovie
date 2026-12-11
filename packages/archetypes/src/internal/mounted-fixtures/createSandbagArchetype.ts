@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
@@ -16,8 +17,8 @@ export function createSandbagArchetype(
   AutoMovieArchetypeSandbag.Dimension
 > {
   const admitted = beginObstacleDraw<AutoMovieArchetypeSandbag.Affordance>("sandbag", "sandbag", "composite", params, seed, "soft");
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const length: number = d.length!;
   const height: number = d.height!;
   const width: number = d.width!;

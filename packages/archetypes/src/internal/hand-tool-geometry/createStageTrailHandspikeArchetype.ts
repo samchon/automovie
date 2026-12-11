@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 
@@ -18,8 +19,8 @@ export function createStageTrailHandspikeArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   buildTrailHandspikeFieldImplement(builder, d.length);
   return { success: true, value: builder.build(d.mass) };
 }

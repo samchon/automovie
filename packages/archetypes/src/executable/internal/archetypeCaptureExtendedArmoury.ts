@@ -59,7 +59,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
             result.errors,
             `The ${kind} capture requires an admitted armour model`,
           );
-        return result.value;
+        return requireArchetypeFixture(result);
       },
     ),
     ),

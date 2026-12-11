@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 
@@ -21,8 +22,8 @@ export function createStageWormArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   buildWormFieldImplement(builder, d.length, d.shaftDiameter / 2, d.mass);
   return { success: true, value: builder.build(d.mass) };
 }

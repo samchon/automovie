@@ -50,6 +50,7 @@ export async function selectiveSetDown(): Promise<void> {
   if (!constructed.success)
     assert.fail(constructed.errors.map((error) => error.reason).join("\n"));
   const bench = constructed.value;
+  assert(bench !== null);
   const benchAt: IAutoMovieVector3 = { x: 0, y: 0, z: 0.72 };
   const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     benchAt,

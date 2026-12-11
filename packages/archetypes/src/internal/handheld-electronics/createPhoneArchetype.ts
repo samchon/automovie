@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
@@ -23,8 +24,8 @@ export function createPhoneArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, size } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, size } = requireStockArchetype(admitted);
   const {
     width,
     height,

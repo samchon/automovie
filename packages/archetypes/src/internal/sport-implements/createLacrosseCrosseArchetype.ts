@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLacrosseCrosse } from "../../sport/AutoMovieArchetypeLacrosseCrosse";
 import { contactsStickBuild } from "./contactsStickBuild";
@@ -16,8 +17,8 @@ export function createLacrosseCrosseArchetype(
   AutoMovieArchetypeLacrosseCrosse.Dimension
 > {
   const admitted = drawStickBuild<AutoMovieArchetypeLacrosseCrosse.Affordance>("lacrosse", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const length: number = d.length!;
   const head: number = d.head!;
   const width: number = d.width!;

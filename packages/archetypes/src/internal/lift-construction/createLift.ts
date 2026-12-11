@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createElevatorArchetype } from "../passenger-conveyance/createElevatorArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { IBuildLiftEnvironmentResult } from "./IBuildLiftEnvironmentResult";
 import type { ILiftInterval } from "./ILiftInterval";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
@@ -48,7 +49,7 @@ export function createLift(
         admitted.errors,
         admitted.errors.map((error) => `car.${error.axis}: ${error.reason}`).join("\n"),
       );
-    const car = admitted.value;
+    const car = requireStockArchetype(admitted);
     const stops: ILiftStopHeightsStop[] = liftStopHeights(
       context,
       props.stops,

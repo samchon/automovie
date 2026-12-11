@@ -17,6 +17,7 @@ import type {
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { requireTestArmour } from "../test/archetypes/requireTestArmour";
 import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
@@ -149,13 +150,8 @@ function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
 }
 
 describe("assembleCostumeArmour", (): void => {
-  const helmetResult: Extract<ReturnType<typeof createCostumeHelmetArchetype>, { success: true }>["value"] =
-    createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet", measure: MEASURE });
-  const cuirassResult: Extract<ReturnType<typeof createCostumeCuirassArchetype>, { success: true }>["value"] =
-    createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
-  assert.ok(helmetResult.success && cuirassResult.success);
-  const helmet = helmetResult.value;
-  const cuirass = cuirassResult.value;
+  const helmet = requireArchetypeFixture(createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet", measure: MEASURE }));
+  const cuirass = requireArchetypeFixture(createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE }));
 
   test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
     const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
@@ -227,15 +223,14 @@ describe("assembleCostumeArmour", (): void => {
       refusedAxis({ subject: "helmet", body, pieces: { head: helmet } }),
       "id",
     );
-    const duplicate = createCostumeCuirassArchetype({ id: "helmet", measure: MEASURE });
-    assert.ok(duplicate.success);
+    const duplicate = requireArchetypeFixture(createCostumeCuirassArchetype({ id: "helmet", measure: MEASURE }));
     assert.equal(
       refusedAxis({
         subject: "knight",
         body,
         pieces: {
           head: helmet,
-          chest: duplicate.value,
+          chest: duplicate,
         },
       }),
       "id",

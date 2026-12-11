@@ -80,7 +80,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     depth: 0.36,
     sideHandles: true,
   });
-  assert(box.success);
+  assert(box.success && box.value !== null);
   const carton = AutoMovieMotionHumanObject.prop(
     "carton",
     box.value,

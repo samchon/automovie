@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
@@ -31,7 +32,8 @@ describe("buildCostumeConstruction", (): void => {
       thickness: 0.1,
       measure: { chestBreadth: -1, chestDepth: 0.18 },
     });
-    assert.ok(!built.success && !("data" in built));
+    assert.ok(!built.success);
+    assert.equal(built.value, null);
     assert.ok(built.errors.some(({ axis }) => axis === "thickness"));
     assert.ok(built.errors.some(({ axis }) => axis === "measure.chestBreadth"));
   });
@@ -42,8 +44,7 @@ describe("buildCostumeConstruction", (): void => {
       undefined,
       front,
     );
-    assert.ok(result.success);
-    const model = result.value;
+    const model = requireArchetypeFixture(result);
     assert.equal(model.id, "plate");
     assert.deepEqual(
       model.parts.map((part: IAutoMovieModelPart): string => part.id),
@@ -79,8 +80,7 @@ describe("buildCostumeConstruction", (): void => {
       undefined,
       thirds,
     );
-    assert.ok(result.success);
-    const model = result.value;
+    const model = requireArchetypeFixture(result);
     const record = model.record;
     assert.ok(record?.kind === "armour");
     assert.equal(record.fitted, measure);
@@ -99,8 +99,7 @@ describe("buildCostumeConstruction", (): void => {
     }
     // A catalogue-sized piece on one bone is worn whole.
     const plain = buildCostumeConstruction("cuirass", { id: "plate" }, undefined, front);
-    assert.ok(plain.success);
-    const plate = plain.value.record;
+    const plate = requireArchetypeFixture(plain).record;
     assert.ok(plate?.kind === "armour" && plate.fitted === null && plate.segments.length === 0);
   });
 

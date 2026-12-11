@@ -15,13 +15,13 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
 /**
  * Draw the bat or screen practice profile under its original club namespace.
  */
-export function drawClubBuild(
+export function drawClubBuild<Id extends AutoMovieArchetypeClub.Affordance = AutoMovieArchetypeClub.Affordance>(
   kind: AutoMovieArchetypeClub.Kind,
   params: Readonly<Omit<AutoMovieArchetypeClub.IParams, "kind">>,
   seed: number | undefined,
   name: string,
   material: ClubBuildDrawMaterial,
-): AutoMovieArchetype.IAdmission<IClubBuildDrawResult> {
+): AutoMovieArchetype.IAdmission<IClubBuildDrawResult<Id>> {
   if (!Object.hasOwn(CLUB_BUILD_BANDS, kind))
     return refuseArchetypeVariant("club", "kind", kind, CLUB_BUILD_BANDS);
   const errors: AutoMovieArchetypeRefusal[] = [];
@@ -37,7 +37,7 @@ export function drawClubBuild(
   };
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeClub.Affordance,
+    Id,
     AutoMovieArchetypeClub.Dimension
   > = new AutoMovieArchetypeBuilder({ material, id: params.id, name, draw });
   return { success: true, value: { builder, d } };

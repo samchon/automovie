@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { STORAGE_CONSTRUCTION_DRAWERS } from "./STORAGE_CONSTRUCTION_DRAWERS";
 import type { StorageMechanismsSlidingContact } from "./StorageMechanismsSlidingContact";
@@ -15,8 +16,8 @@ export function slidingStorageMechanisms(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<StorageMechanismsSlidingContact, AutoMovieArchetypeStorage.Dimension> {
   const admitted = drawStorageMechanisms<StorageMechanismsSlidingContact>(kind, params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   drawersStorageConstruction(builder, d, STORAGE_CONSTRUCTION_DRAWERS[kind]);
   return { success: true, value: builder.build(d.mass!) };
 }

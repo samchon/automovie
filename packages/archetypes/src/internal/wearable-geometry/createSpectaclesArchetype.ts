@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpectacles } from "../../props/AutoMovieArchetypeSpectacles";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
@@ -23,8 +24,8 @@ export function createSpectaclesArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
 
   // The front standing on its lenses' bottom edge, the temples back from its ends.
   builder.box(

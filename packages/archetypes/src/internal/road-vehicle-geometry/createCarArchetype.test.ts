@@ -134,7 +134,7 @@ describe("createCarArchetype packaging", (): void => {
   };
 
   /** A van's drawn side step, otherwise the provisional cabin floor. */
-  const floorOf = (car: Extract<ReturnType<typeof createCarArchetype>, { success: true }>["data"], kind: AutoMovieArchetypeCar.Kind): number => (kind === "van" ? car.dimensions.sideStep! : AutoMovieArchetypeCar.FLOOR);
+  const floorOf = (car: NonNullable<ReturnType<typeof createCarArchetype>["value"]>, kind: AutoMovieArchetypeCar.Kind): number => (kind === "van" ? car.dimensions.sideStep! : AutoMovieArchetypeCar.FLOOR);
 
   /** The ball of foot under the accelerator plate's 5 mm lift along the sole. */
   const ballOf = (pedal: IAutoMovieTransform, angle: number): IAutoMovieVector3 => ({

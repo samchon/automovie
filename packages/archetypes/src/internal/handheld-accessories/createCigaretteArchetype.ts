@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
@@ -22,8 +23,8 @@ export function createCigaretteArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const radius: number = d.diameter! / 2;
   const filter: number = d.filter!;
   const length: number = d.length!;

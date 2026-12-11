@@ -11,6 +11,7 @@ import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
 import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 import { contactsBallBuild } from "./contactsBallBuild";
 import { drawBallBuild } from "./drawBallBuild";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /** A spherical ball with a centre grip and upper surface. */
 export function createSphericalBallArchetype(
@@ -60,7 +61,7 @@ export function createSphericalBallArchetype(
       errors: [...prepared.errors, ...refusedArchetypeConstruction(errors).errors],
     };
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const { builder, d } = prepared.value;
+  const { builder, d } = requireStockArchetype(prepared);
   const diameter: number = d.diameter!;
 
   builder.ball(

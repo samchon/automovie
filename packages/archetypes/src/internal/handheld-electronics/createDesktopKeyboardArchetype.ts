@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeDesktopKeyboard } from "../../props/AutoMovieArchetypeDesktopKeyboard";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 import type { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
@@ -12,7 +13,7 @@ export function createDesktopKeyboardArchetype(
   AutoMovieArchetypeDesktopKeyboard.Dimension
 > {
   const admitted = drawKeyboardHardware<never>("keyboard", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   return { success: true, value: builder.build(d.mass) };
 }

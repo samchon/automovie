@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import { crate } from "./crate";
@@ -12,8 +13,8 @@ export function openCrateScenicContainerConstruction(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<"inside", CreateScenicContainerDimension> {
   const admitted = drawScenicContainerConstruction<"inside">("moldedCrate", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, dimensions } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, dimensions } = requireStockArchetype(admitted);
   const {
     width,
     depth,

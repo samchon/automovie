@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeStageSling } from "../../props/AutoMovieArchetypeStageSling";
 import { slingThrowers } from "../handheld-accessories/slingThrowers";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
@@ -21,8 +22,8 @@ export function createStageSlingArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   slingThrowers(builder, d);
   return { success: true, value: builder.build(d.mass) };
 }

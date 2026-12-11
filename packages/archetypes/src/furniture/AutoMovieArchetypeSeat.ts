@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeSeat {
    *
    * @example
    *   const chair = AutoMovieArchetypeSeat.create({ kind: "dining" }, 31);
-   *   if (chair.success) {
+   *   if (chair.success && chair.value !== null) {
    *     const seat = chair.value.affordance("seat");
    *   }
    *

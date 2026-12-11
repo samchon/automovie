@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeBroom } from "../../props/AutoMovieArchetypeBroom";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 
@@ -22,8 +23,8 @@ export function createBroomArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const radius: number = d.shaftDiameter / 2;
 
   groundToolLongImplementDraw(

@@ -1,9 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypePayStation } from "../../architecture/AutoMovieArchetypePayStation";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { PAY_STATION_HEAD as HEAD } from "./PAY_STATION_HEAD";
+import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
 import { beginServiceCabinet } from "./beginServiceCabinet";
 import { facesServiceCabinet } from "./facesServiceCabinet";
 
@@ -19,8 +21,8 @@ export function createPayStationArchetype(
   AutoMovieArchetypePayStation.Dimension
 > {
   const admitted = beginServiceCabinet<AutoMovieArchetypePayStation.Affordance>("payStation", "pay station", "#2b5797", params, seed);
-  if (!admitted.success) return admitted;
-  const cabinet = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const cabinet = requireStockArchetype(admitted);
   const {
     builder,
     width,

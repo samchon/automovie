@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import type { StorageMechanismsHingedContact } from "./StorageMechanismsHingedContact";
 import type { StorageMechanismsHingedKind } from "./StorageMechanismsHingedKind";
@@ -15,8 +16,8 @@ export function hingedStorageMechanisms(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<StorageMechanismsHingedContact, AutoMovieArchetypeStorage.Dimension> {
   const admitted = drawStorageMechanisms<StorageMechanismsHingedContact>(kind, params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   if (kind === "wardrobe") wardrobeStorageConstruction(builder, d);
   else lockerStorageConstruction(builder, d);
   return { success: true, value: builder.build(d.mass!, kind === "locker" ? { rests: "steel" } : {}) };

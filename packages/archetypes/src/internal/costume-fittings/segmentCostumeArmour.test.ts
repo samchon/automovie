@@ -12,6 +12,7 @@ import type {
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { createCostumeCuirassArchetype } from "./createCostumeCuirassArchetype";
 import { createCostumeMailArchetype } from "./createCostumeMailArchetype";
 import { segmentCostumeArmour } from "./segmentCostumeArmour";
@@ -80,8 +81,7 @@ function recordOf(model: {
 
 describe("segmentCostumeArmour", (): void => {
   const built = createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
-  assert.ok(built.success);
-  const cuirass: AutoMovieArchetypeArmour.IRecord = recordOf(built.value);
+  const cuirass: AutoMovieArchetypeArmour.IRecord = recordOf(requireArchetypeFixture(built));
 
   test("centres a helmet midway from the head joint to the vertex", (): void => {
     const frame: IAutoMovieTransform = segmentCostumeArmour("head", wearer(), cuirass);
@@ -96,10 +96,7 @@ describe("segmentCostumeArmour", (): void => {
     assert.ok(vclose(plate.translation, { x: 0.01, y: (1.45 + 1.05) / 2, z: 0.02 }));
     assert.ok(vclose(axis(plate, UP), UP));
 
-    const result: Extract<ReturnType<typeof createCostumeMailArchetype>, { success: true }>["value"] =
-      createCostumeMailArchetype({ id: "mail", measure: MEASURE });
-    assert.ok(result.success);
-    const shirt = result.value;
+    const shirt = requireArchetypeFixture(createCostumeMailArchetype({ id: "mail", measure: MEASURE }));
     const length: number | undefined = shirt.dimensions.height;
     assert.ok(length !== undefined);
     const mail: AutoMovieArchetypeArmour.IRecord = recordOf(shirt);

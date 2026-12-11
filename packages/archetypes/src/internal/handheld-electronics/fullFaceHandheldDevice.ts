@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import type { HandheldDeviceFaceAndGrip } from "./HandheldDeviceFaceAndGrip";
@@ -31,8 +32,8 @@ export function fullFaceHandheldDevice<Face extends HandheldDeviceFaceContact>(
   const admitted = drawHandheldDevice<
     HandheldDeviceFaceAndGrip<Face>
   >(kind, name, params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, size } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, size } = requireStockArchetype(admitted);
   const { width, height, thickness: depth }: Record<HandheldDeviceDimension, number> = size;
   caseBodyHandheldDevice(builder, width, height, depth);
   builder.affordance({

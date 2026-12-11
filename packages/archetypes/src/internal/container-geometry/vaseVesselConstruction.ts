@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 import type { VesselConstructionVaseContact } from "./VesselConstructionVaseContact";
@@ -14,8 +15,8 @@ export function vaseVesselConstruction(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<VesselConstructionVaseContact, AutoMovieArchetypeVessel.Dimension> {
   const admitted = drawVesselConstruction<VesselConstructionVaseContact>("vase", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   builder.affordance({
     id: "body",
     kind: "handle",

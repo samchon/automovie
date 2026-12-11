@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
@@ -20,8 +21,8 @@ export function createRemoteArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const { builder, size } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, size } = requireStockArchetype(admitted);
   const {
     width,
     height,

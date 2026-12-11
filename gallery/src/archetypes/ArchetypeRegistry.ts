@@ -464,10 +464,7 @@ export namespace ArchetypeRegistry {
     call: (
       params: Record<string, unknown>,
       seed?: number,
-    ) =>
-      | Model
-      | IAutoMovieResult.ISuccess<Model, IAutoMovieArchetypeError>
-      | IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError>;
+    ) => Model | IAutoMovieResult<Model | null, IAutoMovieArchetypeError>;
     /** Whether the public function exposes a validation result. */
     validates: boolean;
     /** The selector parameter and supported variant IDs. */
@@ -651,8 +648,17 @@ export namespace ArchetypeRegistry {
     }
     const result = producer.call(params, seed);
     if (!("success" in result)) return result;
-    if (result.success) return result.value;
-    throw new ConstructionRefusal(result.errors);
+    return requireValue(result);
+  }
+
+  /** Read a successful authored archetype result, keeping its full findings on failure. */
+  export function requireValue<Value>(
+    result: IAutoMovieResult<Value | null, IAutoMovieArchetypeError>,
+  ): NonNullable<Value> {
+    if (!result.success) throw new ConstructionRefusal(result.errors);
+    if (result.value === null || result.value === undefined)
+      throw new Error("Successful archetype operation returned no value");
+    return result.value;
   }
 
   /**

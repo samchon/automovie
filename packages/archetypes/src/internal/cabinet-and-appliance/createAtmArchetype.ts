@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { atmFascia } from "./atmFascia";
@@ -17,8 +18,8 @@ export function createAtmArchetype(
   AutoMovieArchetypeAtm.Dimension
 > {
   const admitted = beginServiceCabinet<AutoMovieArchetypeAtm.Affordance>("atm", "cash machine", "#b3202a", params, seed);
-  if (!admitted.success) return admitted;
-  const cabinet = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const cabinet = requireStockArchetype(admitted);
   atmFascia(cabinet.builder, cabinet.width, cabinet.depth);
   facesServiceCabinet(cabinet);
   return { success: true, value: cabinet.builder.build(cabinet.mass) };

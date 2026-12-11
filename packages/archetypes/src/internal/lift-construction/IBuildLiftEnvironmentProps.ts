@@ -22,7 +22,7 @@ export interface IBuildLiftEnvironmentProps {
   /**
    * The chosen car and its resolved aperture affordances.
    */
-  car: Extract<ReturnType<typeof AutoMovieArchetypeElevator.create>, { success: true }>["value"];
+  car: NonNullable<ReturnType<typeof AutoMovieArchetypeElevator.create>["value"]>;
 
   /**
    * Clear sill gap, metres.

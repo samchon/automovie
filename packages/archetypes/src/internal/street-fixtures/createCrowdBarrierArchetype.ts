@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
@@ -16,8 +17,8 @@ export function createCrowdBarrierArchetype(
   AutoMovieArchetypeCrowdBarrier.Dimension
 > {
   const admitted = beginObstacleDraw<AutoMovieArchetypeCrowdBarrier.Affordance>("crowdBarrier", "crowd barrier", "steel", params, seed);
-  if (!admitted.success) return admitted;
-  const { builder, d } = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const { builder, d } = requireStockArchetype(admitted);
   const length: number = d.length!;
   const height: number = d.height!;
   const r: number = d.tube! / 2;

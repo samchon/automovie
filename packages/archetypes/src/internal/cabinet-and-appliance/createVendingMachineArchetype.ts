@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeVendingMachine } from "../../architecture/AutoMovieArchetypeVendingMachine";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { beginServiceCabinet } from "./beginServiceCabinet";
@@ -22,8 +23,8 @@ export function createVendingMachineArchetype(
     params,
     seed,
   );
-  if (!admitted.success) return admitted;
-  const cabinet = admitted.value;
+  if (!admitted.success) return { ...admitted, value: null };
+  const cabinet = requireStockArchetype(admitted);
   facesServiceCabinet(cabinet);
   return { success: true, value: cabinet.builder.build(cabinet.mass) };
 }
