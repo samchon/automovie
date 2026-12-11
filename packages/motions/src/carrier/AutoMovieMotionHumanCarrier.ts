@@ -9,12 +9,40 @@ import type {
 } from "@automovie/interface";
 
 import { carrierPush } from "../internal/carrier/carrierPush";
+import { carrierApproachCart } from "../internal/carrier/carrierApproachCart";
 import { carrierPushCart } from "../internal/carrier/carrierPushCart";
 import { carrierSupportTransfer } from "../internal/carrier/carrierSupportTransfer";
 import { HumanHoldHandles } from "../internal/assisted-transitions/HumanHoldHandles";
 
 /** Actions for a performer working with or crossing between carriers. */
 export namespace AutoMovieMotionHumanCarrier {
+  /** A cart at rest with two distinct handle affordances. */
+  export interface IApproachCart {
+    /** The cart's subject id. */
+    cart: string;
+    /** The left hand's handle, `leftHandle` when absent. */
+    left?: string;
+    /** The right hand's handle, `rightHandle` when absent. */
+    right?: string;
+  }
+
+  /**
+   * Walk to a stationary cart and close both hands on its handles. The stop
+   * falls inside the overlap of the performer's two reach intervals projected
+   * along the approach. The grip load time comes from `grip.load`.
+   *
+   * @param context The standing performer, cart and its handle sites.
+   * @returns The walk, paired grasp and settled `handlesOn` event.
+   * @throws {AutoMovieMotionHumanRefusal} For a non-standing entry, missing
+   *   handle or cart, or when no stance on the approach reaches both grips.
+   * @mechanics local stance fitted to the two wrist-reach intervals
+   */
+  export function approachCart(
+    context: IAutoMovieMotionHumanActionContext<IApproachCart>,
+  ): IAutoMovieMotionHumanPrepared {
+    return carrierApproachCart(context);
+  }
+
   /**
    * Take a placed carrier's handles and keep them through the hold.
    *
@@ -67,7 +95,10 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** The carrier, handles and paired destinations of a forward push. */
-  export type IPushCart = Omit<IParams, "direction">;
+  export type IPushCart = Omit<IParams, "direction" | "to"> & {
+    /** Optional floor mark. Without it, preserve the entered offset from the cart. */
+    to?: IAutoMovieVector3;
+  };
 
   /**
    * Push a cart or trolley ahead and stop on its handles.

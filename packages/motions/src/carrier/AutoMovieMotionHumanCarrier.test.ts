@@ -119,6 +119,32 @@ describe("carrier loaded push plan", () => {
     };
   }
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation A successful approach plants both feet before closing on two different sites; duplicate handles refuse.
+   * @evidence contracts/development/testing.md#behavioral-verification The public approach prepares a standing occurrence with a named rigid bar and two measured handle sites.
+   * @evidence contracts/development/testing.md#independent-expectations A grasp starts at the final handle event, without making either hand move the stationary cart.
+   */
+  test("approaches the two handle sites from a planted stance", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const prop: IAutoMovieMotionHumanProp = gripBar(body);
+    const context = motionActionContext<AutoMovieMotionHumanCarrier.IApproachCart>(
+      body, { cart: prop.subject }, { props: [prop] },
+    );
+    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrier.approachCart(context);
+    const lastFootfall: number = time(motion, "lastFootfall");
+    const closed: number = time(motion, "handlesOn");
+    assert.ok(lastFootfall > 0 && closed > lastFootfall && closed < motion.end);
+    assert.equal(motion.decisive, "handlesOn");
+    assert.deepEqual(motion.contacts.filter(({ kind }) => kind === "grip").map(({ part }) => part), ["leftHand", "rightHand"]);
+    assert.ok(motion.contacts.filter(({ kind }) => kind === "grip").every(({ start, end, support }) =>
+      nclose(start * motion.end, closed, 1e-9) && end === 1 &&
+      support.kind === "prop" && support.subject === prop.subject && support.carries === false,
+    ));
+    assert.throws(() => AutoMovieMotionHumanCarrier.approachCart({
+      ...context, params: { ...context.params, right: "leftHandle" },
+    }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "handles");
+  });
+
   test("Pin the footsteps, carrier course, handle windows and exit of one loaded leg", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const prop: IAutoMovieMotionHumanProp = gripBar(body);
