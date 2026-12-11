@@ -18,8 +18,12 @@ import {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { isMesh } from "../three-kinds/isMesh";
+import { CONTACT_BINDING } from "./CONTACT_BINDING";
+import type { IContactBinding } from "./IContactBinding";
+import type { IContactMesh } from "./IContactMesh";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
@@ -67,7 +71,7 @@ export function prepareApplyPose(
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-): (pose: IAutoMoviePose) => AutoMovieHumanoidBone[] {
+): IAutoMovieRenderModelInstance["applyPose"] {
   const topology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
   const resolve = AutoMovieEngineKinematics.prepareResolvePose(
     skeleton,
@@ -79,9 +83,9 @@ export function prepareApplyPose(
     bone,
     object: target.bones.get(bone),
   }));
-  const skipped = bones.filter(({ object }) => object === undefined).map(
-    ({ bone }) => bone,
-  );
+  const skipped = bones
+    .filter(({ object }) => object === undefined)
+    .map(({ bone }) => bone);
   const restRotationByBone: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> =
     new Map(
       skeleton.bones.map(
@@ -93,10 +97,10 @@ export function prepareApplyPose(
     );
   const resolvedIndexByBone: Map<AutoMovieHumanoidBone, number> = new Map(
     topology.reachableBones.map(
-      (bone: AutoMovieHumanoidBone, index: number): [
-        AutoMovieHumanoidBone,
-        number,
-      ] => [bone, index],
+      (
+        bone: AutoMovieHumanoidBone,
+        index: number,
+      ): [AutoMovieHumanoidBone, number] => [bone, index],
     ),
   );
   const rollHelpers: readonly {
@@ -121,6 +125,8 @@ export function prepareApplyPose(
       jointAxes,
       restFrames,
     );
+  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
   const helperLocals: (
     pose: Pick<IAutoMoviePose, "helpers">,
     posed?: readonly IAutoMovieResolvedBone[],
@@ -132,7 +138,7 @@ export function prepareApplyPose(
     (skeleton.helpers ?? []).length === 0
       ? undefined
       : resolve({ skeleton: skeleton.id, root: null, joints: [] }),
-    jointAxes,
+    axes,
   );
   const helperObjects: readonly {
     frame: THREE.Object3D | undefined;
@@ -145,8 +151,14 @@ export function prepareApplyPose(
     };
   });
   const morphs: IPreparedPoseMorph[] = [];
+  const contacts: ReturnType<IContactBinding>[] = [];
 
-  target.object.traverse((object: THREE.Object3D): void => {
+  target.object.traverse((object: IContactMesh): void => {
+    const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
+    if (bind !== undefined) {
+      if (bind !== null) contacts.push(bind(axes));
+      return;
+    }
     const drivers:
       | readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[]
       | null = morphTargetDriversOf(object);
@@ -165,9 +177,12 @@ export function prepareApplyPose(
     });
   });
 
-  return (applied): AutoMovieHumanoidBone[] => {
+  return (
+    applied: IAutoMoviePose,
+    onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
+  ): AutoMovieHumanoidBone[] => {
     const pose: IAutoMoviePose = follow(applied);
-    const resolved = resolve(pose);
+    const resolved: readonly IAutoMovieResolvedBone[] = resolve(pose);
     for (const [index, r] of resolved.entries()) {
       const bone = bones[index]!.object;
       if (bone === undefined) continue;
@@ -219,9 +234,12 @@ export function prepareApplyPose(
       const weights = read(pose);
       for (const [at, index] of indices.entries()) {
         const weight = weights[at];
-        if (weight !== undefined && index !== undefined) influences[index] = weight;
+        if (weight !== undefined && index !== undefined)
+          influences[index] = weight;
       }
     }
+
+    for (const contact of contacts) contact(pose, resolved, onContact);
 
     // Bones and correctives moved: culling, shadows and picking use this pose.
     invalidateSkinnedPose(target.object);

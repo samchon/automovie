@@ -1,12 +1,12 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieGeometry,
-  IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
+import type { IMorphRegion } from "./IMorphRegion";
 import type { IOwnedResource } from "./IOwnedResource";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
@@ -29,9 +29,7 @@ export function buildGeometry(
 ): THREE.BufferGeometry {
   return constructOwnedSceneResources(
     (
-      own: <Resource extends IOwnedResource>(
-        resource: Resource,
-      ) => Resource,
+      own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
     ): THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
       THREE.BufferGeometryEventMap
@@ -48,7 +46,7 @@ export function buildGeometry(
         bindCollisionGeometry(geo);
         return geo;
       }
-      let mesh: IAutoMovieMesh;
+      let mesh: IMorphRegion;
       if (geometry.type === "bicubic-atlas") {
         const realized: ReturnType<
           typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
@@ -59,6 +57,8 @@ export function buildGeometry(
           diagnostics: realized.diagnostics,
         };
       } else mesh = geometry.mesh;
+      if (mesh.sourceVertices !== undefined)
+        geo.userData.automovieSourceVertices = mesh.sourceVertices;
       geo.setAttribute(
         "position",
         new THREE.Float32BufferAttribute(mesh.positions, 3),

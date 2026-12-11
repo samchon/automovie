@@ -19,6 +19,7 @@ import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAsse
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -105,9 +106,7 @@ export function buildSceneModel(
 ): IAutoMovieRenderModelObject {
   return constructOwnedSceneResources(
     (
-      own: <Resource extends IOwnedResource>(
-        resource: Resource,
-      ) => Resource,
+      own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
     ): IAutoMovieRenderModelObject => {
       const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
       group.name = model.name ?? model.id;
@@ -233,7 +232,9 @@ export function buildSceneModel(
             ? splitMeshMorphRegions(part.geometry.mesh)
             : [];
         const drawnGeometry: IAutoMovieGeometry =
-          pieces.length > 1 ? { type: "mesh", mesh: pieces[0]! } : part.geometry;
+          pieces.length > 1
+            ? { type: "mesh", mesh: pieces[0]! }
+            : part.geometry;
         let geo: THREE.BufferGeometry<
           THREE.NormalBufferAttributes,
           THREE.BufferGeometryEventMap
@@ -260,6 +261,14 @@ export function buildSceneModel(
             definition.wear,
           );
           geo = own(worn.geometry);
+          if (
+            part.geometry.type === "mesh" &&
+            part.geometry.mesh.contact !== undefined &&
+            part.geometry.mesh.indices !== null
+          )
+            geo.userData.automovieSourceVertices = Int32Array.from(
+              part.geometry.mesh.indices,
+            );
           own(worn.texture);
 
           // Only the material's compiled program reads the edge texture, so
@@ -276,9 +285,7 @@ export function buildSceneModel(
           const cached: THREE.MeshStandardMaterial | undefined =
             variants.get(key);
           if (cached === undefined) {
-            mat = own(
-              buildRenderMaterial(definition, resolveTexture),
-            );
+            mat = own(buildRenderMaterial(definition, resolveTexture));
             mat.vertexColors = colored;
             if (weighted && mat.normalMap !== null)
               applyReliefWeightShading(mat);
@@ -336,11 +343,14 @@ export function buildSceneModel(
         // already names each target; applyPose writes the driven ones.
         const driven: Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] =
           listDrivenMorphTargets(
-            drawnGeometry.type === "mesh" ? drawnGeometry.mesh.targets : undefined,
+            drawnGeometry.type === "mesh"
+              ? drawnGeometry.mesh.targets
+              : undefined,
           );
         if (driven.length !== 0)
           mesh.userData.automovieMorphTargetDrivers = driven;
-        if (part.transform !== null) applySceneObjectTransform(mesh, part.transform);
+        if (part.transform !== null)
+          applySceneObjectTransform(mesh, part.transform);
 
         if (isAutoMovieSkinnedMesh(mesh) && skin !== null) {
           const palette: string = `${dualQuaternion}:${JSON.stringify(skin.joints)}`;
@@ -385,6 +395,19 @@ export function buildSceneModel(
                   ),
               ),
           ];
+          if (
+            part.geometry.type === "mesh" &&
+            part.geometry.mesh.contact !== undefined &&
+            model.skeleton !== null
+          )
+            prepareRenderContact(
+              part.geometry.mesh,
+              model.skeleton,
+              skinned.map(
+                (piece: PosedSkinnedMesh): THREE.BufferGeometry =>
+                  piece.geometry,
+              ),
+            )(skinned);
           for (const drawn of skinned) {
             drawn.normalizeSkinWeights();
             if (!dualQuaternion) continue;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
+import type { IMorphRegion } from "./IMorphRegion";
 
 /**
  * Split an indexed mesh into one static piece and one piece per morph region,
@@ -29,9 +30,13 @@ import type {
  * O(V + F + T V + N); the returned meshes are new and share only the skin's
  * joints, roll helpers and physical sources.
  */
-export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IAutoMovieMesh[] {
+export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
-  if (targets.length === 0 || mesh.indices === null) return [mesh];
+  if (
+    mesh.indices === null ||
+    (targets.length === 0 && mesh.contact === undefined)
+  )
+    return [mesh];
   const indices: readonly number[] = mesh.indices;
   const vertexCount: number = mesh.positions.length / 3;
   const triangleCount: number = indices.length / 3;
@@ -77,32 +82,44 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IAutoMovieMesh[] {
     const root: number = find(t);
     if (regionOfRoot[root] === -1) regionOfRoot[root] = regionCount++;
   }
+  // Treat contact as a second support bit. It must never connect otherwise
+  // disjoint regions into a single texture covering every expression.
+  const active: Set<number> = new Set(mesh.contact?.pairs.flat());
+  const offset: number = regionCount + 1;
+  const pieceCount: number = active.size === 0 ? offset : 2 * offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);
-  const start: Int32Array = new Int32Array(regionCount + 2);
+  const start: Int32Array = new Int32Array(pieceCount + 1);
   for (let f: number = 0; f < triangleCount; ++f) {
     let piece: number = 0;
     for (let k: number = 0; k < 3 && piece === 0; ++k) {
       const t: number = owner[indices[3 * f + k]!]!;
       if (t !== -1) piece = 1 + regionOfRoot[find(t)]!;
     }
+    if (mesh.contact !== undefined)
+      for (let k: number = 0; k < 3; ++k) {
+        if (!active.has(mesh.contact.vertexRegions[indices[3 * f + k]!]!))
+          continue;
+        piece += offset;
+        break;
+      }
     pieceOfTriangle[f] = piece;
     ++start[piece + 1];
   }
   let occupied: number = 0;
-  for (let p: number = 0; p <= regionCount; ++p) {
+  for (let p: number = 0; p < pieceCount; ++p) {
     if (start[p + 1] !== 0) ++occupied;
     start[p + 1] = start[p + 1]! + start[p]!;
   }
   if (occupied <= 1) return [mesh];
   const order: Int32Array = new Int32Array(triangleCount);
-  const fill: Int32Array = start.slice(0, regionCount + 1);
+  const fill: Int32Array = start.slice(0, pieceCount);
   for (let f: number = 0; f < triangleCount; ++f)
     order[fill[pieceOfTriangle[f]!]!++] = f;
 
   const normals: readonly number[] = mesh.normals ?? areaWeightedNormals(mesh);
   const local: Int32Array = new Int32Array(vertexCount).fill(-1);
-  const pieces: IAutoMovieMesh[] = [];
-  for (let piece: number = 0; piece <= regionCount; ++piece) {
+  const pieces: IMorphRegion[] = [];
+  for (let piece: number = 0; piece < pieceCount; ++piece) {
     if (start[piece] === start[piece + 1]) continue;
     const kept: number[] = [];
     const pieceIndices: number[] = [];
@@ -118,9 +135,9 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IAutoMovieMesh[] {
       }
     }
     const pieceTargets: IAutoMovieMeshMorphTarget[] = [];
-    if (piece !== 0)
+    if (piece % offset !== 0)
       targets.forEach((target: IAutoMovieMeshMorphTarget, t: number): void => {
-        if (regionOfRoot[find(t)] === piece - 1)
+        if (regionOfRoot[find(t)] === (piece % offset) - 1)
           pieceTargets.push(
             restrictTarget(target, vertexCount, local, kept.length),
           );
@@ -137,8 +154,9 @@ function gatherPiece(
   kept: readonly number[],
   indices: number[],
   targets: IAutoMovieMeshMorphTarget[],
-): IAutoMovieMesh {
-  const piece: IAutoMovieMesh = {
+): IMorphRegion {
+  const piece: IMorphRegion = {
+    sourceVertices: Int32Array.from(kept),
     positions: gather(mesh.positions, kept, 3),
     normals: gather(normals, kept, 3),
     uvs: mesh.uvs === null ? null : gather(mesh.uvs, kept, 2),

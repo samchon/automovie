@@ -25,6 +25,8 @@ import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAsse
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
 import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderContact";
+import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
@@ -109,12 +111,27 @@ export function prepareSceneModel(
       }
       templates.push({
         part,
+        contact:
+          skin !== null &&
+          model.skeleton !== null &&
+          part.geometry.type === "mesh" &&
+          part.geometry.mesh.contact !== undefined
+            ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
+                geo,
+                ...regions.map(
+                  (region: IPreparedRegionTemplate): THREE.BufferGeometry =>
+                    region.geometry,
+                ),
+              ])
+            : undefined,
         geometry: geo,
         material: mat,
         skin,
         dualQuaternion,
         driven: listDrivenMorphTargets(
-          drawnGeometry.type === "mesh" ? drawnGeometry.mesh.targets : undefined,
+          drawnGeometry.type === "mesh"
+            ? drawnGeometry.mesh.targets
+            : undefined,
         ),
         regions,
       });
@@ -146,6 +163,7 @@ export function prepareSceneModel(
         throw new Error(
           `IAutoMovieRenderPreparedModel "${model.id}" has been disposed`,
         );
+      const ownedContactGeometries: THREE.BufferGeometry[] = [];
       const ownedSkeletons: THREE.Skeleton[] = [];
       const ownedShadowMaterials: THREE.Material[] = [];
 
@@ -270,6 +288,7 @@ export function prepareSceneModel(
                   attachMorphRegionMesh(mesh, region.geometry, region.driven),
               ),
             ];
+            tpl.contact?.(skinned, ownedContactGeometries);
             for (const drawn of skinned) {
               if (!tpl.dualQuaternion) continue;
               const depth: THREE.MeshDepthMaterial =
@@ -297,6 +316,7 @@ export function prepareSceneModel(
           }
         }
       } catch (error: unknown) {
+        for (const geo of ownedContactGeometries) geo.dispose();
         for (const mat of ownedShadowMaterials) mat.dispose();
         for (const skel of ownedSkeletons) skel.dispose();
         throw error;
@@ -320,9 +340,7 @@ export function prepareSceneModel(
         ...(carriesVisemeTargets(model) ? { visemeTargets: true } : {}),
       };
 
-      const applyFn:
-        | ((pose: IAutoMoviePose) => AutoMovieHumanoidBone[])
-        | null =
+      const applyFn: IAutoMovieRenderModelInstance["applyPose"] | null =
         model.skeleton === null
           ? null
           : prepareApplyPose(built, model.skeleton, jointAxes, restFrames);
@@ -337,20 +355,24 @@ export function prepareSceneModel(
         get disposed(): boolean {
           return instanceDisposed;
         },
-        applyPose(pose: IAutoMoviePose): AutoMovieHumanoidBone[] {
+        applyPose(
+          pose: IAutoMoviePose,
+          onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
+        ): AutoMovieHumanoidBone[] {
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           if (applyFn === null)
             throw new Error(
               `model "${model.id}" has no skeleton to apply a pose to`,
             );
-          return applyFn(pose);
+          return applyFn(pose, onContact);
         },
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
           liveInstances.delete(instance);
           group.removeFromParent();
+          for (const geo of ownedContactGeometries) geo.dispose();
           for (const mat of ownedShadowMaterials) mat.dispose();
           for (const skel of ownedSkeletons) skel.dispose();
         },
@@ -373,16 +395,23 @@ export function prepareSceneModel(
 }
 
 interface IPreparedPartTemplate {
+  readonly contact: IPreparedRenderContact | undefined;
   readonly part: IAutoMovieModelPart;
   readonly geometry: THREE.BufferGeometry;
   readonly material: THREE.MeshStandardMaterial;
   readonly skin: IAutoMovieMeshSkin | null;
   readonly dualQuaternion: boolean;
-  readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
+  readonly driven: readonly Pick<
+    IAutoMovieMeshMorphTarget,
+    "name" | "driver"
+  >[];
   readonly regions: readonly IPreparedRegionTemplate[];
 }
 
 interface IPreparedRegionTemplate {
   readonly geometry: THREE.BufferGeometry;
-  readonly driven: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[];
+  readonly driven: readonly Pick<
+    IAutoMovieMeshMorphTarget,
+    "name" | "driver"
+  >[];
 }
