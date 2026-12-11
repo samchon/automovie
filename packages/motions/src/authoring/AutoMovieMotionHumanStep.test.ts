@@ -532,38 +532,37 @@ describe("step", () => {
       impulse: IAutoMovieVector3,
       phases: typeof pushPhases = pushPhases,
       actor: IAutoMovieMotionHumanActionContext = context,
-    ): IAutoMovieMotionHumanPreparedPart =>
+    ) =>
       AutoMovieMotionHumanStep.capture(actor, {
         phases,
         impulse,
         time: "recover",
       });
-    const absorbed: IAutoMovieMotionHumanPreparedPart = push({
+    const absorbed = requireMotionValue(push({
       x: 0,
       y: 0,
       z: 5,
-    });
+    }));
     assert.ok(absorbed.tracks.length === 0 && absorbed.events.length === 0, "a small push is absorbed without a step");
-    const hopeless: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => push({ x: 0, y: 0, z: 1500 }),
-    );
+    const refused = push({ x: 0, y: 0, z: 1500 });
+    assert.ok(!refused.success && refused.value === null);
+    const hopeless = refused.errors[0];
     assert.ok(hopeless?.kind === "base" &&
         hopeless.axis === "impulse" &&
         hopeless.feasible?.kind === "range" &&
         (hopeless.feasible.maximum ?? 0) > 5, "a push beyond capture is refused on impulse with the asymptotic limit");
     const limit: number =
       hopeless?.feasible?.kind === "range" ? (hopeless.feasible.maximum ?? 0) : 0;
-    const beyond: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => push({ x: 0, y: 0, z: limit + 1e-6 }),
-    );
+    const overLimit = push({ x: 0, y: 0, z: limit + 1e-6 });
+    assert.ok(!overLimit.success && overLimit.value === null);
+    const beyond = overLimit.errors[0];
     assert.ok(beyond?.kind === "base" && beyond.axis === "impulse", "a push 1 µN·s above the asymptotic limit is refused on impulse");
     const within: IAutoMovieVector3 = { x: 0, y: 0, z: limit - 1e-6 };
-    const timeRefusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => push(within),
-    );
+    const interrupted = push(within);
+    assert.ok(!interrupted.success && interrupted.value !== null);
+    assert.ok(interrupted.value.events.length > 0);
+    assert.ok(interrupted.value.events.every((event) => event.time <= pushPhases.end));
+    const timeRefusal = interrupted.errors[0];
     if (
       timeRefusal?.kind !== "parameter" ||
       timeRefusal.axis !== "time" ||
@@ -573,16 +572,16 @@ describe("step", () => {
       throw new Error("a push 1 µN·s below the asymptotic limit needs more time");
     const latestPush: number = timeRefusal.feasible.maximum;
     const recovery = pushWindow(pushPhases.end - latestPush);
-    const finalLanding = push(within, recovery).events.at(-1);
+    const finalLanding = requireMotionValue(push(within, recovery)).events.at(-1);
     assert.ok(latestPush < pushPhases.time("recover") &&
         finalLanding !== undefined &&
         /^capture\d+$/.test(finalLanding.name) &&
         nclose(finalLanding.time, recovery.end, 1e-9), "the same push lands its last capture step at the end of the extended window");
-    const shoved: IAutoMovieMotionHumanPreparedPart = push({
+    const shoved = requireMotionValue(push({
       x: 0,
       y: 0,
       z: 0.7 * limit,
-    });
+    }));
     const period: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "step.period",
     }).value;
@@ -665,19 +664,18 @@ describe("step", () => {
         },
       },
     );
-    const roomyRefusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => push({ x: 0, y: 0, z: 1500 }, pushPhases, roomy),
-    );
+    const roomyResult = push({ x: 0, y: 0, z: 1500 }, pushPhases, roomy);
+    assert.ok(!roomyResult.success && roomyResult.value === null);
+    const roomyRefusal = roomyResult.errors[0];
     const roomyLimit: number =
       roomyRefusal?.feasible?.kind === "range"
         ? (roomyRefusal.feasible.maximum ?? 0)
         : 0;
-    const roomyStep: IAutoMovieMotionHumanPreparedPart = push(
+    const roomyStep = requireMotionValue(push(
       { x: 0, y: 0, z: 0.7 * roomyLimit },
       pushPhases,
       roomy,
-    );
+    ));
     const roomyRead: ReadPosture = act(roomy, pushPhases, [roomyStep]);
     assert.ok(roomyStep.events.length > 0 &&
         samples

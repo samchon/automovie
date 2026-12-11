@@ -423,17 +423,14 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The occurrence's context.
    * @param props The phases, the impulse and its instant.
-   * @returns The part: no primitive when the base absorbs the push.
-   * @throws {Error} `base` on `impulse` when the entry
-   *   does not stand on both feet, or when the push is beyond capture
-   *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
-   *   `parameter` on `time` when the steps outlast the act; `reach` on
-   *   `impulse` when a landing is horizontally beyond a leg's reach.
+   * @returns The part on success, with no track needed for an absorbed
+   *   push. A refusal reports the unsupported entry, impulse, timing or
+   *   landing reach and includes any completed capture steps.
    */
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICapture<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof stepCapture<Instant>> {
     return stepCapture<Instant>(context, props);
   }
 

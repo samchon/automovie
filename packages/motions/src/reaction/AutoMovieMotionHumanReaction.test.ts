@@ -152,23 +152,20 @@ describe("sport balance recovery plan", () => {
     };
     const context = motionActionContext(body, params, { offset: 7 });
     const absorbed: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanReaction.balanceRecovery(context);
+      requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(context));
     assert.deepEqual(absorbed.events.map(({ name }): string => name), ["disturbed"], "absorbed disturbance has no recovery footfall");
     assert.ok(nclose(absorbed.events[0]!.time, 0.2) &&
         nclose(absorbed.end, 3) &&
         absorbed.decisive === "disturbed" &&
         absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length === 2, "the cue and stance keep their authored action timing");
 
-    const beyond: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanReaction.balanceRecovery(
-          motionActionContext(body, {
-            ...params,
-            impulse: { x: 0, y: 0, z: 1500 },
-          }),
-        ),
+    const refused = AutoMovieMotionHumanReaction.balanceRecovery(
+      motionActionContext(body, { ...params, impulse: { x: 0, y: 0, z: 1500 } }),
     );
+    assert.ok(!refused.success && refused.value !== null);
+    assert.equal(refused.value.end, params.wait);
+    assert.deepEqual(refused.value.events, []);
+    const beyond = refused.errors[0];
     if (beyond?.kind !== "base" || beyond.axis !== "impulse" || beyond.feasible?.kind !== "range")
       throw new Error("Expected the capture limit on the impulse");
     const stepping: AutoMovieMotionHumanReaction.IBalanceRecovery = {
@@ -176,9 +173,9 @@ describe("sport balance recovery plan", () => {
       impulse: { x: 0, y: 0, z: 0.7 * beyond.feasible.maximum! },
     };
     const recovered: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanReaction.balanceRecovery(
+      requireMotionValue(AutoMovieMotionHumanReaction.balanceRecovery(
         motionActionContext(body, stepping),
-      );
+      ));
     const period: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "step.period",
     }).value;
@@ -186,13 +183,12 @@ describe("sport balance recovery plan", () => {
         recovered.events.find(({ name }): boolean => name === "capture1")!.time,
         0.2 + period,
       ), "the first capture is on the disturbance clock");
-    const tooShort: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanReaction.balanceRecovery(
-          motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
-        ),
+    const interrupted = AutoMovieMotionHumanReaction.balanceRecovery(
+      motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
     );
+    assert.ok(!interrupted.success && interrupted.value !== null);
+    assert.deepEqual(interrupted.value.events, []);
+    const tooShort = interrupted.errors[0];
     assert.deepEqual([tooShort?.kind, tooShort?.axis], ["parameter", "time"], "short recovery");
   });
 });
@@ -226,16 +222,15 @@ describe("reaction perturbation plan", () => {
       forces: (start: number, end: number): readonly IAutoMovieMotionHumanImpulse[] =>
         start <= push.time && push.time < end ? [push] : [],
     });
-    const absorbed: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.perturb(pushed({}));
+    const absorbed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanReaction.perturb(pushed({})));
     assert.equal(
       absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length,
       2,
       "both feet keep their plants",
     );
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" })),
-    );
+    const refused = AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" }));
+    assert.ok(!refused.success && refused.value === null);
+    const refusal = refused.errors[0];
     assert.deepStrictEqual(
       [refusal?.kind, refusal?.axis, refusal?.feasible?.kind],
       ["parameter", "outcome", "range"],

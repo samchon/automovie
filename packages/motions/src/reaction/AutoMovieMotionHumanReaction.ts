@@ -93,15 +93,14 @@ export namespace AutoMovieMotionHumanReaction {
    * The authored wait and recovery remain fixed under manner.
    *
    * @param context The performer, impulse and the two staging intervals.
-   * @returns The standing response, decisive when the disturbance arrives.
-   * @throws {Error} On an unsupported entry, invalid
-   *   timing, or an impulse beyond the feet's admitted capture range.
+   * @returns The standing response or the original entry, timing or impulse
+   *   findings with any prepared standing and recovery interval.
    * @see AutoMovieMotionHumanStep.capture
    * @mechanics delegated
    */
   export function balanceRecovery(
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof balanceRecoveryImplementation> {
     return balanceRecoveryImplementation(context);
   }
 
@@ -184,15 +183,14 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with its forces, the outcome and the
    *   manner.
-   * @returns The prepared response.
-   * @throws {Error} `parameter` (axis `outcome`) for an
-   *   authored outcome the push does not produce, with the impulse range that
-   *   produces it, or a push needing more than one capture step.
+   * @returns The prepared response or the measured balance and outcome
+   *   findings that prevented it. An infeasible authored outcome reports
+   *   the impulse range that could produce it.
    * @mechanics delegated
    */
   export function perturb(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof preparePerturb> {
     return preparePerturb(context);
   }
 
