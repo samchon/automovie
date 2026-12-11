@@ -104,14 +104,13 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param input The group: its count, bodies, roles and formation.
    * @param read Reads a guide's place; required by a formation on a guide.
-   * @returns The group.
-   * @throws {Error} If the count, body pool, placement,
+   * @returns The group, or findings if the count, body pool, placement,
    *   distribution or role allocation cannot supply the requested members.
    */
   export function create(
     input: IAutoMovieMotionHumanEnsemble.IInput,
     read?: IAutoMovieMotionHumanFormation.Reader,
-  ): IAutoMovieMotionHumanEnsemble.IEnsemble {
+  ): ReturnType<typeof humanEnsembleMembersResolve> {
     return humanEnsembleMembersResolve(input, read);
   }
 

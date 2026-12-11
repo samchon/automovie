@@ -55,6 +55,9 @@ export function admitFormation(
   formation: IAutoMovieMotionHumanFormation,
 ): IAutoMovieResult<IHumanFormationPrepared, IAutoMovieMotionError, IHumanFormationPrepared | null> {
   const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
+  const trajectory: ReturnType<typeof prepareFormationTrajectoryFrame> | undefined =
+    f.kind === "trajectory" ? prepareFormationTrajectoryFrame(f) : undefined;
+  if (trajectory?.success === false) return trajectory;
   const pathResult =
     f.kind === "path"
       ? humanFormationPathLay(
@@ -78,7 +81,7 @@ export function admitFormation(
         ? (t: number): IAutoMovieMotionHumanFormation.IFrameResult =>
             laid!.at(t)
         : f.kind === "trajectory"
-          ? prepareFormationTrajectoryFrame(f)
+          ? trajectory!.value
           : (
               t: number,
               read?: IAutoMovieMotionHumanFormation.Reader,

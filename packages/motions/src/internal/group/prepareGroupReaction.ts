@@ -53,7 +53,8 @@ export function prepareGroupReaction(
       AutoMovieMotionHumanGesture.prepareStroke(strokeContext, strokeContext.params));
   if (!gestureStroke.success) return gestureStroke;
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = gestureStroke.value;
-  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  type Name = "waiting" | "reaction" | "reactionSettled";
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Name>> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "waiting", length: delay, fixed: true, event: false },
         { name: "reaction", length: stroke.phases.end, fixed: true },
@@ -61,7 +62,7 @@ export function prepareGroupReaction(
       ],
     });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"waiting" | "reaction" | "reactionSettled" | "start" | "end"> = clock.value;
+  const phases: IAutoMovieMotionHumanPhases<Name | "start" | "end"> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const entered: IAutoMovieMotionHumanPreparedPart =
@@ -86,7 +87,7 @@ export function prepareGroupReaction(
     AutoMovieMotionHumanAuthoring.over(context, [base, placed]);
   const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
     readHumanValidation(context, (): IAutoMovieMotionFrameTarget => AutoMovieMotionHumanFrame.of(context, { target }));
-  const look = !focus.success ? focus : AutoMovieMotionHumanLook.at(watching, {
+  const look: ReturnType<typeof AutoMovieMotionHumanLook.at> = !focus.success ? focus : AutoMovieMotionHumanLook.at(watching, {
     phases,
     start: "start",
     end: "end",
@@ -95,7 +96,7 @@ export function prepareGroupReaction(
     track: "live",
     fall: 0,
   });
-  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [placed, look],
