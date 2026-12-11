@@ -6,7 +6,7 @@ import {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
-import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
@@ -19,7 +19,7 @@ import { resolveMaterialTexture } from "./resolveMaterialTexture";
 /** Build one owned Three physical material for a canonical material record. */
 export function buildRenderMaterial(
   material: IAutoMovieMaterial,
-  resolveTexture?: IAutoMovieRenderTextureResolver,
+  resolveTexture?: AutoMovieRenderTextureResolver,
 ): THREE.MeshPhysicalMaterial {
   return constructOwnedSceneResources(
     (

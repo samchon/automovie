@@ -12,7 +12,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
-import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
@@ -69,7 +69,7 @@ import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
  * `resolveTexture` is how a declared PBR finish gets its pixels, and it is
  * the host's to supply because this package performs no I/O: the caller
  * decodes the model's bindings first (an `AutoMovieRenderTextureCache` primes
- * them in one pass) and hands over an {@link IAutoMovieRenderTextureResolver}
+ * them in one pass) and hands over an {@link AutoMovieRenderTextureResolver}
  * that answers synchronously. Omitting it builds every material with its
  * scalar coefficients and no maps, which is exactly what a model declaring no
  * texture renders and what every pre-texture production still renders. The
@@ -96,7 +96,7 @@ import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
  */
 export function buildSceneModel(
   model: IAutoMovieModel,
-  resolveTexture?: IAutoMovieRenderTextureResolver,
+  resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieRenderModelObject {
   return constructOwnedSceneResources(
     (

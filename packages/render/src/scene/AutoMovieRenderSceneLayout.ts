@@ -23,7 +23,7 @@ import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject"
 import type { IAutoMovieRenderPixelPoint } from "./IAutoMovieRenderPixelPoint";
 import type { IAutoMovieRenderPlantingObject } from "./IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
-import type { IAutoMovieRenderTextureResolver } from "./IAutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "./AutoMovieRenderTextureResolver";
 
 /** Public operations for Auto Movie Render Scene Layout. */
 export namespace AutoMovieRenderSceneLayout {
@@ -365,7 +365,7 @@ export namespace AutoMovieRenderSceneLayout {
    * `resolveTexture` is how a declared PBR finish gets its pixels, and it is
    * the host's to supply because this package performs no I/O: the caller
    * decodes the model's bindings first (an `AutoMovieRenderTextureCache` primes
-   * them in one pass) and hands over an {@link IAutoMovieRenderTextureResolver}
+   * them in one pass) and hands over an {@link AutoMovieRenderTextureResolver}
    * that answers synchronously. Omitting it builds every material with its
    * scalar coefficients and no maps, which is exactly what a model declaring no
    * texture renders and what every pre-texture production still renders. The
@@ -392,7 +392,7 @@ export namespace AutoMovieRenderSceneLayout {
    */
   export function buildModel(
     model: IAutoMovieModel,
-    resolveTexture?: IAutoMovieRenderTextureResolver,
+    resolveTexture?: AutoMovieRenderTextureResolver,
   ): IAutoMovieRenderModelObject {
     return buildSceneModel(model, resolveTexture);
   }

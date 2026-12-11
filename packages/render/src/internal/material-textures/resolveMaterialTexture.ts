@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import { minFilter } from "./minFilter";
 import { wrapMode } from "./wrapMode";
 
@@ -23,7 +23,7 @@ import { wrapMode } from "./wrapMode";
 export function resolveMaterialTexture(
   binding: AutoMovieTextureBinding | null | undefined,
   slotColorSpace: "srgb" | "linear",
-  resolver: IAutoMovieRenderTextureResolver | undefined,
+  resolver: AutoMovieRenderTextureResolver | undefined,
 ): THREE.Texture | null {
   if (binding === null || binding === undefined || resolver === undefined)
     return null;

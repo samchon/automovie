@@ -48,9 +48,6 @@ export namespace AutoMovieViewerAudio {
     playbackRate: number;
   }
 
-  /** Stops all sources started by `playCues` once. */
-  export type IStop = () => void;
-
   /**
    * Plan source starts in cue order.
    *
@@ -76,7 +73,7 @@ export namespace AutoMovieViewerAudio {
    */
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
-  ): AutoMovieViewerAudio.IStop {
+  ): ReturnType<typeof playAudioCues> {
     return playAudioCues(request);
   }
 }

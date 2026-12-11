@@ -1,5 +1,5 @@
 import type { IAutoMovieTextureReference } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 
 /**
  * Resolve one canonical texture reference to a binding-private texture
@@ -12,6 +12,6 @@ import * as THREE from "three";
  * state onto that object. The resolver owner retires returned wrappers;
  * materials borrow them. Undefined means the host supplies no map.
  */
-export type IAutoMovieRenderTextureResolver = (
+export type AutoMovieRenderTextureResolver = (
   reference: IAutoMovieTextureReference,
 ) => THREE.Texture | undefined;

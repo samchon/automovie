@@ -12,7 +12,7 @@ import { disposeTextureCache } from "../internal/material-textures/disposeTextur
 import { primeTextureCache } from "../internal/material-textures/primeTextureCache";
 import { resolveSharedTextureCacheBinding } from "../internal/material-textures/resolveSharedTextureCacheBinding";
 import { resolveTextureCacheBinding } from "../internal/material-textures/resolveTextureCacheBinding";
-import type { IAutoMovieRenderTextureLoader } from "./IAutoMovieRenderTextureLoader";
+import type { AutoMovieRenderTextureLoader } from "./AutoMovieRenderTextureLoader";
 
 /**
  * One shot's decoded texture assets: loaded once, handed out per binding, and
@@ -61,7 +61,7 @@ export class AutoMovieRenderTextureCache {
   private readonly cache: ITextureCache;
 
   /** Build a cache over one host-owned loader. */
-  public constructor(load: IAutoMovieRenderTextureLoader) {
+  public constructor(load: AutoMovieRenderTextureLoader) {
     const cache: ITextureCache = createTextureCache(load);
     this.cache = cache;
     this.resolve = (binding: AutoMovieTextureBinding): THREE.Texture =>

@@ -4,7 +4,7 @@ import { planAudioPlayback } from "./planAudioPlayback";
 /** Start the admitted cue plan through the borrowed audio context. */
 export function playAudioCues(
   request: AutoMovieViewerAudio.IPlayCuesRequest,
-): AutoMovieViewerAudio.IStop {
+): () => void {
   const { context, decoded, cues, seconds, rate } = request;
   const lengths: Record<string, number> = Object.fromEntries(
     Object.entries(decoded).map(

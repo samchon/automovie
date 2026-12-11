@@ -18,7 +18,7 @@ import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRender
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderRollHelper } from "../../scene/IAutoMovieRenderRollHelper";
-import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
 import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
@@ -44,7 +44,7 @@ import { buildGeometry } from "./buildGeometry";
  */
 export function prepareSceneModel(
   model: IAutoMovieModel,
-  resolveTexture?: IAutoMovieRenderTextureResolver,
+  resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieRenderPreparedModel {
   const sharedGeometries: THREE.BufferGeometry[] = [];
   const sharedMaterials: THREE.Material[] = [];

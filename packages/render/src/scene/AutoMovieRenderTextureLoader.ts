@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
 /**
  * Decode one project texture asset through the host's loader. Images a model
@@ -6,4 +6,4 @@ import * as THREE from "three";
  * takes ownership of each successfully returned original; the loader must
  * settle independently of cache disposal.
  */
-export type IAutoMovieRenderTextureLoader = (asset: string) => Promise<THREE.Texture>;
+export type AutoMovieRenderTextureLoader = (asset: string) => Promise<THREE.Texture>;

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import { playAudioCues } from "./playAudioCues";
 
 describe("playAudioCues", (): void => {
@@ -102,7 +101,7 @@ describe("playAudioCues", (): void => {
     const bufferA = { duration: 10 } as unknown as AudioBuffer;
     const bufferB = { duration: 4 } as unknown as AudioBuffer;
     const bufferC = { duration: 4 } as unknown as AudioBuffer;
-    const stop: AutoMovieViewerAudio.IStop = playAudioCues({
+    const stop: ReturnType<typeof playAudioCues> = playAudioCues({
       context,
       decoded: { a: bufferA, b: bufferB, c: bufferC },
       cues: [
