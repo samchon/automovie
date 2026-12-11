@@ -24,6 +24,14 @@ export function prepareVehicleOars<Link extends string>(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
   rig: IAutoMovieArticulatedRig<Link>,
 ): IPreparedVehicleOars<Link> | VehicleDriveRefusal {
+  if (!(oars.stroke > 0 && Number.isFinite(oars.stroke)))
+    return refuseVehicleDriveError({
+      axis: "vehicle.oars.stroke",
+      value: oars.stroke,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum" },
+      reason: "A stroke needs a positive finite path distance.",
+      fix: "Give the metres the boat travels in one stroke.",
+    });
   const arc: number = oars.catch + oars.finish;
   const drivePart: (rate: number) => number = prepareRhythm(oars.rhythm);
   const catchRatio: (angle: number) => number = prepareSlip(oars.slip.catch);
@@ -31,6 +39,9 @@ export function prepareVehicleOars<Link extends string>(
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const liftGroups: readonly IAutoMovieVehicle.IOarLift<Link>[] = oars.touch === undefined
+    ? oars.lift
+    : [{ links: oars.lift, working: 0, touch: oars.touch, clear: oars.clear }];
   const slide: IAutoMovieVehicle.IRowingSlide<Link> | undefined = oars.slide;
   const seats: [Link, number][] = [];
   if (slide !== undefined) {
@@ -98,12 +109,14 @@ export function prepareVehicleOars<Link extends string>(
       const sinceCatch: number = catchRatio(oars.catch - sweep);
       const sinceFinish: number = finishRatio(sweep + oars.finish);
       const covered: number = Math.min(share(sinceCatch), share(sinceFinish));
-      const lift: number = driving
-        ? oars.touch * (1 - covered)
-        : oars.touch + (oars.clear - oars.touch) * covered;
       const travels: Partial<Record<Link, number>> = {};
       for (const link of oars.sweep) travels[link] = sweep;
-      for (const link of oars.lift) travels[link] = lift;
+      for (const group of liftGroups) {
+        const lift: number = driving
+          ? group.working * covered + group.touch * (1 - covered)
+          : group.touch + (group.clear - group.touch) * covered;
+        for (const link of group.links) travels[link] = lift;
+      }
       const feathered: number = driving
         ? 0
         : (oars.feathered ?? 90) * covered;

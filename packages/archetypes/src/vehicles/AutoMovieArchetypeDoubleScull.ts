@@ -1,9 +1,12 @@
+import type { IAutoMovieVehicleHull } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DOUBLE_SCULL_BANDS } from "../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_UNITS } from "../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
+import { vehicleDoubleScullArchetype } from "../internal/watercraft-geometry/vehicleDoubleScullArchetype";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -72,6 +75,34 @@ export namespace AutoMovieArchetypeDoubleScull {
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
+  }
+
+  /** Authored distances and seat timing on the shell's stroke. */
+  export interface IRowing {
+    /** Metres travelled per stroke. */
+    stroke: number;
+    /** Positive clearance below the lower tip of the recovered blade, in metres. */
+    bladeClearance: number;
+    /** Leg-drive completion as a fraction of the drive, in (0, 1]. */
+    driveEnd: number;
+    /** Start of forward seat travel as a fraction of recovery, in [0, 1). */
+    recoveryStart: number;
+  }
+
+  /**
+   * The stock rig's hull, four sculls and two seats for `AutoMovieMotionVehicle.drive`.
+   * The dip angles place the blade's upper root edge at working depth and its
+   * lower tip edge at water level and then at the authored clearance.
+   * @param hull The model from {@link create}.
+   * @param params The authored stroke and seat timing.
+   * @returns The vehicle sheet in the model's frame with level reference water at `Y = 0`.
+   * @throws {AutoMovieArchetypeRefusal} When the requested clearance is outside the stock dip travel or a distance is invalid.
+   */
+  export function vehicle(
+    hull: AutoMovieArchetype<Affordance, Dimension>,
+    params: IRowing,
+  ): IAutoMovieVehicleHull<Affordance> {
+    return vehicleDoubleScullArchetype(hull, params);
   }
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<

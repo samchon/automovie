@@ -22,7 +22,6 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
-  IAutoMovieVehicleHull,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -38,28 +37,16 @@ import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 
 /**
- * @evidence contracts/development/testing.md#behavioral-verification Drives both stock scull seats on the oars' clock and reads their placed links and the fixed footplates.
- * @evidence contracts/development/testing.md#independent-expectations The stock rail has 0.48 m of travel. The authored leg drive starts at the catch and the seats hold through the first quarter of recovery.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the stock vehicle binding to read the seats, fixed footplates and actual blade corners.
+ * @evidence contracts/development/testing.md#independent-expectations The rail has 0.48 m travel, and the measured 0.44 by 0.22 m blade reaches the level water through the drive and the authored clearance on recovery.
  */
 test("the double scull moves both seats on its stroke while the footplates remain fixed", (): void => {
   const model = AutoMovieArchetypeDoubleScull.create();
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
-  const vehicle: IAutoMovieVehicleHull = {
-    type: "hull",
-    samples: [],
-    oars: {
-      sweep: ["bowLeftSweep", "bowRightSweep", "strokeLeftSweep", "strokeRightSweep"],
-      lift: ["bowLeftDip", "bowRightDip", "strokeLeftDip", "strokeRightDip"],
-      stroke: 2,
-      catch: 50,
-      finish: 30,
-      touch: 3,
-      clear: 12,
-      slip: { catch: 8, finish: 10 },
-      rhythm: { slope: 0, intercept: 0.5, minimum: 26, maximum: 36 },
-      slide: { links: ["bowSlide", "strokeSlide"], driveEnd: 0.7, recoveryStart: 0.25 },
-    },
-  };
+  const clearance: number = 0.1;
+  const vehicle = AutoMovieArchetypeDoubleScull.vehicle(model, {
+    stroke: 2, driveEnd: 0.7, recoveryStart: 0.25, bladeClearance: clearance,
+  });
   const course = AutoMovieEngineMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 4 }],
@@ -71,11 +58,14 @@ test("the double scull moves both seats on its stroke while the footplates remai
   const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.data });
   if (!result.success) assert.fail(result.errors[0]!.reason);
   const plan = result.data;
-  assert.ok(plan.instants.some(({ name, time }) => name === "extract0" && time === 1));
-  assert.ok(plan.instants.some(({ name, time }) => name === "catch1" && time === 2));
+  // At 30 strokes per minute Kleshnev's 0.84 r + 25.1 percent is 50.3% of 2 s.
+  const extraction: number = 1.006;
+  const recovery: number = 2 - extraction;
+  assert.ok(plan.instants.some(({ name, time }) => name === "extract0" && Math.abs(time - extraction) < 1e-12));
+  assert.ok(plan.instants.some(({ name, time }) => name === "catch1" && Math.abs(time - 2) < 1e-12));
   const prepared = AutoMovieEngineEntity.prepare(entity);
   const origin = prepared.pose(plan.pose(0));
-  for (const [time, extension] of [[0.35, 0.24], [0.7, 0.48], [1.25, 0.48], [1.625, 0.24], [2, 0]] as const) {
+  for (const [time, extension] of [[0.35 * extraction, 0.24], [0.7 * extraction, 0.48], [extraction + 0.25 * recovery, 0.48], [extraction + 0.625 * recovery, 0.24], [2, 0]] as const) {
     const sample = plan.pose(time);
     const posed = prepared.pose(sample);
     for (const station of ["bow", "stroke"] as const) {
@@ -84,6 +74,20 @@ test("the double scull moves both seats on its stroke while the footplates remai
       const foot = `${station}LeftFoot` as const;
       assert.ok(Math.abs(posed.sites[foot]!.position.z - origin.sites[foot]!.position.z - time) <= 1e-9);
     }
+  }
+  for (const side of ["Left", "Right"] as const) {
+    const site = `bow${side}BladeTip` as const;
+    const blade = (time: number) => prepared.pose(plan.pose(time)).sites[site]!;
+    const halfHeight = (tip: ReturnType<typeof blade>): number => 0.11 * Math.abs(
+      AutoMovieEngineQuaternion.rotateVector(tip.rotation, { x: 0, y: 0, z: 1 }).y,
+    );
+    const atCatch = blade(0);
+    assert.ok(Math.abs(atCatch.position.y - halfHeight(atCatch)) <= 1e-9);
+    const working = blade(extraction / 2);
+    const loom = AutoMovieEngineQuaternion.rotateVector(working.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(Math.abs(working.position.y - 0.44 * loom.y + halfHeight(working)) <= 1e-9);
+    const recovered = blade(extraction + recovery / 2);
+    assert.ok(Math.abs(recovered.position.y - halfHeight(recovered) - clearance) <= 1e-9);
   }
 });
 

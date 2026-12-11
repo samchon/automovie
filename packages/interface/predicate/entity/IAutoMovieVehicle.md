@@ -12,6 +12,20 @@ Drive, lift and feathering apply to different authored rig links. The optional s
 
 The hull law reads the existing stroke phase for both oars and seats. The rig owns each rail's travel in metres, so an oar sheet cannot supply a competing length.
 
+# src/entity/IAutoMovieVehicle.ts#IAutoMovieVehicle.IOarLift
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each value is actual dip joint travel in degrees. The blade is at working depth in the middle of the drive, touches at catch and extraction, and rises to the clearance value during recovery.
+
+## @evidence contracts/development/design.md#principled-representation
+
+An oar sheet selects either common lifts from a rig already set at working depth or groups of absolute joint angles. The shell producer derives the absolute values from the two oarlock heights and the stock blade geometry.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+One geometry group drives all its links from one phase reading. The old fixed-seat contract still supplies shared angles directly.
+
 # src/entity/IAutoMovieVehicle.ts#IAutoMovieVehicle.IRowingSlide
 
 ## @evidence contracts/development/common.md#meaningful-documentation
