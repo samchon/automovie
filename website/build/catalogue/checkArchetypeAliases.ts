@@ -288,6 +288,11 @@ export function checkArchetypeAliases(): void {
     assert.equal(listed.filter((listedId) => listedId === id).length, 1);
   }
   assert.equal(ArchetypeRegistry.get("createCart")?.validates, true);
+  for (const id of [
+    "createBoat", "createCanoe", "createCanoePaddle", "createDinghy",
+    "createKayak", "createKayakPaddle", "createPullingBoat", "createRowboat",
+    "createScenicShip",
+  ]) assert.equal(ArchetypeRegistry.get(id)?.validates, true, id);
   assert.equal(
     ArchetypeRegistry.get("createMotorcycle")?.expression,
     "archetypes.AutoMovieArchetypeMotorcycle.create",
@@ -396,7 +401,7 @@ export function checkArchetypeAliases(): void {
   assert(stockSedan.success);
   assert.deepEqual(
     SceneArchetype.model(savedCar.objects![0]!),
-    stockSedan.data,
+    stockSedan.value,
   );
   const savedCarCode: string = formatSceneChain(
     savedCar,
@@ -463,18 +468,14 @@ export function checkArchetypeAliases(): void {
     SceneArchetype.model(savedVehicles.objects![1]!),
     AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" }, 5),
   );
-  assert.deepEqual(
-    SceneArchetype.model(savedVehicles.objects![2]!),
-    AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 7),
-  );
-  assert.deepEqual(
-    SceneArchetype.model(savedVehicles.objects![3]!),
-    AutoMovieArchetypeDinghy.create({}, 7),
-  );
-  assert.deepEqual(
-    SceneArchetype.model(savedVehicles.objects![4]!),
-    AutoMovieArchetypeKayak.create({}, 7),
-  );
+  for (const [index, result] of [
+    [2, AutoMovieArchetypeBoat.create({ kind: "rowboat" }, 7)],
+    [3, AutoMovieArchetypeDinghy.create({}, 7)],
+    [4, AutoMovieArchetypeKayak.create({}, 7)],
+  ] as const) {
+    assert(result.success);
+    assert.deepEqual(SceneArchetype.model(savedVehicles.objects![index]!), result.value);
+  }
   const savedVehiclesCode: string = formatSceneChain(
     savedVehicles,
     SceneChainNames.read(savedVehicles),

@@ -97,7 +97,7 @@ export function playgroundClothExchange(
     pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
   });
   if (!coupled.success) throw new Error(JSON.stringify(coupled.errors));
-  const exchange = coupled.data;
+  const exchange = coupled.value;
   const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
   return {
     prop: playgroundEntityLaw.bind(model, exchange.prop),

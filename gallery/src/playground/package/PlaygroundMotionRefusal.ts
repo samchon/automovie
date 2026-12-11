@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionError, IAutoMovieValidation } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 
 /** Carries typed motion findings through composition preparation. */
@@ -9,8 +9,8 @@ export class PlaygroundMotionRefusal extends Error {
   }
 
   /** Read the admitted motion or propagate all of its findings. */
-  public static read<T>(result: IAutoMovieValidation<T, IAutoMovieMotionError>): T {
-    if (result.success) return result.data;
+  public static read<T>(result: IAutoMovieResult<T, IAutoMovieMotionError>): T {
+    if (result.success) return result.value;
     throw new PlaygroundMotionRefusal(result.errors);
   }
 }

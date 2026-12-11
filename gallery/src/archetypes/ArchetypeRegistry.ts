@@ -3,7 +3,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieMotionEntityPlan,
   IAutoMovieTransform,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
@@ -462,7 +462,7 @@ export namespace ArchetypeRegistry {
     call: (
       params: Record<string, unknown>,
       seed?: number,
-    ) => Model | IAutoMovieValidation<Model, IAutoMovieArchetypeError>;
+    ) => Model | IAutoMovieResult<Model, IAutoMovieArchetypeError>;
     /** Whether the public function exposes a validation result. */
     validates: boolean;
     /** The selector parameter and supported variant IDs. */
@@ -646,7 +646,7 @@ export namespace ArchetypeRegistry {
     }
     const result = producer.call(params, seed);
     if (!("success" in result)) return result;
-    if (result.success) return result.data;
+    if (result.success) return result.value;
     throw new ConstructionRefusal(result.errors);
   }
 
@@ -732,7 +732,10 @@ export namespace ArchetypeRegistry {
   const VALIDATING: ReadonlySet<unknown> = new Set([
     archetypes.AutoMovieArchetypeArmour.create,
     archetypes.AutoMovieArchetypeBird.create,
+    archetypes.AutoMovieArchetypeBoat.create,
     archetypes.AutoMovieArchetypeCamel.create,
+    archetypes.AutoMovieArchetypeCanoe.create,
+    archetypes.AutoMovieArchetypeCanoePaddle.create,
     archetypes.AutoMovieArchetypeCar.create,
     archetypes.AutoMovieArchetypeCarriage.create,
     archetypes.AutoMovieArchetypeCart.create,
@@ -745,6 +748,7 @@ export namespace ArchetypeRegistry {
     archetypes.AutoMovieArchetypeCostumeMail.create,
     archetypes.AutoMovieArchetypeCostumeVambrace.create,
     archetypes.AutoMovieArchetypeDeer.create,
+    archetypes.AutoMovieArchetypeDinghy.create,
     archetypes.AutoMovieArchetypeDog.create,
     archetypes.AutoMovieArchetypeDonkey.create,
     archetypes.AutoMovieArchetypeDoubleScull.create,
@@ -755,12 +759,17 @@ export namespace ArchetypeRegistry {
     archetypes.AutoMovieArchetypeHorse.create,
     archetypes.AutoMovieArchetypeHorseCart.create,
     archetypes.AutoMovieArchetypeInsect.create,
+    archetypes.AutoMovieArchetypeKayak.create,
+    archetypes.AutoMovieArchetypeKayakPaddle.create,
     archetypes.AutoMovieArchetypeLimber.create,
     archetypes.AutoMovieArchetypeMule.create,
     archetypes.AutoMovieArchetypeOx.create,
     archetypes.AutoMovieArchetypePony.create,
+    archetypes.AutoMovieArchetypePullingBoat.create,
     archetypes.AutoMovieArchetypeQuadruped.create,
     archetypes.AutoMovieArchetypeRickshaw.create,
+    archetypes.AutoMovieArchetypeRowboat.create,
+    archetypes.AutoMovieArchetypeScenicShip.create,
     archetypes.AutoMovieArchetypeShoppingTrolley.create,
     archetypes.AutoMovieArchetypeShrub.create,
     archetypes.AutoMovieArchetypeSnake.create,

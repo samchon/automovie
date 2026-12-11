@@ -196,7 +196,7 @@ export namespace TakeCompute {
         oceans,
       );
       if (!result.success) return motionRefusals(result.errors);
-      built = result.data;
+      built = result.value;
       if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =

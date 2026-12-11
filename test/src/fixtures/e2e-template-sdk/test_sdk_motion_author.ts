@@ -254,7 +254,7 @@ export function test_sdk_motion_author(): void {
   );
   TestValidator.equals(
     "the refused press does not add a motion before the subsequent stand",
-    outside.data.segments("a").map(({ name }) => name),
+    outside.value.segments("a").map(({ name }) => name),
     ["quiet", "quiet"],
   );
 }

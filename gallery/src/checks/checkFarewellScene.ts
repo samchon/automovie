@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanHandFrame,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -103,14 +102,14 @@ export namespace checkFarewellScene {
       );
     assert(val);
     val.z += 0.7;
-    assert.throws(
-      () => PlaygroundPerformance.build(distant),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+    const refused = PlaygroundPerformance.prepare(distant);
+    assert.equal(refused.success, false);
+    assert(refused.errors.some(
+      (error) =>
         error.performer === "tia" &&
         error.act === "cheekKiss" &&
         error.axis === "region",
-    );
+    ));
   }
 }
 

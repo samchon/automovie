@@ -76,7 +76,7 @@ export function playgroundWaterLaw(
     );
     const spray = AutoMovieMotionWave.spray({ domain, states, start: 0 });
     if (!spray.success) throw new Error(JSON.stringify(spray.errors));
-    const prepared: AutoMovieMotionWave.IPreparedSpray = spray.data;
+    const prepared: AutoMovieMotionWave.IPreparedSpray = spray.value;
     const surface: IAutoMovieFluidSurface | null = prepared.surface(0);
     if (surface === null) throw new Error("The stock spray has no water surface at its cue");
     const { mesh, ...shape } = surface;

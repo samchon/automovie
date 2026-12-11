@@ -214,7 +214,7 @@ type Car = Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
 function referenceCar(kind: AutoMovieArchetypeCar.Kind): Car {
   const result = AutoMovieArchetypeCar.create({ kind });
   if (!result.success) throw new ArchetypeRegistry.ConstructionRefusal(result.errors);
-  return result.data;
+  return result.value;
 }
 
 /**

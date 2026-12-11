@@ -123,13 +123,14 @@ export namespace sceneChecks {
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
   ): string | null {
-    if (result.success === false) return result.reason;
+    if (result.success === false)
+      return result.errors.map(({ job, message }) => `${job.id} "${job.label}": ${message}`).join("\n");
     const failures: string[] = [];
     for (const { name, readers } of CHECKS)
       for (const reader of readers)
         if (reader.scene === job.id && reader.takes.includes(job.index))
           try {
-            const { performance, ...played } = result.played;
+            const { performance, ...played } = result.value;
             if (performance === undefined)
               throw new Error("This contact check requires a human performance");
             reader.read({ ...played, performance });

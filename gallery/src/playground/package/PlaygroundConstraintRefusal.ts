@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieErrorRange,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** Retain the SDK's trajectory or vehicle findings at the gallery boundary. */
@@ -20,10 +20,10 @@ export class PlaygroundConstraintRefusal extends Error {
 
   /** Return the admitted value or all constraints on the authored subject. */
   public static read<T>(
-    result: IAutoMovieValidation<T, PlaygroundConstraintRefusal.IFinding>,
+    result: IAutoMovieResult<T, PlaygroundConstraintRefusal.IFinding>,
     subject: string,
   ): T {
-    if (result.success) return result.data;
+    if (result.success) return result.value;
     throw new PlaygroundConstraintRefusal(subject, result.errors);
   }
 }

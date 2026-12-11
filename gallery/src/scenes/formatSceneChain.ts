@@ -62,7 +62,7 @@ export function formatSceneChain(
         `const ${name} = (() => {`,
         `  const result = ${call};`,
         `  if (!result.success) throw new AggregateError(result.errors, ${JSON.stringify(`Unable to construct ${o.subject}`)});`,
-        "  return result.data;",
+        "  return result.value;",
         "})();",
       );
     else body.push(`const ${name} = ${call};`);
@@ -311,7 +311,7 @@ ${parts.map(({ subject, act }) =>
     "};",
     "const prepared = AutoMovieMotionHumanPerformance.prepare(input);",
     "if (!prepared.success) console.error(prepared.errors);",
-    "const performance = prepared.data;",
+    "const performance = prepared.value;",
   );
 
   const header: string[] = [

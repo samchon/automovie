@@ -2,14 +2,15 @@ import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
-  IAutoMovieValidation,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance, AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
+import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "./PlaygroundObjects";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
@@ -43,7 +44,7 @@ export namespace PlaygroundPerformance {
   }
 
   /** A gallery performance and the located errors of any fallback. */
-  export type IResult = IAutoMovieValidation<IBuilt, IAutoMovieMotionError, IBuilt>;
+  export type IResult = IAutoMovieResult<IBuilt, IAutoMovieMotionError, IBuilt>;
 
   /**
    * Build a composition. An object that waits on an action's instant
@@ -57,16 +58,14 @@ export namespace PlaygroundPerformance {
    *
    * @param composition The composition.
    * @returns The performance and its figures.
-   * @throws {AutoMovieMotionHumanRefusal} When the package refuses the
+   * @throws {PlaygroundMotionRefusal} When the package refuses the
    *   composition.
    * @throws {Error} When the composition needs an operator, a row or a prop the
    *   installed packages lack, or an object waits on an action instant the
    *   composition does not place or on an action that waits on it.
    */
   export function build(composition: IPlaygroundComposition): IBuilt {
-    const result: IResult = prepare(composition);
-    if (!result.success) throw new AutoMovieMotionHumanRefusal(result.errors[0]!);
-    return result.data;
+    return PlaygroundMotionRefusal.read(prepare(composition));
   }
 
   /** Prepare a composition and expose the SDK's located result before sampling. */
@@ -84,7 +83,7 @@ export namespace PlaygroundPerformance {
     );
     if (!held.success) return held;
     return once(
-      playgroundObjectInstants.placed(composition, held.data.performance),
+      playgroundObjectInstants.placed(composition, held.value.performance),
       oceans,
     );
   }
@@ -155,7 +154,7 @@ export namespace PlaygroundPerformance {
     };
     const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
       AutoMovieMotionHumanPerformance.prepare(full);
-    const data: IBuilt = { performance: result.data, figures };
-    return { ...result, data };
+    const value: IBuilt = { performance: result.value, figures };
+    return { ...result, value };
   }
 }

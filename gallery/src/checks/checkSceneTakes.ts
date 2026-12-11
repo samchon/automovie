@@ -3,6 +3,7 @@ import { strict as assert } from "node:assert";
 
 import { BakedTake } from "../baked/BakedTake";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import type { IPlaygroundRefusal } from "../playground/structures/IPlaygroundRefusal";
 import { SCENES } from "../scenes/SCENES";
 import { SCENE_FPS } from "../scenes/SCENE_FPS";
 import { SceneTake } from "../scenes/SceneTake";
@@ -63,7 +64,7 @@ export namespace checkSceneTakes {
       success: true;
 
       /** The played take. */
-      played: Omit<IPlayed, "performance"> & {
+      value: Omit<IPlayed, "performance"> & {
         performance: AutoMovieMotionHumanPerformance | undefined;
       };
     }
@@ -72,8 +73,20 @@ export namespace checkSceneTakes {
     export interface IFailure {
       success: false;
 
-      /** Why, with the scene and take named. */
-      reason: string;
+      /** The failing admission check and any underlying SDK findings. */
+      errors: readonly [IFinding];
+    }
+
+    /** A failed gallery admission named in the verification report. */
+    export interface IFinding {
+      /** The take's public scene id, index and label. */
+      job: ITakeJob;
+
+      /** The refusal or failed invariant, as reported by its owner. */
+      message: string;
+
+      /** The original refusal when take preparation failed. */
+      refusal?: IPlaygroundRefusal;
     }
   }
 
@@ -169,7 +182,7 @@ export namespace checkSceneTakes {
     encoded?: Uint8Array,
   ): (job: ITakeJob) => IResult {
     if (!("track" in result))
-      return refuse(result.stack ?? result.message);
+      return refuse(result.stack ?? result.message, result);
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
     if (baked.duration !== result.duration)
       return refuse("the baked duration changed");
@@ -185,7 +198,7 @@ export namespace checkSceneTakes {
       const found: IScene = scene(job.id);
       return {
         success: true,
-        played: {
+        value: {
           scene: found,
           take: found.takes[job.index]!,
           composition,
@@ -197,10 +210,13 @@ export namespace checkSceneTakes {
   }
 
   /** Name each scene and take that shares the failed composition. */
-  function refuse(reason: string): (job: ITakeJob) => IResult.IFailure {
-    return ({ id, label }: ITakeJob): IResult.IFailure => ({
+  function refuse(
+    message: string,
+    refusal?: IPlaygroundRefusal,
+  ): (job: ITakeJob) => IResult.IFailure {
+    return (job: ITakeJob): IResult.IFailure => ({
       success: false,
-      reason: `${id} "${label}": ${reason}`,
+      errors: [{ job, message, ...(refusal === undefined ? {} : { refusal }) }],
     });
   }
 }

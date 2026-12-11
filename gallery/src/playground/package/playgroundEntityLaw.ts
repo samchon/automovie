@@ -23,8 +23,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionLegged,
   IAutoMovieMotionPose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieValidation,
 } from "@automovie/interface";
 import {
   AutoMovieMotionAircraft,
@@ -355,7 +355,7 @@ type IQuadrupedInput = Pick<
 function quadruped(
   model: SceneArchetype.Model,
   subject: string,
-  plan: (input: IQuadrupedInput) => IAutoMovieValidation<
+  plan: (input: IQuadrupedInput) => IAutoMovieResult<
     IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError
   >,
 ): playgroundEntityLaw.IPlan {

@@ -58,8 +58,8 @@ test("the scene verdict rejects a baked aircraft that never moves", (): void => 
   const second = admit(job);
   assert.ok(first.success && second.success);
   assert.equal(
-    first.played.baked,
-    second.played.baked,
+    first.value.baked,
+    second.value.baked,
     "scene readings share the same decoded take",
   );
   assert.equal(sceneChecks.judge(job, first), null);
