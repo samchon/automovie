@@ -1260,13 +1260,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, the start and the route.
-   * @returns The base plan.
-   * @throws {Error} `parameter` or `base`, as above.
+   * @returns The prepared floor transition or its route or entry finding.
    */
   export function lieDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseLieDown<Instant>> {
     return baseLieDown<Instant>(context, props);
   }
 
@@ -1329,15 +1328,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence and the entry on two planted feet.
    * @param props The act's phases, arrival instants and turn direction.
-   * @returns The base, ending standing when the turn and rise finish.
-   * @throws {Error} `parameter` on `risen` for stages
-   *   that do not advance. Name four distinct instants in order. `base` on
-   *   `base` if either foot is unplanted. Start standing on both feet.
+   * @returns The prepared roll through standing, or its phase or entry finding.
    */
   export function roll<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseRoll<Instant>> {
     return baseRoll<Instant>(context, props);
   }
 
@@ -1353,15 +1349,13 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence and its lying entry posture.
    * @param props The rolling side, counted or placed destination and manner.
-   * @returns The phases, lying base and roll part for `Authoring.prepare`.
-   * @throws {Error} `base` if the body starts off the
-   *   lying base, `parameter` for an invalid count or destination variant,
-   *   or `reach` if the point lies too near on the chosen side.
+   * @returns The phases, lying base and roll part, or the entry, destination
+   *   or roll fitting finding with the admitted hold when it was prepared.
    */
   export function prepareLogRoll(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLogRoll,
-  ): IAutoMovieMotionHumanLogRoll.IPrepared {
+  ): ReturnType<typeof prepareBaseLogRoll> {
     return prepareBaseLogRoll(context, props);
   }
 
@@ -1442,16 +1436,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence with its body and entry posture.
    * @param props The travel, posture choices and act's named instants.
-   * @returns The composed base from entry through arrival.
-   * @throws {Error} `parameter` on `height` outside the
-   *   body's limits. Use the reported range. `parameter` on `backbend` when the
-   *   spine cannot reach the arch. Leave the backbend off. `parameter` on
-   *   `arrived` for overlapping stages. Order the instants.
+   * @returns The composed base through arrival or the height, reach or clock finding.
    */
   export function crabWalk<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseCrabWalk<Instant>> {
     return baseCrabWalk<Instant>(context, props);
   }
 
@@ -1464,14 +1454,13 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence with its body and entry posture.
    * @param props The entry-local displacement and posture options.
    * @param timing The settle and stride durations.
-   * @returns The phases and base through arrival.
-   * @throws {Error} As {@link crabWalk} refuses.
+   * @returns The phases and base through arrival, or the route finding.
    */
   export function prepareCrabWalk(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrabWalk.IParams,
     timing: IAutoMovieMotionHumanBase.ICrabWalkTiming,
-  ): IAutoMovieMotionHumanBase.IPreparedCrabWalk {
+  ): ReturnType<typeof prepareTimedCrabWalk> {
     return prepareTimedCrabWalk(context, props, timing);
   }
 
@@ -1704,16 +1693,12 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's context.
    * @param props The phases, the instants and the posture reached.
-   * @returns The prepared part.
-   * @throws {Error} `base` on `base` when not entered
-   *   standing: stand first; `parameter` on `palms` when the instants do not
-   *   increase: order them; `affordance` for a prone descent or a support other
-   *   than level ground.
+   * @returns The prepared part or the finding for the entry, clock or floor support.
    */
   export function crawlDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareBaseCrawlDescent<Instant>> {
     return prepareBaseCrawlDescent(context, props);
   }
 

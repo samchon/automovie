@@ -116,7 +116,7 @@ describe("floor historical rows plan", () => {
 
   test("Rising from a crossed floor seat gains foot support before the seat lifts", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const seated = AutoMovieMotionHumanFloor.sitCrossLegged(motionActionContext(body, {}));
+    const seated: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFloor.sitCrossLegged(motionActionContext(body, {})));
     const down = seated.tracks.find(
       (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture" && !track.over,
     );
@@ -211,15 +211,15 @@ describe("floor historical rows plan", () => {
       to: { x: 0, y: 0, z: 0.16 * body.measure.stature },
     });
     const oneStride: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanFloor.crabWalk(crabContext);
-    const crab: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFloor.crabWalk(
+      requireMotionValue(AutoMovieMotionHumanFloor.crabWalk(crabContext));
+    const crab: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFloor.crabWalk(
       {
         ...crabContext,
         params: {
           to: { ...crabContext.params.to, z: 0.2 * body.measure.stature },
         },
       },
-    );
+    ));
     const settled: number = cue(crab, "settled");
     const arrived: number = cue(crab, "arrived");
     assert.ok(nclose(settled, cue(oneStride, "settled")));

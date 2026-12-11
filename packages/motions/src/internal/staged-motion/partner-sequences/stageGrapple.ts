@@ -91,10 +91,12 @@ export function stageGrapple(
         time: "settled",
       });
   }
-  const base: IAutoMovieMotionHumanPreparedPart =
+  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.lieDown<Instant>> =
     route.length === 0
-      ? AutoMovieMotionHumanBase.entered(context, { phases })
+      ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
       : AutoMovieMotionHumanBase.lieDown(context, { phases, start: "accent", route });
+  if (!prepared.success) return prepared;
+  const base: IAutoMovieMotionHumanPreparedPart = prepared.value;
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
   if (contact !== undefined) parts.push(contact.prepare(phases, base));
   if (cue === "turn" || cue === "crouch") {

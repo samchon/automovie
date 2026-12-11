@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -12,22 +11,23 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { LIE_DOWN_STAGE } from "./LIE_DOWN_STAGE";
 import { lieDownRoutes } from "./lieDownRoutes";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Lower to the floor and hold the chosen posture.
  */
 export function floorLieDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const position: IAutoMovieMotionHumanLieDown.Position =
     context.params.kind ?? "supine";
-  const hold: number = HumanMotionBound.least(
+  const held: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "hold",
     context.params.hold ?? 2,
-    0,
-    "s",
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
   );
+  if (!held.success) return held;
+  const hold: number = held.value;
   const low: boolean = context.entry.base.kind !== "standing";
   const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
     lieDownRoutes[position].filter(
@@ -50,7 +50,7 @@ export function floorLieDown(
         { name: "settled", length: hold, still: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {

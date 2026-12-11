@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +21,7 @@ import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareAnkleMid } from "./prepareAnkleMid";
 import { prepareHeight } from "./prepareHeight";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Plan a roll.
@@ -30,7 +32,7 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function planHumanRoll<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const sign: number = props.direction === "backward" ? -1 : 1;
   const end: number = props.phases.end;
@@ -39,23 +41,24 @@ export function planHumanRoll<Instant extends string>(
   const rollAt: number = props.phases.time(props.rolled);
   const riseAt: number = props.phases.time(props.risen);
   if (tuckAt <= fromAt || rollAt <= tuckAt || riseAt <= rollAt)
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "parameter",
       axis: "risen",
       value: props.risen,
       reason: "the tuck, roll and rise need successive nonempty windows",
       fix: "place the three arrival instants after the opening in increasing time order",
-    });
+    }], fromAt);
   const turnSpan: number = rollAt - tuckAt;
   const { start: from, tucked, rolled: over, risen, phases } = props;
   const crouchRatio: (t: number) => number = phases.ratio(from, tucked);
   const turnRatio: (t: number) => number = phases.ratio(tucked, over);
   const riseRatio: (t: number) => number = phases.ratio(over, risen);
   const feet = context.entry.feet;
-  prepareFloorEntryFeetCheck(
+  const planted: ReturnType<ReturnType<typeof prepareFloorEntryFeetCheck>> = prepareFloorEntryFeetCheck(
     "a roll crouches from both feet on the floor",
     "stand before the roll",
-  )(feet.left.planted, feet.right.planted);
+  )(feet.left.planted, feet.right.planted, context.offset, context.entry.posture.root);
+  if (!planted.success) return planted;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const ankles: IAutoMovieVector3 = {
     x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
@@ -194,7 +197,7 @@ export function planHumanRoll<Instant extends string>(
       support: { kind: "ground" },
     },
   ];
-  return {
+  const value: IHumanPlan = {
     end,
     events: [],
     contacts,
@@ -206,4 +209,5 @@ export function planHumanRoll<Instant extends string>(
       return rising(1 - riseRatio(held));
     },
   };
+  return { success: true, value };
 }

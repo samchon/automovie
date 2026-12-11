@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRoll,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
@@ -15,7 +14,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
  */
 export function floorRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const crouch: IAutoMovieMotionHumanVariation.IRange = {
     key: "roll.crouch",
     novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
@@ -64,7 +63,7 @@ export function floorRoll(
       { name: "risen", length: 0 },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: {
       any: [{ window: { start: "risen", end: 1 }, kind: "inertialize", entry: 0 }],
     },

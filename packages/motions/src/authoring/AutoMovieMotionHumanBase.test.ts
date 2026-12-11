@@ -4641,14 +4641,14 @@ describe("base lie down", () => {
       last: IAutoMovieMotionHumanBase.FloorPosture,
     ) {
       const phases: IAutoMovieMotionHumanPhases<string> = phased(last);
-      const base = AutoMovieMotionHumanBase.lieDown(context, {
+      const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.lieDown(context, {
         phases,
         start: "getDown",
         route: [
           { posture: "sit", time: "seatContact" },
           { posture: last, time: last },
         ],
-      });
+      }));
       return {
         phases,
         motion: AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -4681,26 +4681,18 @@ describe("base lie down", () => {
     }
     assert.deepEqual(lain("sitLong").motion.ends?.kind, "seated", "sitting with the legs long ends seated");
 
-    function refused(build: () => unknown): boolean {
-      try {
-        build();
-      } catch (error: unknown) {
-        return (
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === "route"
-        );
-      }
-      return false;
+    function refused(result: ReturnType<typeof AutoMovieMotionHumanBase.lieDown>): boolean {
+      const finding: IAutoMovieMotionError = readMotionFinding(result);
+      return finding.kind === "parameter" && finding.axis === "route";
     }
-    assert.ok(refused(() =>
+    assert.ok(refused(
         AutoMovieMotionHumanBase.lieDown(context, {
           phases,
           start: "getDown",
           route: [],
         }),
       ) &&
-        refused(() =>
+        refused(
           AutoMovieMotionHumanBase.lieDown(context, {
             phases: phased("kneeContact"),
             start: "getDown",
@@ -4791,19 +4783,16 @@ describe("base log roll", () => {
       -2 * halfArc,
       1,
     );
-    assert.throws(
-      () => AutoMovieMotionHumanBase.prepareLogRoll(standing, counted),
-      (error: unknown) =>
-        isHumanMotionAbort(error) && error.kind === "base",
+    assert.equal(
+      readMotionFinding(AutoMovieMotionHumanBase.prepareLogRoll(standing, counted)).kind,
+      "base",
     );
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanBase.prepareLogRoll(context, {
-          ...counted,
-          halfTurns: 1.5,
-        }),
-      (error: unknown) =>
-        isHumanMotionAbort(error) && error.axis === "halfTurns",
+    assert.equal(
+      readMotionFinding(AutoMovieMotionHumanBase.prepareLogRoll(context, {
+        ...counted,
+        halfTurns: 1.5,
+      })).axis,
+      "halfTurns",
     );
 
     function check(
@@ -4811,10 +4800,10 @@ describe("base log roll", () => {
       travel: number,
       faceUp: number,
     ): void {
-      const { phases, base, part } = AutoMovieMotionHumanBase.prepareLogRoll(
+      const { phases, base, part }: IAutoMovieMotionHumanLogRoll.IPrepared = requireMotionValue(AutoMovieMotionHumanBase.prepareLogRoll(
         context,
         props,
-      );
+      ));
       const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base,
@@ -5132,7 +5121,7 @@ describe("base neutral", () => {
       end: "settle",
       posture: "quadruped",
     };
-    const part = AutoMovieMotionHumanBase.crawlDown(standing, props);
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.crawlDown(standing, props));
     assert.equal(part.ends?.kind, "crouched");
     assert.equal(event(part, "palms"), 0.75);
     assert.equal(event(part, "down"), 1.5);
@@ -5162,11 +5151,13 @@ describe("base neutral", () => {
     assert.ok(first.y - hips(1.5).y > standing.body.measure.shank / 2);
     assert.ok(vclose(hips(1.75), hips(1.5)));
     assert.ok(vclose(hips(0.125), first));
-    refuses("affordance", "posture", () =>
-      AutoMovieMotionHumanBase.crawlDown(standing, { ...props, posture: "prone" }),
+    assert.deepEqual(
+      motionFindingPair(AutoMovieMotionHumanBase.crawlDown(standing, { ...props, posture: "prone" })),
+      ["affordance", "posture"],
     );
-    refuses("parameter", "palms", () =>
-      AutoMovieMotionHumanBase.crawlDown(standing, { ...props, palms: "move" }),
+    assert.deepEqual(
+      motionFindingPair(AutoMovieMotionHumanBase.crawlDown(standing, { ...props, palms: "move" })),
+      ["parameter", "palms"],
     );
   }
 

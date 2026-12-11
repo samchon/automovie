@@ -63,7 +63,7 @@ test("The supine contract and relaxation preserve the back support and leg owner
 test("The seated stretches retain the loaded seat and their own heel or inner-thigh contact", async () => {
   const body = await humanFixtureBody("m-average");
   const opening = motionActionContext(body, {});
-  const sitting = AutoMovieMotionHumanFloor.sitOnFloor(opening);
+  const sitting: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFloor.sitOnFloor(opening));
   const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, sitting)(sitting.end, [], undefined, opening.entry.posture);
   const params: IAutoMovieMotionHumanFloorStretch.IFold = {
     bend: [18, 8, 5], enter: 1, hold: 1.5, release: 1,

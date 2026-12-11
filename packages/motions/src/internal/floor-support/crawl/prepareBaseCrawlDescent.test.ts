@@ -6,7 +6,7 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareBaseCrawlDescent } from "./prepareBaseCrawlDescent";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
 describe("prepareBaseCrawlDescent", () => {
   async function setup(toPalms: number, settle: number, base: "standing" | "crouched" = "standing") {
@@ -22,21 +22,22 @@ describe("prepareBaseCrawlDescent", () => {
       });
     return { context, phases };
   }
-  function refusal(error: unknown, kind: string, axis: string): boolean {
-    return isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
+  function finding(result: ReturnType<typeof prepareBaseCrawlDescent>): readonly [string, string] {
+    const { kind, axis }: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    return [kind, axis];
   }
 
   test("admits a palm landing strictly inside the descent", async () => {
     const { context, phases } = await setup(0.5, 0.75);
-    assert.doesNotThrow(() => prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" }));
+    assert.equal(prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" }).success, true);
   });
 
   test("refuses a palm landing at the descent's start or end", async () => {
     for (const [toPalms, settle] of [[0, 0.75], [0.5, 0]] as const) {
       const { context, phases } = await setup(toPalms, settle);
-      assert.throws(
-        () => prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" }),
-        (error: unknown): boolean => refusal(error, "parameter", "palms"),
+      assert.deepEqual(
+        finding(prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" })),
+        ["parameter", "palms"],
         `${toPalms}, ${settle}`,
       );
     }
@@ -44,17 +45,17 @@ describe("prepareBaseCrawlDescent", () => {
 
   test("refuses a prone landing, which this descent cannot reach", async () => {
     const { context, phases } = await setup(0.5, 0.75);
-    assert.throws(
-      () => prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down", posture: "prone" }),
-      (error: unknown): boolean => refusal(error, "affordance", "posture"),
+    assert.deepEqual(
+      finding(prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down", posture: "prone" })),
+      ["affordance", "posture"],
     );
   });
 
   test("refuses to start from anything but standing", async () => {
     const { context, phases } = await setup(0.5, 0.75, "crouched");
-    assert.throws(
-      () => prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" }),
-      (error: unknown): boolean => refusal(error, "base", "base"),
+    assert.deepEqual(
+      finding(prepareBaseCrawlDescent(context, { phases, start: "lower", palms: "palms", end: "down" })),
+      ["base", "base"],
     );
   });
 });

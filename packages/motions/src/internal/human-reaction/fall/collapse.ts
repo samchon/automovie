@@ -26,6 +26,7 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import type { CollapseInstant } from "./collapse/CollapseInstant";
 import { HANDS } from "./collapse/HANDS";
 import { LANDED } from "./collapse/LANDED";
@@ -92,7 +93,7 @@ export function collapse(
   const side: AutoMovieHumanSide = p.side ?? away(context);
   const size: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return requireHumanValidation(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base:
       direction === "inPlace"
@@ -132,5 +133,5 @@ export function collapse(
         ? [braced(context, phases, direction, side, size.value)]
         : []),
     ],
-  });
+  }));
 }

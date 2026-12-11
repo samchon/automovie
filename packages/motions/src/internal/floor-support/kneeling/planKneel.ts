@@ -92,7 +92,7 @@ export function planKneel(
   const standing: IAutoMovieMotionHumanPosture =
     opened.value.posture(0);
   const yaw: number = standing.yaw;
-  const solved: IKneelKeys = solveKneelKeys(
+  const placed: ReturnType<typeof solveKneelKeys> = solveKneelKeys(
     body,
     standing,
     kind,
@@ -100,7 +100,10 @@ export function planKneel(
     context.params.at === undefined
       ? undefined
       : context.prepareAim(context.params.at)(0).point,
+    context.offset,
   );
+  if (!placed.success) return placed;
+  const solved: IKneelKeys = placed.value;
   const keys: IKneelKey[] = solved.keys;
   const length: number = m.thigh + m.shank;
   const kneeling: number = AutoMovieEngineVector3.dot(

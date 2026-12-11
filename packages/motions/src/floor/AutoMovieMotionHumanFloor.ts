@@ -42,7 +42,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function logRoll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareLogRoll> {
     return prepareLogRoll(context);
   }
 
@@ -88,16 +88,14 @@ export namespace AutoMovieMotionHumanFloor {
    * skill, seed and tempo.
    *
    * @param context The standing entry and the authored descent and hold.
-   * @returns The prepared descent with `down` decisive.
-   * @throws {Error} `base` for a nonstanding entry,
-   *   `affordance` for raised or moving support, and `parameter` for a
-   *   negative phase length or a palm cue at the start or end of the descent.
+   * @returns The prepared descent with `down` decisive, or the entry, support
+   *   or clock finding.
    * @see https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a1/user/MIT_Controller/FSM_States/FSM_State_RecoveryStand.cpp#L104-L121
    * @mechanics delegated
    */
   export function crawlDown(
     context: IAutoMovieMotionHumanActionContext<ICrawlDown>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorCrawlDown> {
     return floorCrawlDown(context);
   }
 
@@ -170,14 +168,12 @@ export namespace AutoMovieMotionHumanFloor {
    * from `settled` to the action end.
    *
    * @param context The entry posture and authored position, hold and manner.
-   * @returns The prepared motion, ending lying or seated.
-   * @throws {Error} `parameter` on `hold` below zero,
-   *   or `base` on entry other than standing, kneeling or crouched.
+   * @returns The prepared motion ending lying or seated, or the hold or entry finding.
    * @mechanics delegated
    */
   export function lieDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorLieDown> {
     return floorLieDown(context);
   }
 
@@ -186,12 +182,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry, optional lying position and manner.
    * @returns The three-second hold row of {@link lieDown}.
-   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function lieStill(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanLieDown.IParams, "hold">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorLieStill> {
     return floorLieStill(context);
   }
 
@@ -200,12 +195,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The long-sit row of {@link lieDown}.
-   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitOnFloor(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof sitOnFloorImplementation> {
     return sitOnFloorImplementation(context);
   }
 
@@ -214,12 +208,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The cross-legged row of {@link lieDown}.
-   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitCrossLegged(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorSitCrossLegged> {
     return floorSitCrossLegged(context);
   }
 
@@ -228,12 +221,11 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The side-sit row of {@link lieDown}.
-   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitSideways(
     context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorSitSideways> {
     return floorSitSideways(context);
   }
 
@@ -310,7 +302,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function roll(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorRoll> {
     return floorRoll(context);
   }
 
@@ -333,7 +325,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function crabWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorCrabWalk> {
     return floorCrabWalk(context);
   }
 

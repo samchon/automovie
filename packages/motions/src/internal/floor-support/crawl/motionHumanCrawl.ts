@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
@@ -96,13 +95,9 @@ export function motionHumanCrawl(
 
   // Entered on the knees or crouched over the hands, the crawl measures
   // from a stance over the entry's hips and gets down from the entry.
-  const { standing, entered }: IFloorEntryStart = prepareFloorEntryReference(
-    context,
-    "crawl",
-    "hips",
-    (): IAutoMovieMotionHumanPosture =>
-      AutoMovieMotionHumanBase.standEntry(context),
-  );
+  const opening: ReturnType<typeof prepareFloorEntryReference> = prepareFloorEntryReference(context, "crawl", "hips");
+  if (!opening.success) return opening;
+  const { standing, entered }: IFloorEntryStart = opening.value;
   const yaw: number = standing.yaw;
   const measured: IAutoMovieMotionHumanFrame = {
     origin: { ...standing.root, y: 0 },

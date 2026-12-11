@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanCut } from "../../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Go down backward when the legs give way: sit onto the floor, fall back to
@@ -76,7 +77,7 @@ export function knockdown(
       { name: "down", length: hold, still: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return requireHumanValidation(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     physical: true,
     physicalWindow: { start: 0, end: phases.time("down") },
     // A knocked-down performer stays down for the count.
@@ -96,5 +97,5 @@ export function knockdown(
     }),
     parts: [],
     decisive: "seated",
-  });
+  }));
 }
