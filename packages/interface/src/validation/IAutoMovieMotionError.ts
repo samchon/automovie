@@ -28,6 +28,5 @@ export interface IAutoMovieMotionError
 /** Result shapes used by motion measurements. */
 export namespace IAutoMovieMotionError {
   /** A measurement that can produce its value only after admission. */
-  export type IResult<T> = IAutoMovieResult.ISuccess<T, IAutoMovieMotionError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
+  export type IResult<T> = IAutoMovieResult<T | null, IAutoMovieMotionError>;
 }

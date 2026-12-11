@@ -5,12 +5,15 @@ import { HumanMotionRefusals } from "./HumanMotionRefusals";
 
 /** Compose a validated result without dropping its independent findings. */
 export function requireHumanValidation<T>(
-  checked: IAutoMovieResult.ISuccess<T, IAutoMovieMotionError>
-    | IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
+  checked: IAutoMovieResult<T | null, IAutoMovieMotionError>,
   axis?: string,
   requiredSubject?: string,
-): T {
-  if (checked.success) return checked.value;
+): NonNullable<T> {
+  if (checked.success) {
+    if (checked.value === null || checked.value === undefined)
+      throw new Error("An admitted human measurement must provide its value.");
+    return checked.value;
+  }
   const multiple: boolean = checked.errors.length > 1;
   throw new HumanMotionRefusals(checked.errors.map((error) => ({
     refusal: new AutoMovieMotionHumanRefusal({

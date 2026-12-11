@@ -7,5 +7,5 @@ export function requireHumanObjectCheck(
   checked: IAutoMovieMotionError.IResult<null>,
   axis: string,
 ): void {
-  requireHumanValidation(checked, axis, "prop");
+  if (!checked.success) requireHumanValidation(checked, axis, "prop");
 }
