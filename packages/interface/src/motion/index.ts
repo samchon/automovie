@@ -533,6 +533,7 @@ export type * from "./IAutoMovieMotionHumanGymnasticsFlight";
 export type * from "./IAutoMovieMotionHumanGymnasticsMat";
 export type * from "./IAutoMovieMotionHumanGymnasticsTakeoff";
 export type * from "./IAutoMovieMotionHumanGymnasticsWheel";
+export type * from "./IAutoMovieMotionHumanHammerTurn";
 export type * from "./IAutoMovieMotionHumanHand";
 export type * from "./IAutoMovieMotionHumanHandAxisDirection";
 export type * from "./IAutoMovieMotionHumanHandBetweenDirection";

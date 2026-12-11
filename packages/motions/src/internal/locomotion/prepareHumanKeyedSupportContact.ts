@@ -62,6 +62,9 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   );
   const fixed: boolean = isHumanWorldFrameTree(contact.target) ||
     (support.kind === "prop" && fixedSite(context.prop(support.subject).prop));
+  const pivot = contact.kind === "pivot";
+  if (pivot && (!fixed || (point !== "ball" && point !== "heel")))
+    throw parameter(`${axis}.kind`, contact.kind, "a pivot needs a fixed heel or ball contact", "address the heel or ball on stationary support");
   // A world target never moves: its frame is read once, here.
   const still: IAutoMovieRigidTransform | undefined = fixed
     ? read.at(0)
@@ -78,7 +81,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     at: (t: number): IAutoMovieRigidTransform => still ?? read.at(t),
     window: {
       part: shaped.part,
-      kind: contact.kind === "grip"
+      kind: pivot ? "pivot" : contact.kind === "grip"
         ? "grip"
         : shaped.part === "seat"
           ? "seat"

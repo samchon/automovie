@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The sport vocabulary keys identify the action to play and bind the owner's parameters. The chest and thigh traps receive incoming balls at the displayed torso or raised leg.
+The sport vocabulary keys identify the action to play and bind the owner's parameters. The chest and thigh traps receive incoming balls at the displayed torso or raised leg. The hammer turn passes its supported course and optional implement to the athletics law.
 
 ## @evidence contracts/development/design.md#principled-representation
 

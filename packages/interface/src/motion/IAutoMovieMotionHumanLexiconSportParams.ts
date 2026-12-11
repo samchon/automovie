@@ -11,6 +11,7 @@ import type { IAutoMovieMotionHumanExercise } from "./IAutoMovieMotionHumanExerc
 import type { IAutoMovieMotionHumanGroupDance } from "./IAutoMovieMotionHumanGroupDance";
 import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
 import type { IAutoMovieMotionHumanHeader } from "./IAutoMovieMotionHumanHeader";
+import type { IAutoMovieMotionHumanHammerTurn } from "./IAutoMovieMotionHumanHammerTurn";
 import type { IAutoMovieMotionHumanKneel } from "./IAutoMovieMotionHumanKneel";
 import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMotionHumanLexiconSurfaceParams";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
@@ -108,6 +109,9 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
 
   /** A descending football received against the front of a raised thigh. */
   thighTrap: IAutoMovieMotionHumanThighTrap;
+
+  /** Hammer throw turns on authored heel and ball placements, with optional release. */
+  hammerTurn: IAutoMovieMotionHumanHammerTurn;
 
   /** A catcher's crouch behind the plate, the glove presented where given. */
   catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove"> &

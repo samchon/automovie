@@ -124,6 +124,20 @@ Court strokes use the existing court-stroke plan. The ready and golf setups shar
 
 The selected plan is prepared once. The setup assembles its fixed-size clock and two placements, and only prepares the body parts and prop path it has been asked to play.
 
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.hammerTurn
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The thrower pivots on the heel and then the ball of the lead foot before the free foot returns. The turn can rehearse the release or send an independent implement into flight.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The fitted ankle turns around a fixed socket at playback. The lead hand carries the hammer and the other hand uses its own fitted site. The launch inherits the displayed lead frame's linear and angular velocity.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The contact and posture keys lay out each turn once. Foot pivot playback keeps the anchor while evaluating the prepared rotation. Flight propagates the measured state only after release.
+
 # src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.thighTrap
 
 ## @evidence contracts/development/common.md#meaningful-documentation

@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanCrossingVault,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanForehand,
+  IAutoMovieMotionHumanHammerTurn,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanKickBall,
@@ -45,6 +46,7 @@ import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
 import { prepareGroundDefense } from "../internal/ball-sport/prepareGroundDefense";
 import { prepareThighTrap } from "../internal/ball-sport/prepareThighTrap";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
+import { prepareHammerTurn } from "../internal/field-athletics/prepareHammerTurn";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
 import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementHit";
@@ -58,6 +60,24 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * build on.
  */
 export namespace AutoMovieMotionHumanSport {
+  /**
+   * Perform the hammer throw's successive whole turns. The lead leg bears
+   * first on the heel and then on the ball, while the other foot leaves and
+   * steps back into the turn. At `release` a held hammer continues at the
+   * carrying grip's speed and spin. The empty hands mime the same release.
+   *
+   * @param context The turning foot, bearing targets and timed poses.
+   * @returns The prepared turns and the final turn or release cue.
+   * @throws {AutoMovieMotionHumanRefusal} For a missing plant, nonpositive
+   *   timing, incomplete turn, or pivot outside the available supports.
+   * @mechanics delegated
+   */
+  export function hammerTurn(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHammerTurn(context);
+  }
+
   /** A high jump from one planted foot over a bar to a sprung landing mat. */
   export interface IFosburyFlop {
     /** The bearing foot on the last step of the approach. */
