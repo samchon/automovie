@@ -1,6 +1,10 @@
 import type { IAutoMovieError } from "../validation/IAutoMovieError";
 
-/** An SDK operation's value and the findings from producing it. */
+/**
+ * An SDK operation's value and the findings from producing it. Use one value
+ * type for both outcomes and retain any usable partial value. Include null in
+ * that type when the operation can produce no value.
+ */
 export type IAutoMovieResult<
   T,
   ErrorT extends IAutoMovieError = IAutoMovieError,

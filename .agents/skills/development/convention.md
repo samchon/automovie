@@ -60,7 +60,9 @@ Port each numerical, geometric, physical or motion algorithm whole, including it
 
 Model a new SDK operation on an open-source API when one solves the same problem. Where none exists, design the smallest typed surface for the domain.
 
-Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first. Tag each part not yet implemented with `@todo` in its JSDoc; lint's `evidence/todo` rule then fails the build until it is implemented.
+Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
+
+Use `IAutoMovieResult<T, ErrorT>` for an operation that returns a value and recoverable findings. Define `T` once for the operation and use the same type on success and failure. Keep usable partial values in that type and use `T | null` when the operation can produce no value. Put failure reasons in `errors`. Keep payload types that belong to a single operation in its namespace.
 
 ## Comments
 
@@ -68,7 +70,7 @@ Write JSDoc under the [writing rules](../prompting/documentation.md).
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
-Private declarations take the same form and need no Evidence.
+Private declarations take the same form.
 
 ## Tooling
 
