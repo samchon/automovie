@@ -63,10 +63,11 @@ export function createDeerArchetype(
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
       cohort: DeerCohortsName,
+      equipment: IAutoMovieArchetypeError[],
     ): CreateCohortQuadrupedAddition | undefined => {
       if (cohort === "boso-adult-female") {
         if (params.antlers === true)
-          throw createArchetypeError({
+          equipment.push(createArchetypeError({
             kind: "parameter",
             archetype: "deer",
             axis: "antlers",
@@ -75,7 +76,7 @@ export function createDeerArchetype(
             reason:
               "the female reference has no sourced male antler geometry",
             fix: "omit antlers or select the adult male reference",
-          });
+          }));
         return;
       }
       if (params.antlers === false) return;
