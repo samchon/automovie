@@ -47,7 +47,7 @@ export function stepOverCaptureVerdicts(
     const tolerance = AutoMovieEngineFilmTolerance.SITE;
     return [
       {
-        name: `${side} heel, ball and toe clear the kerb",
+        name: `${side} heel, ball and toe clear the kerb`,
         passed: onTop.every((distance) => distance < Infinity && distance >= margin - tolerance),
         detail: `${onTop.map((distance) => (distance * 1000).toFixed(1)).join(", ")} mm, required ${(margin * 1000).toFixed(1)} mm`,
       },
