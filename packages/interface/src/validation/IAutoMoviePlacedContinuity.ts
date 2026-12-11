@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMoviePlacedContinuityCustodyProps } from "./IAutoMoviePlacedContinuityCustodyProps";
@@ -52,7 +52,8 @@ export namespace IAutoMoviePlacedContinuity {
    * coverage.
    */
   export type IResult = IAutoMovieResult<
-    IAutoMoviePlacedContinuityResultChecked | IAutoMoviePlacedContinuityResultExcluded | IAutoMoviePlacedContinuityResultUnsupported,
-    IAutoMovieConstraintError
+    IAutoMoviePlacedContinuityResultChecked | IAutoMoviePlacedContinuityResultExcluded,
+    IAutoMovieConstraintError,
+    IAutoMoviePlacedContinuityResultUnsupported
   >;
 }

@@ -251,8 +251,9 @@ export namespace AutoMovieEngineKinematicsTypes {
    * category.
    */
   export type IAutoMovieEngineKinematicsSolveResolvedRateResult = IAutoMovieResult<
-    IAutoMovieEngineKinematicsSolveResolvedRateSolved | IAutoMovieEngineKinematicsSolveResolvedRateRefusal,
-    IAutoMovieConstraintError
+    IAutoMovieEngineKinematicsSolveResolvedRateSolved,
+    IAutoMovieConstraintError,
+    IAutoMovieEngineKinematicsSolveResolvedRateRefusal
   >;
 
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */

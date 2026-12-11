@@ -125,7 +125,7 @@ export namespace AutoMovieEngineMotionPath {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieResult<IPrepared | null, IError> {
+  ): IAutoMovieResult<IPrepared, IError, null> {
     return pathPrepare(props);
   }
 

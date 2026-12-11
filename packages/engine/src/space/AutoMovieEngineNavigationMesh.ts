@@ -84,10 +84,10 @@ export namespace AutoMovieEngineNavigationMesh {
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;
 
   /** A complete route or its preview attempt with findings. */
-  export type IRouteResult = IAutoMovieResult<IRouteAttempt, IAutoMovieRouteError>;
+  export type IRouteResult = IAutoMovieResult<IAutoMovieRouteAttempt.IComplete<IRoute>, IAutoMovieRouteError, IAutoMovieRouteAttempt.IFallback<IRoute>>;
 
   /** Prepared queries or the findings that prevent construction. */
-  export type IPreparationResult = IAutoMovieResult<IPrepared | null, IAutoMovieConstraintError>;
+  export type IPreparationResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError, null>;
 
   /** An authored crossing along one route segment. */
   export interface IRouteLink {

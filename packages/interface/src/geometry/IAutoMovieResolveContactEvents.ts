@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionInterval } from "../motion/IAutoMovieMotionInterval";
 import type { IAutoMovieResolveContactEventsAffinePath } from "./IAutoMovieResolveContactEventsAffinePath";
 import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolveContactEventsClearance";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
 import type { IAutoMovieResolveContactEventsPolynomialPath } from "./IAutoMovieResolveContactEventsPolynomialPath";
@@ -125,8 +125,9 @@ export namespace IAutoMovieResolveContactEvents {
 
   /** The outcome of a continuous contact proof. */
   export type IContinuousResult = IAutoMovieResult<
-    IContinuousClear | IContinuousHits | IContinuousUnresolved | IContinuousInvalidTime,
-    IAutoMovieConstraintError
+    IContinuousClear | IContinuousHits,
+    IAutoMovieConstraintError,
+    IContinuousUnresolved | IContinuousInvalidTime
   >;
 
   /** Planning queries over an already bound geometry and path pair. */

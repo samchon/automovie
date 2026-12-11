@@ -107,7 +107,7 @@ export namespace AutoMovieEngineCaptureRecord {
   }
 
   /** An exact decoder clock or the reason none is available. */
-  export type IRetainedVideoClock = IAutoMovieResult<IExactClock | IUnusableClock, IAutoMovieInspectionError<"capture-record">>;
+  export type IRetainedVideoClock = IAutoMovieResult<IExactClock, IAutoMovieInspectionError<"capture-record">, IUnusableClock>;
 
   /** Presentation timestamps bound to one file and stream. */
   export interface IExactClock {

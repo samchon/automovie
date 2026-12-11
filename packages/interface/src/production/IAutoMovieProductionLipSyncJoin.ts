@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 
 /**
@@ -10,8 +10,9 @@ import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintEr
  * separate from this emission clock.
  */
 export type IAutoMovieProductionLipSyncJoin = IAutoMovieResult<
-  IAutoMovieProductionLipSyncJoin.IAvailable | IAutoMovieProductionLipSyncJoin.IUnavailable,
-  IAutoMovieConstraintError
+  IAutoMovieProductionLipSyncJoin.IAvailable,
+  IAutoMovieConstraintError,
+  IAutoMovieProductionLipSyncJoin.IUnavailable
 >;
 
 /** The speaker binding and retained reason when it cannot be made. */

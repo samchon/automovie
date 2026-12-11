@@ -1,10 +1,11 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 
 /** Bounded room-path result consumed by the production mix. */
 export type IAutoMovieProductionAcousticResponse = IAutoMovieResult<
-  IAutoMovieProductionAcousticResponse.IAvailable | IAutoMovieProductionAcousticResponse.IUnavailable,
-  IAutoMovieConstraintError
+  IAutoMovieProductionAcousticResponse.IAvailable,
+  IAutoMovieConstraintError,
+  IAutoMovieProductionAcousticResponse.IUnavailable
 >;
 
 /** Response and room-path status retained when no response could be derived. */

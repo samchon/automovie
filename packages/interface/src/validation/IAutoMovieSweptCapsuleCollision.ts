@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieCollisionError } from "../errors/IAutoMovieCollisionError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
@@ -84,5 +84,5 @@ export namespace IAutoMovieSweptCapsuleCollision {
   }
 
   /** A deterministic result for the supplied geometry and work budget. */
-  export type IResult = IAutoMovieResult<IClear | ISampled | IDeferred, IAutoMovieCollisionError>;
+  export type IResult = IAutoMovieResult<IClear | ISampled, IAutoMovieCollisionError, IDeferred>;
 }

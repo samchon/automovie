@@ -88,7 +88,7 @@ export namespace AutoMovieEngineSparseQuadratic {
   }
 
   /** A minimizer or the solver's retained termination status. */
-  export type IResult = IAutoMovieResult<ISolved | IRefused, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<ISolved, IAutoMovieConstraintError, IRefused>;
 
   /** A sparsity pattern and its most recent conic and numeric bindings. */
   export interface IPrepared {

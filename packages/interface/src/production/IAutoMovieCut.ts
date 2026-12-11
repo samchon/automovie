@@ -1,9 +1,9 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /** Editorial validation of a cut and its source-shot requirements. */
-export type IAutoMovieCut = IAutoMovieResult<IAutoMovieCut.IData | null, IAutoMovieConstraintError>;
+export type IAutoMovieCut = IAutoMovieResult<IAutoMovieCut.IData, IAutoMovieConstraintError, null>;
 
 export namespace IAutoMovieCut {
   /** Edited timeline ready for playback. */

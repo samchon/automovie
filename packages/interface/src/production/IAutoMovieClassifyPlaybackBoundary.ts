@@ -1,5 +1,5 @@
 import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
 
@@ -64,7 +64,7 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    * `discontinuity` holds inside a continuous relation crossed by a declared
    * break. A false result reports an unavailable relation and its cause.
    */
-  export type IResult = IAutoMovieResult<IAvailable | null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IAvailable, IAutoMovieConstraintError, null>;
 
   /** Both instants lie on the timeline, with their edit relation. */
   export interface IAvailable extends IEndpoints {

@@ -1,5 +1,5 @@
 import type { IAutoMovieBeatEndState } from "../harness/IAutoMovieBeatEndState";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieAuthoringDiagnostic } from "../errors/IAutoMovieAuthoringDiagnostic";
 import type { IAutoMovieCompiledContractRealization } from "./IAutoMovieCompiledContractRealization";
 import type { IAutoMovieShotPhysicsAdvice } from "./IAutoMovieShotPhysicsAdvice";
@@ -10,7 +10,7 @@ import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
  *
  * Each phase depends on the artifacts produced by the preceding phases.
  */
-export type IAutoMovieCompiledDefinedShot = IAutoMovieResult<IAutoMovieCompiledDefinedShot.IData | null, IAutoMovieAuthoringDiagnostic>;
+export type IAutoMovieCompiledDefinedShot = IAutoMovieResult<IAutoMovieCompiledDefinedShot.IData, IAutoMovieAuthoringDiagnostic, null>;
 
 export namespace IAutoMovieCompiledDefinedShot {
   /** Independently checked shot output and its boundary state. */

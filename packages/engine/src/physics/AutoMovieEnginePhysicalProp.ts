@@ -204,7 +204,7 @@ export namespace AutoMovieEnginePhysicalProp {
   }
 
   /** A landed drop or playable motion through the available solve window. */
-  export type IFlutterResult = IAutoMovieResult<IFlutterPlan | IFlutterPreview, IAutoMovieEngineKernelError<RefusalKind>>;
+  export type IFlutterResult = IAutoMovieResult<IFlutterPlan, IAutoMovieEngineKernelError<RefusalKind>, IFlutterPreview>;
 
   /** The failed prop or slide clock condition. */
   export type RefusalKind =

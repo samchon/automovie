@@ -1,5 +1,5 @@
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /** Admission of an authored articulation input. */
 export namespace IAutoMovieAffordanceArticulation {
@@ -10,7 +10,7 @@ export namespace IAutoMovieAffordanceArticulation {
    * permit inverse inputs. A caller admitting a whole state must also check
    * that its inputs address distinct independent degrees.
    */
-  export type IInput = IAutoMovieResult<ICoordinate | null, IError>;
+  export type IInput = IAutoMovieResult<ICoordinate, IError, null>;
 
   /** The independent degree and its admitted coordinate. */
   export interface ICoordinate {

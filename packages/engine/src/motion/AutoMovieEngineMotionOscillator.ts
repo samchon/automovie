@@ -89,7 +89,7 @@ export namespace AutoMovieEngineMotionOscillator {
 
   /** The admissible support response or its physical constraints. */
   export type ISupportResult =
-    IAutoMovieResult<ISupportResponse | null, ISupportError>;
+    IAutoMovieResult<ISupportResponse, ISupportError, null>;
 
   /**
    * Prepare a single critically damped support mode from an arriving velocity.

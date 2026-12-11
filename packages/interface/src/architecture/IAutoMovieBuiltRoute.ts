@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
 import type { IAutoMovieRouteError } from "../errors/IAutoMovieRouteError";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
@@ -96,7 +96,7 @@ export namespace IAutoMovieBuiltRoute {
   }
 
   /** A complete route or findings with the available preview progress. */
-  export type IResult = IAutoMovieResult<IRouteAttempt, IError>;
+  export type IResult = IAutoMovieResult<IAutoMovieRouteAttempt.IComplete<IRoute>, IError, IAutoMovieRouteAttempt.IFallback<IRoute>>;
 
   /** The complete route, prefix or position available to preview. */
   export type IRouteAttempt = IAutoMovieRouteAttempt<IRoute>;

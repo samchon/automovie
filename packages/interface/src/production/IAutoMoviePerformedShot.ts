@@ -2,10 +2,10 @@ import type { IAutoMovieShot } from "../cinematics/IAutoMovieShot";
 import type { IAutoMovieBeatEndFootPlant } from "../harness/IAutoMovieBeatEndFootPlant";
 import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
 import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 
 /** A performed shot or findings from the first gate that stopped it. */
-export type IAutoMoviePerformedShot = IAutoMovieResult<IAutoMoviePerformedShot.IData | null, IAutoMovieConstraintError>;
+export type IAutoMoviePerformedShot = IAutoMovieResult<IAutoMoviePerformedShot.IData, IAutoMovieConstraintError, null>;
 
 export namespace IAutoMoviePerformedShot {
   /** Artifacts from the authored performance. */
