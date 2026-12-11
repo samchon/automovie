@@ -38,8 +38,8 @@ export function standingLariatArchetype(
       archetype: "lariat",
       axis: "length",
       value: length,
-      reason: "the rope's catenary between these ends is not representable",
-      fix: prepared.fix,
+      reason: prepared.errors.map(({ reason }) => reason).join(" "),
+      fix: prepared.errors.map(({ fix }) => fix).join(" "),
     });
   const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
   const points: IAutoMovieVector3[] = [];
