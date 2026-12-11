@@ -31,6 +31,7 @@ import {
 import {
   prepareHumanContactFreedomPoint,
 } from "../contact-freedom/prepareHumanContactFreedomPoint";
+import { sampleHumanContactTurnSector } from "../contact-freedom/sampleHumanContactTurnSector";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "./human-arm-trajectory-model/prepareRanged";
@@ -141,7 +142,9 @@ export function prepareHumanArmTrajectoryContactCircle(
     prepareEncodeHumanArm(setup);
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
-  const sector: readonly IAutoMovieQuaternion[] = prepareSector(site);
+  const turning = site.freedom?.type === "slab" && site.freedom.turn !== undefined
+    ? AutoMovieEngineQuaternion.prepareAxisAngle(site.freedom.normal)
+    : undefined;
   const slid: ReturnType<typeof prepareHumanContactFreedomPoint> =
     prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
   const geometryAt: ReturnType<
@@ -458,41 +461,25 @@ export function prepareHumanArmTrajectoryContactCircle(
       return [];
     }
     const preferred: number[][] = search(withTravel(branches));
-    if (preferred.length !== 0 || sector.length === 0) return preferred;
+    if (preferred.length !== 0 || turning === undefined ||
+      site.rotation === undefined || site.freedom?.type !== "slab")
+      return preferred;
     const fromHand: IAutoMovieQuaternion = hands[1] ?? hands[0]!;
-    const turns: IBranch[] = sector
-      .filter((hand) => hands.every((priorHand) =>
-        humanArmTrajectoryPairsAngle(hand, priorHand) > AutoMovieEngineRomTolerance,
-      ))
-      .map((hand) => ({ hand, change: humanArmTrajectoryPairsAngle(fromHand, hand) }))
-      .sort((a, b) => a.change - b.change)
-      .flatMap(({ hand }) => handBranches(hand));
-    return search(withTravel(turns));
-  };
-}
-
-/**
- * A bounded planar contact varies the attitude about its fixed site. Each
- * sampled attitude has its own two-bone swivel circle, using the same angular
- * resolution as the existing swivel sweep.
- */
-function prepareSector(site: IHumanArmTrajectoryModelSite): readonly IAutoMovieQuaternion[] {
-  if (site.rotation === undefined || site.freedom?.type !== "slab" ||
-    site.freedom.turn === undefined || site.freedom.turn.from === site.freedom.turn.to)
+    const asked: IAutoMovieQuaternion = site.rotation;
+    for (const angles of sampleHumanContactTurnSector(site.freedom)) {
+      const turns: IBranch[] = angles
+        .map((angle) => AutoMovieEngineQuaternion.multiply(asked, turning(angle)))
+        .filter((hand) => hands.every((priorHand) =>
+          humanArmTrajectoryPairsAngle(hand, priorHand) > AutoMovieEngineRomTolerance,
+        ))
+        .map((hand) => ({ hand, change: humanArmTrajectoryPairsAngle(fromHand, hand) }))
+        .sort((a, b) => a.change - b.change)
+        .flatMap(({ hand }) => handBranches(hand));
+      const candidates: number[][] = search(withTravel(turns));
+      if (candidates.length !== 0) return candidates;
+    }
     return [];
-  const { from, to } = site.freedom.turn;
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(site.freedom.normal);
-  const count: number = Math.max(2, Math.ceil((to - from) / AutoMovieEngineHingedArmSwivel.STEP));
-  const rotation: IAutoMovieQuaternion = site.rotation;
-  const angles: Set<number> = new Set(Array.from(
-    { length: count + 1 },
-    (_, index) => index === count ? to : from + ((to - from) * index) / count,
-  ));
-  if (site.freedom.bias !== undefined)
-    angles.add(Math.min(to, Math.max(from, site.freedom.bias)));
-  return Array.from(angles, (angle) =>
-    AutoMovieEngineQuaternion.multiply(rotation, turn(angle)),
-  );
+  };
 }
 
 /**
