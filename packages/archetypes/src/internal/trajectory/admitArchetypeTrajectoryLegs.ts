@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * The engine's plan, or its failure thrown as the archetype's refusal.
@@ -8,7 +8,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * @param archetype The name a refusal carries.
  * @param result The engine's result.
  * @returns The plan.
- * @throws {AutoMovieArchetypeRefusal} When the engine refused the trajectory.
+ * @throws {IAutoMovieArchetypeError} When the engine refused the trajectory.
  */
 export function admitArchetypeTrajectoryLegs(
   archetype: string,
@@ -16,7 +16,7 @@ export function admitArchetypeTrajectoryLegs(
 ): IAutoMovieMotionTrajectory.IPlan {
   if (result.success) return result.value;
   const error: IAutoMovieMotionTrajectory.IError = result.errors[0]!;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis: error.path.slice("$input.".length),

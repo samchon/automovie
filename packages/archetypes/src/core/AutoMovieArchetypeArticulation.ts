@@ -86,7 +86,7 @@ export namespace AutoMovieArchetypeArticulation {
    *   listed stays at rest.
    * @returns Posed parts and affordances with every articulation's travel.
    *   Unmoved parts keep their existing records.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, an
+   * @throws {IAutoMovieArchetypeError} For an unknown articulation, an
    *   out-of-range travel, an unmarked follower input, a non-invertible reverse
    *   input, duplicate inputs for one coupled degree of freedom, an unresolved
    *   or cyclic follows chain, or a followed travel outside its range. Model
@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeArticulation {
    * @param archetype Name used in structured refusals.
    * @param rest The admitted rest parts and affordances.
    * @returns A projector for this rest model that validates each travel state.
-   * @throws {AutoMovieArchetypeRefusal} From a projector call for the invalid
+   * @throws {IAutoMovieArchetypeError} From a projector call for the invalid
    *   states described by `pose`.
    */
   export function prepare(

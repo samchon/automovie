@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
@@ -98,8 +98,8 @@ describe("prepareQuadrupedLamenessArchetype", (): void => {
   });
 
   test("refuses a gait other than the walk or the trot on any leg", (): void => {
-    assert.throws(() => prepare({ limb: "leftFore", grade: "subtle" }, [{ kind: "straight", length: 5, gait: "canter" }]), AutoMovieArchetypeRefusal);
-    assert.throws(() => prepare({ limb: "leftFore", grade: "subtle" }, WALK, "gallop"), AutoMovieArchetypeRefusal);
+    assert.throws(() => prepare({ limb: "leftFore", grade: "subtle" }, [{ kind: "straight", length: 5, gait: "canter" }]), isArchetypeError);
+    assert.throws(() => prepare({ limb: "leftFore", grade: "subtle" }, WALK, "gallop"), isArchetypeError);
     assert.doesNotThrow(() => prepare({ limb: "leftFore", grade: "subtle" }, [{ kind: "straight", length: 5, gait: "trot" }], "gallop"));
   });
 });

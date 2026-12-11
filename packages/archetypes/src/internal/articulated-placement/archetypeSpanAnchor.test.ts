@@ -40,7 +40,7 @@ test("reads a carrier without a transform as standing at the model origin", (): 
 
 test("refuses a carrier that is not built yet, listing the built parts", (): void => {
   assert.throws(() => archetypeSpanAnchor("rig", [part("post", null), part("beam", null)], "mast", { x: 0, y: 0, z: 0 }), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "rig",
     axis: "span.anchor",
     value: "mast",
@@ -54,7 +54,7 @@ test("refuses a scaled carrier and one whose turn is not a unit quaternion", ():
     { ...QUARTER, rotation: { x: 0, y: 0, z: 0, w: 1.001 } },
   ])
     assert.throws(() => archetypeSpanAnchor("rig", [part("post", transform)], "post", { x: 0, y: 0, z: 0 }), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "span.anchor",
       value: "post",
       feasible: null,

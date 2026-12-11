@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import type { IPrepareQuadrupedPosePrepared } from "../quadruped-placement/IPrepareQuadrupedPosePrepared";
@@ -278,7 +278,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     sample(lowering);
   } catch (error: unknown) {
     if (!(error instanceof RangeError)) throw error;
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "folded",

@@ -6,7 +6,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
@@ -39,7 +40,7 @@ export function buildCostumeConstruction(
   seed: number | undefined,
   cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArmour.IAssemblyModel> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(
       "armour",
@@ -72,7 +73,7 @@ export function buildCostumeConstruction(
     profile = createArmourProfile(kind, model.name, d, m);
     cells = cellsOf(profile);
   } catch (error: unknown) {
-    if (error instanceof AutoMovieArchetypeRefusal)
+    if (isArchetypeError(error))
       return refusedArchetypeConstruction([error]);
     throw error;
   }

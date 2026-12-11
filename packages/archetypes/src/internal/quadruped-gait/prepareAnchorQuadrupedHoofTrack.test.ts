@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import { prepareAnchorQuadrupedHoofTrack } from "./prepareAnchorQuadrupedHoofTrack";
 import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
@@ -71,7 +72,7 @@ describe("prepareAnchorQuadrupedHoofTrack", (): void => {
   });
 
   test("keeps the refusal of a footprint no surface covers for the read that needs it", (): void => {
-    const refusal: AutoMovieArchetypeRefusal = new AutoMovieArchetypeRefusal({
+    const refusal: IAutoMovieArchetypeError = createArchetypeError({
       kind: "site",
       archetype: "horse",
       axis: "footing",

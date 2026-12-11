@@ -4,7 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeStageFittedCarrier } from "../../props/AutoMovieArchetypeStageFittedCarrier";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IStageFittedCarrierEnvelope } from "./IStageFittedCarrierEnvelope";
@@ -25,9 +27,9 @@ export function createStageFittedCarrierArchetype(
     display,
     id = "stageFittedCarrier",
   }: AutoMovieArchetypeStageFittedCarrier.IParams = params;
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   if (id === display?.id)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "stageFittedCarrier",
       axis: "id",
@@ -43,7 +45,7 @@ export function createStageFittedCarrierArchetype(
     try {
       envelope = envelopeStageFittedCarrier(display);
     } catch (error) {
-      if (!(error instanceof AutoMovieArchetypeRefusal)) throw error;
+      if (!(isArchetypeError(error))) throw error;
       errors.push(error);
     }
   if (envelope === undefined || errors.length > 0) return refusedArchetypeConstruction(errors);

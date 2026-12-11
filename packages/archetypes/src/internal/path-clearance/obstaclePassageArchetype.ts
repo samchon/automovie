@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IPassageSearchObstaclePlacement } from "./IPassageSearchObstaclePlacement";
 import { mitrePassageSearch } from "./mitrePassageSearch";
@@ -21,7 +21,7 @@ export function obstaclePassageArchetype(
   participant: AutoMovieArchetypePassage.IParticipant,
 ): IAutoMovieCrowdAgent.IObstacle {
   if (participant.footprint.radius !== 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: participant.id,
       axis: "footprint.radius",

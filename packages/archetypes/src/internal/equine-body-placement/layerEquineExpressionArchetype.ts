@@ -15,7 +15,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMo
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { EQUINE_EXPRESSION_CONSTANTS_CARRIAGES } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_CARRIAGES";
 import { EQUINE_EXPRESSION_CONSTANTS_CHEW_DEGREES } from "../equine-animation-data/EQUINE_EXPRESSION_CONSTANTS_CHEW_DEGREES";
@@ -70,7 +70,7 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     speciesQuadrupedArchetype(animal);
   if (species.nodding !== EquineNodding)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "animal",

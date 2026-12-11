@@ -34,7 +34,7 @@ test("halves a saddle's lattice until its bilinear error s^2 / 4 meets the toler
 
 test("refuses a lattice past a million samples, with the advice it is given", (): void => {
   assert.throws(() => bakeTerrainHeight("parcel", ORIGIN, { width: 8, depth: 8 }, 4, 1e-12, ({ x, z }) => x * z, "widen the paths"), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "parcel",
     axis: "samples",
     feasible: { kind: "range", minimum: null, maximum: 1_000_000, unit: "samples" },

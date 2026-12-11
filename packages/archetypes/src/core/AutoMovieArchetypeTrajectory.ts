@@ -35,7 +35,7 @@ import { planArchetypeTrajectoryTimed as archetypeTrajectoryTimedPlan } from "..
  *
  * The engine's `AutoMovieEngineMotionTrajectoryPlanner` plans both forms; this namespace
  * keeps the archetype rides' names for its contract and turns the engine's
- * failures into `AutoMovieArchetypeRefusal`s with the same fields. A
+ * failures into `IAutoMovieArchetypeError`s with the same fields. A
  * `transition` eases each join where the curvature would step with a clothoid,
  * so a steering wheel or a lean read from it never jumps.
  *
@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeTrajectory {
    * @param archetype The name a refusal carries.
    * @param trajectory The trajectory, or its plan.
    * @param limit The greatest lean, degrees.
-   * @throws {AutoMovieArchetypeRefusal} When a bend taken at the fastest its
+   * @throws {IAutoMovieArchetypeError} When a bend taken at the fastest its
    *   trajectory lets it be taken needs more lean than the limit: without speed
    *   marks, at the turn's radius, giving the least radius at the cruising
    *   speed; with marks, at the mark that sets the leg's top speed, giving the
@@ -243,7 +243,7 @@ export namespace AutoMovieArchetypeTrajectory {
    * @param least The least radius the support follows, metres.
    * @param reason Why, as a refusal states it after the radius, such as `needs
    *   more steering than the car's lock gives`.
-   * @throws {AutoMovieArchetypeRefusal} At the first bend tighter than `least`:
+   * @throws {IAutoMovieArchetypeError} At the first bend tighter than `least`:
    *   its radius field with the least radius, naming the second on a timed
    *   trajectory.
    */
@@ -263,7 +263,7 @@ export namespace AutoMovieArchetypeTrajectory {
    * @param trajectory The trajectory.
    * @returns The plan; a trajectory using none of the optional members plans to the
    *   same instants and states, bit for bit, as before they existed.
-   * @throws {AutoMovieArchetypeRefusal} When the trajectory has no leg, a length,
+   * @throws {IAutoMovieArchetypeError} When the trajectory has no leg, a length,
    *   radius, cruising speed or given rate is not positive, a rate is missing
    *   where the trajectory speeds up or slows, a turn's angle is zero, a speed is
    *   negative, the speed marks do not give one per leg, `endSpeed` is given
@@ -290,7 +290,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   second, positive.
    * @param reason Why, as a refusal states it after the stretch, such as `turns
    *   the steering wheel faster than a driver's hands`.
-   * @throws {AutoMovieArchetypeRefusal} At the first curvature step, naming the
+   * @throws {IAutoMovieArchetypeError} At the first curvature step, naming the
    *   leg after it and asking for a `transition`; else at the first clothoid
    *   whose curvature turns faster than the bound, naming its leg or
    *   `trajectory.transition` with the shortest length that keeps within it.
@@ -315,7 +315,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   increasing.
    * @returns The plan; the rides read it like any trajectory, and refuse it where
    *   it bends or goes faster than they allow, naming the second.
-   * @throws {AutoMovieArchetypeRefusal} When there are fewer than two samples,
+   * @throws {IAutoMovieArchetypeError} When there are fewer than two samples,
    *   seconds do not increase, or an interior hold cannot preserve its facing.
    */
   export function timed(archetype: string, samples: readonly ISample[]): IPlan {

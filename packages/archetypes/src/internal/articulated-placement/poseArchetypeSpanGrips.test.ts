@@ -47,7 +47,7 @@ test("turns a held grip's +X onto the line at its own origin, keeping the side i
 
 test("refuses one grip held by two lines along different axes", (): void => {
   assert.throws(() => poseArchetypeSpanGrips("rope", [span("a", 0.1), span("b", 0.1)], [UPRIGHT, LEVEL], [GRIP]), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "grip",
     feasible: null,
   });

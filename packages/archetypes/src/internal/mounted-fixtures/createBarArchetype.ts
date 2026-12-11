@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetyp
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BAR_BANDS } from "./BAR_BANDS";
 import { BAR_GAP } from "./BAR_GAP";
@@ -24,7 +24,7 @@ export function createBarArchetype(
   AutoMovieArchetypeBar.Affordance,
   AutoMovieArchetypeBar.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBar.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBar.Dimension>(
       "bar",

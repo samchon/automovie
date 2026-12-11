@@ -22,7 +22,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export interface ICafeKitParams extends IAutoMovieFurnishingLayout {
     /**
      * Positive integer count of dining groups. A count the room cannot hold is
-     * refused with an `AutoMovieArchetypeRefusal` at `tables` whose feasible
+     * refused with an `IAutoMovieArchetypeError` at `tables` whose feasible
      * maximum is the count that fits.
      */
     readonly tables: number;
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export interface IOfficeKitParams extends IAutoMovieFurnishingLayout {
     /**
      * Positive integer count of desk groups. A count the room cannot hold is
-     * refused with an `AutoMovieArchetypeRefusal` at `desks` whose feasible
+     * refused with an `IAutoMovieArchetypeError` at `desks` whose feasible
      * maximum is the count that fits.
      */
     readonly desks: number;
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export interface IGymKitParams extends IAutoMovieFurnishingLayout {
     /**
      * Positive integer count of free-weight stations. A count the room cannot
-     * hold is refused with an `AutoMovieArchetypeRefusal` at `stations` whose
+     * hold is refused with an `IAutoMovieArchetypeError` at `stations` whose
      * feasible maximum is the count that fits.
      */
     readonly stations: number;

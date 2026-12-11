@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IKeyboardHardwareDrawResult } from "./IKeyboardHardwareDrawResult";
 import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
@@ -32,7 +32,7 @@ export function drawKeyboardHardware<Id extends string>(
 ): AutoMovieArchetype.IAdmission<IKeyboardHardwareDrawResult<Id>> {
   if (!Object.hasOwn(KEYBOARD_HARDWARE_BANDS, kind))
     return refuseArchetypeVariant("keyboard", "kind", kind, KEYBOARD_HARDWARE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawKeyboardHardware: AutoMovieArchetypeDrawSession<KeyboardHardwareDimension> =
     new AutoMovieArchetypeDrawSession<KeyboardHardwareDimension>(
       "keyboard",

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeLaceUpShoe } from "../../props/AutoMovieArchetypeLaceUpShoe";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -15,7 +15,7 @@ export function createLaceUpShoeArchetype(
   params: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLaceUpShoe.Dimension>(
     "laceUpShoe",
     { width: "m", length: "m" },

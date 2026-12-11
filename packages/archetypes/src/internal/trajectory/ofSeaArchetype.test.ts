@@ -23,7 +23,7 @@ describe("ofSeaArchetype", (): void => {
   test("refuses a negative height and one whose spectrum is unrepresentable", (): void => {
     for (const height of [-1, Number.MIN_VALUE, Number.MAX_VALUE])
       assert.throws(() => ofSeaArchetype({ height, seed: 24 }), {
-        name: "AutoMovieArchetypeRefusal",
+        domain: "archetype",
         axis: "height",
         value: height,
       });

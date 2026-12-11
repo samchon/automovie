@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
@@ -27,7 +27,7 @@ export function linesCartArchetype(
       (a: { id: string }): boolean => a.id === "leftLine",
     )
   )
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "cart",
       axis: "kind",

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineFootworkInstant } from "./IEquineFootworkInstant";
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
@@ -52,7 +52,7 @@ function prepare(
 /** The refusal of the first leg's footwork for the reason given. */
 function refused(reason: RegExp): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieArchetypeRefusal &&
+    isArchetypeError(error) &&
     error.axis === "legs[0].equineFootwork" &&
     reason.test(error.reason);
 }

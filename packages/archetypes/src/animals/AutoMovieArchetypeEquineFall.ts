@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeEquineFall {
    * @param cue The fall.
    * @returns The ride up to the fall, then the fall, the lying hold and the
    *   rise.
-   * @throws {AutoMovieArchetypeRefusal} For unprepared ground, a fall started
+   * @throws {IAutoMovieArchetypeError} For unprepared ground, a fall started
    *   at a halt, outside the ride or above `FALL_SPEED`, or a drop or slide
    *   that is not positive or a drop longer than the slide's time.
    */

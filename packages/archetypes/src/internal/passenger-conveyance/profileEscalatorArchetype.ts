@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 
@@ -17,7 +17,7 @@ export function profileEscalatorArchetype(
     (d.lowerRadius! + d.upperRadius!) * (1 - Math.cos(angle));
   const straight: number = (d.rise! - curves) / Math.sin(angle);
   if (straight <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "escalator",
       axis: "rise",

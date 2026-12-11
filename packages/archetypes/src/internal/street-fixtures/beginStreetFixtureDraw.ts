@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { fixtureDrawStreetFixture } from "../mounted-fixtures/fixtureDrawStreetFixture";
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
@@ -25,7 +25,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param seed The seed for unresolved choices.
  * @param acoustic Its acoustic class, which a composite declares.
  * @returns The dimensions and a builder for the selected fixture.
- * @throws {AutoMovieArchetypeRefusal} For a supplied model or dimension the
+ * @throws {IAutoMovieArchetypeError} For a supplied model or dimension the
  *   fixed fixture cannot admit.
  */
 export function beginStreetFixtureDraw<Id extends string>(
@@ -38,7 +38,7 @@ export function beginStreetFixtureDraw<Id extends string>(
 ): AutoMovieArchetype.IAdmission<IStreetFixtureDrawFixture<Id>> {
   if (!Object.hasOwn(STREET_FIXTURE_BANDS, kind))
     return refuseArchetypeVariant("streetFixture", "kind", kind, STREET_FIXTURE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStreetFixture.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "streetFixture",

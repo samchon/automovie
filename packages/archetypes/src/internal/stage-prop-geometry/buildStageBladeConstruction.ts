@@ -10,7 +10,7 @@ import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
 import type { StageBladeConstructionDecorate } from "./StageBladeConstructionDecorate";
 import type { StageBladeConstructionSpan } from "./StageBladeConstructionSpan";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -42,7 +42,7 @@ export function buildStageBladeConstruction(
 > {
   if (!Object.hasOwn(STAGE_BLADE_PROFILES, kind))
     return refuseArchetypeVariant("stageBladeProp", "kind", kind, STAGE_BLADE_PROFILES);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const profile: (typeof STAGE_BLADE_PROFILES)[AutoMovieArchetypeStageBladeProp.Kind] =
     STAGE_BLADE_PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageBladeProp.Dimension> =

@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeQuadrupedLead {
    * @param id Name for the rein affordance on the actual lead midpoint.
    * @param tack Positive finite lengths in metres. Width must fit the neck.
    * @param archetype Producer name used in admission reports.
-   * @throws {AutoMovieArchetypeRefusal} For nonpositive lengths, a collar wider
+   * @throws {IAutoMovieArchetypeError} For nonpositive lengths, a collar wider
    *   than the neck, or an unrepresentable lead aperture.
    * @throws {RangeError} For degenerate neck geometry.
    */

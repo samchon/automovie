@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import type { IWornPropDrawPrepareResult } from "./IWornPropDrawPrepareResult";
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
@@ -20,7 +20,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params Optional ID and finite fixed values accepted by that record.
  * @param seed Numeric seed or undefined for the original band defaults.
  * @returns The four admitted dimensions and a builder using the same draw.
- * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
+ * @throws {IAutoMovieArchetypeError} If a fixed value is inadmissible.
  */
 export function prepareWornPropDraw<Id extends WornPropDrawAffordance>(
   kind: WornPropDrawKind,
@@ -29,7 +29,7 @@ export function prepareWornPropDraw<Id extends WornPropDrawAffordance>(
 ): AutoMovieArchetype.IAdmission<IWornPropDrawPrepareResult<Id>> {
   if (!Object.hasOwn(WORN_PROP_DRAW_BANDS, kind))
     return refuseArchetypeVariant("wearable", "kind", kind, WORN_PROP_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<WornPropDrawDimension> =
     new AutoMovieArchetypeDrawSession<WornPropDrawDimension>(
       "wearable",

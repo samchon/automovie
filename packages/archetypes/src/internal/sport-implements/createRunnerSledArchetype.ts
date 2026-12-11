@@ -15,7 +15,7 @@ import { RUNNER_SLED_RUNNER } from "./RUNNER_SLED_RUNNER";
 import { RUNNER_SLED_RUNNER_HEIGHT } from "./RUNNER_SLED_RUNNER_HEIGHT";
 import { RUNNER_SLED_SEAT } from "./RUNNER_SLED_SEAT";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
@@ -26,7 +26,7 @@ export function createRunnerSledArchetype(
   params: AutoMovieArchetypeRunnerSled.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>(
       "runnerSled",

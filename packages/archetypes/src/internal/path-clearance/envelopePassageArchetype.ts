@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 /**
@@ -62,7 +62,7 @@ export function envelopePassageArchetype(
     }
   }
   if (low.x === Infinity)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "passage",
       axis: "ride",

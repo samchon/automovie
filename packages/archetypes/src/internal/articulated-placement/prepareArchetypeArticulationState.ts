@@ -7,7 +7,7 @@ import type {
   IAutoMovieAffordanceArticulation,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Resolves authored articulation inputs to independent leaders, reversing only
@@ -18,7 +18,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * @param articulations The model's articulation ids.
  * @returns A reader from authored travels to one travel per independently
  *   driven leader, without changing the authored state.
- * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, an
+ * @throws {IAutoMovieArchetypeError} For an unknown articulation, an
  *   out-of-range travel, a non-reversible follower, a non-invertible or
  *   unresolved coupling, a follows cycle, or two inputs driving the same
  *   leader. Redundant inputs are refused too, so input order never decides
@@ -42,7 +42,7 @@ export function prepareArchetypeArticulationState(
           const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
             at,
           );
-          throw new AutoMovieArchetypeRefusal({
+          throw createArchetypeError({
             kind: "articulation",
             archetype,
             axis: at.id,
@@ -59,7 +59,7 @@ export function prepareArchetypeArticulationState(
             fix: "set the travel inside the articulation's range",
           });
         }
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "articulation",
           archetype,
           axis: error.type === "reference" ? "articulation" : error.id,
@@ -85,7 +85,7 @@ export function prepareArchetypeArticulationState(
       }
       const { id: leader, travel } = resolved.value;
       if (inputs.has(leader))
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "articulation",
           archetype,
           axis: id,

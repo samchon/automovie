@@ -132,7 +132,7 @@ test("refuses a later piece entering an earlier clearance at its role", (): void
         a: piece({ kind: "wall", wall: "-z", offset: 1 }, { clear: [{ depth: 1.067 }] }),
         b: piece({ kind: "at", at: { x: -3.7, z: -1.8 } }),
       }),
-    { name: "AutoMovieArchetypeRefusal", axis: "b", reason: "the box overlaps a/clear/front" },
+    { domain: "archetype", axis: "b", reason: "the box overlaps a/clear/front" },
   );
 });
 

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { ISmokingPropDrawModel } from "./ISmokingPropDrawModel";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import type { ISmokingPropDrawPrepareResult } from "./ISmokingPropDrawPrepareResult";
@@ -25,7 +25,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   for the original defaults.
  * @param kind The saved kind whose recipe is used.
  * @returns The builder and dimensions the named producer reads.
- * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
+ * @throws {IAutoMovieArchetypeError} When the model or a fixed parameter lies
  *   outside its admitted recipe.
  */
 export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
@@ -35,7 +35,7 @@ export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
 ): AutoMovieArchetype.IAdmission<ISmokingPropDrawPrepareResult<Id>> {
   if (!Object.hasOwn(SMOKING_PROP_DRAW_BANDS, kind))
     return refuseArchetypeVariant("smoking", "kind", kind, SMOKING_PROP_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<SmokingPropDrawDimension> =
     new AutoMovieArchetypeDrawSession<SmokingPropDrawDimension>(
       "smoking",

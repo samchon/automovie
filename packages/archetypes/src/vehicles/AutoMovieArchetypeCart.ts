@@ -980,7 +980,7 @@ export namespace AutoMovieArchetypeCart {
    *   axle, or grounded front/rear axles with the declared drawbar hinge.
    * @throws {RangeError} For another producer, invalid wheel-axis geometry or a
    *   front steering pivot outside its axle.
-   * @throws {AutoMovieArchetypeRefusal} If the selected variant lacks a
+   * @throws {IAutoMovieArchetypeError} If the selected variant lacks a
    *   required wheel/steering affordance, including a pushed carrier without
    *   towing roles.
    */
@@ -1009,7 +1009,7 @@ export namespace AutoMovieArchetypeCart {
    * @returns The towed sheet.
    * @throws {RangeError} For another producer's model or wheels that do not
    *   share one axle.
-   * @throws {AutoMovieArchetypeRefusal} For a kind without a coupling or towing
+   * @throws {IAutoMovieArchetypeError} For a kind without a coupling or towing
    *   wheels, such as a pushed trolley.
    */
   export function towed(
@@ -1032,7 +1032,7 @@ export namespace AutoMovieArchetypeCart {
    *   a film second; each driving line's held run then ends at that palm
    *   instead of its fixed material end.
    * @returns The four lines, the traces first, left before right.
-   * @throws {AutoMovieArchetypeRefusal} When the cart is not a horse's
+   * @throws {IAutoMovieArchetypeError} When the cart is not a horse's
    *   two-wheeled cart.
    */
   export function lines(

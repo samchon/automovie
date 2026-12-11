@@ -49,14 +49,14 @@ test("takes an affordance end at the affordance's origin, as a copy", (): void =
 
 test("refuses an end on a part or an affordance the model lacks, listing what it has", (): void => {
   assert.throws(() => locateSpanArchetype("rig", { type: "part", part: "mast", at: { x: 0, y: 0, z: 0 } }, PARTS, AFFORDANCES), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "parameter",
     axis: "span",
     value: "mast",
     feasible: { kind: "alternatives", values: ["post", "base"] },
   });
   assert.throws(() => locateSpanArchetype("rig", { type: "affordance", affordance: "cleat" }, PARTS, AFFORDANCES), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "affordance",
     axis: "span",
     value: "cleat",

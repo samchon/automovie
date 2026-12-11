@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeEquineCutting {
    * @param cow The cow's timed marks, in order.
    * @param cut The declared reaction, offset and herd line.
    * @returns The horse's timed marks, for `AutoMovieArchetypeTrajectory.timed`.
-   * @throws {AutoMovieArchetypeRefusal} For a malformed cut, a cow on the
+   * @throws {IAutoMovieArchetypeError} For a malformed cut, a cow on the
    *   herd's side of the line, a mirrored speed beyond the fastest gait, or two
    *   reversals closer than the reaction time.
    */

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
@@ -45,7 +45,7 @@ export function createCartArchetype(
     case "carriage":
       return createCarriageArchetype(params, seed);
   }
-  return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+  return refusedArchetypeConstruction([createArchetypeError({
     kind: "parameter",
     archetype: "cart",
     axis: "kind",

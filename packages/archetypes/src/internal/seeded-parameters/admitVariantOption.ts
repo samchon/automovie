@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 
 /**
  * A saved value narrowed to the alternatives one variant makes.
@@ -14,7 +14,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * @param alternatives The variant's own alternatives; none for a variant that
  *   has none.
  * @returns The matching alternative, or undefined when no value was given.
- * @throws {AutoMovieArchetypeRefusal} When a value is given that is not one of
+ * @throws {IAutoMovieArchetypeError} When a value is given that is not one of
  *   the alternatives.
  */
 export function admitVariantOption<Value extends string, Narrow extends Value>(
@@ -28,7 +28,7 @@ export function admitVariantOption<Value extends string, Narrow extends Value>(
     (alternative: Narrow): boolean => alternative === value,
   );
   if (found !== undefined) return found;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis,

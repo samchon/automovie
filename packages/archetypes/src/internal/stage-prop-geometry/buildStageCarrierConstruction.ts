@@ -1,7 +1,8 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
@@ -40,7 +41,7 @@ export function buildStageCarrierConstruction(
 > {
   if (!Object.hasOwn(HOLSTER_BANDS, kind))
     return refuseArchetypeVariant("holster", "kind", kind, HOLSTER_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension>(
       "holster",
@@ -57,7 +58,7 @@ export function buildStageCarrierConstruction(
   const slots: number = params.slots ?? slotted?.slots ?? 0;
   if (params.slots !== undefined &&
       (capacity === undefined || !Number.isInteger(slots) || slots < 1 || slots > capacity))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "holster",
       axis: "slots",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { camelQuadrupedLocomotionArchetype } from "./camelQuadrupedLocomotionArchetype";
 
@@ -26,7 +26,7 @@ describe("camelQuadrupedLocomotionArchetype", (): void => {
           pace: [{ speed: 0.5, stride: 0.9, foreStance: 0.3, hindStance: 0.3 }],
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal && error.axis === "table.gaits.pace.rows",
+        isArchetypeError(error) && error.axis === "table.gaits.pace.rows",
     );
   });
 });

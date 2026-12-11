@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ICartBuild } from "./ICartBuild";
@@ -25,7 +25,7 @@ export function buildCartConstruction(
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>(
       "cart",

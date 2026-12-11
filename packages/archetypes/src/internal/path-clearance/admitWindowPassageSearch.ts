@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Refuse a window that does not run forward or a step that is not positive.
@@ -10,7 +10,7 @@ export function admitWindowPassageSearch(
   step: number,
 ): void {
   if (to <= from)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "to",
@@ -20,7 +20,7 @@ export function admitWindowPassageSearch(
       fix: "give seconds with the last after the first",
     });
   if (step <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "step",

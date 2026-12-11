@@ -2,7 +2,7 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
 import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "./MULE_RECIPE_MEASURES";
@@ -20,7 +20,7 @@ export function createMuleArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
       MULE_RECIPE_ARCHETYPE,

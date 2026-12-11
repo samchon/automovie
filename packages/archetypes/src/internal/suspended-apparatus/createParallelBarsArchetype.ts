@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
 import { PARALLEL_BARS_BANDS } from "./PARALLEL_BARS_BANDS";
@@ -24,7 +24,7 @@ export function createParallelBarsArchetype(
   AutoMovieArchetypeParallelBars.Affordance,
   AutoMovieArchetypeParallelBars.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension>(
       "parallelBars",

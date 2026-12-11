@@ -3,7 +3,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
@@ -30,7 +32,7 @@ export function createCohortQuadruped<Cohort extends string>(
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [...(props.errors ?? [])];
+  const errors: IAutoMovieArchetypeError[] = [...(props.errors ?? [])];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
     new AutoMovieArchetypeDrawSession(
       props.kind,
@@ -65,7 +67,7 @@ export function createCohortQuadruped<Cohort extends string>(
     const reference: ICreateCohortQuadrupedReference | undefined =
       props.references[key];
     if (reference === undefined) {
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         kind: "parameter",
         archetype: props.kind,
         axis: "cohort",
@@ -93,7 +95,7 @@ export function createCohortQuadruped<Cohort extends string>(
         withersHeight: reference.withers,
         girth: reference.girth,
       });
-    const equipment: AutoMovieArchetypeRefusal[] = [];
+    const equipment: IAutoMovieArchetypeError[] = [];
     const lead: IQuadrupedLeadPlan | undefined =
       props.params.lead === undefined
         ? undefined
@@ -102,7 +104,7 @@ export function createCohortQuadruped<Cohort extends string>(
     try {
       addition = props.prepare?.(rig, key, equipment);
     } catch (error) {
-      if (!(error instanceof AutoMovieArchetypeRefusal)) throw error;
+      if (!(isArchetypeError(error))) throw error;
       equipment.push(error);
     }
     for (const error of equipment)
@@ -110,7 +112,7 @@ export function createCohortQuadruped<Cohort extends string>(
         errors.push(
           supplied !== undefined || candidates.length === 1
             ? error
-            : new AutoMovieArchetypeRefusal({
+            : createArchetypeError({
                 kind: error.kind,
                 archetype: error.archetype,
                 axis: error.axis,
@@ -149,7 +151,7 @@ export function createCohortQuadruped<Cohort extends string>(
   }
   const selected: Cohort | undefined = draw.model("cohort", fixed, models).name;
   if (selected === undefined)
-    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+    return refusedArchetypeConstruction([createArchetypeError({
       kind: "parameter",
       archetype: props.kind,
       axis: "cohort",
@@ -197,7 +199,7 @@ export function createCohortQuadruped<Cohort extends string>(
   ): boolean {
     if (value !== undefined && value > 0) return true;
     if (!errors.some((error) => error.axis === axis))
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         kind: "parameter",
         archetype: props.kind,
         axis,

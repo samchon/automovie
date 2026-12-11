@@ -20,7 +20,7 @@ test("refuses a box past a wall with the origin range that keeps it inside", ():
   assert.throws(
     () => claimFurnishingRect("chair", "chair-1", "chair", locateFurnishingRect(MODEL, UNIT, 9.8, 2, 0), ROOM, new Map()),
     {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       kind: "site",
       archetype: "chair",
       axis: "chair.x",

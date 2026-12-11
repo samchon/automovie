@@ -32,7 +32,7 @@ const PARAMS: AutoMovieArchetypeEquineFordPlan.IParams = {
 };
 
 describe("AutoMovieArchetypeEquineFord", (): void => {
-  const clip: ReturnType<typeof AutoMovieArchetypeEquineFord.create> = AutoMovieArchetypeEquineFord.create(HORSE, PARAMS);
+  const clip = requireArchetypeFixture(AutoMovieArchetypeEquineFord.create(HORSE, PARAMS));
 
   function displayed(seconds: number): IAutoMovieTransform[] {
     const sample: ReturnType<typeof clip.sample> = clip.sample(seconds);
@@ -93,10 +93,10 @@ describe("AutoMovieArchetypeEquineFord", (): void => {
   });
 
   test("lets landing own a second shared with the end of the first handoff", (): void => {
-    const coincident: typeof clip = AutoMovieArchetypeEquineFord.create(HORSE, {
+    const coincident: typeof clip = requireArchetypeFixture(AutoMovieArchetypeEquineFord.create(HORSE, {
       ...PARAMS,
       swim: { ...PARAMS.swim, length: SPEED * HANDOFF },
-    });
+    }));
     const shared: number = coincident.events.land;
     assert.equal(coincident.events.swim, shared);
     assert.deepEqual(

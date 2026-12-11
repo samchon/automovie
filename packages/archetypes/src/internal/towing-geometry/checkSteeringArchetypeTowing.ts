@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 
@@ -25,7 +25,7 @@ export function checkSteeringArchetypeTowing<Id extends string, D extends string
       );
     }
     if (most > lock)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: trailer.archetype,
         axis: "front",

@@ -297,7 +297,7 @@ export namespace AutoMovieArchetypeCannon {
    *   orientation.
    * @throws {RangeError} For another producer/kind or invalid wheel-axis
    *   geometry.
-   * @throws {AutoMovieArchetypeRefusal} If a required wheel-spin affordance is
+   * @throws {IAutoMovieArchetypeError} If a required wheel-spin affordance is
    *   absent.
    */
   export function towing(

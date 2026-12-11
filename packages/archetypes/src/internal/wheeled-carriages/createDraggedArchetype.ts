@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -29,7 +30,7 @@ export function createDraggedArchetype(
   const d: Record<AutoMovieArchetypeDragged.Dimension, number> = {
     ...DRAGGED_SIZES[params.kind],
   };
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDragged.Dimension>(
       "dragged",
@@ -40,7 +41,7 @@ export function createDraggedArchetype(
     const value: number = params[key] ?? d[key];
     d[key] = value;
     if (!Number.isFinite(value) || value <= 0) {
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         kind: "parameter",
         archetype: "dragged",
         axis: key,

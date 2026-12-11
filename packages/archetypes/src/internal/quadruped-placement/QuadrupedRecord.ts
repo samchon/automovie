@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 
 /**
@@ -8,7 +8,7 @@ import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRe
  * inside the package import without importing the quadruped's producers.
  * @param animal The animal, at rest or posed.
  * @returns Its record.
- * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+ * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
  */
 export function QuadrupedRecord(animal: {
   archetype: string;
@@ -16,7 +16,7 @@ export function QuadrupedRecord(animal: {
 }): AutoMovieArchetypeQuadruped.IRecord {
   const found: IAutoMovieArchetypeRecord | undefined = animal.record;
   if (found?.kind !== "quadruped")
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "animal",

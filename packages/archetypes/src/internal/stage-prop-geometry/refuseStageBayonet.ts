@@ -1,10 +1,11 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Describe a gun the bayonet cannot fit.
  */
-export function refuseStageBayonet(gunId: string | undefined): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
+export function refuseStageBayonet(gunId: string | undefined): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype: "stageBayonet",
     axis: "gun",

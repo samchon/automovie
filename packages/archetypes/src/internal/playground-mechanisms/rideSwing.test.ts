@@ -4,7 +4,8 @@ import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVecto
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { rideSwing } from "./rideSwing";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -24,8 +25,8 @@ function defined(value: number | undefined, label: string): number {
   return value;
 }
 
-function refusal(thrown: unknown): AutoMovieArchetypeRefusal {
-  assert(thrown instanceof AutoMovieArchetypeRefusal, String(thrown));
+function refusal(thrown: unknown): IAutoMovieArchetypeError {
+  assert(isArchetypeError(thrown), String(thrown));
   return thrown;
 }
 
@@ -85,7 +86,7 @@ describe("rideSwing", (): void => {
   test("refuses a start of 60 degrees or more either way, naming the start", (): void => {
     const swing = requireArchetypeFixture(AutoMovieArchetypeSwing.create({}, 3));
     for (const start of [60, -60, 75]) {
-      const thrown: AutoMovieArchetypeRefusal = refusal(caught((): unknown => rideSwing(swing, PLACEMENT, { ...RIDE, start })));
+      const thrown: IAutoMovieArchetypeError = refusal(caught((): unknown => rideSwing(swing, PLACEMENT, { ...RIDE, start })));
       assert.equal(thrown.axis, "start");
       assert.equal(thrown.value, start);
     }
@@ -94,7 +95,7 @@ describe("rideSwing", (): void => {
   test("refuses a negative increment or one of 15 degrees or more, naming the increment", (): void => {
     const swing = requireArchetypeFixture(AutoMovieArchetypeSwing.create({}, 3));
     for (const increment of [-1, 15, 20]) {
-      const thrown: AutoMovieArchetypeRefusal = refusal(caught((): unknown => rideSwing(swing, PLACEMENT, { ...RIDE, increment })));
+      const thrown: IAutoMovieArchetypeError = refusal(caught((): unknown => rideSwing(swing, PLACEMENT, { ...RIDE, increment })));
       assert.equal(thrown.axis, "increment");
       assert.equal(thrown.value, increment);
     }

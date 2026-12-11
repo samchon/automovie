@@ -169,7 +169,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    * @param archetype The producer identity reported by a parameter refusal.
    * @param spheres Additional emitted body spheres, in neutral model metres;
    *   defaults to an empty list and is copied during planning.
-   * @throws {AutoMovieArchetypeRefusal} For invalid dimensions, ordinary rig
+   * @throws {IAutoMovieArchetypeError} For invalid dimensions, ordinary rig
    *   fit failure or insufficient authored clearance from an additional
    *   sphere.
    * @throws {RangeError} If an additional sphere has a nonpositive radius.
@@ -205,7 +205,7 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
    *   an empty list, distinct from the ordinary rig envelope.
    * @returns A fixed-size equipment plan with independent additional-sphere
    *   copies, ready for one or more independent emissions.
-   * @throws {AutoMovieArchetypeRefusal} For invalid assembly dimensions or
+   * @throws {IAutoMovieArchetypeError} For invalid assembly dimensions or
    *   insufficient body clearance.
    * @throws {RangeError} For nonpositive additional sphere radii.
    */

@@ -42,7 +42,7 @@ import { reserveFurnishingClearances } from "./reserveFurnishingClearances";
  * @throws {Error} Naming the occurrence and role for a malformed relation or
  *   clearance, a missing, later or other-wall reference, and a clearance
  *   outside the room or entered by a blocked rectangle.
- * @throws {AutoMovieArchetypeRefusal} The `site` refusal `claimFurnishingRect`
+ * @throws {IAutoMovieArchetypeError} The `site` refusal `claimFurnishingRect`
  *   raises for a box outside the room or entering a blocked rectangle, at the
  *   role, or at `overrides.<role>` when an override placed it, with the range
  *   or nearest clear origin that fits.

@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
 import type { IWeaponRackModel } from "./IWeaponRackModel";
@@ -26,7 +26,7 @@ export function createWeaponRackArchetype(
   AutoMovieArchetypeWeaponRack.Affordance,
   AutoMovieArchetypeWeaponRack.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWeaponRack.Dimension>(
       "weaponRack",

@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
 import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
@@ -43,7 +43,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
    */
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis,

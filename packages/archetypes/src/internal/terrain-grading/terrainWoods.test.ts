@@ -65,9 +65,9 @@ test("refuses a bad spacing, scale, species, outline or count", (): void => {
   assert.throws(() => terrainWoods(CONTEXT, recipe({ outline: [{ x: 0, z: 5 }, { x: 40, z: 5 }, { x: 40, z: 30 }] }), GROUND, open), /strictly inside the parcel/);
   for (const count of [0, 100_001])
     assert.throws(() => terrainWoods(CONTEXT, recipe({ count }), GROUND, open), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "woods.stand.count",
       value: count,
     });
-  assert.throws(() => terrainWoods(CONTEXT, recipe({ count: 10_000 }), GROUND, open), { name: "AutoMovieArchetypeRefusal", axis: "woods.stand.count" });
+  assert.throws(() => terrainWoods(CONTEXT, recipe({ count: 10_000 }), GROUND, open), { domain: "archetype", axis: "woods.stand.count" });
 });

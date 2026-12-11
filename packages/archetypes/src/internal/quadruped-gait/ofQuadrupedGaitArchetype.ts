@@ -1,11 +1,11 @@
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Looks up one gait's table. */
 export function ofQuadrupedGaitArchetype(species: AutoMovieArchetypeQuadrupedGait.ClockSource, gait: AutoMovieArchetypeQuadrupedGait.Gait): AutoMovieArchetypeQuadrupedGait.IGait {
   const found: AutoMovieArchetypeQuadrupedGait.IGait | undefined = species.table.gaits[gait];
   if (found === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: species.archetype,
       axis: "gait",

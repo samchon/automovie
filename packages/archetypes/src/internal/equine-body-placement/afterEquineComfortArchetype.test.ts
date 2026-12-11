@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineComfortArchetype } from "./afterEquineComfortArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -42,6 +42,6 @@ describe("afterEquineComfortArchetype", (): void => {
       [{ kind: "shake", from: halted / 2, seconds: 1 }],
       [{ kind: "paw", side: "left", strokes: 0, from: halted, seconds: 2 }],
     ] satisfies Parameters<typeof afterEquineComfortArchetype>[2][];
-    for (const acts of cases) assert.throws((): unknown => afterEquineComfortArchetype(horse, ride, acts), AutoMovieArchetypeRefusal);
+    for (const acts of cases) assert.throws((): unknown => afterEquineComfortArchetype(horse, ride, acts), isArchetypeError);
   });
 });

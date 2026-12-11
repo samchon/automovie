@@ -4,7 +4,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
 import { LOAD_BANDS } from "../load-models/LOAD_BANDS";
 import { LOAD_CONTENTS } from "../load-models/LOAD_CONTENTS";
@@ -20,7 +21,7 @@ export function createLoadArchetype(
   AutoMovieArchetypeLoad.Affordance,
   AutoMovieArchetypeLoad.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLoad.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLoad.Dimension>(
       "load",
@@ -39,7 +40,7 @@ export function createLoadArchetype(
   const load: number = params.load ?? 0;
   const most: number = kind === "sack" ? 0 : LOAD_CONTENTS;
   if (!Number.isFinite(load) || load < 0 || load > most)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "load",
       axis: "load",

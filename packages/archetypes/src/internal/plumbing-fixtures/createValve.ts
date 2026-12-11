@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchet
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IValveModel } from "./IValveModel";
 import { VALVE_BANDS } from "./VALVE_BANDS";
@@ -30,7 +30,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   dimension left free inside its band; absent, the first model and the
  *   middle of each band.
  * @returns The valve.
- * @throws {AutoMovieArchetypeRefusal} For a model the sheet does not list, or a
+ * @throws {IAutoMovieArchetypeError} For a model the sheet does not list, or a
  *   fixed dimension outside its band.
  */
 export function createValve(
@@ -40,7 +40,7 @@ export function createValve(
   AutoMovieArchetypeValve.Affordance,
   AutoMovieArchetypeValve.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeValve.Dimension>(
       "valve",

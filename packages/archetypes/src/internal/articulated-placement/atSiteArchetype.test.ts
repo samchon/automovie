@@ -38,7 +38,7 @@ test("refuses a coordinate outside zero through one by its affordance axis", ():
     ["v", 0.5, -0.5],
   ] satisfies ["u" | "v", number, number][])
     assert.throws(() => atSiteArchetype("fixture", TREAD, u, v), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       kind: "site",
       axis: `tread.${axis}`,
       feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },

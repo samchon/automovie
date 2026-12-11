@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieAr
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IEquineEdgeEdge } from "../equine-body-placement/IEquineEdgeEdge";
 import type { IEquineLateralWindow } from "../equine-body-placement/IEquineLateralWindow";
@@ -36,7 +36,7 @@ import type { IEquineFootworkSlide } from "./IEquineFootworkSlide";
  * @param tail The rigid tail, which bounds a bank slide's sit.
  * @returns Independent registration for the gait selector, event reader, goal
  * sampler, lateral headings and the jump request.
- * @throws {AutoMovieArchetypeRefusal} For an unsupported animal, travel
+ * @throws {IAutoMovieArchetypeError} For an unsupported animal, travel
  * context, inconsistent authored timing, an inadmissible lateral figure,
  * jump or baulk, or a second jump.
  */
@@ -231,7 +231,7 @@ export function prepareEquineFootwork(
    * Report the authored leg that cannot supply the requested footwork.
    */
   function refuse(index: number, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `legs[${index}].equineFootwork`,

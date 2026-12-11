@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
 import { PELL_BANDS } from "./PELL_BANDS";
@@ -18,7 +18,7 @@ export function createPellArchetype(
   AutoMovieArchetypePell.Affordance,
   AutoMovieArchetypePell.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension>(
       "pell",

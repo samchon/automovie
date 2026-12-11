@@ -19,7 +19,7 @@ import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
  *
  * @param animal A quadruped, at rest or posed.
  * @param id One of the barrel's parts.
- * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+ * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
  * @throws {RangeError} When the animal has no transformed part of that id.
  */
 export function posedQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: QuadrupedBarrelPart): IQuadrupedBarrelBar {

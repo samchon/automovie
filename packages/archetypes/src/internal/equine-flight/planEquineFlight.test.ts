@@ -54,6 +54,6 @@ describe("planEquineFlight", (): void => {
   });
 
   test("refuses a rail no canter stride can take off before", (): void => {
-    assert.throws((): unknown => AutoMovieArchetypeQuadruped.ride(horse, route(0.5)), { name: "AutoMovieArchetypeRefusal" });
+    assert.throws((): unknown => AutoMovieArchetypeQuadruped.ride(horse, route(0.5)), { domain: "archetype" });
   });
 });

@@ -1,8 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { massEquineArchetype } from "../internal/equine-body-placement/massEquineArchetype";
@@ -331,7 +330,7 @@ export namespace AutoMovieArchetypeEquine {
     params: IParams,
     seed?: number,
   ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
-    const errors: AutoMovieArchetypeRefusal[] = [];
+    const errors: IAutoMovieArchetypeError[] = [];
     const draw: AutoMovieArchetypeDrawSession<Dimension> =
       new AutoMovieArchetypeDrawSession(profile.archetype, UNITS, seed, params, errors);
     return equidEquineArchetype(profile, params, draw, errors);

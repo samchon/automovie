@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineRecumbency } from "./afterEquineRecumbency";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -65,7 +65,7 @@ describe("afterEquineRecumbency", (): void => {
       { from, side: "left", down: 0, hold: 3 },
       { from, side: "left", down: 2, hold: -1 },
     ] satisfies Parameters<typeof afterEquineRecumbency>[2][])
-      assert.throws((): unknown => afterEquineRecumbency(horse, ride, cue), AutoMovieArchetypeRefusal);
+      assert.throws((): unknown => afterEquineRecumbency(horse, ride, cue), isArchetypeError);
     assert.equal(afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 0 }).duration, from + 4);
   });
 });

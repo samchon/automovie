@@ -2,7 +2,8 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { EquineHeaded } from "../equine-body-placement/EquineHeaded";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
@@ -28,7 +29,7 @@ export function equidEquineArchetype(
   profile: AutoMovieArchetypeEquine.IProfile | undefined,
   params: AutoMovieArchetypeEquine.IParams,
   draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>,
-  errors: AutoMovieArchetypeRefusal[],
+  errors: IAutoMovieArchetypeError[],
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeEquine.Affordance, AutoMovieArchetypeEquine.Dimension> {
   const tack: AutoMovieArchetypeEquine.Tack = params.tack ?? "saddle";
   draw.model("tack", tack, {
@@ -129,7 +130,7 @@ export function equidEquineArchetype(
       }),
     };
   } catch (error) {
-    if (error instanceof AutoMovieArchetypeRefusal)
+    if (isArchetypeError(error))
       return refusedArchetypeConstruction([error]);
     throw error;
   }

@@ -14,7 +14,7 @@ import { refuseCostumeArmour } from "./refuseCostumeArmour";
  * @param model The piece.
  * @param measure The wearer's measure.
  * @returns The piece's record.
- * @throws {AutoMovieArchetypeRefusal} For a piece without an armour record, a
+ * @throws {IAutoMovieArchetypeError} For a piece without an armour record, a
  *   catalogue-sized piece, or one fitted to another body.
  */
 export function fittedCostumeArmour(

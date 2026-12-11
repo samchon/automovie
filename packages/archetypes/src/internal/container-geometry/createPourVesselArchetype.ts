@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
 import type { IPourVesselSection } from "./IPourVesselSection";
@@ -23,7 +23,7 @@ export function createPourVesselArchetype(
   seed?: number,
 ): AutoMovieArchetype.IConstruction<PourVesselAffordance, PourVesselDimension> {
   const kind: AutoMovieArchetypePourVessel.Kind = params.kind;
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<PourVesselDimension> =
     new AutoMovieArchetypeDrawSession(
       "pourVessel",

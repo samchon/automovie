@@ -72,7 +72,7 @@ test("turns a contact on a carried part with the articulation that carries the p
 test("refuses a follower driven outside its own range", (): void => {
   // 160 degrees of crank sets the lever to 40, past its 30.
   assert.throws(() => MODEL.project(new Map([["crank", 160]])), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "articulation",
     axis: "lever",
     value: 40,

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { HANDHELD_DEVICE_BANDS } from "./HANDHELD_DEVICE_BANDS";
 import { HANDHELD_DEVICE_MODELS } from "./HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
@@ -24,7 +24,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   settings.
  * @param seed Numeric seed or undefined for band midpoints and first model.
  * @returns Complete size and the builder carrying dimension provenance.
- * @throws {AutoMovieArchetypeRefusal} If a dimension or model is
+ * @throws {IAutoMovieArchetypeError} If a dimension or model is
  *   inadmissible.
  */
 export function drawHandheldDevice<Id extends string>(
@@ -35,7 +35,7 @@ export function drawHandheldDevice<Id extends string>(
 ): AutoMovieArchetype.IAdmission<IHandheldDeviceDrawResult<Id>> {
   if (!Object.hasOwn(HANDHELD_DEVICE_BANDS, kind))
     return refuseArchetypeVariant("device", "kind", kind, HANDHELD_DEVICE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawHandheldDevice: AutoMovieArchetypeDrawSession<HandheldDeviceDimension> =
     new AutoMovieArchetypeDrawSession<HandheldDeviceDimension>(
       "device",

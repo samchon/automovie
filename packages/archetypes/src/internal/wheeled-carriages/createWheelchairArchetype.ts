@@ -15,7 +15,7 @@ import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
 import { rangesWheelchairRecipe } from "./rangesWheelchairRecipe";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
@@ -31,7 +31,7 @@ export function createWheelchairArchetype(
   AutoMovieArchetypeWheelchair.Affordance,
   AutoMovieArchetypeWheelchair.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension>(
       "wheelchair",

@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeEquineEncounter {
    * @param horses Their rides into the encounter and their retreats.
    * @param acts The acts.
    * @returns The two staged rides.
-   * @throws {AutoMovieArchetypeRefusal} As the stance and the expression layer
+   * @throws {IAutoMovieArchetypeError} As the stance and the expression layer
    *   refuse: an act while moving, overlapping acts, or an unreachable region.
    */
   export function stage<Id extends string, D extends string>(

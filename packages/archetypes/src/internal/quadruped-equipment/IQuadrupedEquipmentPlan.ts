@@ -23,7 +23,7 @@ export interface IQuadrupedEquipmentPlan {
    *   metres.
    * @returns The admitted lower height or a conservative upper sphere support
    *   height, metres.
-   * @throws {AutoMovieArchetypeRefusal} For invalid inputs.
+   * @throws {IAutoMovieArchetypeError} For invalid inputs.
    */
   bridgeHeight(
     minimum: number,
@@ -51,7 +51,7 @@ export interface IQuadrupedEquipmentPlan {
    * @param color Optical display color without material-physics implications.
    * @param clearance Finite nonnegative separation from each additional body
    *   sphere, metres; defaults to zero, allowing exact contact.
-   * @throws {AutoMovieArchetypeRefusal} For invalid geometry/clearance or
+   * @throws {IAutoMovieArchetypeError} For invalid geometry/clearance or
    *   insufficient sphere separation.
    */
   rod(
@@ -74,7 +74,7 @@ export interface IQuadrupedEquipmentPlan {
    * @param color Optical display color without material-physics implications.
    * @param clearance Finite nonnegative additional-sphere separation, metres;
    *   defaults to zero, allowing exact contact.
-   * @throws {AutoMovieArchetypeRefusal} For invalid clearance or insufficient
+   * @throws {IAutoMovieArchetypeError} For invalid clearance or insufficient
    *   sphere separation.
    */
   box(
@@ -97,7 +97,7 @@ export interface IQuadrupedEquipmentPlan {
    * @param color Optical display color for all three bars.
    * @param clearance Finite nonnegative additional-sphere separation for every
    *   bar, metres; defaults to zero.
-   * @throws {AutoMovieArchetypeRefusal} For invalid derived bar geometry or
+   * @throws {IAutoMovieArchetypeError} For invalid derived bar geometry or
    *   insufficient sphere separation; no builder has been mutated.
    */
   hook(

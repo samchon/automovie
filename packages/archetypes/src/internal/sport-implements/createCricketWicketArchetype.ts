@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCricketWicket } from "../../sport/AutoMovieArchetypeCricketWicket";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -20,7 +20,7 @@ export function createCricketWicketArchetype(
   AutoMovieArchetypeCricketWicket.Affordance,
   "diameter"
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"diameter"> =
     new AutoMovieArchetypeDrawSession(
       "cricketWicket",

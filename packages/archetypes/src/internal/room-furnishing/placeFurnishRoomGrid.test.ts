@@ -52,7 +52,7 @@ describe("placeFurnishRoomGrid", (): void => {
 
   test("refuses a count past the slots, offering the groups placed before it", (): void => {
     assert.throws((): void => placeFurnishRoomGrid("room", grid(9), PROTOTYPE, ROOM, 1, new Map(), new Map()), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "stools",
       value: 9,
       feasible: { kind: "range", minimum: 1, maximum: 8, unit: "" },

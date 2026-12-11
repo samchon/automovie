@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 import { BED_BANDS } from "./BED_BANDS";
 import { BED_UNITS } from "./BED_UNITS";
@@ -22,7 +22,7 @@ export function drawBedConstruction<Id extends AutoMovieArchetypeBed.Affordance>
 ): AutoMovieArchetype.IAdmission<IBedConstructionDrawn<Id>> {
   if (!Object.hasOwn(BED_BANDS, kind))
     return refuseArchetypeVariant("bed", "kind", kind, BED_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBed.Dimension>(
       "bed",

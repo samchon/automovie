@@ -64,7 +64,7 @@ test("refuses a rounded footprint for a steering polygon", (): void => {
         ...RECTANGLE,
         footprint: { outline: [{ x: 0, y: 0, z: 0 }], radius: 0.25 },
       }),
-    { name: "AutoMovieArchetypeRefusal", axis: "footprint.radius" },
+    { domain: "archetype", axis: "footprint.radius" },
   );
 });
 

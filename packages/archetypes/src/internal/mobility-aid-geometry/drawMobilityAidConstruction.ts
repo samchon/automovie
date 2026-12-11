@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
 import type { IMobilityAidConstructionDrawModel } from "./IMobilityAidConstructionDrawModel";
@@ -26,7 +26,7 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
 ): AutoMovieArchetype.IAdmission<IMobilityAidConstructionDrawn<Id>> {
   if (!Object.hasOwn(MOBILITY_AID_BANDS, kind))
     return refuseArchetypeVariant("mobilityAid", "kind", kind, MOBILITY_AID_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension>(
       "mobilityAid",

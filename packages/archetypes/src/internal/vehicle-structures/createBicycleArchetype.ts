@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
@@ -24,7 +24,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params Any free dimension fixed to a value inside its band.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
  * @returns The bicycle.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams = {},
@@ -33,7 +33,7 @@ export function createBicycleArchetype(
   AutoMovieArchetypeBicycle.Affordance,
   AutoMovieArchetypeBicycle.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBicycle.Dimension>(
       "bicycle",

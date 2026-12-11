@@ -118,7 +118,7 @@ export namespace AutoMovieArchetypeSeesaw {
    * @param placement Its world placement.
    * @param ride The push-off seconds and each rock's duration.
    * @returns The beam's angle, its frame and the low end at each ride second.
-   * @throws {AutoMovieArchetypeRefusal} For push-offs out of order, or closer
+   * @throws {IAutoMovieArchetypeError} For push-offs out of order, or closer
    *   than one rock.
    */
   export function ride(

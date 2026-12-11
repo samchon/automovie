@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * A hooked trace or strap hanging between its two world ends at its fixed
@@ -16,7 +16,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * declared arc and the displayed polyline. The initial intervals subdivide
  * where their chords exceed their share of that budget.
  * @returns The points in arc order. Without a loss budget, they are equally spaced.
- * @throws {AutoMovieArchetypeRefusal} For ends farther apart than the trace
+ * @throws {IAutoMovieArchetypeError} For ends farther apart than the trace
  *   can reach or an unrepresentable catenary.
  */
 export function prepareSlackEquineHarness(
@@ -32,7 +32,7 @@ export function prepareSlackEquineHarness(
     // their world-frame endpoints are read through different carriers.
     const roundoff: number = 8 * Number.EPSILON * Math.max(length, chord);
     if (chord - length > roundoff)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: "horse",
         axis: "length",
@@ -50,7 +50,7 @@ export function prepareSlackEquineHarness(
     }
     const prepared = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
     if (prepared.success === false)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: "horse",
         axis: "length",

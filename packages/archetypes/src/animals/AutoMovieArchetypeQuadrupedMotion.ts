@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
    * @param duty Planted share of the stride for support timing.
    * @returns The reader of the normalized phase from the left forefoot's
    *   landing: the signed pitch at that phase.
-   * @throws {AutoMovieArchetypeRefusal} If the species has no such gait.
+   * @throws {IAutoMovieArchetypeError} If the species has no such gait.
    */
   export function prepareNod(
     species: AutoMovieArchetypeQuadruped.ISpecies,

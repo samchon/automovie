@@ -47,7 +47,7 @@ test("extends the enclosure to carried world points while keeping the carrier's 
 test("refuses a ride window with no portable extent on the ride", (): void => {
   const empty: AutoMovieArchetype<string, string> = snapshot(FIRST, []);
   assert.throws(() => envelopePassageArchetype(ride(empty, empty), 1, 2, 1), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "ride",
   });
 });

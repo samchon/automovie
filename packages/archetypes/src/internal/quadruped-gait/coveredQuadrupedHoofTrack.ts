@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 
 /**
  * The authored surface under a point, or none where no plane covers it.
@@ -17,7 +17,7 @@ export function coveredQuadrupedHoofTrack(
   try {
     return footing.landing(point, rotation);
   } catch (error) {
-    if (error instanceof AutoMovieArchetypeRefusal) return undefined;
+    if (isArchetypeError(error)) return undefined;
     throw error;
   }
 }

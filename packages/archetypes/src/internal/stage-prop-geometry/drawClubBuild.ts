@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
@@ -24,7 +24,7 @@ export function drawClubBuild<Id extends AutoMovieArchetypeClub.Affordance = Aut
 ): AutoMovieArchetype.IAdmission<IClubBuildDrawResult<Id>> {
   if (!Object.hasOwn(CLUB_BUILD_BANDS, kind))
     return refuseArchetypeVariant("club", "kind", kind, CLUB_BUILD_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClub.Dimension> =
     new AutoMovieArchetypeDrawSession("club", CLUB_BUILD_UNITS, seed, params, errors);
   const model: AutoMovieArchetypeDrawSession.IModel<

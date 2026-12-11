@@ -6,7 +6,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { QuadrupedAnimal } from "../quadruped-placement/QuadrupedAnimal";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -32,8 +32,8 @@ export function createDogArchetype(
   AutoMovieArchetypeDog.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
-  const mass: AutoMovieArchetypeRefusal | undefined =
+  const errors: IAutoMovieArchetypeError[] = [];
+  const mass: IAutoMovieArchetypeError | undefined =
     positiveDogRecipe("mass", params.mass, "kg");
   if (mass !== undefined) errors.push(mass);
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
@@ -51,7 +51,7 @@ export function createDogArchetype(
           ? undefined
           : DOG_RECIPE_NECK_LENGTHS[model.name];
     for (const key of DOG_RECIPE_COLLAR_DIMENSIONS) {
-      const error: AutoMovieArchetypeRefusal | undefined = positiveDogRecipe(
+      const error: IAutoMovieArchetypeError | undefined = positiveDogRecipe(
         `collar.${key}`,
         params.collar[key],
         "m",

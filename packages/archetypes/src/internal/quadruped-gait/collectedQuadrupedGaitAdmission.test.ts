@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { collectedQuadrupedGaitAdmission } from "./collectedQuadrupedGaitAdmission";
 
@@ -26,7 +26,7 @@ describe("collectedQuadrupedGaitAdmission", (): void => {
         (): unknown =>
           collectedQuadrupedGaitAdmission(map, ["walk", "trot"], ["piaffe", "passage"]),
         (error: unknown): boolean =>
-          error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+          isArchetypeError(error) && error.axis === axis,
         label,
       );
   });

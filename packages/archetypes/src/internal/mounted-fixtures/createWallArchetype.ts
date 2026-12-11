@@ -6,7 +6,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IWallBreaking } from "./IWallBreaking";
 import { WALL_BANDS } from "./WALL_BANDS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
@@ -28,7 +29,7 @@ export function createWallArchetype(
   AutoMovieArchetypeWall.Affordance,
   AutoMovieArchetypeWall.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension>(
       "wall",
@@ -87,7 +88,7 @@ export function createWallArchetype(
       { color },
     );
   else if (sets.length === 0)
-    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+    return refusedArchetypeConstruction([createArchetypeError({
       kind: "parameter",
       archetype: "wall",
       axis: "breach",

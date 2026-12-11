@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /**
@@ -16,7 +16,7 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
  * @param read Shared endpoint-state owner, reading the current dependency
  *   pose.
  * @returns Current line geometry and states in declaration order.
- * @throws {AutoMovieArchetypeRefusal} For missing or non-cylinder line parts,
+ * @throws {IAutoMovieArchetypeError} For missing or non-cylinder line parts,
  *   duplicate declarations or cyclic line attachments.
  */
 export function prepareResolveArchetypeSpanParts(
@@ -146,7 +146,7 @@ export function prepareResolveArchetypeSpanParts(
    * fallback pose.
    */
   function refuse(id: string, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: id,

@@ -19,7 +19,7 @@ const PLAN: AutoMovieArchetypeTrajectory.IPlan = AutoMovieArchetypeTrajectory.pl
 test("admits a turn as wide as the least radius, and refuses one narrower at its leg", (): void => {
   admitRadiusTrajectoryArchetype("car", PLAN, 8, "passes the steering lock");
   assert.throws(() => admitRadiusTrajectoryArchetype("car", PLAN, 8 + 1e-9, "passes the steering lock"), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "car",
     axis: "trajectory.legs[1].radius",
     value: 8,

@@ -8,7 +8,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -34,7 +34,7 @@ export function createRowingMachineArchetype(
   AutoMovieArchetypeRowingMachine.Affordance,
   AutoMovieArchetypeRowingMachine.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension>(
       "rowingMachine",

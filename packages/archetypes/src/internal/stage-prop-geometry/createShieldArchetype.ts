@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
 import type { IShieldModel } from "./IShieldModel";
@@ -25,7 +25,7 @@ export function createShieldArchetype(
   AutoMovieArchetypeShield.Affordance,
   AutoMovieArchetypeShield.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension>(
       "shield",

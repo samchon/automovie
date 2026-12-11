@@ -9,7 +9,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IFractureEnergyInsufficient } from "./IFractureEnergyInsufficient";
 import type { IFractureEnergySufficient } from "./IFractureEnergySufficient";
@@ -23,7 +24,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   hit: AutoMovieArchetypeFracture.IHit,
 ): AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null {
   if (hit.energy < 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "energy",
@@ -37,7 +38,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   if (rest.fractures.length === 0 || threshold === undefined) return null;
 
   if (threshold <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "fracture",
@@ -169,7 +170,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       Math.abs(velocity.z),
     ) === Infinity
   )
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "momentum",
@@ -182,7 +183,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const energy: IFractureEnergySufficient | IFractureEnergyInsufficient =
     fractureEnergyArchetype(hit.energy, total, hit.momentum);
   if (!energy.sufficient)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "energy",
@@ -234,8 +235,8 @@ function massRefusal(
   archetype: string,
   value: number | undefined,
   reason: string,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
+): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype,
     axis: "fractureMass",

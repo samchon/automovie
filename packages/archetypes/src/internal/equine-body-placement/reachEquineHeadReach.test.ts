@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import { reachEquineHeadReach } from "./reachEquineHeadReach";
 
@@ -52,6 +52,6 @@ describe("reachEquineHeadReach", (): void => {
   });
 
   test("refuses a target outside the two links' band", (): void => {
-    for (const z of [0.1, 1.3]) assert.throws((): unknown => reachEquineHeadReach(bars, ahead(z), 0, "horse"), AutoMovieArchetypeRefusal, `z = ${z}`);
+    for (const z of [0.1, 1.3]) assert.throws((): unknown => reachEquineHeadReach(bars, ahead(z), 0, "horse"), isArchetypeError, `z = ${z}`);
   });
 });

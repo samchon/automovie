@@ -42,7 +42,7 @@ test("back-drives a reversible follower's travel to its leader's", (): void => {
 
 test("refuses a travel outside its range in the kind's unit", (): void => {
   assert.throws(() => ADMIT(new Map([["crank", 181]])), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "articulation",
     axis: "crank",
     value: 181,

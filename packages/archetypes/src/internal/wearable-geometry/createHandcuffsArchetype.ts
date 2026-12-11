@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHandcuffs } from "../../props/AutoMovieArchetypeHandcuffs";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
@@ -21,7 +21,7 @@ export function createHandcuffsArchetype(
   AutoMovieArchetypeHandcuffs.Affordance,
   AutoMovieArchetypeHandcuffs.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandcuffs.Dimension>(
       "handcuffs",

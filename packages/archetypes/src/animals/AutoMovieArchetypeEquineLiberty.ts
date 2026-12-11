@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
    * @param rows The bow, kneel and sit rows, or any other stance rows.
    * @param recline The lie-down or dead hold after the rows, if any.
    * @returns The ride with the work over its halt.
-   * @throws {AutoMovieArchetypeRefusal} For a recline asked for before the halt
+   * @throws {IAutoMovieArchetypeError} For a recline asked for before the halt
    *   or before the last row ends, or anything the stance or the rests refuse.
    */
   export function after<Id extends string, D extends string>(

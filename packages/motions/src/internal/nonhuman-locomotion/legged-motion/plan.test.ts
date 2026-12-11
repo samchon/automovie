@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeRefusal } from "@automovie/archetypes";
+import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedLocomotion } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineEntity, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionCycle, IAutoMovieMotionLegged, IAutoMovieMotionTrajectory, IAutoMovieGaitTable, IAutoMovieMotionEntityPlan, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJointSpherical, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { plan as leggedPlan } from "./plan";
@@ -811,7 +811,8 @@ describe("legged rein back", () => {
           return false;
         } catch (error) {
           return (
-            error instanceof AutoMovieArchetypeRefusal &&
+            typeof error === "object" && error !== null &&
+            "domain" in error && error.domain === "archetype" && "axis" in error &&
             error.axis === "table.backward"
           );
         }

@@ -17,7 +17,7 @@ import { splitQuadrupedTimedCues } from "./splitQuadrupedTimedCues";
  * @param withers The animal's withers height, metres.
  * @param gait The ride's fixed gait, which names every leg naming none.
  * @returns The plan and its trajectory of legs.
- * @throws {AutoMovieArchetypeRefusal} As AutoMovieArchetypeTrajectory.plan
+ * @throws {IAutoMovieArchetypeError} As AutoMovieArchetypeTrajectory.plan
  * refuses a malformed trajectory.
  */
 export function ofQuadrupedTimedRoute(

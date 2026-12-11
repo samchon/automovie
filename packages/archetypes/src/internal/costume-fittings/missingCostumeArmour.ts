@@ -1,12 +1,12 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseCostumeArmour } from "./refuseCostumeArmour";
 
 /**
  * Refuse a body that lacks a joint the slot's segment reads.
  */
-export function missingCostumeArmour(bone: AutoMovieHumanoidBone): AutoMovieArchetypeRefusal {
+export function missingCostumeArmour(bone: AutoMovieHumanoidBone): IAutoMovieArchetypeError {
   return refuseCostumeArmour(
     "body",
     bone,

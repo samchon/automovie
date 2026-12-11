@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "../towing-geometry/towedRideArchetype";
@@ -49,6 +49,6 @@ test("refuses a contact the cart cannot have and a line grip on a tow without li
   assert.throws(() => binding.point("mast")(0, {}), RangeError);
   assert.throws(
     () => binding.point("leftLineGrip")(0, {}),
-    (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "lines",
+    (error: unknown): boolean => isArchetypeError(error) && error.axis === "lines",
   );
 });

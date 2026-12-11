@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IStationeryDrawModel } from "./IStationeryDrawModel";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import type { IStationeryDrawPrepareResult } from "./IStationeryDrawPrepareResult";
@@ -24,7 +24,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params Optional ID and fixed dimensions or clipboard model.
  * @param seed Numeric seed or undefined for the original defaults.
  * @returns The selected dimensions and a builder using their provenance.
- * @throws {AutoMovieArchetypeRefusal} If a setting or model is inadmissible.
+ * @throws {IAutoMovieArchetypeError} If a setting or model is inadmissible.
  */
 export function prepareStationeryDraw<Id extends StationeryDrawAffordance>(
   kind: StationeryDrawKind,
@@ -33,7 +33,7 @@ export function prepareStationeryDraw<Id extends StationeryDrawAffordance>(
 ): AutoMovieArchetype.IAdmission<IStationeryDrawPrepareResult<Id>> {
   if (!Object.hasOwn(STATIONERY_DRAW_BANDS, kind))
     return refuseArchetypeVariant("stationery", "kind", kind, STATIONERY_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<StationeryDrawDimension> =
     new AutoMovieArchetypeDrawSession<StationeryDrawDimension>(
       "stationery",

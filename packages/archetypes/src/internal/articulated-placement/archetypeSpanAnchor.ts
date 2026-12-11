@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /**
@@ -19,7 +19,7 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
  * @param id The real part carrying the anchor.
  * @param point Construction point in model metres.
  * @returns A part-local span endpoint derived from that part frame.
- * @throws {AutoMovieArchetypeRefusal} For a missing carrier or a non-rigid
+ * @throws {IAutoMovieArchetypeError} For a missing carrier or a non-rigid
  *   frame.
  */
 export function archetypeSpanAnchor(
@@ -32,7 +32,7 @@ export function archetypeSpanAnchor(
     (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
   );
   if (part === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "span.anchor",
@@ -60,7 +60,7 @@ export function archetypeSpanAnchor(
     ) ||
     Math.abs(norm - 1) > 64 * Number.EPSILON
   )
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "span.anchor",

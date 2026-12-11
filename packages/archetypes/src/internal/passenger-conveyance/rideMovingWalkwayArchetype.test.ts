@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { rideMovingWalkwayArchetype } from "./rideMovingWalkwayArchetype";
 
 // A 1.4 m pallet band with its handrail 0.95 m up.
@@ -58,7 +58,7 @@ describe("rideMovingWalkwayArchetype", (): void => {
       assert.throws(
         (): unknown => rideMovingWalkwayArchetype(WALKWAY, ORIGIN, { speed, direction: "forward" }),
         (error: unknown): boolean => {
-          if (!(error instanceof AutoMovieArchetypeRefusal)) return false;
+          if (!(isArchetypeError(error))) return false;
           const feasible: IAutoMovieErrorFeasible | null = error.feasible;
           return (
             error.archetype === "movingWalkway" &&

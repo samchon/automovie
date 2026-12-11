@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
 import { PRAM_BANDS } from "./PRAM_BANDS";
@@ -23,7 +23,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params Any free dimension fixed to a value inside its band.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
  * @returns The pram.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams = {},
@@ -32,7 +32,7 @@ export function createPramArchetype(
   AutoMovieArchetypePram.Affordance,
   AutoMovieArchetypePram.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
       "pram",

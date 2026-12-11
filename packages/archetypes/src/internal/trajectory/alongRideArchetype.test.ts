@@ -5,7 +5,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
@@ -104,7 +104,7 @@ test("reads a narrow contact frame equal to the full posed model's at shuffled, 
       assert.ok(vclose(selected.translation, expected.translation, 1e-12) && qclose(selected.rotation, expected.rotation, 1e-12), `${id} at ${seconds}`);
     }
   }
-  assert.throws((): unknown => ride.frame("unknown" as AutoMovieArchetypeWheelchair.Affordance, 1), AutoMovieArchetypeRefusal);
+  assert.throws((): unknown => ride.frame("unknown" as AutoMovieArchetypeWheelchair.Affordance, 1), isArchetypeError);
 });
 
 test("poses the supplied full model only for a frame its narrow callback does not give", (): void => {

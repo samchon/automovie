@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { createCafeKit } from "./createCafeKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
@@ -62,7 +62,7 @@ test("keeps every dining group out of the counter's approach, an aisle deep", ()
 
 test("refuses more tables than the room holds", (): void => {
   assert.throws(() => createCafeKit({ room: { width: 4, depth: 4 }, tables: 30 })(context(undefined)), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "tables",
     value: 30,
   });
@@ -74,7 +74,7 @@ test("gives the table count that fits, which furnishes", (): void => {
   assert.throws(
     () => cafe(50),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      assert.ok(isArchetypeError(error) && error.feasible?.kind === "range");
       fits = error.feasible.maximum ?? 0;
       return fits >= 1;
     },
@@ -82,7 +82,7 @@ test("gives the table count that fits, which furnishes", (): void => {
   assert.throws(
     () => cafe(fits + 1),
     (error: unknown): boolean =>
-      error instanceof AutoMovieArchetypeRefusal &&
+      isArchetypeError(error) &&
       error.axis === "tables" &&
       error.value === fits + 1 &&
       error.feasible?.kind === "range" &&

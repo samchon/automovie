@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Accepts a finite normal restitution ratio or returns null for omission. */
 export function restitutionMaterialArchetype(
@@ -9,7 +9,7 @@ export function restitutionMaterialArchetype(
 ): number | null {
   if (explicit === undefined) return null;
   if (explicit >= 0 && explicit <= 1) return explicit;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis: "restitution",

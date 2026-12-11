@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchety
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { KERB_BANDS } from "./KERB_BANDS";
 import { KERB_UNITS } from "./KERB_UNITS";
@@ -26,7 +26,7 @@ import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVari
  * @param seed The seed that draws every dimension left free inside its band;
  *   absent, each takes the middle of its band.
  * @returns The kerb or step.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createKerb(
   params: AutoMovieArchetypeKerb.IParams,
@@ -35,7 +35,7 @@ export function createKerb(
   AutoMovieArchetypeKerb.Affordance,
   AutoMovieArchetypeKerb.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKerb.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeKerb.Dimension>(
       "kerb",

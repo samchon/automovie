@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /**
@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
  * @param archetype Owner printed in the typed trajectory refusal.
  * @returns The initial trajectory state for holding the neutral footprints, when
  * requested.
- * @throws {AutoMovieArchetypeRefusal} If the explicit flag or starting speed
+ * @throws {IAutoMovieArchetypeError} If the explicit flag or starting speed
  * cannot represent standing.
  */
 export function departureQuadrupedHoofTrack(
@@ -20,7 +20,7 @@ export function departureQuadrupedHoofTrack(
   if (requested === undefined) return undefined;
   const initial: AutoMovieArchetypeTrajectory.IState = plan.at(plan.when(0));
   if (initial.speed === 0) return initial;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis: "startFromStanding",

@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeSite {
    * @param v The second finite numeric coordinate from zero to one. Defaults to
    *   0.5.
    * @returns The site's frame in the space the affordance's frame is in.
-   * @throws {AutoMovieArchetypeRefusal} When a coordinate lies outside 0 to 1.
+   * @throws {IAutoMovieArchetypeError} When a coordinate lies outside 0 to 1.
    */
   export function at(
     archetype: string,

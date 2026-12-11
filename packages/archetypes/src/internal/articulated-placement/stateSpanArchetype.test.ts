@@ -60,7 +60,7 @@ test("refuses finite anchors or overhangs whose line overflows", (): void => {
     ],
   ] satisfies [AutoMovieArchetypeSpan.ISpan, IAutoMovieAffordance[]][])
     assert.throws(() => stateSpanArchetype("line", span, [], at), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "run",
       value: Infinity,
     });

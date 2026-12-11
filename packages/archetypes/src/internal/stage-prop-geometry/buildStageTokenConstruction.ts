@@ -8,7 +8,7 @@ import { PROJECTILE_MODELS } from "./PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "./PROJECTILE_UNITS";
 import { STAGE_TOKEN_NAMES } from "./STAGE_TOKEN_NAMES";
 import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -36,7 +36,7 @@ export function buildStageTokenConstruction(
 > {
   if (!Object.hasOwn(PROJECTILE_BANDS, kind))
     return refuseArchetypeVariant("projectile", "kind", kind, PROJECTILE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension>(
       "projectile",

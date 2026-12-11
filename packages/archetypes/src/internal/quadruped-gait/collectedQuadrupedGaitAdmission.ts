@@ -8,7 +8,7 @@ import { refuseQuadrupedLocomotion } from "./refuseQuadrupedLocomotion";
  * @param order The admitted automatic gaits.
  * @param explicit The admitted explicit-only gaits.
  * @returns The copied field to spread into the table, empty when absent.
- * @throws {AutoMovieArchetypeRefusal} For a key that is not explicit-only or
+ * @throws {IAutoMovieArchetypeError} For a key that is not explicit-only or
  * a value that is not ordered.
  */
 export function collectedQuadrupedGaitAdmission(

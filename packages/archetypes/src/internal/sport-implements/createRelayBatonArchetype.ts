@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRelayBaton } from "../../sport/AutoMovieArchetypeRelayBaton";
 import { RELAY_BATON_BANDS } from "./RELAY_BATON_BANDS";
@@ -18,7 +18,7 @@ export function createRelayBatonArchetype(
   AutoMovieArchetypeRelayBaton.Affordance,
   AutoMovieArchetypeRelayBaton.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension>(
       "relayBaton",

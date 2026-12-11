@@ -84,7 +84,7 @@ test("lays groups slot by slot, an aisle from the walls and between groups", ():
 test("refuses one group past the grid's capacity with the count that fits", (): void => {
   assert.doesNotThrow(() => furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(8) }));
   assert.throws(() => furnishRoom(CONTEXT, { layout: LAYOUT, grid: grid(9) }), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "stools",
     value: 9,
     feasible: { kind: "range", minimum: 1, maximum: 8, unit: "" },

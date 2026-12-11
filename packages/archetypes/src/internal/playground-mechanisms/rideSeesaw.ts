@@ -7,7 +7,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { UNIT_SCALE } from "./UNIT_SCALE";
 import { X_AXIS } from "./X_AXIS";
 
@@ -26,7 +26,7 @@ import { X_AXIS } from "./X_AXIS";
  * @param placement Its world placement.
  * @param ride The push-off seconds and each rock's duration.
  * @returns The beam's angle, its frame and the low end at each ride second.
- * @throws {AutoMovieArchetypeRefusal} For push-offs out of order, or closer
+ * @throws {IAutoMovieArchetypeError} For push-offs out of order, or closer
  *   than one rock.
  */
 export function rideSeesaw(
@@ -43,7 +43,7 @@ export function rideSeesaw(
   ride.pushes.forEach((at: number, index: number): void => {
     const before: number = index === 0 ? ride.settle : ride.pushes[index - 1]!;
     if (at < before + ride.swing || ride.swing <= 0)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: "seesaw",
         axis: "pushes",

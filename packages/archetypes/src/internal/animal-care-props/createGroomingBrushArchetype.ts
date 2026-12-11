@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { GROOMING_BRUSH_BACK } from "./GROOMING_BRUSH_BACK";
 import { GROOMING_BRUSH_BANDS } from "./GROOMING_BRUSH_BANDS";
@@ -23,7 +23,7 @@ export function createGroomingBrushArchetype(
   AutoMovieArchetypeGroomingBrush.Affordance,
   AutoMovieArchetypeGroomingBrush.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension>(
       "groomingBrush",

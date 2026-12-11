@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFis
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
@@ -21,7 +21,7 @@ export function createFish(
   AutoMovieArchetypeFish.Affordance,
   AutoMovieArchetypeFish.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFish.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFish.Dimension>(
       "fish",

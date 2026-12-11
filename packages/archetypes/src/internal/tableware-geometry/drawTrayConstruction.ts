@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
 import type { ITrayConstructionDrawModel } from "./ITrayConstructionDrawModel";
@@ -26,7 +26,7 @@ export function drawTrayConstruction<Id extends AutoMovieArchetypeTray.Affordanc
 ): AutoMovieArchetype.IAdmission<ITrayConstructionDrawResult<Id>> {
   if (!Object.hasOwn(TRAY_BANDS, kind))
     return refuseArchetypeVariant("tray", "kind", kind, TRAY_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTray.Dimension>(
       "tray",

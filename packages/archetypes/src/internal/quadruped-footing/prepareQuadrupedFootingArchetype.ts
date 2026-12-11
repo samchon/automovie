@@ -16,7 +16,8 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
 import { equineBreathingDisplay } from "../quadruped-anatomy/equineBreathingDisplay";
 import { UP } from "../world-axes/UP";
@@ -178,7 +179,7 @@ export function prepareQuadrupedFootingArchetype(
     );
   }
 
-  function missingSolid(id: string): AutoMovieArchetypeRefusal {
+  function missingSolid(id: string): IAutoMovieArchetypeError {
     return refusal(
       "Footing needs transformed rigid parts with matching solids.",
       id,
@@ -282,8 +283,8 @@ export function prepareQuadrupedFootingArchetype(
   function refusal(
     reason: string,
     value: unknown,
-  ): AutoMovieArchetypeRefusal {
-    return new AutoMovieArchetypeRefusal({
+  ): IAutoMovieArchetypeError {
+    return createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "footing",

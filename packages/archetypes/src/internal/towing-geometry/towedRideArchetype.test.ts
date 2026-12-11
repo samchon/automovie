@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
@@ -71,7 +71,7 @@ describe("towedRideArchetype", (): void => {
         towedRideArchetype(straight, "coupling", cart, "coupling", {
           lines: [{ id: "trace", radius: 0.01, points: [{ type: "trailer", trailer: { type: "affordance", affordance: "coupling" } }] }],
         }),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "trace",
+      (error: unknown): boolean => isArchetypeError(error) && error.axis === "trace",
     );
   });
 

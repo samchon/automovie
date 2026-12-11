@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
@@ -62,8 +62,8 @@ describe("afterEquineLibertyArchetype", (): void => {
   });
 
   test("refuses a recline before the halt or the last row", (): void => {
-    assert.throws((): unknown => afterEquineLibertyArchetype(horse, ride, [], { from: ride.duration / 2, rest }), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => afterEquineLibertyArchetype(horse, ride, [], { from: ride.duration / 2, rest }), isArchetypeError);
     const row: AutoMovieArchetypeEquineLibertyCue.IKneel = { kind: "kneel", from: ride.duration, entry: 1, hold: 1, exit: 1 };
-    assert.throws((): unknown => afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 2, rest }), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => afterEquineLibertyArchetype(horse, ride, [row], { from: ride.duration + 2, rest }), isArchetypeError);
   });
 });

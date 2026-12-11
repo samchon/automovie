@@ -10,7 +10,7 @@ import { BOW_UNITS } from "./BOW_UNITS";
 import { BOW_WEIGHTS } from "./BOW_WEIGHTS";
 import type { IStageBowConstructionModel } from "./IStageBowConstructionModel";
 import type { IStageBowConstructionWeight } from "./IStageBowConstructionWeight";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -48,7 +48,7 @@ export function buildStageBowConstruction(
 > {
   if (!Object.hasOwn(BOW_BANDS, kind))
     return refuseArchetypeVariant("bow", "kind", kind, BOW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension>(
       "bow",

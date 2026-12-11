@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSnowboard } from "../../sport/AutoMovieArchetypeSnowboard";
 import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
@@ -17,7 +17,7 @@ export function createSnowboardArchetype(
   params: AutoMovieArchetypeSnowboard.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeSnowboard.Affordance, "mass"> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
     new AutoMovieArchetypeDrawSession(
       "snowboard",

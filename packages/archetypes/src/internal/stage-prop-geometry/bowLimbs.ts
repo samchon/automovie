@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { BOW_STRING } from "./BOW_STRING";
 
@@ -16,7 +16,7 @@ import { BOW_STRING } from "./BOW_STRING";
  *   (fadeout), shortening the working limb. Below `half`.
  * @returns Rows of string travel, metres, and limb turn, degrees, from brace to
  *   full draw; a zero stroke has just the neutral row.
- * @throws {AutoMovieArchetypeRefusal} For invalid or impossible geometry,
+ * @throws {IAutoMovieArchetypeError} For invalid or impossible geometry,
  *   unrepresentable intermediate geometry or insufficient binary64 travel
  *   resolution.
  */
@@ -59,7 +59,7 @@ export function bowLimbs(
       "the positive draw is below the drawn nock's representable resolution",
     );
   if (nock - reach > half)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "bow",
       axis: "travel",
@@ -143,7 +143,7 @@ export function bowLimbs(
    * nonterminating subdivision escapes.
    */
   function refuse(axis: string, value: number, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "bow",
       axis,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedCartArchetype } from "./towedCartArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -52,7 +52,7 @@ describe("towedCartArchetype", (): void => {
   test("refuses a pushed kind, which has no coupling", (): void => {
     assert.throws(
       () => towedCartArchetype(requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "trolley" }))),
-      (error: unknown) => error instanceof AutoMovieArchetypeRefusal && error.axis === "affordance",
+      (error: unknown) => isArchetypeError(error) && error.axis === "affordance",
     );
   });
 });

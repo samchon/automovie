@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
 import { admitEquineBankArchetype } from "./admitEquineBankArchetype";
 
@@ -39,7 +39,7 @@ describe("admitEquineBankArchetype", (): void => {
       0.8,
       overrides.tail ?? tail,
     );
-  const refused = (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "legs[0].equineFootwork";
+  const refused = (error: unknown): boolean => isArchetypeError(error) && error.axis === "legs[0].equineFootwork";
 
   test("sits once the hindquarters are over the face and rises by its foot", (): void => {
     const span = plan.legSpans[0];
@@ -67,7 +67,7 @@ describe("admitEquineBankArchetype", (): void => {
     assert.throws((): unknown => admit({ footing: undefined }), refused);
     assert.throws(
       (): unknown => admit({ index: 1 }),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "legs[1].equineFootwork",
+      (error: unknown): boolean => isArchetypeError(error) && error.axis === "legs[1].equineFootwork",
     );
   });
 

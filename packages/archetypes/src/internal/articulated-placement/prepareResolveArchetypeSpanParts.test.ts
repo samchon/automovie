@@ -70,7 +70,7 @@ test("halves each end before summing where their sum would overflow", (): void =
 
 test("refuses a repeated line, a line without its cylinder part, and a cycle of lines", (): void => {
   assert.throws(() => prepareResolveArchetypeSpanParts("rig", [line("cord", "post"), line("cord", "post")], [cylinder("cord")]), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "cord",
     feasible: null,
   });

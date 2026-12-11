@@ -293,7 +293,7 @@ export namespace AutoMovieArchetypeArmour {
    * @param params The performer id and body, and up to one distinct costume
    *   model per slot.
    * @returns The models and their initial worn bindings for the scene.
-   * @throws {AutoMovieArchetypeRefusal} For an empty subject or selection, an
+   * @throws {IAutoMovieArchetypeError} For an empty subject or selection, an
    *   incompatible slot, a repeated scene ID, a catalogue-sized piece or one
    *   fitted to another body, or missing rest data.
    */

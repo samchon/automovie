@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
 import type { IQuadrupedHoofTrackStraightAnchor } from "./IQuadrupedHoofTrackStraightAnchor";
 import type { IQuadrupedHoofTrackWorldAnchor } from "./IQuadrupedHoofTrackWorldAnchor";
@@ -44,7 +44,7 @@ describe("prepareTargetQuadrupedHoofTrack", (): void => {
   });
 
   test("throws the refusal of an anchor no footing covers, from either end", (): void => {
-    const refusal = new AutoMovieArchetypeRefusal({
+    const refusal = createArchetypeError({
       kind: "parameter",
       archetype: "horse",
       axis: "footing",

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 
 function arcLength(points: readonly IAutoMovieVector3[]): number {
@@ -51,7 +51,7 @@ describe("prepareSlackEquineHarness", (): void => {
     const lay = prepareSlackEquineHarness(2, 5);
     assert.throws(
       (): IAutoMovieVector3[] => lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 2.01 }),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal &&
+      (error: unknown): boolean => isArchetypeError(error) &&
         error.axis === "length" && error.feasible?.kind === "range" &&
         error.feasible.minimum === 2.01,
     );

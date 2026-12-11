@@ -3,7 +3,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { UP } from "../world-axes/UP";
 import { ROUNDABOUT_RATE } from "./ROUNDABOUT_RATE";
 import { UNIT_SCALE } from "./UNIT_SCALE";
@@ -17,14 +17,14 @@ import { UNIT_SCALE } from "./UNIT_SCALE";
  * @param placement The installed roundabout's world placement.
  * @param ride The driven angle and the release second.
  * @returns The disc's angle and frame on the ride's clock.
- * @throws {AutoMovieArchetypeRefusal} For a release before the ride starts.
+ * @throws {IAutoMovieArchetypeError} For a release before the ride starts.
  */
 export function rideRoundabout(
   placement: IAutoMovieTransform,
   ride: AutoMovieArchetypeRoundaboutRide.IRideParams,
 ): AutoMovieArchetypeRoundaboutRide.IRideResult {
   if (ride.release <= ROUNDABOUT_RATE)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "roundabout",
       axis: "release",

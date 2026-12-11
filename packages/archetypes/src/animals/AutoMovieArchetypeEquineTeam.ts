@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createEquineTeamArchetype } from "../internal/equine-equipment/createEquineTeamArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "./AutoMovieArchetypeEquineTeamPlan";
@@ -51,8 +52,7 @@ export namespace AutoMovieArchetypeEquineTeam {
    *   before right, then each rank forward.
    * @param vehicle A pole vehicle from `AutoMovieArchetypeCart.create`.
    * @param params The hitch, spacings, trajectory and authored states.
-   * @returns The team, sampled by film second.
-   * @throws {AutoMovieArchetypeRefusal} As stated above.
+   * @returns The team, sampled by film second, or findings about the hitch or ride.
    */
   export function create(
     horses: readonly AutoMovieArchetype<
@@ -64,10 +64,10 @@ export namespace AutoMovieArchetypeEquineTeam {
       AutoMovieArchetypeCart.Dimension
     >,
     params: AutoMovieArchetypeEquineTeamPlan.IParams,
-  ): AutoMovieArchetypeEquineTeamPlan.ITeam<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineTeamPlan.ITeam<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
-  > {
-    return createEquineTeamArchetype(horses, vehicle, params);
+  >> {
+    return prepareArchetypeOperation(() => createEquineTeamArchetype(horses, vehicle, params));
   }
 }

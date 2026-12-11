@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { admitEquineExpressionAdmission } from "./admitEquineExpressionAdmission";
 
 describe("admitEquineExpressionAdmission", (): void => {
@@ -23,15 +23,15 @@ describe("admitEquineExpressionAdmission", (): void => {
     for (const ease of [0, -0.1, 1.01])
       assert.throws(
         (): unknown => admitEquineExpressionAdmission("horse", [{ kind: "tail", carriage: "raised", from: 0, to: 2, ease }]),
-        AutoMovieArchetypeRefusal,
+        isArchetypeError,
         `ease ${ease}`,
       );
     assert.equal(admitEquineExpressionAdmission("horse", [{ kind: "tail", carriage: "raised", from: 0, to: 2, ease: 1 }]).length, 1);
   });
 
   test("refuses a touching act with a clearance and a sniff without one", (): void => {
-    assert.throws((): unknown => admitEquineExpressionAdmission("horse", [{ kind: "reach", act: "drink", target, gap: 0.05, from: 0, to: 2, ease: 0.5 }]), AutoMovieArchetypeRefusal);
-    assert.throws((): unknown => admitEquineExpressionAdmission("horse", [{ kind: "reach", act: "sniff", target, gap: 0, from: 0, to: 2, ease: 0.5 }]), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => admitEquineExpressionAdmission("horse", [{ kind: "reach", act: "drink", target, gap: 0.05, from: 0, to: 2, ease: 0.5 }]), isArchetypeError);
+    assert.throws((): unknown => admitEquineExpressionAdmission("horse", [{ kind: "reach", act: "sniff", target, gap: 0, from: 0, to: 2, ease: 0.5 }]), isArchetypeError);
     assert.equal(admitEquineExpressionAdmission("horse", [{ kind: "reach", act: "sniff", target, gap: 0.05, from: 0, to: 2, ease: 0.5 }]).length, 1);
   });
 
@@ -42,7 +42,7 @@ describe("admitEquineExpressionAdmission", (): void => {
           { kind: "carriage", carriage: "doze", from: 1, to: 3, ease: 0.5 },
           { kind: "attend", target, from: 0, to: 2, ease: 0.5 },
         ]),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
     assert.throws(
       (): unknown =>
@@ -50,7 +50,7 @@ describe("admitEquineExpressionAdmission", (): void => {
           { kind: "ear", side: "left", carriage: "back", from: 0, to: 2, ease: 0.5 },
           { kind: "ear", side: "left", carriage: "forward", from: 1.5, to: 3, ease: 0.5 },
         ]),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
     // Back to back on one channel is admitted.
     assert.equal(

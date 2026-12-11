@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { createCanoeArchetype } from "../watercraft-geometry/createCanoeArchetype";
 import { createPullingBoatArchetype } from "../watercraft-geometry/createPullingBoatArchetype";
@@ -26,7 +26,7 @@ export function createBoatArchetype(
       return createPullingBoatArchetype(rest, seed);
     }
   }
-  return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+  return refusedArchetypeConstruction([createArchetypeError({
     kind: "parameter",
     archetype: "boat",
     axis: "kind",

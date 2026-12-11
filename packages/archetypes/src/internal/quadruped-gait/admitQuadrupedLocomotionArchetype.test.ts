@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { admitQuadrupedLocomotionArchetype } from "./admitQuadrupedLocomotionArchetype";
 import { timingQuadrupedGaitArchetype } from "./timingQuadrupedGaitArchetype";
@@ -64,7 +64,7 @@ describe("admitQuadrupedLocomotionArchetype", (): void => {
       assert.throws(
         (): AutoMovieArchetypeQuadrupedGait.ITable => admitQuadrupedLocomotionArchetype(table),
         (error: unknown): boolean =>
-          error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+          isArchetypeError(error) && error.axis === axis,
         label,
       );
   });
@@ -84,7 +84,7 @@ describe("admitQuadrupedLocomotionArchetype rows", (): void => {
     ...table,
     gaits: { walk: { ...walk, rows: [{ ...walk.rows[0]!, ...changes }, walk.rows[1]!] } },
   });
-  const refusesOn = (axis: string) => (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis;
+  const refusesOn = (axis: string) => (error: unknown): boolean => isArchetypeError(error) && error.axis === axis;
 
   test("refuses a row's stride, spread, stance, speed and pair stance on the field that owns it", (): void => {
     for (const [axis, refused] of [

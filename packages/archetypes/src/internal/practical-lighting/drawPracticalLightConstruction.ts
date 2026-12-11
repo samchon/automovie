@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import type { IPracticalLightConstructionDrawn } from "./IPracticalLightConstructionDrawn";
 import { LIGHT_BANDS } from "./LIGHT_BANDS";
@@ -21,7 +21,7 @@ export function drawPracticalLightConstruction<Id extends AutoMovieArchetypeLigh
 ): AutoMovieArchetype.IAdmission<IPracticalLightConstructionDrawn<Id>> {
   if (!Object.hasOwn(LIGHT_BANDS, kind))
     return refuseArchetypeVariant("light", "kind", kind, LIGHT_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLight.Dimension>(
       "light",

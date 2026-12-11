@@ -13,7 +13,7 @@ import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
 import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
 import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
@@ -23,7 +23,7 @@ import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVari
  * @param params The kind, its read model and any dimension the author fixes.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
  * @returns The machine.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
@@ -32,7 +32,7 @@ export function createMotorcycleArchetype(
   AutoMovieArchetypeMotorcycle.Affordance,
   AutoMovieArchetypeMotorcycle.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension>(
       "motorcycle",

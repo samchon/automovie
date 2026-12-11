@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
 import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
@@ -20,7 +20,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param seed Numeric seed for omitted options. Without it the width is 48
  *   inches and the top is 0.73104375 metres high.
  * @returns The work `surface` and its front `edge` along X.
- * @throws {AutoMovieArchetypeRefusal} If size or a fixed option is
+ * @throws {IAutoMovieArchetypeError} If size or a fixed option is
  *   inadmissible.
  */
 export function createConsoleArchetype(
@@ -30,7 +30,7 @@ export function createConsoleArchetype(
   AutoMovieArchetypeConsole.Affordance,
   AutoMovieArchetypeConsole.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension>(
       "console",

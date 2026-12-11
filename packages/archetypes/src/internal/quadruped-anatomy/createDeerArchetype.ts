@@ -4,7 +4,8 @@ import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
@@ -28,9 +29,9 @@ export function createDeerArchetype(
   CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   if (params.lead !== undefined && params.mass === undefined)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "deer",
       axis: "mass",
@@ -63,7 +64,7 @@ export function createDeerArchetype(
     ): CreateCohortQuadrupedAddition | undefined => {
       if (cohort === "boso-adult-female") {
         if (params.antlers === true)
-          throw new AutoMovieArchetypeRefusal({
+          throw createArchetypeError({
             kind: "parameter",
             archetype: "deer",
             axis: "antlers",

@@ -5,7 +5,7 @@ import { recordDerivedArchetypeDimension } from "../internal/seeded-parameters/r
 import { selectArchetypeCatalogueModel } from "../internal/seeded-parameters/selectArchetypeCatalogueModel";
 import { snapshotArchetypeDrawProvenance } from "../internal/seeded-parameters/snapshotArchetypeDrawProvenance";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
-import type { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
 
 /**
@@ -44,7 +44,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
     units: Readonly<Record<Dimension, AutoMovieArchetypeDrawSession.Unit>>,
     seed: number | undefined,
     fixed: NoInfer<Partial<Record<Dimension, number | undefined>>> | undefined = undefined,
-    errors?: AutoMovieArchetypeRefusal[],
+    errors?: IAutoMovieArchetypeError[],
   ) {
     this.archetype = archetype;
     this.#draw = createArchetypeDrawState(archetype, units, seed, fixed, errors);
@@ -83,7 +83,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    * @param family Optional variant band maps for recognizing fixed settings
    *   intended for another variant.
    * @returns The band values, keyed by dimensions with supplied bands.
-   * @throws {AutoMovieArchetypeRefusal} If an author value is incompatible with
+   * @throws {IAutoMovieArchetypeError} If an author value is incompatible with
    *   its band or belongs only to a different variant.
    * @throws {Error} If a band's unit differs from the dimension declaration.
    */
@@ -164,7 +164,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    *   dependent selection, supply only entries admitted by the earlier choice.
    * @returns The name and figures, or an undefined name and empty figures for
    *   an empty selection.
-   * @throws {AutoMovieArchetypeRefusal} If an explicit name is unavailable or
+   * @throws {IAutoMovieArchetypeError} If an explicit name is unavailable or
    *   the author fixed a dimension owned by the selected entry.
    */
   public model<

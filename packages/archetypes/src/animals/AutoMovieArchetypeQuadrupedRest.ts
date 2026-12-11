@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    * @param params Floor, clock, distal settings, phase windows and carriers.
    * @returns A finite clip with belly-contact, rise and standing event times
    *   and independently evaluated samples.
-   * @throws {AutoMovieArchetypeRefusal} On the `folded` axis, for a fold whose
+   * @throws {IAutoMovieArchetypeError} On the `folded` axis, for a fold whose
    *   resting pose misses a foot goal or the belly support, turns a joint past
    *   its anatomical range (`AutoMovieArchetypeQuadrupedSkeleton.prepareOf`)
    *   or penetrates the floor.

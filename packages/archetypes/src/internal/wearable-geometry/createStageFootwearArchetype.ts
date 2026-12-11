@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageFootwear } from "../../props/AutoMovieArchetypeStageFootwear";
 import { STAGE_FOOTWEAR_BANDS } from "./STAGE_FOOTWEAR_BANDS";
@@ -20,7 +20,7 @@ export function createStageFootwearArchetype(
   AutoMovieArchetypeStageFootwear.Dimension
 > {
   const kind: AutoMovieArchetypeStageFootwear.Kind = params.kind;
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageFootwear.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageFootwear",

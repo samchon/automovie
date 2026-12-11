@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Admit a passage: refuse its first conflict. */
 export function admitPassageArchetype(archetype: string, props: AutoMovieArchetypePassage.IProps): void {
@@ -15,7 +15,7 @@ export function admitPassageArchetype(archetype: string, props: AutoMovieArchety
   const routed: number = ids.includes(first.other)
     ? ids.indexOf(first.other)
     : ids.indexOf(first.subject);
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis: `participants[${routed}].plan`,

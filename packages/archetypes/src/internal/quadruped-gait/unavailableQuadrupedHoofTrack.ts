@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { QuadrupedHoofTrackTarget } from "./QuadrupedHoofTrackTarget";
 
 /**
@@ -6,7 +6,7 @@ import type { QuadrupedHoofTrackTarget } from "./QuadrupedHoofTrackTarget";
  * the refusal kept when the foothold was prepared.
  */
 export function unavailableQuadrupedHoofTrack(
-  refusal: AutoMovieArchetypeRefusal,
+  refusal: IAutoMovieArchetypeError,
 ): QuadrupedHoofTrackTarget {
   return (): never => {
     throw refusal;

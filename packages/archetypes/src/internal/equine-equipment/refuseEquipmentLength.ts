@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Report a fitting dimension whose lower bound is excluded. */
 export function refuseEquipmentLength(
@@ -6,8 +7,8 @@ export function refuseEquipmentLength(
   axis: string,
   value: number | undefined,
   minimum: number,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
+): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype,
     axis,

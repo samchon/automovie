@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
@@ -20,7 +20,7 @@ export function createFingerRingArchetype(
   AutoMovieArchetypeFingerRing.Affordance,
   AutoMovieArchetypeFingerRing.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension>(
       "fingerRing",

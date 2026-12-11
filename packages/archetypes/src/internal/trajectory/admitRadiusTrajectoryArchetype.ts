@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /**
@@ -13,7 +13,7 @@ export function admitRadiusTrajectoryArchetype(
 ): void {
   for (const bend of planned.bends)
     if (bend.radius < least)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype,
         axis: bend.radiusField,

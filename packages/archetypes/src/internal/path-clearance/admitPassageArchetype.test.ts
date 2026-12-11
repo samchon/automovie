@@ -45,8 +45,8 @@ test("refuses the sole participant's route against a fixed obstacle", (): void =
 });
 
 function named(error: unknown, axis: string): boolean {
-  const refusal = error as { name: string; axis: string; reason: string };
-  assert.equal(refusal.name, "AutoMovieArchetypeRefusal");
+  const refusal = error as { domain: string; axis: string; reason: string };
+  assert.equal(refusal.domain, "archetype");
   assert.equal(refusal.axis, axis);
   assert.match(refusal.reason, /moving/);
   assert.match(refusal.reason, /resting/);

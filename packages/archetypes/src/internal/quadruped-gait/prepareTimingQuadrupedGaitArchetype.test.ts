@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareTimingQuadrupedGaitArchetype } from "./prepareTimingQuadrupedGaitArchetype";
 
 /**
@@ -50,7 +50,7 @@ function source(
 
 function refusesOn(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieArchetypeRefusal &&
+    isArchetypeError(error) &&
     error.archetype === "analytic gait" &&
     error.axis === axis;
 }

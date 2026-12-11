@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
 import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
@@ -23,7 +23,7 @@ export function createCueTableArchetype(
   AutoMovieArchetypeCueTable.Affordance,
   AutoMovieArchetypeCueTable.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension>(
       "cueTable",

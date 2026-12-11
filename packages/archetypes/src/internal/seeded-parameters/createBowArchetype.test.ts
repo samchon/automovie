@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "./isArchetypeError";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import { createBowArchetype } from "./createBowArchetype";
@@ -52,6 +52,6 @@ describe("createBowArchetype", (): void => {
 
   test("refuses a limb named in a state, its leader being the string", (): void => {
     for (const params of BOWS)
-      assert.throws(() => requireArchetypeFixture(createBowArchetype(params)).articulate({ upperLimb: 10 }), AutoMovieArchetypeRefusal);
+      assert.throws(() => requireArchetypeFixture(createBowArchetype(params)).articulate({ upperLimb: 10 }), isArchetypeError);
   });
 });

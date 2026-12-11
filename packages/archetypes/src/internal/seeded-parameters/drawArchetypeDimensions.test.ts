@@ -33,7 +33,7 @@ test("admits both fixed band endpoints and reports the range outside them", (): 
     assert.throws(
       () => drawArchetypeDimensions("panel", state, { width: WIDTH }),
       {
-        name: "AutoMovieArchetypeRefusal",
+        domain: "archetype",
         archetype: "panel",
         kind: "parameter",
         axis: "width",
@@ -54,7 +54,7 @@ test("reports the valid dimensions when an override belongs to another variant",
   assert.throws(
     () => drawArchetypeDimensions("panel", fixed, panel, family),
     {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       archetype: "panel",
       kind: "parameter",
       axis: "height",

@@ -11,7 +11,7 @@ import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeE
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "./afterEquineStanceArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -57,7 +57,7 @@ function trunk<Id extends string, D extends string>(
 /** The refusal of a stance cue along the axis given. */
 function refused(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieArchetypeRefusal && error.axis === axis;
+    isArchetypeError(error) && error.axis === axis;
 }
 
 describe("afterEquineStanceArchetype", (): void => {

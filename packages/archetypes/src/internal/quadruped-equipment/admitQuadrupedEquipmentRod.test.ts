@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { admitQuadrupedEquipmentRod } from "./admitQuadrupedEquipmentRod";
 
@@ -20,7 +20,7 @@ function refuses(run: () => void): void {
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieArchetypeRefusal &&
+      isArchetypeError(error) &&
       error.axis === "equipment.bar",
   );
 }

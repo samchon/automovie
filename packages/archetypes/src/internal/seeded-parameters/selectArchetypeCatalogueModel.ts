@@ -1,7 +1,7 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 import { reportArchetypeDrawError } from "./reportArchetypeDrawError";
@@ -20,7 +20,7 @@ export function selectArchetypeCatalogueModel<Dimension extends string, Name ext
   if (value !== undefined && !names.includes(value)) {
     reportArchetypeDrawError(
       state.errors,
-      new AutoMovieArchetypeRefusal({
+      createArchetypeError({
         kind: "parameter",
         archetype,
         axis,
@@ -61,7 +61,7 @@ export function selectArchetypeCatalogueModel<Dimension extends string, Name ext
     if (state.fixed[dimension] !== undefined)
       reportArchetypeDrawError(
         state.errors,
-        new AutoMovieArchetypeRefusal({
+        createArchetypeError({
           kind: "parameter",
           archetype,
           axis: dimension,

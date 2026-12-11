@@ -9,7 +9,7 @@ import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
 import type { StageShaftConstructionDecorate } from "./StageShaftConstructionDecorate";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -38,7 +38,7 @@ export function buildStageShaftConstruction(
 > {
   if (!Object.hasOwn(STAGE_SHAFT_DISPLAY_HEIGHTS, kind))
     return refuseArchetypeVariant("stageWeaponProp", "kind", kind, STAGE_SHAFT_DISPLAY_HEIGHTS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageWeaponProp.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageWeaponProp",

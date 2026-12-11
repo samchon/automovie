@@ -2,7 +2,7 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedTimingContactRow } from "./IQuadrupedTimingContactRow";
 import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 import { prepareBlendQuadrupedTiming } from "./prepareBlendQuadrupedTiming";
@@ -26,7 +26,7 @@ export function prepareTimingQuadrupedGaitArchetype(
     unit: string,
     reason: string,
   ): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: species.archetype,
       axis,
@@ -114,7 +114,7 @@ export function prepareTimingQuadrupedGaitArchetype(
     );
   return (speed: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
     if (speed < minimum || speed > maximum)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: species.archetype,
         axis: "speed",

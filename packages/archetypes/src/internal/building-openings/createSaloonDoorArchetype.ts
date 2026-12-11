@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/AutoMovieA
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ISaloonDoorOpening } from "./ISaloonDoorOpening";
 import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
@@ -21,7 +21,7 @@ export function createSaloonDoorArchetype(
   AutoMovieArchetypeSaloonDoor.Affordance,
   AutoMovieArchetypeSaloonDoor.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension>(
       "saloonDoor",

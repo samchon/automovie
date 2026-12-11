@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineCutting } from "../../animals/AutoMovieArchetypeEquineCutting";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { planEquineCuttingArchetype } from "./planEquineCuttingArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -66,6 +66,6 @@ describe("planEquineCuttingArchetype", (): void => {
         cut,
       ],
     ];
-    for (const [marks, each] of cases) assert.throws((): unknown => planEquineCuttingArchetype(species, withers, marks, each), AutoMovieArchetypeRefusal);
+    for (const [marks, each] of cases) assert.throws((): unknown => planEquineCuttingArchetype(species, withers, marks, each), isArchetypeError);
   });
 });

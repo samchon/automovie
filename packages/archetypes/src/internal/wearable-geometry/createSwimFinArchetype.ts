@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSwimFin } from "../../props/AutoMovieArchetypeSwimFin";
 import { SWIM_FIN_BANDS } from "./SWIM_FIN_BANDS";
@@ -18,7 +18,7 @@ export function createSwimFinArchetype(
   AutoMovieArchetypeSwimFin.Affordance,
   AutoMovieArchetypeSwimFin.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwimFin.Dimension> =
     new AutoMovieArchetypeDrawSession("swimFin", SWIM_FIN_UNITS, seed, params, errors);
   const d: Record<AutoMovieArchetypeSwimFin.Dimension, number> =

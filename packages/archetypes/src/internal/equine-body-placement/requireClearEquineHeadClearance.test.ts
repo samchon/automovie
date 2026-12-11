@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";
 import { requireClearEquineHeadClearance } from "./requireClearEquineHeadClearance";
 
@@ -21,7 +21,7 @@ describe("requireClearEquineHeadClearance", (): void => {
     assert.throws(
       () => requireClearEquineHeadClearance("horse", HEAD, forearm(0.125), { x: 0, y: 0, z: 1 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.axis === "target" &&
         error.archetype === "horse" &&
         error.reason.startsWith("the head reaches the target only through the leftForeRadius, by 0.0625 m"),

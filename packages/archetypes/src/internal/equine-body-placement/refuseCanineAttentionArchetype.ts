@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * The refusal of a canine attention layer's animal or cue.
@@ -9,8 +10,8 @@ export function refuseCanineAttentionArchetype(
   axis: string,
   value: string | number,
   fix: string,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
+): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype: dog.archetype,
     axis,

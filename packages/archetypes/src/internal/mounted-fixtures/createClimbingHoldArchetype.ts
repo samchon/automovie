@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovi
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { CLIMBING_HOLD_BANDS } from "./CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
@@ -18,7 +18,7 @@ export function createClimbingHoldArchetype(
   AutoMovieArchetypeClimbingHold.Affordance,
   AutoMovieArchetypeClimbingHold.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClimbingHold.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "climbingHold",

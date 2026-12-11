@@ -123,7 +123,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * @param placement Its world placement.
    * @param ride The band speed and running direction.
    * @returns The band and handrail frames on the ride's clock.
-   * @throws {AutoMovieArchetypeRefusal} For a speed that is not positive or
+   * @throws {IAutoMovieArchetypeError} For a speed that is not positive or
    *   exceeds EN 115-1's 0.75 m/s.
    */
   export function ride(

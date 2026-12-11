@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeSpan {
    * @param parts The posed parts.
    * @param affordances The posed affordances.
    * @returns The point in the model's space.
-   * @throws {AutoMovieArchetypeRefusal} When the end names a part or affordance
+   * @throws {IAutoMovieArchetypeError} When the end names a part or affordance
    *   the model lacks, listing those it has.
    */
   export function locate(
@@ -139,7 +139,7 @@ export namespace AutoMovieArchetypeSpan {
    * @param parts The posed parts.
    * @param affordances The posed affordances.
    * @returns Its state.
-   * @throws {AutoMovieArchetypeRefusal} For a missing anchor, coincident or
+   * @throws {IAutoMovieArchetypeError} For a missing anchor, coincident or
    *   unrepresentable geometry or invalid physical radius, rest length or held
    *   extension.
    */
@@ -161,7 +161,7 @@ export namespace AutoMovieArchetypeSpan {
    * @param affordances The posed affordances.
    * @returns New parts, each span's part replaced; the others as given, the
    *   list itself when there is no span.
-   * @throws {AutoMovieArchetypeRefusal} As `locate` does, or when a span's ends
+   * @throws {IAutoMovieArchetypeError} As `locate` does, or when a span's ends
    *   meet, which leaves no line to draw.
    */
   export function lay(
@@ -182,7 +182,7 @@ export namespace AutoMovieArchetypeSpan {
    * @param affordances Current contact frames, with held origins already
    *   placed.
    * @returns Line parts and matching grip frames without mutating inputs.
-   * @throws {AutoMovieArchetypeRefusal} For invalid geometry, missing anchors
+   * @throws {IAutoMovieArchetypeError} For invalid geometry, missing anchors
    *   or incompatible line directions sharing one grip.
    */
   export function pose(

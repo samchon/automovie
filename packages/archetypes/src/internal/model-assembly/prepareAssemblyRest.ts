@@ -13,7 +13,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { meanArchetypeMassArithmetic } from "../physical-properties/meanArchetypeMassArithmetic";
 import { ownArchetypeRecordKeys } from "../seeded-parameters/ownArchetypeRecordKeys";
@@ -32,7 +32,7 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
     reason: string,
     fix: string,
   ): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: archetype,
       axis,

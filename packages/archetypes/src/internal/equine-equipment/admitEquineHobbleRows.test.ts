@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
@@ -58,7 +58,7 @@ describe("admitEquineHobbleRows", (): void => {
     assert.throws(
       (): unknown => admitEquineHobbleRows(PLAN, 0.45, apart),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.axis === "strap" &&
         error.value === 0.45 &&
         error.feasible?.kind === "range" &&
@@ -67,7 +67,7 @@ describe("admitEquineHobbleRows", (): void => {
     assert.throws(
       (): unknown => admitEquineHobbleRows(PLAN, 0.25, apart),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.feasible?.kind === "range" &&
         error.feasible.minimum === 0.3,
     );

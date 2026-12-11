@@ -10,7 +10,8 @@ import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_UNITS } from "./SLEDGEHAMMER_UNITS";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
@@ -24,7 +25,7 @@ export function createSledgehammerArchetype(
   AutoMovieArchetypeSledgehammer.Affordance,
   AutoMovieArchetypeSledgehammer.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSledgehammer.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "sledgehammer",
@@ -41,7 +42,7 @@ export function createSledgehammerArchetype(
     });
   const kind: AutoMovieArchetypeSledgehammer.Kind = params.kind ?? "sledgehammer";
   if (kind !== "sledgehammer" && kind !== "pickaxe")
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "sledgehammer",
       axis: "kind",

@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
 
 /**
@@ -19,7 +19,7 @@ import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
  * @param placement Its world placement.
  * @param ride The band speed and running direction.
  * @returns The band and handrail frames on the ride's clock.
- * @throws {AutoMovieArchetypeRefusal} For a speed that is not positive or
+ * @throws {IAutoMovieArchetypeError} For a speed that is not positive or
  *   exceeds EN 115-1's 0.75 m/s (KONE 5.4,
  *   https://www.kone.co.uk/Images/Escalator%20planning%20guide%20GBIR_tcm45-86614.pdf).
  */
@@ -37,7 +37,7 @@ export function rideMovingWalkwayArchetype(
   // The greatest pallet band speed EN 115-1 permits, m/s.
   const maximum: number = 0.75;
   if (ride.speed <= 0 || ride.speed > maximum)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "movingWalkway",
       axis: "speed",

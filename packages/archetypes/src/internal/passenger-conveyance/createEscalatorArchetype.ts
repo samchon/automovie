@@ -9,7 +9,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
 import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
 import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
@@ -32,7 +33,7 @@ export function createEscalatorArchetype(
   AutoMovieArchetypeEscalator.Affordance,
   AutoMovieArchetypeEscalator.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEscalator.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "escalator",
@@ -53,7 +54,7 @@ export function createEscalatorArchetype(
   const inclines: readonly number[] = [27.3, 30, 35];
   const speeds: readonly number[] = [0.5, 0.65, 0.75];
   if (!inclines.includes(incline))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "escalator",
       axis: "incline",
@@ -64,7 +65,7 @@ export function createEscalatorArchetype(
     }));
   const speedAdmitted: boolean = speeds.includes(speed);
   if (!speedAdmitted)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "escalator",
       axis: "speed",
@@ -74,7 +75,7 @@ export function createEscalatorArchetype(
       fix: "choose one of the listed speeds in metres per second",
     }));
   if (incline === 35 && (rise > 6 || (speedAdmitted && speed > 0.5)))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "escalator",
       axis: "incline",

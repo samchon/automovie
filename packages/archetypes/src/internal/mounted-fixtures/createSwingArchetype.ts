@@ -5,7 +5,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { SWING_BANDS } from "./SWING_BANDS";
 import { SWING_UNITS } from "./SWING_UNITS";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -21,7 +22,7 @@ export function createSwingArchetype(
   AutoMovieArchetypeSwing.Affordance,
   AutoMovieArchetypeSwing.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
     new AutoMovieArchetypeDrawSession("swing", SWING_UNITS, seed, params, errors);
   const {
@@ -34,7 +35,7 @@ export function createSwingArchetype(
     SWING_BANDS,
   );
   if (pivot - clearance <= grip)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "swing",
       axis: "pivot",

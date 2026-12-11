@@ -4,7 +4,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { rideSeesaw } from "./rideSeesaw";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -73,6 +73,6 @@ describe("rideSeesaw", (): void => {
       { settle: 1, pushes: [5, 3], swing: 1.2 },
       { settle: 1, pushes: [3], swing: 0 },
     ])
-      assert.throws((): unknown => rideSeesaw(seesaw, PLACEMENT, ride), AutoMovieArchetypeRefusal, JSON.stringify(ride));
+      assert.throws((): unknown => rideSeesaw(seesaw, PLACEMENT, ride), isArchetypeError, JSON.stringify(ride));
   });
 });

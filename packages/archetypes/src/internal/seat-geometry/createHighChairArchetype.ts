@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
 import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
@@ -18,7 +18,7 @@ export function createHighChairArchetype(
   AutoMovieArchetypeHighChair.Affordance,
   AutoMovieArchetypeHighChair.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension>(
       "highChair",

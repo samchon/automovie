@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareEquineDraftLink } from "./prepareEquineDraftLink";
 
 test("closes a trace at its moving guide eye and lets it slack as the guide returns", (): void => {
@@ -23,5 +23,5 @@ test("closes a trace at its moving guide eye and lets it slack as the guide retu
   const extended: IAutoMovieVector3 = eye(surge, rest, axis, 1);
   assert.ok(extended.z > 0);
   assert.ok(Math.abs(AutoMovieEngineVector3.distance(surge, extended) - 1) <= 1e-12);
-  assert.throws(() => eye({ ...surge, z: 1.1 }, rest, axis, 1), AutoMovieArchetypeRefusal);
+  assert.throws(() => eye({ ...surge, z: 1.1 }, rest, axis, 1), isArchetypeError);
 });

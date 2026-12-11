@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeEquineStance {
    * @param ride Its ride, ending at a halt.
    * @param cues The responses, in time order, not overlapping.
    * @returns The ride continued by the stance.
-   * @throws {AutoMovieArchetypeRefusal} For a response at a gait, overlapping
+   * @throws {IAutoMovieArchetypeError} For a response at a gait, overlapping
    *   or malformed phases, or a pose the rig cannot take.
    */
   export function after<Id extends string, D extends string>(

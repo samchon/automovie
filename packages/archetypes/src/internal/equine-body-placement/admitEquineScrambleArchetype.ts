@@ -4,7 +4,7 @@ import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEq
 import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /** Admit a scramble on one trajectory leg. */
@@ -19,7 +19,7 @@ export function admitEquineScrambleArchetype(
   reach: number,
 ): AutoMovieArchetypeEquineScramble.IWindow {
   function refuse(reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `legs[${index}].equineFootwork`,

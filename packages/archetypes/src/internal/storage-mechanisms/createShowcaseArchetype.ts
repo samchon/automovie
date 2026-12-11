@@ -9,7 +9,7 @@ import type { IShowcaseModelFigures } from "./IShowcaseModelFigures";
 import { SHOWCASE_CASE as CASE } from "./SHOWCASE_CASE";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Build a closed display-case model from a Full Vision catalogue entry. */
@@ -20,7 +20,7 @@ export function createShowcaseArchetype(
   AutoMovieArchetypeShowcase.Affordance,
   AutoMovieArchetypeShowcase.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
       "showcase",

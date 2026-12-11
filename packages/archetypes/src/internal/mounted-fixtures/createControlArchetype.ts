@@ -12,7 +12,8 @@ import { CONTROL_RISE as RISE } from "./CONTROL_RISE";
 import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
 import { CONTROL_UNITS } from "./CONTROL_UNITS";
 import type { IControlModel } from "./IControlModel";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A hand control on a panel: a ball lever or a selector dial. */
@@ -23,7 +24,7 @@ export function createControlArchetype(
   AutoMovieArchetypeControl.Affordance,
   AutoMovieArchetypeControl.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension>(
       "control",
@@ -35,7 +36,7 @@ export function createControlArchetype(
   const kind: AutoMovieArchetypeControl.Kind = params.kind;
   const d: Record<"height", number> = draw.dimensions(CONTROL_BANDS);
   if (kind !== "lever" && kind !== "dial")
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "control",
       axis: "kind",

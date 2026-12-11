@@ -145,7 +145,7 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * @param table Optional admitted authoring table, replacing only this ride's
  * gait data.
  * @returns The ride.
- * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's, a
+ * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's, a
  * supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait is
  * not in the selected table, a requested speed is outside its domain, the
  * trajectory is malformed, a technique is inadmissible, or its phase advance

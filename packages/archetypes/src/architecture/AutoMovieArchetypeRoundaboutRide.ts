@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeRoundaboutRide {
    * @param placement The installed roundabout's world placement.
    * @param ride The driven angle and the release second.
    * @returns The disc's angle and frame on the ride's clock.
-   * @throws {AutoMovieArchetypeRefusal} For a release before the ride starts.
+   * @throws {IAutoMovieArchetypeError} For a release before the ride starts.
    */
   export function ride(
     placement: IAutoMovieTransform,

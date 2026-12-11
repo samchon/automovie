@@ -28,7 +28,7 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  *
  * @param params The room layout and positive number of dining tables.
  * @returns The placed-room module, with both stage nodes and prop claims.
- * @throws {AutoMovieArchetypeRefusal} When the room cannot accommodate the
+ * @throws {IAutoMovieArchetypeError} When the room cannot accommodate the
  *   tables and clear approaches.
  */
 export function createCafeKit(

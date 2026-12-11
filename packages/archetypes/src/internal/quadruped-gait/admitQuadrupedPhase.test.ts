@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
 
 describe("admitQuadrupedPhase", (): void => {
@@ -28,7 +28,7 @@ describe("admitQuadrupedPhase", (): void => {
       assert.throws(
         (): number => admitQuadrupedPhase("dog", phase, seconds, stride, cells),
         (error: unknown): boolean =>
-          error instanceof AutoMovieArchetypeRefusal &&
+          isArchetypeError(error) &&
           error.archetype === "dog" &&
           error.axis === "gait.phasePlan",
         label,

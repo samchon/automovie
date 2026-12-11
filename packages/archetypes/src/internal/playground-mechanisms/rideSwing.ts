@@ -7,7 +7,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { UNIT_SCALE } from "./UNIT_SCALE";
 import { X_AXIS } from "./X_AXIS";
 
@@ -30,7 +30,7 @@ import { X_AXIS } from "./X_AXIS";
  * @param placement Its world placement.
  * @param ride The start, the pumped half swings and the angle each adds.
  * @returns The seat's frame and the turning points on the ride's clock.
- * @throws {AutoMovieArchetypeRefusal} For a hanging length, start angle or
+ * @throws {IAutoMovieArchetypeError} For a hanging length, start angle or
  *   increment out of range.
  */
 export function rideSwing(
@@ -41,7 +41,7 @@ export function rideSwing(
   const length: number = ride.length;
   const hanging: number = swing.dimensions.pivot! - swing.dimensions.clearance!;
   if (length <= 0 || length > hanging + 1)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "swing",
       axis: "length",
@@ -52,7 +52,7 @@ export function rideSwing(
       fix: "give the distance from the beam to the rider's centre of mass",
     });
   if (Math.abs(ride.start) >= 60)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "swing",
       axis: "start",
@@ -62,7 +62,7 @@ export function rideSwing(
       fix: "start below 60 degrees either way",
     });
   if (ride.increment < 0 || ride.increment >= 15)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "swing",
       axis: "increment",

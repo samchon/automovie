@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { admitEquineBreathing } from "./admitEquineBreathing";
 
 describe("admitEquineBreathing", (): void => {
@@ -25,7 +25,7 @@ describe("admitEquineBreathing", (): void => {
     ])
       assert.throws(
         (): unknown => admitEquineBreathing("horse", efforts),
-        AutoMovieArchetypeRefusal,
+        isArchetypeError,
       );
   });
 });

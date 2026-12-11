@@ -114,7 +114,7 @@ describe("prepareQuadrupedFootingArchetype", (): void => {
     ] as const)
       assert.throws(
         (): AutoMovieArchetypeQuadrupedFooting.IPlan | undefined => prepareQuadrupedFootingArchetype("horse", scene, sliding),
-        { name: "AutoMovieArchetypeRefusal", archetype: "horse", axis: "footing" },
+        { domain: "archetype", archetype: "horse", axis: "footing" },
         label,
       );
   });
@@ -151,7 +151,7 @@ describe("prepareQuadrupedFootingArchetype", (): void => {
   test("refuses a landing no plane covers", (): void => {
     assert.throws(
       (): AutoMovieArchetypeQuadrupedFooting.ILanding => plan({ planes: [STEP] }).landing({ x: 0, y: 0, z: 0 }, IDENTITY),
-      { name: "AutoMovieArchetypeRefusal", axis: "footing" },
+      { domain: "archetype", axis: "footing" },
     );
   });
 
@@ -173,13 +173,13 @@ describe("prepareQuadrupedFootingArchetype", (): void => {
       geometry: { type: "primitive", shape: { type: "sphere", radius: 1 } },
       transform: { translation: { x: 0.5, y: 0.5, z: 0.5 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
     };
-    assert.throws(() => plan({ planes: [narrow] }).verify({ parts: [sphere] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "narrow" });
+    assert.throws(() => plan({ planes: [narrow] }).verify({ parts: [sphere] }, PLACEMENT), { domain: "archetype", value: "narrow" });
   });
 
   test("refuses a body part entering a plane or a pole's clearance", (): void => {
     const verify = plan({ planes: [FLOOR], poles: [{ id: "rail", from: { x: -1, y: 1, z: 0 }, to: { x: 1, y: 1, z: 0 }, radius: 0.05 }] }).verify;
     verify({ parts: [ball(0.5)] }, PLACEMENT);
-    assert.throws(() => verify({ parts: [ball(0.05)] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "floor" });
-    assert.throws(() => verify({ parts: [ball(1)] }, PLACEMENT), { name: "AutoMovieArchetypeRefusal", value: "rail" });
+    assert.throws(() => verify({ parts: [ball(0.05)] }, PLACEMENT), { domain: "archetype", value: "floor" });
+    assert.throws(() => verify({ parts: [ball(1)] }, PLACEMENT), { domain: "archetype", value: "rail" });
   });
 });

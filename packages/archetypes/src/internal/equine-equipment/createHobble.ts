@@ -5,7 +5,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
@@ -35,7 +35,7 @@ export function createHobble(
   cannon: number,
   params?: AutoMovieArchetypeHobble.IParams,
 ): AutoMovieArchetype.IConstruction<never, never> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const validCannon = Number.isFinite(cannon) && cannon > 0;
   if (!validCannon) errors.push(refuseEquipmentLength("hobble", "cannon", cannon, 0));
   const ring = validCannon ? cannon + EQUINE_HOBBLE_CUFF.thickness : 0;

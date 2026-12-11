@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitSpeedManoeuvre } from "./admitSpeedManoeuvre";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
@@ -13,7 +13,7 @@ export function wheelManoeuvreArchetype(
   step: number,
 ): AutoMovieArchetypeTrajectory.ISample[][] {
   if (wheel.files < 1)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "files",

@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
@@ -27,7 +27,7 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
  * @param ground The accepted authoritative world-Y rule.
  * @param protectedArea Query for the first pad, route or hole within a disk.
  * @returns The prototypes and world scatter laws, with no per-tree nodes.
- * @throws {AutoMovieArchetypeRefusal} For a count outside one to 100,000.
+ * @throws {IAutoMovieArchetypeError} For a count outside one to 100,000.
  * @throws {Error} For a non-positive radius or scale, a disk whose trunk
  *   clearance leaves the parcel, or one that reaches a protected feature.
  */
@@ -54,7 +54,7 @@ export function terrainTrees(
       );
     // The count's range is the instance set's slot budget.
     if (trees.count < 1 || trees.count > 100_000)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: context.id,
         axis: `trees.${name}.count`,

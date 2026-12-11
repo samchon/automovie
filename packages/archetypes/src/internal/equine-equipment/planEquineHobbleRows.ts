@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeEquineHobble } from "../../animals/AutoMovieArchetypeEquineHobble";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineBodyPosePlaced } from "../equine-body-placement/IEquineBodyPosePlaced";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
@@ -39,7 +39,7 @@ import { admitEquineHobbleRows } from "./admitEquineHobbleRows";
  * @param start The state it starts from.
  * @param cue The hops.
  * @returns Its plan.
- * @throws {AutoMovieArchetypeRefusal} For a count that is not whole and
+ * @throws {IAutoMovieArchetypeError} For a count that is not whole and
  * positive, a nonpositive length or strap, or fores already standing wider
  * than the strap.
  */
@@ -69,7 +69,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     return AutoMovieEngineVector3.distance(cuff("leftFore"), cuff("rightFore"));
   }
   if (cue.count < 1 || cue.length <= 0 || cue.strap <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "horse",
       axis: "hops",

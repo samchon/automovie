@@ -1,7 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import { SIEGE_BANDS } from "../siege-geometry/SIEGE_BANDS";
 import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
@@ -23,7 +23,7 @@ export function createSiegeEngineArchetype(
   AutoMovieArchetypeSiegeEngine.Affordance,
   AutoMovieArchetypeSiegeEngine.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension>(
       "siegeEngine",

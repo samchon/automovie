@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
 import { restFrameCostumeArmour } from "./restFrameCostumeArmour";
 
@@ -122,7 +122,7 @@ describe("restFrameCostumeArmour", (): void => {
         restFrameCostumeArmour(wearer(false), "chest");
       },
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.axis === "body" &&
         error.value === "spine",
     );

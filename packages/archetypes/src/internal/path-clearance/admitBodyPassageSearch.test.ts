@@ -31,5 +31,5 @@ test("refuses an empty or repeated name, a negative margin or radius and an empt
     [body([]), "subject.footprint.outline"],
   ];
   for (const [candidate, axis] of cases)
-    assert.throws(() => admitBodyPassageSearch("passage", "subject", candidate, new Set(["taken"])), { name: "AutoMovieArchetypeRefusal", archetype: "passage", axis }, axis);
+    assert.throws(() => admitBodyPassageSearch("passage", "subject", candidate, new Set(["taken"])), { domain: "archetype", archetype: "passage", axis }, axis);
 });

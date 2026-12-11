@@ -16,7 +16,7 @@ import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieA
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
@@ -86,7 +86,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     (part: IAutoMovieModelPart): boolean => part.id === display?.ribcage,
   );
   if (display === undefined || ribcage === -1)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "breathing.ribcage",

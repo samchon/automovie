@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
 import { RACK_BANDS } from "./RACK_BANDS";
@@ -27,7 +27,7 @@ import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVari
  * @param seed The seed that draws every dimension left free inside its band;
  *   absent, each takes the middle of its band.
  * @returns The rack.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createRack(
   params: AutoMovieArchetypeRack.IParams,
@@ -36,7 +36,7 @@ export function createRack(
   AutoMovieArchetypeRack.Affordance,
   AutoMovieArchetypeRack.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRack.Dimension>(
       "rack",

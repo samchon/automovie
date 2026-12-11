@@ -18,7 +18,7 @@ import { refuseQuadrupedEquipmentSolid } from "./refuseQuadrupedEquipmentSolid";
  * @param at Already admitted box centre in the neutral model frame, metres.
  * @param clearance Already admitted nonnegative body separation, metres; the
  *   plan defaults it to zero.
- * @throws {AutoMovieArchetypeRefusal} If any sphere lacks the required box
+ * @throws {IAutoMovieArchetypeError} If any sphere lacks the required box
  *   separation.
  */
 export function admitQuadrupedEquipmentBox(

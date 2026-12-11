@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import type { IStorageMechanismsDrawn } from "./IStorageMechanismsDrawn";
 import { STORAGE_BANDS } from "./STORAGE_BANDS";
@@ -23,7 +23,7 @@ export function drawStorageMechanisms<Id extends AutoMovieArchetypeStorage.Affor
 ): AutoMovieArchetype.IAdmission<IStorageMechanismsDrawn<Id>> {
   if (!Object.hasOwn(STORAGE_BANDS, kind))
     return refuseArchetypeVariant("storage", "kind", kind, STORAGE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStorage.Dimension>(
       "storage",

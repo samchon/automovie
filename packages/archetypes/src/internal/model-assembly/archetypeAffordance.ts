@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Locate a model contact or report its complete alternatives.
@@ -15,7 +15,7 @@ export function archetypeAffordance(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
   if (found !== undefined) return found;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "affordance",
     archetype,
     axis: "affordance",

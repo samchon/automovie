@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
    * @param ride Any ride of it.
    * @param options The ride's first gait and the efforts.
    * @returns The breathing ride.
-   * @throws {AutoMovieArchetypeRefusal} For an effort whose window is not
+   * @throws {IAutoMovieArchetypeError} For an effort whose window is not
    *   positive, whose rate or depth is below rest, or that overlaps another.
    */
   export function layer<Id extends string, D extends string>(

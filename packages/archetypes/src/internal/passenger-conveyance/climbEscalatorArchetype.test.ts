@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { climbEscalatorArchetype } from "./climbEscalatorArchetype";
 
 const flight = (t: number): IAutoMovieTransform => ({
@@ -24,7 +24,7 @@ describe("climbEscalatorArchetype", (): void => {
       assert.throws(
         () => climbEscalatorArchetype({ direction: "down", flight }, "up", against),
         (error: unknown): boolean => {
-          if (!(error instanceof AutoMovieArchetypeRefusal)) return false;
+          if (!(isArchetypeError(error))) return false;
           const feasible: IAutoMovieErrorFeasible | null = error.feasible;
           return (
             error.archetype === "escalator" &&

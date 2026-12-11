@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { FixtureDrawInstalledFamily } from "./FixtureDrawInstalledFamily";
@@ -38,7 +38,7 @@ export function installedFixtureDraw<Id extends string, D extends string>(
     dimensions: Partial<Record<D, number>>,
   ) => void,
 ): AutoMovieArchetype.IConstruction<Id, D> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<D> =
     new AutoMovieArchetypeDrawSession(family, units, seed, params, errors);
   const measured: Partial<Record<D, number>> & {

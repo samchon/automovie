@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { ofQuadrupedTimedRoute } from "../quadruped-gait/ofQuadrupedTimedRoute";
 import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
@@ -42,7 +42,7 @@ describe("admitQuadrupedRideAdmission", (): void => {
     return (): void => admitQuadrupedRideAdmission(species, trajectory, plan, gait, tempo, withers, rig, horse.dimensions);
   }
   function refusedOn(axis: string): (error: unknown) => boolean {
-    return (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis;
+    return (error: unknown): boolean => isArchetypeError(error) && error.axis === axis;
   }
 
   test("admits a walk, and a crawl below the slowest gait's floor that the walk bridges", (): void => {

@@ -66,14 +66,14 @@ test("refuses negative energy, a nonpositive threshold and an overflowing veloci
 test("refuses nonpositive, underflowed or overflowing part masses before reducing them", (): void => {
   for (const mass of [0, -1, Number.MIN_VALUE])
     assert.throws(() => splitFractureArchetype(boxes({ mass }), { energy: 5, momentum: ZERO }), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "fractureMass",
     });
   // MAX_VALUE's ULP is 2^971, so three 2^969 terms add 3/4 ULP: past the overflow midpoint.
   for (const grouped of [true, false])
     assert.throws(
       () => splitFractureArchetype(units([Number.MAX_VALUE, 2 ** 969, 2 ** 969, 2 ** 969], grouped), { energy: 1, momentum: ZERO }),
-      { name: "AutoMovieArchetypeRefusal", axis: "fractureMass" },
+      { domain: "archetype", axis: "fractureMass" },
       grouped ? "one piece" : "departing pieces",
     );
 });

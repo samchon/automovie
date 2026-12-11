@@ -3,7 +3,7 @@ import { AutoMovieArchetypeEquineExpression } from "../../animals/AutoMovieArche
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
 import { expandEquineComfortArchetype } from "./expandEquineComfortArchetype";
@@ -16,7 +16,7 @@ export function afterEquineComfortArchetype<Id extends string, D extends string>
   acts: readonly AutoMovieArchetypeEquineComfortCue.Act[],
 ): AutoMovieArchetypeEquineExpression.IRide<Id, D> {
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis,

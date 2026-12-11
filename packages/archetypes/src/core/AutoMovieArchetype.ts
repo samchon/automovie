@@ -160,7 +160,7 @@ export class AutoMovieArchetype<
    * @param state The travel of each articulation; at rest when absent.
    * @param readShapes The shape reader from the model's earlier pose.
    * @param pose The pose reader for the same rest model.
-   * @throws {AutoMovieArchetypeRefusal} Through the articulation and
+   * @throws {IAutoMovieArchetypeError} Through the articulation and
    *   {@link AutoMovieArchetypeSpan.pose} owners for unsupported travels,
    *   invalid line geometry or incompatible held contacts.
    */
@@ -279,7 +279,7 @@ export class AutoMovieArchetype<
    * @param id The articulation's id.
    * @returns The travel, degrees for the turning kinds and metres for the
    *   others.
-   * @throws {AutoMovieArchetypeRefusal} When the id is no articulation of the
+   * @throws {IAutoMovieArchetypeError} When the id is no articulation of the
    *   archetype, listing those it has.
    */
   public travel(id: Id): number {
@@ -292,7 +292,7 @@ export class AutoMovieArchetype<
    *
    * @param id The span's part id.
    * @returns Its state, in the model's space.
-   * @throws {AutoMovieArchetypeRefusal} When the archetype has no such span,
+   * @throws {IAutoMovieArchetypeError} When the archetype has no such span,
    *   listing those it has.
    */
   public span(id: string): AutoMovieArchetypeSpan.IState {
@@ -311,7 +311,7 @@ export class AutoMovieArchetype<
    *
    * @param id The affordance id.
    * @returns The affordance, its frame in the model's space.
-   * @throws {AutoMovieArchetypeRefusal} When the archetype declares no such
+   * @throws {IAutoMovieArchetypeError} When the archetype declares no such
    *   affordance, listing the ids it declares; a producer's variant may lack an
    *   id its type allows, as a glass lacks a mug's handle.
    */
@@ -327,7 +327,7 @@ export class AutoMovieArchetype<
    * @param u The first coordinate, 0 to 1; the middle when absent.
    * @param v The second coordinate, 0 to 1; the middle when absent.
    * @returns The site's frame in the model's space.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown id, or a coordinate
+   * @throws {IAutoMovieArchetypeError} For an unknown id, or a coordinate
    *   outside 0 to 1.
    */
   public site(id: Id, u?: number, v?: number): IAutoMovieTransform {
@@ -346,7 +346,7 @@ export class AutoMovieArchetype<
    * @param placement The archetype's placement in the world, with unit scale:
    *   the frame a scene or a moving support gives its root.
    * @returns The affordance's frame in the world.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown id.
+   * @throws {IAutoMovieArchetypeError} For an unknown id.
    */
   public placed(id: Id, placement: IAutoMovieTransform): IAutoMovieTransform {
     return AutoMovieArchetypeFrame.compose(
@@ -363,7 +363,7 @@ export class AutoMovieArchetype<
    *   translating kinds. An independent articulation not listed is at rest,
    *   whatever this archetype's own state.
    * @returns A new archetype; this one is unchanged.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, a travel
+   * @throws {IAutoMovieArchetypeError} For an unknown articulation, a travel
    *   outside its range or its reversible coupling's image, an unmarked
    *   follower, or duplicate inputs for one coupled degree of freedom.
    */
@@ -470,7 +470,7 @@ export class AutoMovieArchetype<
    * @param against The other surface's material: a hand's, a floor's, another
    *   part's.
    * @returns The pair's static and kinetic coefficients and their source.
-   * @throws {AutoMovieArchetypeRefusal} When the part declares no surface,
+   * @throws {IAutoMovieArchetypeError} When the part declares no surface,
    *   listing the parts that do, or no source measured the pair.
    */
   public friction(
@@ -505,7 +505,7 @@ export class AutoMovieArchetype<
    * @param through A point of the line in the model's space, metres.
    * @param direction The line's direction; any length.
    * @returns The moment, kg m squared.
-   * @throws {AutoMovieArchetypeRefusal} When the model is visual only.
+   * @throws {IAutoMovieArchetypeError} When the model is visual only.
    */
   public moment(
     through: IAutoMovieVector3,

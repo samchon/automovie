@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    * @param options Additional supports a posture reader will use.
    * @returns The admitted entity, with the animal's id and the `quadruped`
    *   profile.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
    * @throws {RangeError} For a missing or malformed bar, as the skeleton's
    *   reader refuses it.
    */

@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
@@ -12,7 +12,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMovieArchetypeSea.ISea {
   const height: number = options.height;
   if (height < 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "sea",
       axis: "height",
@@ -76,7 +76,7 @@ export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMov
         c.frequency <= 0 || c.wavenumber <= 0 || c.amplitude <= 0,
     )
   )
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "sea",
       axis: "height",

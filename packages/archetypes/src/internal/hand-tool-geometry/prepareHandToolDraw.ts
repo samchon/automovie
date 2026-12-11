@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
@@ -24,7 +24,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params Optional ID, compatible fixed values and table-knife model.
  * @param seed Numeric seed for omitted measurements and model choice.
  * @returns The admitted dimensions and a builder from the same draw.
- * @throws {AutoMovieArchetypeRefusal} If a model or fixed setting is
+ * @throws {IAutoMovieArchetypeError} If a model or fixed setting is
  *   inadmissible.
  */
 export function prepareHandToolDraw<
@@ -37,7 +37,7 @@ export function prepareHandToolDraw<
 ): AutoMovieArchetype.IAdmission<IHandToolDrawPrepareResult<Kind, Id>> {
   if (!Object.hasOwn(HAND_TOOL_DRAW_BANDS, kind))
     return refuseArchetypeVariant("tool", "kind", kind, HAND_TOOL_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<HandToolDrawDimension> =
     new AutoMovieArchetypeDrawSession<HandToolDrawDimension>(
       "tool",

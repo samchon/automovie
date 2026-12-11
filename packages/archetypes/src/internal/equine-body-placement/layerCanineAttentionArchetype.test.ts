@@ -132,7 +132,7 @@ describe("layerCanineAttentionArchetype", (): void => {
       legs: [{ kind: "straight", length: 2 }],
     });
     assert.throws(() => layerCanineAttentionArchetype(horse, approach, [TURN]), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "animal",
     });
 
@@ -143,7 +143,7 @@ describe("layerCanineAttentionArchetype", (): void => {
       [{ ...TURN, ease: 1 }],
     ])
       assert.throws(() => layerCanineAttentionArchetype(dog, base, cues), {
-        name: "AutoMovieArchetypeRefusal",
+        domain: "archetype",
         axis: "cues",
       });
   });

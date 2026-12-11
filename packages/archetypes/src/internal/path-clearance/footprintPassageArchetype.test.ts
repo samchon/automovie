@@ -36,6 +36,6 @@ test("outlines the rest extent's floor rectangle counter-clockwise, with no radi
 });
 
 test("refuses a model with nothing to measure, under its name or else its id", (): void => {
-  assert.throws(() => footprintPassageArchetype(model([], "crate")), { name: "AutoMovieArchetypeRefusal", archetype: "crate", axis: "model", value: "crate-1" });
+  assert.throws(() => footprintPassageArchetype(model([], "crate")), { domain: "archetype", archetype: "crate", axis: "model", value: "crate-1" });
   assert.throws(() => footprintPassageArchetype(model([], null)), { archetype: "crate-1" });
 });

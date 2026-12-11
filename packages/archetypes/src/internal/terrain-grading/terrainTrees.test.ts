@@ -49,7 +49,7 @@ test("checks protected features out to the grove's radius plus half a scaled tru
 test("refuses a count outside 1 to 100,000, and a grove past the parcel's edge", (): void => {
   for (const count of [0, 100_001])
     assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count }), GROUND, open), {
-      name: "AutoMovieArchetypeRefusal",
+      domain: "archetype",
       axis: "trees.grove.count",
       value: count,
       feasible: { kind: "range", minimum: 1, maximum: 100_000, unit: "" },

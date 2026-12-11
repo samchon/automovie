@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
@@ -24,7 +24,7 @@ export function drawScenicContainerConstruction<Id extends ScenicContainerConstr
 ): AutoMovieArchetype.IAdmission<IScenicContainerConstructionDrawResult<Id>> {
   if (!Object.hasOwn(SCENIC_CONTAINER_BANDS, kind))
     return refuseArchetypeVariant("scenicContainer", "kind", kind, SCENIC_CONTAINER_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<CreateScenicContainerDimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicContainer",

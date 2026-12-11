@@ -17,7 +17,7 @@ import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { branchCountTreeArchetype } from "./branchCountTreeArchetype";
 import { cantileverTreeArchetype } from "./cantileverTreeArchetype";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
@@ -36,7 +36,7 @@ export function createTreeArchetype(
   AutoMovieArchetypeTree.Affordance,
   AutoMovieArchetypeTree.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension>(
       "tree",

@@ -11,7 +11,7 @@ import type {
 
 import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchetypeEquineTie";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { endEquineTieArchetype } from "../equine-body-placement/endEquineTieArchetype";
 import { UP } from "../world-axes/UP";
@@ -123,7 +123,7 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
     if (t >= knotted && t < loosed) {
       const run: number = sample.archetype.span(lead).length;
       if (run > tie.tether)
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "parameter",
           archetype: sample.archetype.archetype,
           axis: "tether",

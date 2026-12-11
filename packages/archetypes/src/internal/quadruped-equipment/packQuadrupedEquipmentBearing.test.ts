@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { packQuadrupedEquipmentBearing } from "./packQuadrupedEquipmentBearing";
 import { prepareQuadrupedEquipmentPlan } from "./prepareQuadrupedEquipmentPlan";
@@ -84,7 +84,7 @@ describe("packQuadrupedEquipmentBearing", (): void => {
     assert.throws(
       (): void => packQuadrupedEquipmentBearing(plan, RIG, PACK, "left", { x: 0.31, y: 1.25, z: 0 }, "#000000"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.archetype === "ox" &&
         error.axis.endsWith("pack.bearing"),
     );

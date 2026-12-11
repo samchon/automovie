@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param range The gait's admitted speeds.
    * @param step Seconds between samples, positive.
    * @returns The samples in time order.
-   * @throws {AutoMovieArchetypeRefusal} On `radius` when the even speed, the
+   * @throws {IAutoMovieArchetypeError} On `radius` when the even speed, the
    *   swept length over the time, falls outside the range, with the radii that
    *   range allows over the same sweep and time; on `end` when the arc does not
    *   run forward.
@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeManoeuvre {
    * @param range The gait's admitted speeds.
    * @param step Seconds between samples, positive.
    * @returns Each file's samples.
-   * @throws {AutoMovieArchetypeRefusal} On `inner` when a file's speed falls
+   * @throws {IAutoMovieArchetypeError} On `inner` when a file's speed falls
    *   outside the range, with the inner radii for which every file stays inside
    *   it; on `files` for a count that is not a positive whole number.
    * @throws {Error} For a `step` that is not positive.

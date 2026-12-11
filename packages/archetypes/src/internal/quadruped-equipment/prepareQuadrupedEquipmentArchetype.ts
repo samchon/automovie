@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import { planQuadrupedEquipmentPack } from "./planQuadrupedEquipmentPack";
 import { planQuadrupedEquipmentYoke } from "./planQuadrupedEquipmentYoke";
@@ -12,7 +13,7 @@ export function prepareQuadrupedEquipmentArchetype(
   params: AutoMovieArchetypeQuadrupedEquipment.IParams,
   archetype: string,
   spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
-  errors?: AutoMovieArchetypeRefusal[],
+  errors?: IAutoMovieArchetypeError[],
 ): IQuadrupedEquipmentPlan {
   const plan: IQuadrupedEquipmentPlan = prepareQuadrupedEquipmentPlan(
     archetype,
@@ -30,7 +31,7 @@ export function prepareQuadrupedEquipmentArchetype(
     try {
       assembly();
     } catch (error) {
-      if (errors === undefined || !(error instanceof AutoMovieArchetypeRefusal)) throw error;
+      if (errors === undefined || !(isArchetypeError(error))) throw error;
       errors.push(error);
     }
   }

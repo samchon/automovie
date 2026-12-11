@@ -75,7 +75,7 @@ test("turns each chair to its desk, front at the desk's edge, clear of the filin
 
 test("refuses more desks than the room holds", (): void => {
   assert.throws(() => createOfficeKit({ room: ROOM, desks: 40 })(context(undefined)), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "desks",
     value: 40,
   });

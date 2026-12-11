@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypeSwing {
    * @param placement Its world placement.
    * @param ride The start, the pumped half swings and the angle each adds.
    * @returns The seat's frame and the turning points on the ride's clock.
-   * @throws {AutoMovieArchetypeRefusal} For a hanging length, start angle or
+   * @throws {IAutoMovieArchetypeError} For a hanging length, start angle or
    *   increment out of range.
    */
   export function ride(

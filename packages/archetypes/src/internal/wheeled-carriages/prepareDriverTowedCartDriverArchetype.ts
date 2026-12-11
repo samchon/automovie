@@ -11,7 +11,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
@@ -55,7 +55,7 @@ export function prepareDriverTowedCartDriverArchetype(
             const segment: ReturnType<typeof current.tail> =
               current.tail(line);
             if (segment === undefined)
-              throw new AutoMovieArchetypeRefusal({
+              throw createArchetypeError({
                 kind: "parameter",
                 archetype: cart.archetype,
                 axis: "lines",

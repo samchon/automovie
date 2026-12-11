@@ -24,7 +24,7 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
  * @param aisle The clear aisle around and between groups, metres.
  * @param blocked The rectangles already blocked.
  * @param placed The placements by role, extended with each missing member.
- * @throws {AutoMovieArchetypeRefusal} When a group finds no slot, giving the
+ * @throws {IAutoMovieArchetypeError} When a group finds no slot, giving the
  *   count that fits.
  */
 export function placeFurnishRoomGrid(

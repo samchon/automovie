@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 
 /**
  * Geometrically impossible data remains an actionable producer refusal.
  */
 export function refuseArmourProfile(kind: AutoMovieArchetypeArmour.Kind, reason: string): never {
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype: "armour",
     axis: "measure",

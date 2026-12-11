@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /** The point an end is at, in a pose. */
@@ -20,7 +20,7 @@ export function locateSpanArchetype(
       (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
     );
     if (found === undefined)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "affordance",
         archetype,
         axis: "span",
@@ -38,7 +38,7 @@ export function locateSpanArchetype(
     (p: IAutoMovieModelPart): boolean => p.id === end.part,
   );
   if (part === undefined)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "span",

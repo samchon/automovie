@@ -6,7 +6,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { LADDER_BANDS } from "./LADDER_BANDS";
 import { LADDER_RUNGS } from "./LADDER_RUNGS";
@@ -25,7 +26,7 @@ export function createLadderArchetype(
   AutoMovieArchetypeLadder.Affordance,
   AutoMovieArchetypeLadder.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension>(
       "ladder",
@@ -37,7 +38,7 @@ export function createLadderArchetype(
   const kind: AutoMovieArchetypeLadder.Kind = params.kind;
   const rungs: number = params.rungs ?? 10;
   if (!Number.isInteger(rungs) || rungs < 2 || rungs > LADDER_RUNGS)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "ladder",
       axis: "rungs",

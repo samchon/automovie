@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { createEquineDraggedLoadArchetype } from "./createEquineDraggedLoadArchetype";
@@ -50,7 +50,7 @@ describe("createEquineDraggedLoadArchetype", (): void => {
           draught: 1500,
           capacity: 1200,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
     assert.throws(
       (): unknown =>
@@ -59,7 +59,7 @@ describe("createEquineDraggedLoadArchetype", (): void => {
           draught: 500,
           capacity: 1200,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
   });
 });

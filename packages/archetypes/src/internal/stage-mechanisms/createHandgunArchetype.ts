@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
@@ -34,7 +34,7 @@ export function createHandgunArchetype(
   AutoMovieArchetypeHandgun.Affordance,
   AutoMovieArchetypeHandgun.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>(
       "handgun",

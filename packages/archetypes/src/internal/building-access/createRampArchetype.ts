@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchety
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IRampSectionVector } from "./IRampSectionVector";
 import { RAMP_BANDS } from "./RAMP_BANDS";
@@ -20,7 +20,7 @@ export function createRampArchetype(
   AutoMovieArchetypeRamp.Affordance,
   AutoMovieArchetypeRamp.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRamp.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRamp.Dimension>(
       "ramp",

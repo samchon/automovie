@@ -4,7 +4,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
 import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
@@ -108,16 +108,16 @@ describe("planEquineJump", (): void => {
 
   test("refuses a leg with no leaded stride to take off from", (): void => {
     const walk: IQuadrupedStridePlanPlan = strides(() => ({ gait: "walk", lead: "left", timing: READ }));
-    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(walk)), (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "legs[2].equineFootwork");
+    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(walk)), (error: unknown): boolean => isArchetypeError(error) && error.axis === "legs[2].equineFootwork");
   });
 
   test("refuses a leg whose lead changes every stride", (): void => {
     const changing: IQuadrupedStridePlanPlan = strides((index: number) => ({ gait: "canter", lead: index % 2 === 0 ? "left" : "right", timing: READ }));
-    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(changing)), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => planEquineJump("Horse", REQUEST, PLAN, trial(changing)), isArchetypeError);
   });
 
   test("refuses a rail every takeoff clears without a flight", (): void => {
     // The ball's lowest point is 0.9 m and the rail 0.5 m: no candidate needs a hold.
-    assert.throws((): unknown => planEquineJump("Horse", { ...REQUEST, obstacles: [{ from: 20, to: 20.2, top: 0.5 }] }, PLAN, trial(CANTER)), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => planEquineJump("Horse", { ...REQUEST, obstacles: [{ from: 20, to: 20.2, top: 0.5 }] }, PLAN, trial(CANTER)), isArchetypeError);
   });
 });

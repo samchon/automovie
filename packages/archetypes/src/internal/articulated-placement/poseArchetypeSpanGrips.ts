@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /**
@@ -22,7 +22,7 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
  *   alignment.
  * @returns Changed held frames and unchanged other contacts, without input
  *   mutation.
- * @throws {AutoMovieArchetypeRefusal} For incompatible shared axes, non-rigid
+ * @throws {IAutoMovieArchetypeError} For incompatible shared axes, non-rigid
  *   held frames or a rein whose complete held run does not fit its physical
  *   line.
  */
@@ -150,7 +150,7 @@ export function poseArchetypeSpanGrips(
    * condition.
    */
   function refuse(id: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: id,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { linesCartArchetype } from "./linesCartArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -43,7 +43,7 @@ describe("linesCartArchetype", (): void => {
     const wheelbarrow = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "wheelbarrow" }, 11));
     assert.throws(
       (): unknown => linesCartArchetype(wheelbarrow),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "kind",
+      (error: unknown): boolean => isArchetypeError(error) && error.axis === "kind",
     );
   });
 });

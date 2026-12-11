@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { ARTICULATION_TURNING } from "./ARTICULATION_TURNING";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
 import { prepareArchetypeArticulationState } from "./prepareArchetypeArticulationState";
@@ -96,7 +96,7 @@ export function prepareModelArticulation(archetype: string, rest: AutoMovieArche
         return (travelAt[place] = set);
       }
       if (follows.drive === undefined || visiting.has(a.id))
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "articulation",
           archetype,
           axis: a.id,
@@ -122,7 +122,7 @@ export function prepareModelArticulation(archetype: string, rest: AutoMovieArche
         (minimum !== null && followed < minimum) ||
         (maximum !== null && followed > maximum)
       )
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "articulation",
           archetype,
           axis: a.id,

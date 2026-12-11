@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createEquineTeamArchetype } from "./createEquineTeamArchetype";
@@ -158,7 +158,7 @@ describe("createEquineTeamArchetype", (): void => {
           trace: 1.8,
           stop: false,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
     const bare = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 34));
     assert.throws(
@@ -175,7 +175,7 @@ describe("createEquineTeamArchetype", (): void => {
           trace: 1.8,
           stop: false,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
   });
 });

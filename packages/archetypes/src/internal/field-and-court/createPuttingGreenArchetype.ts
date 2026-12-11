@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePuttingGreen } from "../../sport/AutoMovieArchetypePuttingGreen";
 import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
@@ -21,7 +21,7 @@ export function createPuttingGreenArchetype(
   params: AutoMovieArchetypePuttingGreen.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<"side"> =
   new AutoMovieArchetypeDrawSession("puttingGreen", { side: "m" }, seed, {}, errors);
   const { side }: Record<"side", number> = draw.dimensions({

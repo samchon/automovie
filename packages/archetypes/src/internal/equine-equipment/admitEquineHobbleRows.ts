@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 
@@ -9,7 +9,7 @@ import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsP
  * @param strap The hobble strap's length, metres.
  * @param apart How far apart a goal stands the fores at the cuffs, metres.
  * @returns The plan, admitted.
- * @throws {AutoMovieArchetypeRefusal} For a start or key that stands the fores wider than the strap.
+ * @throws {IAutoMovieArchetypeError} For a start or key that stands the fores wider than the strap.
  */
 export function admitEquineHobbleRows(
   plan: IEquineStanceRowsPlan,
@@ -19,7 +19,7 @@ export function admitEquineHobbleRows(
   for (const share of [0, ...plan.keys]) {
     const wide: number = apart(plan.goal(share));
     if (wide > strap)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: "horse",
         axis: "strap",

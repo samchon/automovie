@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IPassageSearchHull } from "./IPassageSearchHull";
 
 /**
@@ -15,7 +15,7 @@ export function admitBodyPassageSearch(
   names: Set<string>,
 ): IPassageSearchHull {
   function refuse(field: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `${axis}.${field}`,

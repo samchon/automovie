@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeEquineLunge {
    * @param animal The equid at rest, as its producer built it.
    * @param params The lunge.
    * @returns The ride on the film clock from 0.
-   * @throws {AutoMovieArchetypeRefusal} For malformed parameters, two reins on
+   * @throws {IAutoMovieArchetypeError} For malformed parameters, two reins on
    *   one side in a row, or a circle tighter than a work's gait admits; as the
    *   ride and the stance refuse.
    */

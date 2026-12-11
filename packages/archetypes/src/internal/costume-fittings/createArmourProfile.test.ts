@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { createArmourProfile } from "./createArmourProfile";
@@ -111,6 +111,6 @@ describe("createArmourProfile", (): void => {
         mass: 4.536,
         thickness: 0.2,
       });
-    }, AutoMovieArchetypeRefusal);
+    }, isArchetypeError);
   });
 });

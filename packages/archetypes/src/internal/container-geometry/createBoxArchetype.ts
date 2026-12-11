@@ -5,7 +5,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
 import { BOX_BANDS } from "./BOX_BANDS";
 import { BOX_LOAD } from "./BOX_LOAD";
@@ -20,7 +21,7 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension>(
       "box",
@@ -31,7 +32,7 @@ export function createBoxArchetype(
     );
   const load: number = params.load ?? 0;
   if (!Number.isFinite(load) || load < 0 || load > BOX_LOAD)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "box",
       axis: "load",

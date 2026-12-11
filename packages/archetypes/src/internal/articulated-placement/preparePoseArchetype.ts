@@ -13,7 +13,7 @@ import { preparePoseSpanArchetype } from "./preparePoseSpanArchetype";
  * @param props Rest geometry and its original contact/span declarations.
  * @returns Current parts/contact frames and the articulation owner's travels
  *   for a request in the producer's units.
- * @throws {AutoMovieArchetypeRefusal} Through the articulation/span owners for
+ * @throws {IAutoMovieArchetypeError} Through the articulation/span owners for
  *   unsupported requests or invalid physical line constraints.
  */
 export function preparePoseArchetype<Id extends string>(

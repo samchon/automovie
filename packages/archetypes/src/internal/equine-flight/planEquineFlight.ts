@@ -20,7 +20,7 @@ import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
  * @param trial Assemble the ride with moved landings and, once known, the
  * flight, skipping the footing check.
  * @returns The flight that clears every obstacle by the clearance.
- * @throws {AutoMovieArchetypeRefusal} As `EquineJump.plan` refuses an approach.
+ * @throws {IAutoMovieArchetypeError} As `EquineJump.plan` refuses an approach.
  * @throws {RangeError} When the flight still falls short after the last round.
  */
 export function planEquineFlight(

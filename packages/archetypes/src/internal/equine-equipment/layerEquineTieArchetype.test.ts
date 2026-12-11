@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineTieArchetype } from "./layerEquineTieArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -67,7 +67,7 @@ describe("layerEquineTieArchetype", (): void => {
     });
     assert.throws(
       (): unknown => shortTether.at(ride.duration + 2),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
   });
 });

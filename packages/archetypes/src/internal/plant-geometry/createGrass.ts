@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
 import { GRASS_BANDS } from "./GRASS_BANDS";
@@ -19,7 +19,7 @@ export function createGrass(
   AutoMovieArchetypeGrass.Affordance,
   AutoMovieArchetypeGrass.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGrass.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGrass.Dimension>(
       "grass",

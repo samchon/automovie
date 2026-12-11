@@ -65,6 +65,6 @@ describe("layerEquineLine", (): void => {
 
   test("refuses a held point farther from the halter than the line", (): void => {
     const lined = layerEquineLine(ride, "lead", (seconds: number): IAutoMovieVector3 => AutoMovieEngineVector3.add(ride.frame("lead", seconds).translation, { x: 50, y: 0, z: 0 }), 10);
-    assert.throws((): unknown => lined.at(0), { name: "AutoMovieArchetypeRefusal", axis: "held" });
+    assert.throws((): unknown => lined.at(0), { domain: "archetype", axis: "held" });
   });
 });

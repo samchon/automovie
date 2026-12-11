@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
 import { UP } from "../world-axes/UP";
@@ -24,7 +24,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   dimensions take the middle of their bands.
  * @returns The set and its local boarding, handrail, seated crew and console
  *   contacts.
- * @throws {AutoMovieArchetypeRefusal} For a dimension outside its authored
+ * @throws {IAutoMovieArchetypeError} For a dimension outside its authored
  *   band.
  */
 export function createSpacecraftArchetype(
@@ -34,7 +34,7 @@ export function createSpacecraftArchetype(
   AutoMovieArchetypeSpacecraft.Affordance,
   AutoMovieArchetypeSpacecraft.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpacecraft.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "spacecraft",

@@ -1,6 +1,7 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 
@@ -11,12 +12,12 @@ import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 export function admitCostumeMeasure(
   kind: AutoMovieArchetypeArmour.Kind,
   measure: Partial<IAutoMovieBodyMeasure>,
-): AutoMovieArchetypeRefusal[] {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+): IAutoMovieArchetypeError[] {
+  const errors: IAutoMovieArchetypeError[] = [];
   for (const field of ARMOUR_MEASURE_FIELDS[kind]) {
     const value: number | undefined = measure[field];
     if (value === undefined || !Number.isFinite(value) || value <= 0)
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         kind: "parameter",
         archetype: "armour",
         axis: `measure.${field}`,
@@ -38,7 +39,7 @@ export function admitCostumeMeasure(
     waist > 0 &&
     shoulder <= waist
   )
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "armour",
       axis: "measure.shoulderHeight",

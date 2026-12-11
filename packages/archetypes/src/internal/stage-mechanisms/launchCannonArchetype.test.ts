@@ -35,7 +35,7 @@ test("aims along the bore of the posed gun and leaves the gun at rest", (): void
 
 test("refuses a gun that publishes no muzzle velocity", (): void => {
   assert.throws(() => launchCannonArchetype(requireArchetypeFixture(createCannonArchetype({ kind: "mortar" }))), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "cannon",
     axis: "kind",
     feasible: { kind: "alternatives", values: ["fieldGun", "navalGun"] },
@@ -86,11 +86,11 @@ test("refuses an unknown or nonpositive shot, a nonpositive speed and a bore wit
       .build(1);
   }
   for (const ball of [undefined, 0, -1])
-    assert.throws((): unknown => launchCannonArchetype(metadata(ball)), { name: "AutoMovieArchetypeRefusal", axis: "ball" }, `ball ${ball}`);
+    assert.throws((): unknown => launchCannonArchetype(metadata(ball)), { domain: "archetype", axis: "ball" }, `ball ${ball}`);
   for (const speed of [0, -1])
-    assert.throws((): unknown => launchCannonArchetype(metadata(1, speed)), { name: "AutoMovieArchetypeRefusal", axis: "muzzleVelocity" }, `speed ${speed}`);
+    assert.throws((): unknown => launchCannonArchetype(metadata(1, speed)), { domain: "archetype", axis: "muzzleVelocity" }, `speed ${speed}`);
   for (const bore of [0, -1, 1, 0.5])
-    assert.throws((): unknown => launchCannonArchetype(metadata(1, 1, bore)), { name: "AutoMovieArchetypeRefusal", axis: "bore" }, `bore ${bore}`);
+    assert.throws((): unknown => launchCannonArchetype(metadata(1, 1, bore)), { domain: "archetype", axis: "bore" }, `bore ${bore}`);
   const authored = launchCannonArchetype(metadata(1));
   assert.equal(authored.calibre, 1);
   assert.equal(authored.speed, 1);

@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArch
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
 import { BEER_TAP_ESTIMATES as ESTIMATES } from "./BEER_TAP_ESTIMATES";
@@ -31,7 +31,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param seed The seed that draws every dimension left free inside its band;
  *   absent, each takes the middle of its band.
  * @returns The tower.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band.
  */
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
@@ -40,7 +40,7 @@ export function createBeerTap(
   AutoMovieArchetypeBeerTap.Affordance,
   AutoMovieArchetypeBeerTap.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBeerTap.Dimension>(
       "beerTap",

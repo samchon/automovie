@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeDinghy } from "../../vehicles/AutoMovieArchetypeDinghy";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
@@ -26,7 +26,7 @@ export function createDinghyArchetype(
   AutoMovieArchetypeDinghy.Affordance,
   AutoMovieArchetypeDinghy.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDinghy.Dimension> =
     new AutoMovieArchetypeDrawSession("dinghy", DINGHY_UNITS, seed, params, errors);
   const dimensions: Record<AutoMovieArchetypeDinghy.Dimension, number> =

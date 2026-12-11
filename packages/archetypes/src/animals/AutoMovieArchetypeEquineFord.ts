@@ -10,7 +10,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import { prepareEquineSwimPose } from "../internal/equine-body-placement/prepareEquineSwimPose";
@@ -26,6 +26,7 @@ import type { IQuadrupedWorldPosePrepared } from "../internal/quadruped-placemen
 import { QuadrupedWorldPose } from "../internal/quadruped-placement/QuadrupedWorldPose";
 import { ofQuadrupedCarriage } from "../internal/quadruped-placement/ofQuadrupedCarriage";
 import { prepareBridgeQuadrupedWorldPose } from "../internal/quadruped-placement/prepareBridgeQuadrupedWorldPose";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import { AutoMovieArchetypeEquineFordPlan } from "./AutoMovieArchetypeEquineFordPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
@@ -40,10 +41,7 @@ export namespace AutoMovieArchetypeEquineFord {
    *
    * @param animal The equid, in its neutral pose.
    * @param params The water, footing, three trajectories and authored swim.
-   * @returns The crossing, sampled by film second.
-   * @throws {AutoMovieArchetypeRefusal} For invalid water or swim conditions,
-   *   unreachable banks, collision with the bed or water, and refusals from the
-   *   grounded rides.
+   * @returns The crossing or findings about the water, banks, swim or grounded rides.
    */
   export function create<Id extends string, D extends string>(
     animal: AutoMovieArchetype<
@@ -51,11 +49,11 @@ export namespace AutoMovieArchetypeEquineFord {
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     >,
     params: AutoMovieArchetypeEquineFordPlan.IParams,
-  ): AutoMovieArchetypeEquineFordPlan.IClip<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineFordPlan.IClip<
     Id,
     D | AutoMovieArchetypeQuadrupedBody.Dimension
-  > {
-    return equineFord(animal, params);
+  >> {
+    return prepareArchetypeOperation(() => equineFord(animal, params));
   }
 }
 /*
@@ -119,7 +117,7 @@ function equineFord<Id extends string, D extends string>(
   type Dimension = D | AutoMovieArchetypeQuadrupedBody.Dimension;
   const { water, transition, swim } = params;
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis,

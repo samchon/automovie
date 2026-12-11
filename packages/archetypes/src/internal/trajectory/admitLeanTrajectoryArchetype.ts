@@ -1,6 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
@@ -25,7 +25,7 @@ export function admitLeanTrajectoryArchetype(
 
     // At the cruising speed the turn is what an author widens; at a mark or a timed sample, the speed is what they lower.
     if (bend.speedField === "trajectory.cruise")
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype,
         axis: bend.radiusField,
@@ -34,7 +34,7 @@ export function admitLeanTrajectoryArchetype(
         reason: `a ${bend.radius} m turn at ${bend.speed} m/s leans the ${archetype} past ${limit} degrees`,
         fix: "widen the turn or lower the cruising speed",
       });
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: bend.speedField,

@@ -104,7 +104,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
    * @param parts The animal's neutral parts.
    * @param limbs The neutral limb chains.
    * @returns The offset reader, or undefined without a lameness.
-   * @throws {AutoMovieArchetypeRefusal} For a gait other than walk or trot, an
+   * @throws {IAutoMovieArchetypeError} For a gait other than walk or trot, an
    *   unknown grade or a malformed record.
    */
   export function prepare(

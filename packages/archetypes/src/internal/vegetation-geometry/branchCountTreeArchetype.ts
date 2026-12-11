@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { TREE_MAX_BRANCHES } from "./TREE_MAX_BRANCHES";
 
 /**
@@ -12,7 +13,7 @@ import { TREE_MAX_BRANCHES } from "./TREE_MAX_BRANCHES";
  */
 export function branchCountTreeArchetype(
   value: number | undefined,
-  errors?: AutoMovieArchetypeRefusal[],
+  errors?: IAutoMovieArchetypeError[],
 ): number {
   const count: number = value ?? 0;
   if (Number.isInteger(count) && count >= 0 && count <= TREE_MAX_BRANCHES)
@@ -20,7 +21,7 @@ export function branchCountTreeArchetype(
   const reason: string =
     `tree branches must be a whole number from 0 to ${TREE_MAX_BRANCHES}, but was ${value}`;
   if (errors === undefined) throw new RangeError(reason);
-  errors.push(new AutoMovieArchetypeRefusal({
+  errors.push(createArchetypeError({
     kind: "parameter",
     archetype: "tree",
     axis: "branches",

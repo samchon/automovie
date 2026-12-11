@@ -1,7 +1,7 @@
 import { undeclaredFrictionArchetype } from "../internal/physical-properties/undeclaredFrictionArchetype";
 import { valueFrictionArchetype } from "../internal/physical-properties/valueFrictionArchetype";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 /**
  * Reads cited static and kinetic friction data for supported surface pairs.
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeFriction {
     owner: string,
     part: string,
     surfaces: Readonly<Record<string, unknown>>,
-  ): AutoMovieArchetypeRefusal {
+  ): IAutoMovieArchetypeError {
     return undeclaredFrictionArchetype(archetype, owner, part, surfaces);
   }
 

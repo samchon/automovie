@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedTimedCuesCue } from "./IQuadrupedTimedCuesCue";
 import type { IQuadrupedTimedCuesCut } from "./IQuadrupedTimedCuesCut";
@@ -15,7 +15,7 @@ import { fastestQuadrupedTimedCues } from "./fastestQuadrupedTimedCues";
  * @param archetype The archetype's name, for a refusal.
  * @returns The route with one leg per cued or uncued stretch, and its leg
  * spans with each stretch's fastest speed.
- * @throws {AutoMovieArchetypeRefusal} For a cue that is empty,
+ * @throws {IAutoMovieArchetypeError} For a cue that is empty,
  * runs backward or overlaps the one before.
  */
 export function splitQuadrupedTimedCues(
@@ -28,7 +28,7 @@ export function splitQuadrupedTimedCues(
   let last: number = -Infinity;
   for (const cue of cues) {
     if (cue.to <= cue.from || cue.from < last)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype,
         axis: "trajectory",

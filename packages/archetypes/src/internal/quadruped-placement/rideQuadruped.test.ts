@@ -129,10 +129,10 @@ describe("rideQuadruped", (): void => {
       startFromStanding: true,
       legs: [{ kind: "straight", length: 4 }],
     } satisfies AutoMovieArchetypeQuadruped.IRideTrajectory;
-    assert.throws((): unknown => rideQuadruped(horse, trajectory, "reinBack"), { name: "AutoMovieArchetypeRefusal", axis: "gait" });
+    assert.throws((): unknown => rideQuadruped(horse, trajectory, "reinBack"), { domain: "archetype", axis: "gait" });
     assert.throws(
       (): unknown => rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 4, gait: "reinBack" }] }),
-      { name: "AutoMovieArchetypeRefusal", axis: "legs[0].gait" },
+      { domain: "archetype", axis: "legs[0].gait" },
     );
   });
 });

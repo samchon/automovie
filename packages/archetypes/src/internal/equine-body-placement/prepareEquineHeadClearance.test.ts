@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareEquineHeadClearance } from "./prepareEquineHeadClearance";
 
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -55,7 +55,7 @@ describe("prepareEquineHeadClearance", (): void => {
   test("refuses a head passing through a forelimb bar that does not bear the target", (): void => {
     assert.throws(
       () => check({ parts: horse(1.9) }, FAR),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.reason.startsWith("the head reaches the target only through the leftForeCannon"),
+      (error: unknown): boolean => isArchetypeError(error) && error.reason.startsWith("the head reaches the target only through the leftForeCannon"),
     );
   });
 
@@ -66,7 +66,7 @@ describe("prepareEquineHeadClearance", (): void => {
   test("checks the neck against the forelimb bars the head cleared", (): void => {
     assert.throws(
       () => check({ parts: horse(1.2) }, FAR),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.reason.startsWith("the neck reaches the target only through the leftForeCannon"),
+      (error: unknown): boolean => isArchetypeError(error) && error.reason.startsWith("the neck reaches the target only through the leftForeCannon"),
     );
   });
 });

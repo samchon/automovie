@@ -20,7 +20,7 @@ import { shiftQuadrupedGaitChange } from "./shiftQuadrupedGaitChange";
  * @param initial The stride assumed before the trajectory.
  * @param moved Landings moved by technique planners.
  * @returns The plan.
- * @throws {AutoMovieArchetypeRefusal} Through `admitQuadrupedPhase` for an
+ * @throws {IAutoMovieArchetypeError} Through `admitQuadrupedPhase` for an
  * unrepresentable advance.
  * @throws {RangeError} When moved landings stop a hoof's landings increasing.
  */

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { admitQuadrupedGaitRows } from "./admitQuadrupedGaitRows";
 
 describe("admitQuadrupedGaitRows", (): void => {
@@ -32,7 +32,7 @@ describe("admitQuadrupedGaitRows", (): void => {
       assert.throws(
         (): unknown => admitQuadrupedGaitRows(rows, "rows"),
         (error: unknown): boolean =>
-          error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+          isArchetypeError(error) && error.axis === axis,
         label,
       );
   });

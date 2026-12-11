@@ -5,7 +5,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { CREATE_SEAT_UNITS } from "./CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "./SEAT_BANDS";
@@ -20,13 +21,13 @@ export function createSeat(
   AutoMovieArchetypeSeat.Affordance,
   AutoMovieArchetypeSeat.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const fracture: number | undefined = params.fractureEnergy;
   if (
     fracture !== undefined &&
     !(Number.isFinite(fracture) && fracture > 0)
   )
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "seat",
       axis: "fractureEnergy",
@@ -39,7 +40,7 @@ export function createSeat(
     fracture !== undefined &&
     (params.kind === "office" || params.kind === "sofa")
   )
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "seat",
       axis: "fractureEnergy",
@@ -67,7 +68,7 @@ export function createSeat(
   const requested: number = params.places ?? (shared ? 2 : 1);
   const places: number = requested;
   if (!layouts.includes(places))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "seat",
       axis: "places",

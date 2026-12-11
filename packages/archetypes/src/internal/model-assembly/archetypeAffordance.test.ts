@@ -14,7 +14,7 @@ test("finds a declared affordance by id", (): void => {
 
 test("refuses an undeclared id, listing the declared ones and naming the model", (): void => {
   assert.throws(() => archetypeAffordance({ id: "chair-1", name: "chair", affordances: [SEAT, BACK] }, "arm", "chair"), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "affordance",
     archetype: "chair",
     axis: "affordance",

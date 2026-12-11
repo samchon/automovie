@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_KOOI } from "./BOW_KOOI";
 import { BOW_UNITS } from "./BOW_UNITS";
@@ -56,7 +56,7 @@ describe("launchSpeedBowArchetype", (): void => {
     ] satisfies [number, number, "mass" | "travel"][])
       assert.throws(
         (): number => launchSpeedBowArchetype(bow, mass, travel),
-        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+        (error: unknown): boolean => isArchetypeError(error) && error.axis === axis,
         `${axis} ${mass} ${travel}`,
       );
   });
@@ -66,7 +66,7 @@ describe("launchSpeedBowArchetype", (): void => {
       const bow = requireArchetypeFixture(AutoMovieArchetypeBow.create({ kind }));
       const stroke: number = bow.affordance("string").travel!;
       for (const mass of [Number.MIN_VALUE, 0.02, Number.MAX_VALUE]) assert.ok(launchSpeedBowArchetype(bow, mass, stroke) > 0, `${kind} ${mass} kg`);
-      assert.throws(() => launchSpeedBowArchetype(bow, 0.02, -Number.MIN_VALUE), AutoMovieArchetypeRefusal);
+      assert.throws(() => launchSpeedBowArchetype(bow, 0.02, -Number.MIN_VALUE), isArchetypeError);
     }
   });
 
@@ -94,7 +94,7 @@ describe("launchSpeedBowArchetype", (): void => {
     for (const draw of [undefined, 0, -1])
       assert.throws(
         () => launchSpeedBowArchetype(forced(draw), 0.02, 0.5),
-        (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "draw",
+        (error: unknown): boolean => isArchetypeError(error) && error.axis === "draw",
         `${draw}`,
       );
   });

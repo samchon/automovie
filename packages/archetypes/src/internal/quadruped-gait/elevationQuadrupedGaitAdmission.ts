@@ -9,7 +9,7 @@ import { refuseQuadrupedLocomotion } from "./refuseQuadrupedLocomotion";
  * @param axis The gait's refusal axis.
  * @returns The copied elevation field to spread into the gait, empty when
  * absent.
- * @throws {AutoMovieArchetypeRefusal} For a coordinate outside zero to one.
+ * @throws {IAutoMovieArchetypeError} For a coordinate outside zero to one.
  */
 export function elevationQuadrupedGaitAdmission(
   elevation: IAutoMovieGaitTable.IPair | undefined,

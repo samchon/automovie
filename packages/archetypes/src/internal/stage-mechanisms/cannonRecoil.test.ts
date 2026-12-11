@@ -24,7 +24,7 @@ test("starts a field gun's run back at the shot's momentum over the gun's mass",
 
 test("refuses a gun without a recoil slider", (): void => {
   assert.throws(() => cannonRecoil(requireArchetypeFixture(createCannonArchetype({ kind: "mortar" })), 0), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     kind: "parameter",
     archetype: "cannon",
     axis: "kind",

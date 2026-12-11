@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieAr
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
@@ -16,7 +16,7 @@ export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams = {},
   seed?: number,
 ): AutoMovieArchetype.IConstruction<"step", AutoMovieArchetypeBellFrame.Dimension> {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBellFrame.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "bell frame",

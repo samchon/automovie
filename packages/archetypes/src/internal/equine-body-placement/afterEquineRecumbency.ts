@@ -12,7 +12,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import type { IEquineRecumbencyCue } from "./IEquineRecumbencyCue";
@@ -24,7 +24,7 @@ import { prepareEquineBlend } from "./prepareEquineBlend";
  * @param ride Its ride, halted where it lies.
  * @param cue When and how.
  * @returns The ride with the recumbency over its halt.
- * @throws {AutoMovieArchetypeRefusal} For a start before the halt or a
+ * @throws {IAutoMovieArchetypeError} For a start before the halt or a
  * transition or hold that is not positive (the hold may be
  * zero).
  */
@@ -34,7 +34,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   cue: IEquineRecumbencyCue,
 ): AutoMovieArchetypeRide.IRide<Id, D> {
   if (cue.from < ride.duration || cue.down <= 0 || cue.hold < 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "from",

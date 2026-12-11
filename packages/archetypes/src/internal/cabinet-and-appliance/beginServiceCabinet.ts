@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArch
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { fixtureDrawMachine } from "../mounted-fixtures/fixtureDrawMachine";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -32,7 +32,7 @@ export function beginServiceCabinet<Id extends string>(
 ): AutoMovieArchetype.IAdmission<IServiceCabinetCabinet<Id>> {
   if (!Object.hasOwn(SERVICE_CABINET_BANDS, kind))
     return refuseArchetypeVariant("machine", "kind", kind, SERVICE_CABINET_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMachine.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "machine",

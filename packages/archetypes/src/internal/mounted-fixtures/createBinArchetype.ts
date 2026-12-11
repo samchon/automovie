@@ -10,7 +10,7 @@ import { BIN_ESTIMATES as ESTIMATES } from "./BIN_ESTIMATES";
 import { BIN_UNITS } from "./BIN_UNITS";
 import type { IBinModel } from "./IBinModel";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
@@ -24,7 +24,7 @@ export function createBinArchetype(
   AutoMovieArchetypeBin.Affordance,
   AutoMovieArchetypeBin.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBin.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBin.Dimension>(
       "bin",

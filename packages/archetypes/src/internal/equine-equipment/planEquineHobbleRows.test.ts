@@ -4,7 +4,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import { planEquineHobbleRows } from "./planEquineHobbleRows";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -62,7 +62,7 @@ describe("planEquineHobbleRows", (): void => {
           hold: 0.2,
           exit: 0.5,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
     assert.throws(
       (): unknown =>
@@ -76,7 +76,7 @@ describe("planEquineHobbleRows", (): void => {
           hold: 0.2,
           exit: 0.5,
         }),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
   });
 });

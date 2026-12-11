@@ -4,7 +4,7 @@ import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion, AutoMovieEng
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { archetypeSpanObservation } from "../test/archetypes/archetypeSpanObservation";
 import { siegeStructureControls } from "../test/archetypes/siegeStructureControls";
 import { siegeStructureFloor } from "../test/archetypes/siegeStructureFloor";
@@ -215,8 +215,8 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const turn: number = (release * Math.PI) / 180;
       point(shot.velocity, { x: 0, y: rate * Math.cos(turn), z: -rate * Math.sin(turn) }, `${label} velocity`);
       point(shot.origin, engine.articulate({ arm: release }).affordance("pouch").frame.translation, `${label} origin`);
-      assert.throws(() => engine.articulate({ pin: 0.3 + 1e-6 }), AutoMovieArchetypeRefusal, `${label} pin`);
-      assert.throws(() => engine.articulate({ arm: engine.dimensions.reach! + 1e-6 }), AutoMovieArchetypeRefusal, `${label} arm`);
+      assert.throws(() => engine.articulate({ pin: 0.3 + 1e-6 }), isArchetypeError, `${label} pin`);
+      assert.throws(() => engine.articulate({ arm: engine.dimensions.reach! + 1e-6 }), isArchetypeError, `${label} arm`);
     }
   });
 });

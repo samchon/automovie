@@ -53,7 +53,7 @@ export class AutoMovieArchetypeAssembly<
    * @param state The travel of each leader articulation, by prefixed id.
    * @param readShapes The fixed local shapes from the preceding assembly.
    * @param pose The prepared reader for the same merged rest model.
-   * @throws {AutoMovieArchetypeRefusal} As `AutoMovieArchetype`'s constructor
+   * @throws {IAutoMovieArchetypeError} As `AutoMovieArchetype`'s constructor
    *   does.
    */
   private constructor(
@@ -77,7 +77,7 @@ export class AutoMovieArchetypeAssembly<
    *   the assembly's space with unit scale; a member's own articulation state
    *   is kept.
    * @returns The assembly.
-   * @throws {AutoMovieArchetypeRefusal} When there is no member, a key is empty
+   * @throws {IAutoMovieArchetypeError} When there is no member, a key is empty
    *   or contains `/`, or a placement is not rigid with unit scale.
    */
   public static of<
@@ -102,7 +102,7 @@ export class AutoMovieArchetypeAssembly<
    *   its member's own declaration or an earlier coupling.
    * @param follows Its rule, with the leader's prefixed id.
    * @returns A new assembly at the same state; this one is unchanged.
-   * @throws {AutoMovieArchetypeRefusal} When the follower is no articulation of
+   * @throws {IAutoMovieArchetypeError} When the follower is no articulation of
    *   the assembly, already follows, or the coupling makes a chain of leaders
    *   return to itself or takes the follower outside its range at the current
    *   state, as the articulation pose refuses.
@@ -134,7 +134,7 @@ export class AutoMovieArchetypeAssembly<
    * @param key The member's key.
    * @returns The member archetype at the travels this assembly gives its
    *   articulations, a coupled follower's included.
-   * @throws {AutoMovieArchetypeRefusal} When the assembly has no such member,
+   * @throws {IAutoMovieArchetypeError} When the assembly has no such member,
    *   listing its keys.
    */
   public member<K extends keyof M & string>(
@@ -157,7 +157,7 @@ export class AutoMovieArchetypeAssembly<
    *
    * @param state The travel of each leader articulation by prefixed id.
    * @returns A new assembly; this one is unchanged.
-   * @throws {AutoMovieArchetypeRefusal} As `AutoMovieArchetype.articulate`
+   * @throws {IAutoMovieArchetypeError} As `AutoMovieArchetype.articulate`
    *   does, listing the prefixed ids for an unknown one.
    */
   public override articulate(

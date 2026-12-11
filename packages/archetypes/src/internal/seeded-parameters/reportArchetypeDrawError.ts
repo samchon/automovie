@@ -1,9 +1,9 @@
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 /** Send an authored draw refusal to its enclosing construction, if any. */
 export function reportArchetypeDrawError(
-  errors: AutoMovieArchetypeRefusal[] | undefined,
-  refusal: AutoMovieArchetypeRefusal,
+  errors: IAutoMovieArchetypeError[] | undefined,
+  refusal: IAutoMovieArchetypeError,
 ): void {
   if (errors === undefined) throw refusal;
   errors.push(refusal);

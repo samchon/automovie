@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { EQUINE_BREATHING_REST_DEPTH } from "./EQUINE_BREATHING_REST_DEPTH";
 import { EQUINE_BREATHING_REST_RATE } from "./EQUINE_BREATHING_REST_RATE";
 
@@ -30,7 +30,7 @@ export function admitEquineBreathing(
             ? "recoveries do not overlap"
             : null;
     if (fault !== null)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype,
         axis: "efforts",

@@ -17,7 +17,7 @@ import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovieArch
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
@@ -53,7 +53,7 @@ export function createEquineDraggedLoadArchetype(
     reason: string,
     maximum: number | null = null,
   ): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: load.archetype,
       axis,

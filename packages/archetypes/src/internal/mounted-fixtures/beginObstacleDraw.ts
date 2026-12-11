@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { TIE_SIZES } from "../track-construction/TIE_SIZES";
@@ -26,7 +26,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param seed The seed for unresolved dimensions and choices.
  * @param acoustic Its acoustic class, which a composite declares.
  * @returns The dimensions and the builder awaiting the selected geometry.
- * @throws {AutoMovieArchetypeRefusal} For a model or dimension the given
+ * @throws {IAutoMovieArchetypeError} For a model or dimension the given
  *   profile cannot admit.
  */
 export function beginObstacleDraw<Id extends string>(
@@ -39,7 +39,7 @@ export function beginObstacleDraw<Id extends string>(
 ): AutoMovieArchetype.IAdmission<IObstacleDrawObstacle<Id>> {
   if (!Object.hasOwn(OBSTACLE_BANDS, kind))
     return refuseArchetypeVariant("obstacle", "kind", kind, OBSTACLE_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeObstacle.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "obstacle",

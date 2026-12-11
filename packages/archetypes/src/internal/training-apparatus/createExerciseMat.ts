@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeExerciseMat } from "../../gym/AutoMovieArchetypeExerciseMat";
 import { EXERCISE_MAT_BANDS } from "./EXERCISE_MAT_BANDS";
@@ -25,7 +25,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   every dimension left free inside its band; absent, the first length and
  *   the middle of each band.
  * @returns The mat.
- * @throws {AutoMovieArchetypeRefusal} For a length Manduka does not list with
+ * @throws {IAutoMovieArchetypeError} For a length Manduka does not list with
  *   a mass, or one named for a gym mat, a fixed dimension outside its band, or
  *   one only the other kind has.
  */
@@ -36,7 +36,7 @@ export function createExerciseMat(
   AutoMovieArchetypeExerciseMat.Affordance,
   AutoMovieArchetypeExerciseMat.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseMat.Dimension>(
       "exerciseMat",

@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
@@ -99,7 +99,7 @@ export function towedRideArchetype<
   const lines = new Map<string, AutoMovieArchetypeRide.ILine>();
   for (const line of options.lines ?? []) {
     if (line.points.length < 2)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: trailer.archetype,
         axis: line.id,
@@ -183,7 +183,7 @@ export function towedRideArchetype<
       achieved.z - point.z,
     );
     if (error > 64 * Number.EPSILON * scale)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: trailer.archetype,
         axis: "coupling",

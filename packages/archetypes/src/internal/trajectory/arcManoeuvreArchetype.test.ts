@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
 
@@ -31,7 +31,7 @@ test("refuses a radius outside the gait's speed range with both bounds", (): voi
   assert.throws(
     () => arcManoeuvreArchetype("arc", { ...ARC, radius: 0.5 }, RANGE, 1),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      assert.ok(isArchetypeError(error) && error.feasible?.kind === "range");
       assert.equal(error.axis, "radius");
       const { minimum, maximum } = error.feasible;
       assert.ok(minimum !== null && maximum !== null);

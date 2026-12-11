@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
@@ -20,7 +20,7 @@ const TACK: AutoMovieArchetypeQuadrupedLead.IParams = {
 
 function refusal(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieArchetypeRefusal &&
+    isArchetypeError(error) &&
     error.archetype === "dog" &&
     error.axis === axis;
 }
@@ -71,7 +71,7 @@ describe("prepareQuadrupedLeadPlan", (): void => {
       () => prepareQuadrupedLeadPlan(RIG, { ...TACK, leadRadius: Number.MAX_VALUE }, "dog"),
       (error: unknown): boolean =>
         refusal("collar.leadRadius")(error) &&
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.feasible === null,
     );
   });

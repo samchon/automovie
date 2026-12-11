@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
 import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
@@ -28,7 +28,7 @@ export function createNecklaceArchetype(
   AutoMovieArchetypeNecklace.Dimension
 > {
   const kind: AutoMovieArchetypeNecklace.Kind = params.kind ?? "chain";
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension>(
       kind === "chain" ? "necklace" : "neckMedal",

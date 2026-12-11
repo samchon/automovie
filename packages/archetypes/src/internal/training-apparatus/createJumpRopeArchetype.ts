@@ -3,7 +3,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 import type { IJumpRopeCable } from "./IJumpRopeCable";
@@ -24,7 +25,7 @@ export function createJumpRopeArchetype(
   AutoMovieArchetypeJumpRope.Affordance,
   AutoMovieArchetypeJumpRope.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension>(
       "jumpRope",
@@ -54,7 +55,7 @@ export function createJumpRopeArchetype(
     const radius: number = swing.separation / 2;
     const length: number = 2 * (swing.reach - radius) + Math.PI * radius;
     if (!(radius > 0 && swing.reach >= radius && length <= d.length))
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         archetype: "jumpRope", kind: "parameter", axis: "swing", value: swing,
         reason: "a swing arch needs positive width, reaches at least its half width and must fit the available cord",
         fix: "shorten or narrow the loop, or choose a longer stock cable",

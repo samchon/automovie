@@ -4,7 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
 import { reportArchetypeDrawError } from "../seeded-parameters/reportArchetypeDrawError";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
@@ -21,13 +22,13 @@ export function prepareQuadrupedLeadPlan(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
-  errors: AutoMovieArchetypeRefusal[],
+  errors: IAutoMovieArchetypeError[],
 ): IQuadrupedLeadPlan | undefined;
 export function prepareQuadrupedLeadPlan(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius">,
   tack: AutoMovieArchetypeQuadrupedLead.IParams,
   archetype: string,
-  errors?: AutoMovieArchetypeRefusal[],
+  errors?: IAutoMovieArchetypeError[],
 ): IQuadrupedLeadPlan | undefined {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     rig.poll,
@@ -44,7 +45,7 @@ export function prepareQuadrupedLeadPlan(
     "leadRadius",
   ] as const)
     if (tack[key] <= 0 || (key === "width" && tack[key] > length))
-      reportArchetypeDrawError(errors, new AutoMovieArchetypeRefusal({
+      reportArchetypeDrawError(errors, createArchetypeError({
         kind: "parameter",
         archetype,
         axis: `collar.${key}`,
@@ -63,7 +64,7 @@ export function prepareQuadrupedLeadPlan(
 
   // An infinite diameter marks overflow of doubling the radius.
   if (2 * tack.leadRadius === Infinity)
-    reportArchetypeDrawError(errors, new AutoMovieArchetypeRefusal({
+    reportArchetypeDrawError(errors, createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "collar.leadRadius",

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import type { ICreateCohortQuadrupedParams } from "./ICreateCohortQuadrupedParams";
 import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";
@@ -50,7 +50,7 @@ export interface ICreateCohortQuadrupedProps<Cohort extends string> {
    */
   params: ICreateCohortQuadrupedParams;
   /** Independent authored findings made before choosing the reference. */
-  errors?: readonly AutoMovieArchetypeRefusal[];
+  errors?: readonly IAutoMovieArchetypeError[];
   /**
    * The seed that draws the cohort and the free dimensions left open in
    * `params`; absent, the cohort is `reference` and each free dimension takes
@@ -63,6 +63,6 @@ export interface ICreateCohortQuadrupedProps<Cohort extends string> {
   prepare?: (
     rig: AutoMovieArchetypeQuadrupedBody.IRig,
     cohort: Cohort,
-    errors: AutoMovieArchetypeRefusal[],
+    errors: IAutoMovieArchetypeError[],
   ) => CreateCohortQuadrupedAddition | undefined;
 }

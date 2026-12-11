@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
 import { JAVELIN_BANDS } from "./JAVELIN_BANDS";
@@ -21,7 +21,7 @@ export function createJavelinArchetype(
   AutoMovieArchetypeJavelin.Affordance,
   AutoMovieArchetypeJavelin.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension>(
       "javelin",

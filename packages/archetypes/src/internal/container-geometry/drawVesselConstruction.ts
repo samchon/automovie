@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 import { ARCHETYPE_SHAPES_SIDES } from "../path-clearance/ARCHETYPE_SHAPES_SIDES";
@@ -30,7 +30,7 @@ export function drawVesselConstruction<Id extends AutoMovieArchetypeVessel.Affor
 ): AutoMovieArchetype.IAdmission<IVesselConstructionDrawResult<Id>> {
   if (!Object.hasOwn(VESSEL_BANDS, kind))
     return refuseArchetypeVariant("vessel", "kind", kind, VESSEL_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVessel.Dimension>(
       "vessel",

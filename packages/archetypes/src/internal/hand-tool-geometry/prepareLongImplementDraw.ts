@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { ILongImplementDrawModel } from "./ILongImplementDrawModel";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
@@ -26,7 +26,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   for the original defaults.
  * @param kind The saved kind whose recipe is used.
  * @returns The builder and dimensions the named producer reads.
- * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
+ * @throws {IAutoMovieArchetypeError} When the model or a fixed parameter lies
  *   outside its admitted recipe.
  */
 export function prepareLongImplementDraw<
@@ -39,7 +39,7 @@ export function prepareLongImplementDraw<
 ): AutoMovieArchetype.IAdmission<ILongImplementDrawPrepareResult<Kind, Id>> {
   if (!Object.hasOwn(LONG_IMPLEMENT_DRAW_BANDS, kind))
     return refuseArchetypeVariant("longTool", "kind", kind, LONG_IMPLEMENT_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<LongImplementDrawDimension> =
     new AutoMovieArchetypeDrawSession<LongImplementDrawDimension>(
       "longTool",

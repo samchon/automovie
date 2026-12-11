@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IWallBreaking } from "./IWallBreaking";
 
 /**
@@ -17,13 +18,13 @@ export function admitWallBreachArchetype(
   params: Readonly<AutoMovieArchetypeWall.IParams>,
   length: number | undefined,
   height: number | undefined,
-  errors: AutoMovieArchetypeRefusal[],
+  errors: IAutoMovieArchetypeError[],
 ): IWallBreaking | null {
   const { breach, fractureEnergy: fracture } = params;
   if (breach === undefined && fracture === undefined) return null;
   const prior: number = errors.length;
   if (fracture !== undefined && !(Number.isFinite(fracture) && fracture > 0))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "wall",
       axis: "fractureEnergy",
@@ -33,7 +34,7 @@ export function admitWallBreachArchetype(
       fix: "supply a measured or explicitly authored positive energy in joules, or leave the wall whole",
     }));
   if (fracture === undefined)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "wall",
       axis: "fractureEnergy",
@@ -43,7 +44,7 @@ export function admitWallBreachArchetype(
       fix: "author the scene's fracture calibration as fractureEnergy, or leave the breach out",
     }));
   if (breach === undefined) {
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "wall",
       axis: "breach",
@@ -64,7 +65,7 @@ export function admitWallBreachArchetype(
     (height !== undefined && bottom + rise > height) ||
     (length !== undefined && Math.abs(centre) + width / 2 > length / 2)
   )
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "wall",
       axis: "breach",

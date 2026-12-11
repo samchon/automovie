@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
@@ -19,7 +19,7 @@ export function createDiscusArchetype(
   AutoMovieArchetypeDiscus.Affordance,
   AutoMovieArchetypeDiscus.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension>(
       "discus",

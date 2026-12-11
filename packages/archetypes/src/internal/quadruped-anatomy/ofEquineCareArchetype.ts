@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeEquineCare } from "../../animals/AutoMovieArchet
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
@@ -182,7 +182,7 @@ export function ofEquineCareArchetype(
     ): IAutoMovieTransform => {
       const binding: IEquineCareBinding | undefined = bindings.get(id);
       if (binding === undefined)
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "parameter",
           archetype: "equid",
           axis: "point",

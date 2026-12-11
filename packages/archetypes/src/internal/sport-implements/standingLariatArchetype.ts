@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import { type IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 
@@ -33,7 +33,7 @@ export function standingLariatArchetype(
   }
   const prepared = AutoMovieEngineMotionCatenary.prepare({ from, to, length });
   if (prepared.success === false)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "lariat",
       axis: "length",

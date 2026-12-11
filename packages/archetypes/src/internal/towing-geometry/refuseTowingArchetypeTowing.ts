@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Report a towing refusal with the coupling id and corrective guidance. */
 export function refuseTowingArchetypeTowing(
@@ -7,7 +7,7 @@ export function refuseTowingArchetypeTowing(
   axis: string,
   reason: string,
 ): never {
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "parameter",
     archetype,
     axis,

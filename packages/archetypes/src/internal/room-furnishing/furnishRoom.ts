@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
@@ -49,7 +49,7 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
  * wall relation hangs them higher. Authored overrides stay where given when a
  * different seed changes a prototype's dimensions. An infeasible layout names
  * the role or capacity that failed and never stages a partial room; where a
- * value works, the refusal is an `AutoMovieArchetypeRefusal` carrying it: the
+ * value works, the refusal is an `IAutoMovieArchetypeError` carrying it: the
  * count that fits, the furnished roles, the room's bounds for a `keepClear`
  * area, or `claimFurnishingRect`'s range or nearest clear origin.
  *
@@ -71,7 +71,7 @@ export function furnishRoom(
     throw new Error(`${context.id} room and aisle need positive dimensions`);
   const grid: IFurnishRoomGrid | undefined = params.grid;
   if (grid !== undefined && grid.count < 1)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: context.id,
       axis: grid.capacity,
@@ -97,7 +97,7 @@ export function furnishRoom(
       maxZ: z + area.depth,
     };
     if (box.maxX <= x || box.maxZ <= z || !withinFurnishingRect(box, room))
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: context.id,
         axis: `keepClear.${id}`,
@@ -134,7 +134,7 @@ export function furnishRoom(
     if (Object.hasOwn(pieces, role)) continue;
     const original: IFurnishRoomGroupPart | undefined = gridRoles.get(role);
     if (original === undefined)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: context.id,
         axis: `overrides.${role}`,

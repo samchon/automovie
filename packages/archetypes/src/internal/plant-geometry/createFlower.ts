@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
 import { FLOWER_BANDS } from "./FLOWER_BANDS";
@@ -19,7 +19,7 @@ export function createFlower(
   AutoMovieArchetypeFlower.Affordance,
   AutoMovieArchetypeFlower.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFlower.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFlower.Dimension>(
       "flower",

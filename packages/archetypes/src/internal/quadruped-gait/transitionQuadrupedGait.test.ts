@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { transitionQuadrupedGait } from "./transitionQuadrupedGait";
 
@@ -58,7 +58,7 @@ describe("transitionQuadrupedGait", (): void => {
       assert.throws(
         (): unknown => transitionQuadrupedGait(rule, previous, faster, "a"),
         (error: unknown): boolean =>
-          error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+          isArchetypeError(error) && error.axis === axis,
         label,
       );
   });

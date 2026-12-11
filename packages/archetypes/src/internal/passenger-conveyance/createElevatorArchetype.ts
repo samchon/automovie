@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArc
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { ELEVATOR_BANDS } from "./ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
@@ -23,7 +23,7 @@ export function createElevatorArchetype(
   AutoMovieArchetypeElevator.Affordance,
   AutoMovieArchetypeElevator.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension>(
       "elevator",

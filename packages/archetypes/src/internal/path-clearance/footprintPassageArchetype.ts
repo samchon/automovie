@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * A model's footprint: the floor rectangle of its rest-pose extent, everything
@@ -15,7 +15,7 @@ export function footprintPassageArchetype(model: IAutoMovieModel): AutoMovieArch
   const extent: IAutoMovieComputeModelRestExtent.IResult =
     AutoMovieEngineFraming.computeModelRestExtent(model);
   if (extent === null)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: model.name ?? model.id,
       axis: "model",

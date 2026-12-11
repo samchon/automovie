@@ -25,7 +25,7 @@ test("poses a member by the travel the assembly reads under its prefixed ids", (
 
 test("refuses a member the assembly does not have, listing its members", (): void => {
   assert.throws(() => readPosedAssemblyMember("lift", MEMBERS, "van", () => 0), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "lift",
     axis: "member",
     value: "van",

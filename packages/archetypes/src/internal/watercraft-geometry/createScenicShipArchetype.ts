@@ -4,7 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -24,10 +25,10 @@ export function createScenicShipArchetype(
   AutoMovieArchetypeScenicShip.Affordance,
   AutoMovieArchetypeScenicShip.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const kind: AutoMovieArchetypeScenicShip.Kind = params.kind;
   if (!Object.hasOwn(SCENIC_SHIP_PROFILES, kind))
-    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+    return refusedArchetypeConstruction([createArchetypeError({
       kind: "parameter",
       archetype: "scenic ship",
       axis: "kind",

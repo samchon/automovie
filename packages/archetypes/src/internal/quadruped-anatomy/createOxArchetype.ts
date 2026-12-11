@@ -6,7 +6,7 @@ import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -41,7 +41,7 @@ export function createOxArchetype(
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
       _cohort: "kathani-working-bullock",
-      errors: AutoMovieArchetypeRefusal[],
+      errors: IAutoMovieArchetypeError[],
     ): CreateCohortQuadrupedAddition => {
       const equipment:
         | ReturnType<typeof prepareQuadrupedEquipmentArchetype>

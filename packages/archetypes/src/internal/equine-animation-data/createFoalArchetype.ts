@@ -2,7 +2,8 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
 import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { growthFoalArchetype } from "./growthFoalArchetype";
@@ -20,10 +21,10 @@ export function createFoalArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const age: number = params.age ?? 0;
   if (age < 0 || age > AutoMovieArchetypeFoal.WEANING)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: AutoMovieArchetypeFoal.ARCHETYPE,
       axis: "age",
@@ -39,7 +40,7 @@ export function createFoalArchetype(
     }));
   const mature: number = params.mature ?? AutoMovieArchetypeFoal.MATURE;
   if (mature <= 0)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: AutoMovieArchetypeFoal.ARCHETYPE,
       axis: "mature",

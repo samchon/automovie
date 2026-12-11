@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
@@ -21,7 +21,7 @@ import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission
  * @param withers The animal's withers height, metres.
  * @param rig The limb chains, whose hip height sets the change points.
  * @param dimensions The animal's dimensions, for mass-scaled change points.
- * @throws {AutoMovieArchetypeRefusal} When a named gait is absent, a
+ * @throws {IAutoMovieArchetypeError} When a named gait is absent, a
  * requested speed lies outside every applicable declared domain, or a
  * yielding footing sinks a hoof as deep as its carpus or hock stands.
  */
@@ -52,7 +52,7 @@ export function admitQuadrupedRideAdmission(
       ),
     ] as const)
       if (which === backward)
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "parameter",
           archetype: species.archetype,
           axis,
@@ -123,7 +123,7 @@ export function admitQuadrupedRideAdmission(
   for (const plane of trajectory.footing?.planes ?? []) {
     const depth: number = plane.yield?.depth ?? 0;
     if (depth >= clear)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: species.archetype,
         axis: "footing",
@@ -166,7 +166,7 @@ export function admitQuadrupedRideAdmission(
       )
     )
       return;
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: species.archetype,
       axis: "speed",

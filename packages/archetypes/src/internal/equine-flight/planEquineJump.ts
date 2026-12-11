@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPreparedStride } from "../quadruped-gait/IQuadrupedStridePlanPreparedStride";
@@ -22,7 +22,7 @@ import { takeoffEquineJump } from "./takeoffEquineJump";
  * @param trial Assemble the ride with moved landings, without a hold or with
  * a flight's.
  * @returns The flight.
- * @throws {AutoMovieArchetypeRefusal} When no canter stride on the leg can
+ * @throws {IAutoMovieArchetypeError} When no canter stride on the leg can
  * take off before the obstacle and land within the leg at constant speed.
  */
 export function planEquineJump(
@@ -78,7 +78,7 @@ export function planEquineJump(
       best = spot;
   }
   if (best === undefined || best.flight.hold.duration <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `legs[${request.index}].equineFootwork`,

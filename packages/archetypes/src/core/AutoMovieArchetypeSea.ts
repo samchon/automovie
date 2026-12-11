@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeSea {
    *
    * @param options The significant height, the heading and the seed.
    * @returns The sea.
-   * @throws {AutoMovieArchetypeRefusal} When the height is negative, or the
+   * @throws {IAutoMovieArchetypeError} When the height is negative, or the
    *   height's spectrum and bounds cannot be represented by positive numbers.
    */
   export function of(options: IOptions): ISea {

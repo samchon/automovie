@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieA
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
@@ -32,7 +32,7 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
     ),
   );
   if (recline.from < last)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: animal.archetype,
       axis: "from",

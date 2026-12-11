@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeShot } from "../../sport/AutoMovieArchetypeShot";
 import { SHOT_BANDS } from "./SHOT_BANDS";
@@ -20,7 +20,7 @@ export function createShotArchetype(
   AutoMovieArchetypeShot.Affordance,
   AutoMovieArchetypeShot.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension>(
       "shot",

@@ -30,7 +30,7 @@ import { prepareLimbGoalEquineFootwork } from "./prepareLimbGoalEquineFootwork";
  * @param gait The ride's fixed gait, if any.
  * @param rig The animal's admitted joints.
  * @returns The terrain.
- * @throws {AutoMovieArchetypeRefusal} As `prepareEquineFootwork` and
+ * @throws {IAutoMovieArchetypeError} As `prepareEquineFootwork` and
  * `AutoMovieArchetypeQuadrupedFooting.prepare` refuse.
  */
 export function prepareEquineRideTerrain<Id extends string, D extends string>(

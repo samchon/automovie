@@ -4,7 +4,7 @@ import "@automovie/engine";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
 import type { IStickBuildDrawResult } from "./IStickBuildDrawResult";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
@@ -23,7 +23,7 @@ export function drawStickBuild<Id extends AutoMovieArchetypeStick.Affordance>(
 ): AutoMovieArchetype.IAdmission<IStickBuildDrawResult<Id>> {
   if (!Object.hasOwn(STICK_BUILD_BANDS, kind))
     return refuseArchetypeVariant("stick", "kind", kind, STICK_BUILD_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawStickBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStick.Dimension> =
     new AutoMovieArchetypeDrawSession("stick", STICK_BUILD_UNITS, seed, params, errors);
   const d: Partial<Record<AutoMovieArchetypeStick.Dimension, number>> =

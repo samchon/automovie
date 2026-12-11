@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { planQuadrupedRestArchetype } from "./planQuadrupedRestArchetype";
@@ -105,7 +105,7 @@ describe("planQuadrupedRestArchetype", (): void => {
     assert.throws(
       (): unknown =>
         planQuadrupedRestArchetype(dog, { ...params, folded: { ...params.folded, fore: { thirdDegrees: -170, fourthDegrees: 0 } } }),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "folded",
+      (error: unknown): boolean => isArchetypeError(error) && error.axis === "folded",
     );
   });
 });

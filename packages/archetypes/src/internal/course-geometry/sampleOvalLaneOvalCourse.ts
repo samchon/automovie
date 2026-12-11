@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
@@ -20,7 +20,7 @@ export function sampleOvalLaneOvalCourse(
   marks.forEach((mark: AutoMovieArchetypeOval.IMark, i: number): void => {
     const widest: number = (oval.radius + mark.offset) / oval.radius;
     function refuse(reason: string): never {
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype,
         axis: `marks[${i}]`,

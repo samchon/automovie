@@ -39,7 +39,7 @@ test("holds the grip in place along the line and centres the line between its en
 });
 
 test("refuses an overhang shorter than half the held grip", (): void => {
-  assert.throws(() => pose(0.25), { name: "AutoMovieArchetypeRefusal", archetype: "line" });
+  assert.throws(() => pose(0.25), { domain: "archetype", archetype: "line" });
 });
 
 function pose(overhang: number): AutoMovieArchetypeSpan.IPose {

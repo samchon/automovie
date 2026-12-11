@@ -131,7 +131,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param species Species identity and admitted gait table.
    * @param gait Name of the gait to find.
    * @returns The stored gait definition.
-   * @throws {AutoMovieArchetypeRefusal} If the gait is absent. The refusal
+   * @throws {IAutoMovieArchetypeError} If the gait is absent. The refusal
    *   lists the automatic gait alternatives.
    */
   export function of(species: ClockSource, gait: Gait): IGait {
@@ -159,7 +159,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param withers Withers height in metres. Defaults to the table reference.
    * @returns Minimum and maximum metres per second. Both are the same for a
    *   single-point clock.
-   * @throws {AutoMovieArchetypeRefusal} If the gait is absent.
+   * @throws {IAutoMovieArchetypeError} If the gait is absent.
    */
   export function range(
     species: ClockSource,
@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   reference height.
    * @returns The clock and planted fractions. A bracket using the default
    *   contact duration for both pairs omits the separate hind duty.
-   * @throws {AutoMovieArchetypeRefusal} For an unknown gait, or a speed, tempo
+   * @throws {IAutoMovieArchetypeError} For an unknown gait, or a speed, tempo
    *   or height outside its range.
    */
   export function timing(
@@ -218,7 +218,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    * @param stride Gait and lead being evaluated.
    * @param limb Foot to read.
    * @returns Touchdown phase from zero up to one, excluding one.
-   * @throws {AutoMovieArchetypeRefusal} If the gait is absent.
+   * @throws {IAutoMovieArchetypeError} If the gait is absent.
    */
   export function phase(
     species: ClockSource,

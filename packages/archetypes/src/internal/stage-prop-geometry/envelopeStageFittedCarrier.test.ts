@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { createStagePracticeSwordPropArchetype } from "./createStagePracticeSwordPropArchetype";
 import { createStageTwoHandedSwordPropArchetype } from "./createStageTwoHandedSwordPropArchetype";
 import { envelopeStageFittedCarrier } from "./envelopeStageFittedCarrier";
@@ -16,5 +16,5 @@ test("reads the padded longsword's tip, the crossguard's top and the wider of ca
 });
 
 test("refuses a display whose guard is not the crossguard's capsule", (): void => {
-  assert.throws((): unknown => envelopeStageFittedCarrier(requireArchetypeFixture(createStagePracticeSwordPropArchetype({ id: "shinai" }))), AutoMovieArchetypeRefusal);
+  assert.throws((): unknown => envelopeStageFittedCarrier(requireArchetypeFixture(createStagePracticeSwordPropArchetype({ id: "shinai" }))), isArchetypeError);
 });

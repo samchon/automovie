@@ -130,7 +130,7 @@ export namespace AutoMovieArchetypeEquineBank {
    * @param behind The hind hooves' distance behind the root, metres.
    * @param tail The rigid tail, which bounds how far the horse sits.
    * @returns The window.
-   * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight
+   * @throws {IAutoMovieArchetypeError} For a leg that is not a straight
    *   descent over footing with a run-out at its foot, a face its hooves hold
    *   or one steeper than `STEEPEST`, and overlapping blends.
    */

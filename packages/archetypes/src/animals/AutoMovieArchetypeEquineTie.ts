@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeEquineTie {
    * @param tie The tie.
    * @returns The ride with the lead tied.
    * @throws {RangeError} For malformed phases or geometry.
-   * @throws {AutoMovieArchetypeRefusal} At a tied sample whose halter is beyond
+   * @throws {IAutoMovieArchetypeError} At a tied sample whose halter is beyond
    *   the tether, or for a lead line that cannot be laid.
    */
   export function layer<Id extends string, D extends string>(

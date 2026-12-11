@@ -23,7 +23,7 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  *
  * @param params The useful room layout and positive number of stations.
  * @returns The placed-room module, with stage nodes and operative prop records.
- * @throws {AutoMovieArchetypeRefusal} When the requested stations or their
+ * @throws {IAutoMovieArchetypeError} When the requested stations or their
  *   clearances do not fit.
  */
 export function createGymKit(

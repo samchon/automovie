@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
 import type { IEquineJumpBaulk } from "./IEquineJumpBaulk";
 import type { IEquineJumpJump } from "./IEquineJumpJump";
@@ -32,7 +32,7 @@ function refused(run: () => unknown): boolean {
   try {
     run();
   } catch (error) {
-    return error instanceof AutoMovieArchetypeRefusal;
+    return isArchetypeError(error);
   }
   return false;
 }

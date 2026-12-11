@@ -6,7 +6,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IStairsOccupancyModel } from "./IStairsOccupancyModel";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
@@ -25,7 +26,7 @@ export function createStairsArchetype(
   AutoMovieArchetypeStairs.Affordance,
   AutoMovieArchetypeStairs.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStairs.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStairs.Dimension>(
       "stairs",
@@ -36,7 +37,7 @@ export function createStairsArchetype(
     );
   const steps: number = params.steps ?? 12;
   if (!Number.isInteger(steps) || steps < 2 || steps > STAIRS_STEPS)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "stairs",
       axis: "steps",
@@ -53,7 +54,7 @@ export function createStairsArchetype(
   const rail: AutoMovieArchetypeStairs.Rail = params.rail ?? "both";
   const railChoices: readonly AutoMovieArchetypeStairs.Rail[] = ["left", "right", "both", "none"];
   if (!railChoices.includes(rail))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "stairs",
       axis: "rail",

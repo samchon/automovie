@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
@@ -30,7 +30,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param seed Numeric seed for omitted values and model choice.
  * @returns A builder carrying the same provenance as the returned
  *   measurements.
- * @throws {AutoMovieArchetypeRefusal} If a model or fixed value is
+ * @throws {IAutoMovieArchetypeError} If a model or fixed value is
  *   inadmissible.
  */
 export function prepareGroomingPropDraw<Id extends GroomingPropDrawAffordance>(
@@ -40,7 +40,7 @@ export function prepareGroomingPropDraw<Id extends GroomingPropDrawAffordance>(
 ): AutoMovieArchetype.IAdmission<IGroomingPropDrawPrepareResult<Id>> {
   if (!Object.hasOwn(GROOMING_PROP_DRAW_BANDS, kind))
     return refuseArchetypeVariant("careItem", "kind", kind, GROOMING_PROP_DRAW_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<GroomingPropDrawDimension> =
     new AutoMovieArchetypeDrawSession<GroomingPropDrawDimension>(
       "careItem",

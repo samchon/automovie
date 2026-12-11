@@ -102,7 +102,7 @@ export namespace AutoMovieArchetypeEquineScramble {
    * @param footing The trajectory's authored footing.
    * @param reach The fore limb's length, metres.
    * @returns The window.
-   * @throws {AutoMovieArchetypeRefusal} For a leg that is not a straight climb
+   * @throws {IAutoMovieArchetypeError} For a leg that is not a straight climb
    *   over footing with a run-out at its top, a face its hooves hold or one
    *   steeper than `AutoMovieArchetypeEquineBank.STEEPEST`, a bound climbing
    *   beyond `CLIMB` of the fore's reach, and overlapping blends.

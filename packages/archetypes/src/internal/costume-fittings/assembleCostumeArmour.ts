@@ -43,7 +43,7 @@ import { segmentCostumeArmour } from "./segmentCostumeArmour";
  * @param params The performer id and body, and up to one distinct costume
  *   model per slot.
  * @returns The models and their initial worn bindings for the scene.
- * @throws {AutoMovieArchetypeRefusal} For a mismatched slot, reused model id,
+ * @throws {IAutoMovieArchetypeError} For a mismatched slot, reused model id,
  *   missing piece, a piece not fitted to the wearer's measure or a body
  *   without the slot's joints.
  */

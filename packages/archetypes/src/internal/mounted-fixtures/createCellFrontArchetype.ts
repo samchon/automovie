@@ -5,7 +5,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
 import { CELL_FRONT_ESTIMATES as ESTIMATES } from "./CELL_FRONT_ESTIMATES";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
@@ -23,7 +24,7 @@ export function createCellFrontArchetype(
   AutoMovieArchetypeCellFront.Affordance,
   AutoMovieArchetypeCellFront.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
       "cellFront",
@@ -39,7 +40,7 @@ export function createCellFrontArchetype(
   const width: number = params.width;
   const narrowest: number = d.spacing + d.diameter;
   if (!Number.isFinite(width) || (Number.isFinite(narrowest) && width < narrowest))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "cellFront",
       axis: "width",

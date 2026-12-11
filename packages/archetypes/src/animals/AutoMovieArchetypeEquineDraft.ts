@@ -10,9 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../internal/seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { prepareSlackEquineHarness } from "../internal/equine-equipment/prepareSlackEquineHarness";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import type { ArchetypeTowingGround } from "../internal/towing-geometry/ArchetypeTowingGround";
 import type { IArchetypeTowingPlane } from "../internal/towing-geometry/IArchetypeTowingPlane";
 import { requireSingleAxleArchetypeTowing } from "../internal/towing-geometry/requireSingleAxleArchetypeTowing";
@@ -30,9 +31,7 @@ export namespace AutoMovieArchetypeEquineDraft {
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
    * @param params The trajectory stages, durations and optional footing.
-   * @returns The take.
-   * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
-   *   invalid stage values, and refusals from the ride or towing contracts.
+   * @returns The take or findings about harness fit, stage values, ride or towing.
    */
   export function create(
     horse: AutoMovieArchetype<
@@ -44,13 +43,13 @@ export namespace AutoMovieArchetypeEquineDraft {
       AutoMovieArchetypeCart.Dimension
     >,
     params: AutoMovieArchetypeEquineDraftPlan.IParams,
-  ): AutoMovieArchetypeEquineDraftPlan.ITake<
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraftPlan.ITake<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension,
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
-  > {
-    return equineDraft(horse, cart, params);
+  >> {
+    return prepareArchetypeOperation(() => equineDraft(horse, cart, params));
   }
 }
 
@@ -123,7 +122,7 @@ function equineDraft(
     AutoMovieArchetypeCart.Dimension
   >;
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: horse.archetype,
       axis,

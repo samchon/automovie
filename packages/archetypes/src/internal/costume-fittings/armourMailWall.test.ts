@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import { armourMailWall } from "./armourMailWall";
 import { createArmourProfile } from "./createArmourProfile";
@@ -50,18 +50,18 @@ describe("armourMailWall", (): void => {
     for (const fitted of [false, true])
       assert.throws((): void => {
         armourMailWall(fitted ? { ...RECORD, x: 0.34 } : RECORD, RECORD, 2 * solid, fitted);
-      }, AutoMovieArchetypeRefusal);
+      }, isArchetypeError);
   });
 
   test("refuses a fitted body as broad as the record's spread", (): void => {
     assert.throws((): void => {
       armourMailWall({ ...RECORD, x: RECORD.x }, RECORD, 9, true);
-    }, AutoMovieArchetypeRefusal);
+    }, isArchetypeError);
   });
 
   test("refuses a fitted body whose shell outgrows the record's depth", (): void => {
     assert.throws((): void => {
       armourMailWall({ ...RECORD, x: 0.34 }, RECORD, 9.0719, true);
-    }, AutoMovieArchetypeRefusal);
+    }, isArchetypeError);
   });
 });

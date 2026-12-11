@@ -4,7 +4,7 @@ import "@automovie/engine";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
 import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
@@ -25,7 +25,7 @@ export function drawGoalBuild<Id extends AutoMovieArchetypeGoal.Affordance>(
 ): AutoMovieArchetype.IAdmission<IGoalBuildDrawResult<Id>> {
   if (!Object.hasOwn(GOAL_BANDS, kind))
     return refuseArchetypeVariant("goal", "kind", kind, GOAL_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const drawGoalBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGoal.Dimension> =
     new AutoMovieArchetypeDrawSession("goal", GOAL_BUILD_UNITS, seed, params, errors);
   const net: AutoMovieArchetypeDrawSession.IModel<

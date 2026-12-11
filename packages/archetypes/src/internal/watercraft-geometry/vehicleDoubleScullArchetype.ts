@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVehicle, IAutoMovieVehicleHull } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
 import { BOAT_RECIPE_RATES } from "./BOAT_RECIPE_RATES";
@@ -17,7 +17,7 @@ export function vehicleDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IRowing,
 ): IAutoMovieVehicleHull<AutoMovieArchetypeDoubleScull.Affordance> {
   function refuse(axis: string, value: number, reason: string, fix: string): never {
-    throw new AutoMovieArchetypeRefusal({ kind: "parameter", archetype: hull.archetype, axis, value, feasible: null, reason, fix });
+    throw createArchetypeError({ kind: "parameter", archetype: hull.archetype, axis, value, feasible: null, reason, fix });
   }
   if (!(params.stroke > 0 && Number.isFinite(params.stroke)))
     refuse("stroke", params.stroke, "the cycle needs a positive finite stroke distance", "Give the path metres covered by one stroke.");

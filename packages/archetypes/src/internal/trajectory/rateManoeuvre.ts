@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**
@@ -11,7 +11,7 @@ export function rateManoeuvre(
   arc: AutoMovieArchetypeManoeuvre.IArc,
 ): number {
   if (arc.end <= arc.start || arc.radius <= 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "end",

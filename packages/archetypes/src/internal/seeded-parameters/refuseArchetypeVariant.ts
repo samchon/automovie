@@ -1,6 +1,6 @@
 import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 import { refusedArchetypeConstruction } from "./refusedArchetypeConstruction";
 
 /** Explain a variant choice before reading that variant's dependent bands. */
@@ -10,7 +10,7 @@ export function refuseArchetypeVariant(
   value: string,
   variants: object,
 ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-  return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+  return refusedArchetypeConstruction([createArchetypeError({
     kind: "parameter",
     archetype,
     axis,

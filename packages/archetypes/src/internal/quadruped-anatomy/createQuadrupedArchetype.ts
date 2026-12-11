@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { createHorseArchetype } from "../equine-animation-data/createHorseArchetype";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { QUADRUPED_KINDS } from "./QUADRUPED_KINDS";
@@ -47,7 +47,7 @@ export function createQuadrupedArchetype(
     case "deer":
       return createDeerArchetype(params, seed);
   }
-  return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+  return refusedArchetypeConstruction([createArchetypeError({
     kind: "parameter",
     archetype: "quadruped",
     axis: "kind",

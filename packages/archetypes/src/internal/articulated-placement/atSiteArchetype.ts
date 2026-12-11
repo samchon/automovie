@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Resolves a normalized contact position within the current affordance. */
 export function atSiteArchetype(
@@ -23,7 +23,7 @@ export function atSiteArchetype(
     ["v", v],
   ] as const)
     if (value < 0 || value > 1)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "site",
         archetype,
         axis: `${affordance.id}.${name}`,

@@ -4,7 +4,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { createBowArchetype } from "../seeded-parameters/createBowArchetype";
@@ -109,6 +109,6 @@ describe("buildCrossbow cranequin", (): void => {
   test("refuses the string named in a state and the crank turned past either end of its count", (): void => {
     const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     for (const state of [{ string: 0.01 }, { crank: -1 }, { crank: FULL + 1 }])
-      assert.throws(() => bow.articulate(state), AutoMovieArchetypeRefusal, JSON.stringify(state));
+      assert.throws(() => bow.articulate(state), isArchetypeError, JSON.stringify(state));
   });
 });

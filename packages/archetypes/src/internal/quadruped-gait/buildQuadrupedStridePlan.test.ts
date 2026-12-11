@@ -146,7 +146,7 @@ describe("buildQuadrupedStridePlan", (): void => {
   test("refuses a stride too short for the phase plan's cells", (): void => {
     assert.throws(
       (): IQuadrupedStridePlanPlan => buildQuadrupedStridePlan(SPECIES, clock(0.001), walking, WALK),
-      { name: "AutoMovieArchetypeRefusal", axis: "gait.phasePlan" },
+      { domain: "archetype", axis: "gait.phasePlan" },
     );
   });
 });

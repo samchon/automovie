@@ -40,7 +40,7 @@ test("sets a dumbbell against each side of the bench, left on +X, all on the flo
 
 test("refuses more stations than the room holds, with the count that fits", (): void => {
   assert.throws(() => createGymKit({ room: { width: 3, depth: 3 }, stations: 50 })(context(undefined)), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "stations",
     value: 50,
   });

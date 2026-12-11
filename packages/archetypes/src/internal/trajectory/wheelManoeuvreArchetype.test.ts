@@ -3,7 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeManoeuvre } from "../../core/AutoMovieArchetypeManoeuvre";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { wheelManoeuvreArchetype } from "./wheelManoeuvreArchetype";
 
@@ -32,7 +32,7 @@ test("lowers the inner file's greatest radius by the outer file's spacing", (): 
   assert.throws(
     () => wheelManoeuvreArchetype("wheel", { ...WHEEL, end: 1 }, RANGE, 0.5),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "range");
+      assert.ok(isArchetypeError(error) && error.feasible?.kind === "range");
       assert.equal(error.axis, "inner");
       const { minimum, maximum } = error.feasible;
       assert.ok(minimum !== null && maximum !== null);

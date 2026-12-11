@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
 import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
@@ -36,7 +36,7 @@ export function prepareAnchorQuadrupedHoofTrack(
     ground = footing?.landing(foot, landed.rotation);
   } catch (error) {
     // Missing terrain refuses when a read actually needs this foothold.
-    if (error instanceof AutoMovieArchetypeRefusal)
+    if (isArchetypeError(error))
       return { kind: "uncovered", refusal: error };
     throw error;
   }

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Prepare a sprung trace eye that travels along the vehicle's draw axis.
@@ -45,7 +45,7 @@ export function prepareEquineDraftLink(
   };
 
   function refuse(draft: IAutoMovieVector3, rest: IAutoMovieVector3, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "horse",
       axis: "trace",

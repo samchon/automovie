@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { EquineLineHeld } from "./EquineLineHeld";
 
@@ -21,7 +21,7 @@ import type { EquineLineHeld } from "./EquineLineHeld";
  * @param held Where the held run is at each film second.
  * @param length The line's whole length, metres.
  * @returns The ride with the line laid.
- * @throws {AutoMovieArchetypeRefusal} At a sample whose held point is farther
+ * @throws {IAutoMovieArchetypeError} At a sample whose held point is farther
  * from the halter than the line's length.
  */
 export function layerEquineLine<Id extends string, D extends string>(
@@ -53,7 +53,7 @@ export function layerEquineLine<Id extends string, D extends string>(
       base.archetype.reposed(base.archetype.parts, frames);
     const drawn: number = archetype.span(lead).length;
     if (drawn > length)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: archetype.archetype,
         axis: "held",

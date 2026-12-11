@@ -2,7 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -23,10 +24,10 @@ export function createSphericalBallArchetype(
   const kind: AutoMovieArchetypeSphericalBall.Kind =
     params.kind === undefined ? "football" : params.kind;
   const { restitution, rolling } = params;
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   for (const [axis, value] of [["rolling", rolling], ["restitution", restitution]] as const)
     if (value !== undefined && (value < 0 || value > 1 || (axis === "rolling" && !Number.isFinite(value))))
-      errors.push(new AutoMovieArchetypeRefusal({
+      errors.push(createArchetypeError({
         kind: "parameter", archetype: "sphericalBall", axis, value,
         feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
         reason: `${axis} is a dimensionless coefficient for the authored contact pair`,

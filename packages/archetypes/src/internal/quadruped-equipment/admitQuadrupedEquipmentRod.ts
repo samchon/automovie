@@ -14,7 +14,7 @@ import { refuseQuadrupedEquipmentSolid } from "./refuseQuadrupedEquipmentSolid";
  * @param to Second admitted endpoint with a positive span, metres.
  * @param clearance Already admitted nonnegative body separation, metres; the
  *   plan defaults it to zero.
- * @throws {AutoMovieArchetypeRefusal} If any sphere lacks the required
+ * @throws {IAutoMovieArchetypeError} If any sphere lacks the required
  *   cylinder separation.
  */
 export function admitQuadrupedEquipmentRod(

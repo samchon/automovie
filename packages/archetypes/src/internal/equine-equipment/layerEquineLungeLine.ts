@@ -23,7 +23,7 @@ import { layerEquineLine } from "./layerEquineLine";
  * @param change When the line passes to the other hand at a change of rein;
  *   kept in the one hand when absent.
  * @returns The ride with the line laid.
- * @throws {AutoMovieArchetypeRefusal} As `EquineLine.layer` refuses a
+ * @throws {IAutoMovieArchetypeError} As `EquineLine.layer` refuses a
  *   stretched line.
  */
 export function layerEquineLungeLine<Id extends string, D extends string>(

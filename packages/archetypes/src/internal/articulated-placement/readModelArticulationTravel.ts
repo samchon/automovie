@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Read one resolved articulation travel or list the model's authored choices. */
 export function readModelArticulationTravel(archetype: string, travels: ReadonlyMap<string, number>, id: string): number {
   const travel: number | undefined = travels.get(id);
   if (travel !== undefined) return travel;
-  throw new AutoMovieArchetypeRefusal({
+  throw createArchetypeError({
     kind: "articulation",
     archetype: archetype,
     axis: "articulation",

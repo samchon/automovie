@@ -16,7 +16,8 @@ import { DOOR_BAR as BAR } from "./DOOR_BAR";
 import { DOOR_LEAF } from "./DOOR_LEAF";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** Creates a framed door with a moving leaf and matching hand contacts. */
@@ -27,7 +28,7 @@ export function createDoorArchetype(
   AutoMovieArchetypeDoor.Affordance,
   AutoMovieArchetypeDoor.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension>(
       "door",
@@ -49,7 +50,7 @@ export function createDoorArchetype(
   if (hinge !== "right" && hinge !== "left") choice("hinge", hinge, ["right", "left"]);
   if (!usableHardware) choice("hardware", hardware, ["lever", "knob", "plate"]);
   if (kind === "sliding" && params.hardware !== undefined)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "door",
       axis: "hardware",
@@ -59,7 +60,7 @@ export function createDoorArchetype(
       fix: "omit hinged hardware on a sliding leaf",
     }));
   function choice(name: string, value: string, values: string[]): void {
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "door",
       axis: name,

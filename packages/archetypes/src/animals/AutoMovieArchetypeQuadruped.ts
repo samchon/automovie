@@ -329,7 +329,7 @@ export namespace AutoMovieArchetypeQuadruped {
    *
    * @param animal The animal, at rest or posed.
    * @returns Its record.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
    */
   export function record(animal: ISpeciesAnimal): IRecord {
     return QuadrupedRecord(animal);
@@ -340,7 +340,7 @@ export namespace AutoMovieArchetypeQuadruped {
    *
    * @param animal The animal.
    * @returns Its species.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
+   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's.
    */
   export function species(animal: ISpeciesAnimal): ISpecies {
     return speciesQuadrupedArchetype(animal);
@@ -419,7 +419,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * @param table Optional admitted authoring table, replacing only this ride's
    *   gait data.
    * @returns The ride.
-   * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's, a
+   * @throws {IAutoMovieArchetypeError} When the animal is no quadruped's, a
    *   supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait
    *   is not in the selected table, a requested speed is outside its domain,
    *   the trajectory is malformed, a technique is inadmissible, or its phase

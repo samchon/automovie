@@ -71,7 +71,7 @@ describe("splitQuadrupedTimedCues", (): void => {
     ] as const)
       assert.throws(
         (): IQuadrupedTimedRouteRoute => splitQuadrupedTimedCues(ROUTE, cues, "horse"),
-        { name: "AutoMovieArchetypeRefusal", archetype: "horse", axis: "trajectory" },
+        { domain: "archetype", archetype: "horse", axis: "trajectory" },
       );
   });
 });

@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeDoubleScull {
    * @param hull The model from {@link create}.
    * @param params The authored stroke and seat timing.
    * @returns The vehicle sheet in the model's frame with level reference water at `Y = 0`.
-   * @throws {AutoMovieArchetypeRefusal} When the requested clearance is outside the stock dip travel or a distance is invalid.
+   * @throws {IAutoMovieArchetypeError} When the requested clearance is outside the stock dip travel or a distance is invalid.
    */
   export function vehicle(
     hull: AutoMovieArchetype<Affordance, Dimension>,

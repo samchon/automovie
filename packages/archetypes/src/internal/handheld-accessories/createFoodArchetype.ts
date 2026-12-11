@@ -13,7 +13,7 @@ import { FOOD_STALK } from "./FOOD_STALK";
 import { FOOD_TEAR } from "./FOOD_TEAR";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 import type { IFoodModel } from "./IFoodModel";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
@@ -28,7 +28,7 @@ export function createFoodArchetype(
   AutoMovieArchetypeFood.Affordance,
   AutoMovieArchetypeFood.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension>(
       "food",

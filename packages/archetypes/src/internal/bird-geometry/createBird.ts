@@ -5,7 +5,8 @@ import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBir
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BIRD_BANDS } from "./BIRD_BANDS";
@@ -19,7 +20,7 @@ export function createBird(
   AutoMovieArchetypeBird.Affordance,
   AutoMovieArchetypeBird.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBird.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBird.Dimension>(
       "bird",
@@ -69,7 +70,7 @@ export function createBird(
   const arm: number = humerus + ulna;
   const wrist: number = shoulderX + arm;
   if (span <= 2 * wrist)
-    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+    return refusedArchetypeConstruction([createArchetypeError({
       kind: "parameter",
       archetype: "bird",
       axis: "span",

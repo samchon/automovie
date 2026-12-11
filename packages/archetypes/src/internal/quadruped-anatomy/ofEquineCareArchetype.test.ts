@@ -6,7 +6,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { ofEquineCareArchetype } from "./ofEquineCareArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -107,7 +107,7 @@ describe("ofEquineCareArchetype", (): void => {
     assert.throws(
       (): unknown =>
         care.frame({ archetype: HORSE, placement: IDENTITY }, "withers"),
-      AutoMovieArchetypeRefusal,
+      isArchetypeError,
     );
   });
 });

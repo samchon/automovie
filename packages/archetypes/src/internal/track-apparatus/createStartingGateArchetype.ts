@@ -4,7 +4,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeStartingGate } from "../../sport/AutoMovieArchetypeStartingGate";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
@@ -20,11 +21,11 @@ export function createStartingGateArchetype(
   AutoMovieArchetypeStartingGate.Affordance,
   AutoMovieArchetypeStartingGate.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const stalls: number =
     params.stalls ?? AutoMovieArchetypeStartingGate.STALLS;
   if (!Number.isInteger(stalls) || stalls < 1 || stalls > AutoMovieArchetypeStartingGate.MOST_STALLS)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "startingGate",
       axis: "stalls",

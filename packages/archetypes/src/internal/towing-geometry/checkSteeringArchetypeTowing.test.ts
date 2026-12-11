@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
@@ -35,7 +35,7 @@ describe("checkSteeringArchetypeTowing", (): void => {
     assert.throws(
       () => checkSteeringArchetypeTowing(wagon, front, heading([0, 0.25, 0.3, 1], [0, lock - 1, -most, lock + 2])),
       (error: unknown) =>
-        error instanceof AutoMovieArchetypeRefusal &&
+        isArchetypeError(error) &&
         error.archetype === wagon.archetype &&
         error.axis === "front" &&
         Math.abs((error.value as number) - most) < 1e-9 &&

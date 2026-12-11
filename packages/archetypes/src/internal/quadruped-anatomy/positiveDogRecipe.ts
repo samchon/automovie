@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Report a dog dimension outside the open lower or optional upper bound. */
 export function positiveDogRecipe(
@@ -6,9 +7,9 @@ export function positiveDogRecipe(
   value: number,
   unit: string,
   maximum?: number,
-): AutoMovieArchetypeRefusal | undefined {
+): IAutoMovieArchetypeError | undefined {
   if (value <= 0 || (maximum !== undefined && value > maximum))
-    return new AutoMovieArchetypeRefusal({
+    return createArchetypeError({
       kind: "parameter",
       archetype: "dog",
       axis,

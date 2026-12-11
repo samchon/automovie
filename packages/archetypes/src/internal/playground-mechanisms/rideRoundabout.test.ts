@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { rideRoundabout } from "./rideRoundabout";
 
 const PLACEMENT: IAutoMovieTransform = {
@@ -23,7 +23,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
 
 describe("rideRoundabout", (): void => {
   test("refuses a release at or before the ride's first millisecond", (): void => {
-    for (const release of [0, -1, 1e-3]) assert.throws((): unknown => rideRoundabout(PLACEMENT, { driven, release }), AutoMovieArchetypeRefusal);
+    for (const release of [0, -1, 1e-3]) assert.throws((): unknown => rideRoundabout(PLACEMENT, { driven, release }), isArchetypeError);
   });
 
   test("follows the pusher's angle until release, held at its start before the ride", (): void => {

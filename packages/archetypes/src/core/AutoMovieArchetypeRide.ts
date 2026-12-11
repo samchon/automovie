@@ -250,7 +250,7 @@ export namespace AutoMovieArchetypeRide {
    *   trajectory unchanged.
    * @param instants Instants the support adds to the trajectory's.
    * @returns The ride.
-   * @throws {AutoMovieArchetypeRefusal} As {@link AutoMovieArchetypeTrajectory.plan}
+   * @throws {IAutoMovieArchetypeError} As {@link AutoMovieArchetypeTrajectory.plan}
    *   does for a malformed trajectory.
    */
   export function along<Id extends string, D extends string>(
@@ -321,7 +321,7 @@ export namespace AutoMovieArchetypeRide {
    *   An optional `type` names the mode, and the option types admit only the
    *   support and ground that mode reads.
    * @returns The trailer's ride.
-   * @throws {AutoMovieArchetypeRefusal} For inconsistent support/options, an
+   * @throws {IAutoMovieArchetypeError} For inconsistent support/options, an
    *   unreachable or unsupported hitch height, an invalid support/articulation,
    *   a coupling that does not close, a nonpositive projected reach, missing
    *   contacts/line ends or front steering beyond its declared lock.

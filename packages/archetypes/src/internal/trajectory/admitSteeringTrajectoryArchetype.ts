@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Admit a trajectory for a support whose steering turns no faster than a bound,
@@ -16,7 +16,7 @@ export function admitSteeringTrajectoryArchetype(
 ): void {
   const step: IAutoMovieMotionTrajectory.IStep | undefined = planned.steps[0];
   if (step !== undefined)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: step.field,
@@ -31,7 +31,7 @@ export function admitSteeringTrajectoryArchetype(
     // The curvature change is fixed by the legs, so the stretch must lengthen in proportion to the rate; an inserted easement is half its transition.
     const share: number = easement.field === "trajectory.transition" ? 2 : 1;
     const least: number = (share * easement.span * rate) / bound;
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: easement.field,

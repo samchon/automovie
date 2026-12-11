@@ -109,7 +109,7 @@ export namespace AutoMovieArchetypeOval {
    * @param step Seconds between samples, positive.
    * @param range The gallop's admitted ground speeds.
    * @returns The samples from the first mark to the last.
-   * @throws {AutoMovieArchetypeRefusal} On `marks[i]` for a distance not after
+   * @throws {IAutoMovieArchetypeError} On `marks[i]` for a distance not after
    *   the one before, a negative offset, or a pace whose ground speed, on a
    *   turn at that offset, leaves the range, giving the paces the range allows
    *   there.

@@ -19,7 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
@@ -56,7 +57,7 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
  *   wood.
  * @throws {Error} Naming the wood for a malformed outline, spacing, count,
  *   scale or species weight, or no accepted site.
- * @throws {AutoMovieArchetypeRefusal} For a grid beyond `MAX_CELLS`, more than
+ * @throws {IAutoMovieArchetypeError} For a grid beyond `MAX_CELLS`, more than
  *   100,000 accepted sites without a count, or a count above the accepted
  *   sites: a `parameter` refusal of the terrain occurrence at
  *   `woods.<name>.count` or `woods.<name>.spacing` whose feasible maximum is
@@ -362,8 +363,8 @@ function budgetRefusal(
   feasible: IAutoMovieErrorRange,
   reason: string,
   fix: string,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
+): IAutoMovieArchetypeError {
+  return createArchetypeError({
     kind: "parameter",
     archetype,
     axis,

@@ -37,7 +37,7 @@ describe("layerEquineExpressionArchetype", (): void => {
       deceleration: 1,
       legs: [{ kind: "straight", length: 2 }],
     });
-    assert.throws((): unknown => layerEquineExpressionArchetype(dog, walk, []), { name: "AutoMovieArchetypeRefusal", axis: "animal" });
+    assert.throws((): unknown => layerEquineExpressionArchetype(dog, walk, []), { domain: "archetype", axis: "animal" });
   });
 
   test("with no cues, passes the ride through", (): void => {

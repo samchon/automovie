@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Admit one phase-cell advance before the ride enumerates stride boundaries.
@@ -18,7 +18,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * @param stride Positive finite effective period at the cell, seconds.
  * @param cells Positive safe-integer count of cells in the phase plan.
  * @returns The strictly advancing, finite cumulative phase within capacity.
- * @throws {AutoMovieArchetypeRefusal} Before enumeration for nonrepresentable
+ * @throws {IAutoMovieArchetypeError} Before enumeration for nonrepresentable
  * arithmetic or a plan requiring more than one complete cycle per cell.
  */
 export function admitQuadrupedPhase(
@@ -45,7 +45,7 @@ export function admitQuadrupedPhase(
     crossed < 0 ||
     crossed > 1
   )
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "gait.phasePlan",

@@ -6,7 +6,8 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { WINDOW_BANDS } from "./WINDOW_BANDS";
 import { WINDOW_SASH as SASH } from "./WINDOW_SASH";
 import { WINDOW_UNITS } from "./WINDOW_UNITS";
@@ -21,9 +22,9 @@ export function createWindowArchetype(
   AutoMovieArchetypeWindow.Affordance,
   AutoMovieArchetypeWindow.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   if (params.fractureEnergy !== undefined && !(Number.isFinite(params.fractureEnergy) && params.fractureEnergy > 0))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "window",
       axis: "fractureEnergy",

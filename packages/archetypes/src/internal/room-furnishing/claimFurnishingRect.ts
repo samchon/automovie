@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
 import type { IFurnishingRectOrigin } from "./IFurnishingRectOrigin";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
@@ -28,7 +28,7 @@ import { withinFurnishingRect } from "./withinFurnishingRect";
  * @param placed The placement to accept.
  * @param room The useful room.
  * @param blocked Rectangles already blocked, extended on acceptance.
- * @throws {AutoMovieArchetypeRefusal} When the box leaves the room or enters a
+ * @throws {IAutoMovieArchetypeError} When the box leaves the room or enters a
  *   blocked rectangle.
  */
 export function claimFurnishingRect(
@@ -53,7 +53,7 @@ export function claimFurnishingRect(
       placed.rect.minX < room.minX - FURNISHING_RECT_EPSILON ||
       placed.rect.maxX > room.maxX + FURNISHING_RECT_EPSILON;
     const fits: boolean = xMaximum >= xMinimum && zMaximum >= zMinimum;
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "site",
       archetype: id,
       axis: `${axis}.${offX ? "x" : "z"}`,
@@ -80,7 +80,7 @@ export function claimFurnishingRect(
       blocked,
       value,
     );
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "site",
       archetype: id,
       axis,

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";
@@ -16,7 +16,7 @@ import { turnEquineHeadReach } from "./turnEquineHeadReach";
  * @param under Whether the poll bends down under the line from the root to
  * the target, as a foal reaches up to an udder; it bends up otherwise.
  * @returns The neck's and head's turns.
- * @throws {AutoMovieArchetypeRefusal} When the target lies outside the two
+ * @throws {IAutoMovieArchetypeError} When the target lies outside the two
  * links' band from the neck's root.
  */
 export function reachEquineHeadReach(
@@ -38,7 +38,7 @@ export function reachEquineHeadReach(
   const maximum: number = a + b;
   const slack: number = 16 * Number.EPSILON * Math.max(1, maximum);
   if (distance < minimum - slack || distance > maximum + slack)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "target",

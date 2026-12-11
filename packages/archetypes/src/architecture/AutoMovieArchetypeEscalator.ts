@@ -182,7 +182,7 @@ export namespace AutoMovieArchetypeEscalator {
    *
    * @param escalator The escalator, or its recorded dimensions.
    * @returns The band's lengths in metres.
-   * @throws {AutoMovieArchetypeRefusal} When the rise is too low for both
+   * @throws {IAutoMovieArchetypeError} When the rise is too low for both
    *   transitions.
    */
   export function profile(
@@ -297,7 +297,7 @@ export namespace AutoMovieArchetypeEscalator {
    * @param heading The climb's direction on the steps.
    * @param against Whether the author stages walking against the steps.
    * @returns The flight's world frame on the ride's clock.
-   * @throws {AutoMovieArchetypeRefusal} When the climb runs against the steps
+   * @throws {IAutoMovieArchetypeError} When the climb runs against the steps
    *   and `against` is not set.
    */
   export function climb(

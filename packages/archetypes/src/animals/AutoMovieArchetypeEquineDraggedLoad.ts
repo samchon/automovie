@@ -7,6 +7,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { leanEquineDraggedLoadArchetype } from "../internal/equine-body-placement/leanEquineDraggedLoadArchetype";
 import { createEquineDraggedLoadArchetype } from "../internal/equine-equipment/createEquineDraggedLoadArchetype";
+import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 import type { AutoMovieArchetypeDragged } from "../vehicles/AutoMovieArchetypeDragged";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
@@ -47,10 +48,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
    * @param load A load from `AutoMovieArchetypeDragged.create`.
    * @param params The trace length, depth, headland lifts, declared draught and
    *   capacity, and footing.
-   * @returns The load's ride by film second.
-   * @throws {AutoMovieArchetypeRefusal} For a horse without the harness's
-   *   points of draft, nonpositive lengths, a negative depth, a draught over
-   *   capacity, and a ground plane missing under the load.
+   * @returns The load's ride or findings about the harness, load, trace or ground.
    */
   export function create(
     ride: AutoMovieArchetypeRide.IRide<
@@ -66,8 +64,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       AutoMovieArchetypeDragged.Dimension
     >,
     params: AutoMovieArchetypeEquineDraggedLoad.IParams,
-  ): AutoMovieArchetypeEquineDraggedLoad.IRide {
-    return createEquineDraggedLoadArchetype(ride, horse, load, params);
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEquineDraggedLoad.IRide> {
+    return prepareArchetypeOperation(() => createEquineDraggedLoadArchetype(ride, horse, load, params));
   }
 
   /** A side of the horse and the load. */

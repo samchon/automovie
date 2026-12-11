@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { EQUINE_JUMP_DITCH } from "./EQUINE_JUMP_DITCH";
 import { EQUINE_JUMP_HEIGHT } from "./EQUINE_JUMP_HEIGHT";
@@ -19,7 +19,7 @@ import { readEquineObstacle } from "./readEquineObstacle";
  * @param plan The admitted trajectory plan.
  * @param footing The authored footing.
  * @returns The jump request, or undefined for an admitted baulk.
- * @throws {AutoMovieArchetypeRefusal} For a leg that is not a level forward
+ * @throws {IAutoMovieArchetypeError} For a leg that is not a level forward
  * straight, a jump without obstacles or beyond the FEI's height, spread or
  * ditch width, a negative clearance, or a baulk that does not end at a halt
  * with a pause.
@@ -85,7 +85,7 @@ export function admitEquineJump(
    * Report the leg that cannot carry the technique.
    */
   function refuse(reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `legs[${index}].equineFootwork`,

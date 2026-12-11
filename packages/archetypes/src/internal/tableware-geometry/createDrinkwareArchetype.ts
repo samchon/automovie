@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
@@ -25,7 +26,7 @@ export function createDrinkwareArchetype(
   AutoMovieArchetypeDrinkware.Affordance,
   AutoMovieArchetypeDrinkware.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension>(
       "drinkware",
@@ -37,7 +38,7 @@ export function createDrinkwareArchetype(
   const kind: AutoMovieArchetypeDrinkware.Kind = params.kind;
   const fill: number = params.fill ?? 0;
   if (!Number.isFinite(fill) || fill < 0 || fill > 1)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "drinkware",
       axis: "fill",

@@ -1,6 +1,6 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "./createArchetypeError";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
@@ -23,7 +23,7 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
           if (state.errors !== undefined) (reported ??= new Set()).add(name);
           reportArchetypeDrawError(
             state.errors,
-            new AutoMovieArchetypeRefusal({
+            createArchetypeError({
               kind: "parameter",
               archetype,
               axis: name,
@@ -49,7 +49,7 @@ export function drawArchetypeDimensions<Dimension extends string, Drawn extends 
       if (!Number.isFinite(fixed) || fixed < band.minimum || fixed > band.maximum) {
         reportArchetypeDrawError(
           state.errors,
-          new AutoMovieArchetypeRefusal({
+          createArchetypeError({
             kind: "parameter",
             archetype,
             axis: name,

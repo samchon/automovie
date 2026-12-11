@@ -253,7 +253,7 @@ export class AutoMovieArchetypeBuilder<
    *   reports itself slack whenever its ends are closer.
    * @returns This builder.
    * @throws {Error} When the id repeats one already used, a producer's defect.
-   * @throws {AutoMovieArchetypeRefusal} When an end names a part or affordance
+   * @throws {IAutoMovieArchetypeError} When an end names a part or affordance
    *   not yet recorded, or the two ends meet at rest.
    */
   public span(
@@ -348,7 +348,7 @@ export class AutoMovieArchetypeBuilder<
    *   homogeneous material gives; a composite without one has none.
    * @returns The archetype at rest.
    * @throws {Error} As `AutoMovieArchetypeMass.of` does when no part has mass.
-   * @throws {AutoMovieArchetypeRefusal} When the physical material is missing
+   * @throws {IAutoMovieArchetypeError} When the physical material is missing
    *   or unknown, an explicit restitution is invalid, or no source measured a
    *   declared resting pair.
    */

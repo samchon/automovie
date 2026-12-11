@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { EquineExpressionAdmissionChannel } from "./EquineExpressionAdmissionChannel";
 import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionHeld";
 
@@ -9,7 +9,7 @@ import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionH
  * @param archetype The animal's producer name, for a refusal.
  * @param cues The cues.
  * @returns The held cues.
- * @throws {AutoMovieArchetypeRefusal} For a malformed window, overlapping
+ * @throws {IAutoMovieArchetypeError} For a malformed window, overlapping
  * cues on a channel or a clearance its act contradicts.
  */
 export function admitEquineExpressionAdmission(
@@ -17,7 +17,7 @@ export function admitEquineExpressionAdmission(
   cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
 ): readonly EquineExpressionAdmissionHeld[] {
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis,

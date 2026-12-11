@@ -5,7 +5,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
@@ -24,7 +25,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  * @param params The deck's length and beam and any dimension the author fixes.
  * @param seed Draws within each free dimension's band. Omit for midpoints.
  * @returns The deck.
- * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band, a
+ * @throws {IAutoMovieArchetypeError} For a fixed dimension outside its band, a
  *   length that is not positive, or a beam no wider than the two stanchions.
  */
 export function createDeckArchetype(
@@ -34,7 +35,7 @@ export function createDeckArchetype(
   AutoMovieArchetypeDeck.Affordance,
   AutoMovieArchetypeDeck.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension>(
       "deck",
@@ -49,7 +50,7 @@ export function createDeckArchetype(
   > = draw.dimensions(DECK_BANDS);
   const { length, beam }: AutoMovieArchetypeDeck.IParams = params;
   if (!Number.isFinite(length) || length <= 0)
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "deck",
       axis: "length",
@@ -59,7 +60,7 @@ export function createDeckArchetype(
       fix: "give the stretch of deck's length in metres",
     }));
   if (!Number.isFinite(beam) || (Number.isFinite(d.breadth) && beam <= 2 * d.breadth))
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "deck",
       axis: "beam",

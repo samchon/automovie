@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { requireTestArmour } from "../test/archetypes/requireTestArmour";
@@ -144,7 +144,7 @@ function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
     assembleCostumeArmour(params);
     return null;
   } catch (error) {
-    assert.ok(error instanceof AutoMovieArchetypeRefusal);
+    assert.ok(isArchetypeError(error));
     return error.axis;
   }
 }

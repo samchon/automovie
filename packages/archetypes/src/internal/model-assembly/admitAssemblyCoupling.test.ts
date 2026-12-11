@@ -4,7 +4,7 @@ import type { IAutoMovieAffordanceCoupling, IAutoMovieTransform } from "@automov
 
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { admitAssemblyCoupling } from "./admitAssemblyCoupling";
 import { prepareAssemblyRest } from "./prepareAssemblyRest";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -28,7 +28,7 @@ test("couples an articulation to another, leaving every other affordance as it w
 
 test("refuses a follower that is no articulation, listing the assembly's articulations", (): void => {
   assert.throws(() => admitAssemblyCoupling<typeof MEMBERS>("assembly", REST, "car/floor", { type: "ratio", id: "car/leftDoor", ratio: 1 }), (error: unknown): boolean => {
-    assert.ok(error instanceof AutoMovieArchetypeRefusal && error.feasible?.kind === "alternatives");
+    assert.ok(isArchetypeError(error) && error.feasible?.kind === "alternatives");
     assert.equal(error.axis, "articulation");
     assert.equal(error.value, "car/floor");
     const { values } = error.feasible;
@@ -41,7 +41,7 @@ test("refuses a follower that is no articulation, listing the assembly's articul
 test("refuses a second coupling of the same follower, naming the leader it has", (): void => {
   const once = admitAssemblyCoupling<typeof MEMBERS>("assembly", REST, "car/rightDoor", { type: "ratio", id: "car/leftDoor", ratio: -1 });
   assert.throws(() => admitAssemblyCoupling<typeof MEMBERS>("assembly", once, "car/rightDoor", { type: "ratio", id: "car/leftDoor", ratio: 1 }), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     axis: "car/rightDoor",
     feasible: { kind: "alternatives", values: ["car/leftDoor"] },
     reason: '"car/rightDoor" already follows "car/leftDoor"',

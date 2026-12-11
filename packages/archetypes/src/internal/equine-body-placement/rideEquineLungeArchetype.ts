@@ -13,7 +13,7 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { afterEquineStanceArchetype } from "../equine-footing/afterEquineStanceArchetype";
@@ -93,7 +93,7 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
           : Infinity,
       );
       if (radius < least)
-        throw new AutoMovieArchetypeRefusal({
+        throw createArchetypeError({
           kind: "parameter",
           archetype: animal.archetype,
           axis: "radius",

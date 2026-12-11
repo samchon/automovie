@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Turn a pose solver's geometric failure at one sample into the ride's typed
@@ -18,9 +19,9 @@ export function refuseQuadrupedReach(
   archetype: string,
   seconds: number,
   error: unknown,
-): AutoMovieArchetypeRefusal {
+): IAutoMovieArchetypeError {
   if (!(error instanceof RangeError)) throw error;
-  return new AutoMovieArchetypeRefusal({
+  return createArchetypeError({
     kind: "parameter",
     archetype,
     axis: "trajectory",

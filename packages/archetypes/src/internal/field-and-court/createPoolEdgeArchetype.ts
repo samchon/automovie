@@ -13,7 +13,7 @@ import type { IPoolEdgeCentre } from "./IPoolEdgeCentre";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_ESTIMATES } from "./POOL_EDGE_ESTIMATES";
 import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
@@ -25,7 +25,7 @@ export function createPoolEdgeArchetype(
   AutoMovieArchetypePoolEdge.Affordance,
   AutoMovieArchetypePoolEdge.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension>(
       "poolEdge",

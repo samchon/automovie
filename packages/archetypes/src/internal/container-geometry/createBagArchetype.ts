@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
@@ -31,7 +32,7 @@ export function createBagArchetype(
   AutoMovieArchetypeBag.Affordance,
   AutoMovieArchetypeBag.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension>(
       "bag",
@@ -45,7 +46,7 @@ export function createBagArchetype(
     return refuseArchetypeVariant(draw.archetype, "kind", kind, BAG_BANDS);
   const load: number = params.load ?? 0;
   if (!Number.isFinite(load) || load < 0 || load > BAG_LOADS[kind])
-    errors.push(new AutoMovieArchetypeRefusal({
+    errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "bag",
       axis: "load",

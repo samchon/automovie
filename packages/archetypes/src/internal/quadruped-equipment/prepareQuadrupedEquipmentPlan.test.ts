@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import { DOG_RECIPE_UNITS } from "../quadruped-anatomy/DOG_RECIPE_UNITS";
@@ -34,7 +34,7 @@ function builder(): AutoMovieArchetypeBuilder<
 
 function refusal(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieArchetypeRefusal &&
+    isArchetypeError(error) &&
     error.archetype === "ox" &&
     error.axis === axis &&
     error.feasible === null;
@@ -123,12 +123,12 @@ describe("prepareQuadrupedEquipmentPlan", (): void => {
     assert.throws(
       () => plan.rod("bar2", 0.01, { x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, "#000000", 0.3),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal && error.axis === "equipment.bar2",
+        isArchetypeError(error) && error.axis === "equipment.bar2",
     );
     assert.throws(
       () => plan.box("pad", { x: 0.2, y: 0.2, z: 0.2 }, { x: 0, y: 0.5, z: 0 }, "#000000"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieArchetypeRefusal && error.axis === "equipment.pad",
+        isArchetypeError(error) && error.axis === "equipment.pad",
     );
   });
 

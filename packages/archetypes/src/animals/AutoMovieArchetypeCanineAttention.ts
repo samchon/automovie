@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeCanineAttention {
    *   overlap, and each `ease` is at most half its window.
    * @returns The layered ride, with `attendOn` and `attendOff` instants where
    *   each turn is fully held.
-   * @throws {AutoMovieArchetypeRefusal} For an animal other than a dog, an
+   * @throws {IAutoMovieArchetypeError} For an animal other than a dog, an
    *   empty or reversed window, an ease longer than half its window, or
    *   overlapping windows.
    */

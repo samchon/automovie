@@ -6,7 +6,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { buildFieldGun } from "./buildFieldGun";
 import { CANNON_UNITS } from "./CANNON_UNITS";
@@ -145,7 +145,7 @@ describe("buildFieldGun", (): void => {
 
   test("refuses driving the screw and the elevation together", (): void => {
     const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
-    assert.throws((): unknown => gun.articulate({ screw: 0, elevation: 1 }), AutoMovieArchetypeRefusal);
+    assert.throws((): unknown => gun.articulate({ screw: 0, elevation: 1 }), isArchetypeError);
   });
 });
 

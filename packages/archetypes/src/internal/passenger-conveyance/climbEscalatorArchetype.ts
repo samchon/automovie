@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * The moving flight a climb in `heading` reads, refused against the running
@@ -13,7 +13,7 @@ export function climbEscalatorArchetype(
   against?: boolean,
 ): (t: number) => IAutoMovieTransform {
   if (heading !== ride.direction && against !== true)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype: "escalator",
       axis: "climb.heading",

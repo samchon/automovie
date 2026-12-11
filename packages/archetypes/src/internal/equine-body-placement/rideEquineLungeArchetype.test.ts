@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { rideEquineLungeArchetype } from "./rideEquineLungeArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -49,7 +49,7 @@ describe("rideEquineLungeArchetype", (): void => {
       { ...params, reins: [{ side: "left", work: [{ gait: "walk", laps: 1, speed: 100 }] }] },
       { ...params, radius: 0.2, reins: [{ side: "left", work: [{ gait: "canter", laps: 1 }] }] },
     ];
-    for (const each of cases) assert.throws((): unknown => rideEquineLungeArchetype(horse, each), AutoMovieArchetypeRefusal);
+    for (const each of cases) assert.throws((): unknown => rideEquineLungeArchetype(horse, each), isArchetypeError);
   });
 
   test("reaches halt across a turn-angle degree/radian round-trip on every horse size", (): void => {

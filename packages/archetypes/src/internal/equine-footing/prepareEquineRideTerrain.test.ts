@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
@@ -44,7 +44,7 @@ describe("prepareEquineRideTerrain", (): void => {
   test("refuses the footwork prepareEquineFootwork refuses", (): void => {
     assert.throws(
       (): unknown => prepare(ride([{ kind: "straight", length: 2, equineFootwork: { kind: "rein-back" } }])),
-      (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === "legs[0].equineFootwork",
+      (error: unknown): boolean => isArchetypeError(error) && error.axis === "legs[0].equineFootwork",
     );
   });
 });

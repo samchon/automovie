@@ -8,7 +8,8 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { reportArchetypeDrawError } from "../seeded-parameters/reportArchetypeDrawError";
 import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
 import type { QuadrupedEquipmentPart } from "./QuadrupedEquipmentPart";
@@ -29,7 +30,7 @@ import { copyQuadrupedEquipmentSpheres } from "./copyQuadrupedEquipmentSpheres";
 export function prepareQuadrupedEquipmentPlan(
   archetype: string,
   input: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
-  errors?: AutoMovieArchetypeRefusal[],
+  errors?: IAutoMovieArchetypeError[],
 ): IQuadrupedEquipmentPlan {
   const spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] =
     copyQuadrupedEquipmentSpheres(input);
@@ -37,7 +38,7 @@ export function prepareQuadrupedEquipmentPlan(
   const contacts: (IAutoMovieAffordance & {
     id: AutoMovieArchetypeQuadrupedEquipment.Affordance;
   })[] = [];
-  let fields: AutoMovieArchetypeRefusal[] | undefined;
+  let fields: IAutoMovieArchetypeError[] | undefined;
   const plan: IQuadrupedEquipmentPlan = {
     bridgeHeight,
     emit,
@@ -251,8 +252,8 @@ export function prepareQuadrupedEquipmentPlan(
     value: unknown,
     reason: string,
     fix: string,
-  ): AutoMovieArchetypeRefusal {
-    return new AutoMovieArchetypeRefusal({
+  ): IAutoMovieArchetypeError {
+    return createArchetypeError({
       kind: "parameter",
       archetype,
       axis,

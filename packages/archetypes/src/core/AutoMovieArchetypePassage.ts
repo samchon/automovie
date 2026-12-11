@@ -126,7 +126,7 @@ export namespace AutoMovieArchetypePassage {
    *
    * @param model The model, standing in its own frame.
    * @returns The rectangle's four corners in the model's frame, radius 0.
-   * @throws {AutoMovieArchetypeRefusal} When the model has no portable geometry
+   * @throws {IAutoMovieArchetypeError} When the model has no portable geometry
    *   to measure.
    */
   export function footprint(model: IAutoMovieModel): IFootprint {
@@ -146,7 +146,7 @@ export namespace AutoMovieArchetypePassage {
    * @param carried The world points of a body the ride carries at a second,
    *   such as a seated rider's bones; none when absent.
    * @returns The rectangle's four corners in the root's frame, radius 0.
-   * @throws {AutoMovieArchetypeRefusal} When no posed model has portable
+   * @throws {IAutoMovieArchetypeError} When no posed model has portable
    *   geometry to measure.
    */
   export function envelope(
@@ -169,7 +169,7 @@ export namespace AutoMovieArchetypePassage {
    * @returns The conflicts, each pair's intervals separately; empty for an
    *   admitted passage and for one without participants, since obstacles are
    *   measured only against them.
-   * @throws {AutoMovieArchetypeRefusal} When a name is empty or repeated, a
+   * @throws {IAutoMovieArchetypeError} When a name is empty or repeated, a
    *   footprint is empty or has a negative radius, a margin is negative, the
    *   window does not run forward, or the step is not positive.
    */
@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypePassage {
    *   a steering obstacle is a bare polygon.
    * @returns The obstacle; its motion reads the plan's position and heading at
    *   a film second.
-   * @throws {AutoMovieArchetypeRefusal} On `footprint.radius` when the radius
+   * @throws {IAutoMovieArchetypeError} On `footprint.radius` when the radius
    *   is not 0.
    */
   export function obstacle(
@@ -199,7 +199,7 @@ export namespace AutoMovieArchetypePassage {
    *
    * @param archetype The name the refusal carries.
    * @param props The passage.
-   * @throws {AutoMovieArchetypeRefusal} As `conflicts` does for malformed
+   * @throws {IAutoMovieArchetypeError} As `conflicts` does for malformed
    *   inputs, and at the earliest conflict on the later-listed participant's
    *   plan, `participants[i].plan`, with the conflict as its value, the
    *   required clearance as its feasible range and both names and the interval

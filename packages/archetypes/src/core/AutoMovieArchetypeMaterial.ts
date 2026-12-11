@@ -215,7 +215,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @param material The producer's physical reference material.
    * @param archetype The producer named by a refusal.
    * @returns The admitted physical material.
-   * @throws {AutoMovieArchetypeRefusal} When the name is absent or
+   * @throws {IAutoMovieArchetypeError} When the name is absent or
    *   unrecognized.
    */
   export function admit(material: Kind | undefined, archetype: string): Kind {
@@ -273,7 +273,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @param explicit An authored normal speed ratio; absence means unknown.
    * @param archetype The producer named by invalid-coefficient refusals.
    * @returns The declared ratio from zero through one, or null when absent.
-   * @throws {AutoMovieArchetypeRefusal} When an explicit ratio lies outside
+   * @throws {IAutoMovieArchetypeError} When an explicit ratio lies outside
    *   zero through one.
    */
   export function restitution(
@@ -291,7 +291,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @param b The other physical surface.
    * @param archetype The producer named by an unsupported-pair refusal.
    * @returns The borrowed immutable coefficients and their source conditions.
-   * @throws {AutoMovieArchetypeRefusal} When the catalogue lacks that pair.
+   * @throws {IAutoMovieArchetypeError} When the catalogue lacks that pair.
    */
   export function friction(a: Kind, b: Kind, archetype: string): IFriction {
     return frictionMaterialArchetype(a, b, archetype);

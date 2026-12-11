@@ -6,7 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetypePoolWater";
 import { POOL_WATER_BANDS } from "./POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /** A rectangular pool water surface at local Y = 0, with positive Y up. */
@@ -16,7 +16,7 @@ export function createPoolWaterArchetype(
 ): AutoMovieArchetype.IAdmission<
   AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null>
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolWater.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "poolWater",

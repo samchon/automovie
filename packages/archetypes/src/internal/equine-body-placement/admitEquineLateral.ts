@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 import { EQUINE_LATERAL_MAXIMUM } from "./EQUINE_LATERAL_MAXIMUM";
@@ -20,7 +20,7 @@ import type { IEquineLateralWindow } from "./IEquineLateralWindow";
  * @param centred The stance centres of a moving limb: each neutral hoof
  * brought fore and aft under its attachment, in model metres.
  * @returns The admitted window.
- * @throws {AutoMovieArchetypeRefusal} For a leg of the wrong shape, a
+ * @throws {IAutoMovieArchetypeError} For a leg of the wrong shape, a
  * reversed or graded leg, an angle outside (0, `MAXIMUM`], a blend that
  * does not fit twice in the leg, or a pirouette radius the pivot cannot
  * hold.
@@ -81,7 +81,7 @@ export function admitEquineLateral(
    * Report the leg that cannot carry the figure.
    */
   function refuse(reason: string): never {
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: `legs[${index}].equineFootwork`,

@@ -6,7 +6,7 @@ import {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
@@ -23,7 +23,7 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
  *   to 22.5 kilograms.
  * @returns A lectern with a sloped `top` frame and a `front` ledge contact at
  *   the lower edge of the reading surface.
- * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its band.
+ * @throws {IAutoMovieArchetypeError} If a fixed dimension is outside its band.
  */
 export function createLecternArchetype(
   params: AutoMovieArchetypeLectern.IParams = {},
@@ -32,7 +32,7 @@ export function createLecternArchetype(
   AutoMovieArchetypeLectern.Affordance,
   AutoMovieArchetypeLectern.Dimension
 > {
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension>(
       "lectern",

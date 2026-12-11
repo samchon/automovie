@@ -20,7 +20,7 @@ test("reads OpenStax Table 6.1's coefficients in either order of the pair", (): 
 
 test("refuses a pair no source measured, keyed in sorted order", (): void => {
   assert.throws(() => frictionMaterialArchetype("stone", "glass", "sample"), {
-    name: "AutoMovieArchetypeRefusal",
+    domain: "archetype",
     archetype: "sample",
     axis: "friction",
     value: "glass/stone",

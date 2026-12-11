@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
@@ -31,7 +31,7 @@ export function createInstrumentBuild<Id extends AutoMovieArchetypeInstrument.Af
 ): AutoMovieArchetype.IConstruction<Id, AutoMovieArchetypeInstrument.Dimension> {
   if (!Object.hasOwn(INSTRUMENT_BANDS, kind))
     return refuseArchetypeVariant("instrument", "kind", kind, INSTRUMENT_BANDS);
-  const errors: AutoMovieArchetypeRefusal[] = [];
+  const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInstrument.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "instrument",

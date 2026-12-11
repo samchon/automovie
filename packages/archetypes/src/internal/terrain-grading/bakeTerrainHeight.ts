@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /**
  * Bake one bounded lattice with a checked vertical mesh approximation error.
@@ -21,7 +21,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  *   naming what in the relief drives the lattice and which fields lower it.
  * @returns The canonical sampled support rule used by both scene and world
  *   records.
- * @throws {AutoMovieArchetypeRefusal} At `samples`, valued at the lattice's
+ * @throws {IAutoMovieArchetypeError} At `samples`, valued at the lattice's
  *   sample count, whose feasible maximum is the sample budget.
  * @throws {Error} If the sample spacing is unrepresentable at this world
  *   position or the bake yields no canonical heightfield.
@@ -40,7 +40,7 @@ export function bakeTerrainHeight(
   let previous: IHeightfield | undefined;
   for (;;) {
     if ((columns + 1) * (rows + 1) > MAX_SAMPLES)
-      throw new AutoMovieArchetypeRefusal({
+      throw createArchetypeError({
         kind: "parameter",
         archetype: id,
         axis: "samples",

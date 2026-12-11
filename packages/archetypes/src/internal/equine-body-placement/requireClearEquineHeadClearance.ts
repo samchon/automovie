@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";
 
 /**
@@ -11,7 +11,7 @@ import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment"
  * @param moving The head or neck bar.
  * @param other The forelimb bar.
  * @param point The reach target, for the refusal.
- * @throws {AutoMovieArchetypeRefusal} On an overlap.
+ * @throws {IAutoMovieArchetypeError} On an overlap.
  */
 export function requireClearEquineHeadClearance(
   archetype: string,
@@ -29,7 +29,7 @@ export function requireClearEquineHeadClearance(
     moving.radius -
     other.radius;
   if (gap < 0)
-    throw new AutoMovieArchetypeRefusal({
+    throw createArchetypeError({
       kind: "parameter",
       archetype,
       axis: "target",

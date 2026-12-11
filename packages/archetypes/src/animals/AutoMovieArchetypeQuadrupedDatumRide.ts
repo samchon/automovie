@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
    * @param trajectory The trajectory and authored world footing.
    * @param gait The gait for strides that do not name one.
    * @returns The ride, with samples in world coordinates.
-   * @throws {AutoMovieArchetypeRefusal} When the trajectory start has no authored
+   * @throws {IAutoMovieArchetypeError} When the trajectory start has no authored
    *   surface, and as the ordinary quadruped ride refuses.
    */
   export function ride<Affordance extends string, D extends string>(
