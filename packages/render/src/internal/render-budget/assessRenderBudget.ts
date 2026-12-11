@@ -122,7 +122,7 @@ export function assessRenderBudget(
         props.textureResidency,
       ),
     });
-    const report: ReturnType<
+    const evaluated: ReturnType<
       typeof AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget
     > = AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
       inventory,
@@ -130,9 +130,25 @@ export function assessRenderBudget(
       mask,
       target,
     });
+    const collected = [...warnings, ...(evaluated.warnings ?? [])];
+    if (!evaluated.success)
+      return {
+        ...evaluated,
+        ...(collected.length === 0 ? {} : { warnings: collected }),
+        value: {
+          shot: props.shot,
+          status: "not-run",
+          reason: evaluated.errors.map(({ reason }) => reason).join("\n"),
+          report: null,
+          inventory,
+          mask,
+          target,
+        },
+      };
+    const report = evaluated.value;
     return {
       success: true,
-      ...(warnings.length === 0 ? {} : { warnings }),
+      ...(collected.length === 0 ? {} : { warnings: collected }),
       value: {
         shot: props.shot,
         status: report.status,

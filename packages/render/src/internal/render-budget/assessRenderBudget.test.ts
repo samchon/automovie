@@ -73,6 +73,22 @@ describe("assessRenderBudget", (): void => {
     assert.notEqual(resized.target?.digest, first.target?.digest);
   });
 
+  test("preserves the measured subject when an authored budget limit is refused", (): void => {
+    const result = AutoMovieRenderBudgetPreflight.assessBudget(props({
+      budget: { version: 1, tier: "final", limits: { drawCalls: -1 } },
+    }));
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [
+      ["$input.budget.limits.drawCalls", -1],
+    ]);
+    assert.equal(result.value.status, "not-run");
+    assert.equal(result.value.report, null);
+    assert.equal(result.value.reason, result.errors[0]!.reason);
+    assert.equal(result.value.inventory?.totals.drawCalls, 0);
+    assert.equal(result.value.target?.renderer.device, "fixture");
+    assert.ok(result.value.mask);
+  });
+
   test("keeps a refused semantic mask attached to its unmeasured shot", (): void => {
     const input: IAutoMovieAssessRenderBudgetProps = props();
     const node: IAutoMovieScene["nodes"][number] = {

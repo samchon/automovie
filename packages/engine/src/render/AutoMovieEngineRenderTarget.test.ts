@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { throwsError } from "@automovie/config";
 import type { IAutoMovieRenderFinding, IAutoMovieRenderInventory, IAutoMovieRenderReport } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { BOX_TRIANGLES } from "../internal/test/engine/BOX_TRIANGLES";
@@ -57,54 +56,56 @@ describe("AutoMovieEngineRenderTarget", (): void => {
     );
     const budget = renderReportBudgetFixture();
     const target = renderBudgetTargetFixture();
-    const within: IAutoMovieRenderReport = evaluateRenderBudgetFixture(
+    const within = evaluateRenderBudgetFixture(
       inventory,
       budget,
       target,
     );
-    const triangles: IAutoMovieRenderFinding = finding(within, "triangles");
+    assert.ok(within.success);
+    const triangles: IAutoMovieRenderFinding = finding(within.value, "triangles");
     assert.deepEqual([
-        within.status,
-        within.tier,
+        within.value.status,
+        within.value.tier,
         triangles.measured,
         triangles.limit,
         triangles.excess,
       ], ["within", "review", TRIANGLES, 1000, 0], "within the generous budget");
-    const over: IAutoMovieRenderReport = evaluateRenderBudgetFixture(
+    const over = evaluateRenderBudgetFixture(
       inventory,
       { ...budget, limits: { ...budget.limits, triangles: TIGHT } },
       target,
     );
+    assert.ok(over.success);
     assert.deepEqual([
-        over.status,
-        finding(over, "triangles").status,
-        finding(over, "triangles").excess,
+        over.value.status,
+        finding(over.value, "triangles").status,
+        finding(over.value, "triangles").excess,
       ], ["over", "over", 4], "over a tight triangle limit");
-    const open: IAutoMovieRenderReport = evaluateRenderBudgetFixture(
+    const open = evaluateRenderBudgetFixture(
       inventory,
       null,
       target,
     );
-    assert.ok(open.tier === "unbudgeted" &&
-        open.findings.every(
+    assert.ok(open.success);
+    assert.ok(open.value.tier === "unbudgeted" &&
+        open.value.findings.every(
           (entry: IAutoMovieRenderFinding): boolean => entry.limit === null,
         ), "no budget");
-    assert.ok(within.digest ===
-        evaluateRenderBudgetFixture(inventory, budget, target).digest &&
-        within.digest !== over.digest, "digests");
-    assert.ok(throwsError(
-        (): unknown =>
-          evaluateRenderBudgetFixture(
-            inventory,
-            { ...budget, limits: { triangles: -1 } },
-            target,
-          ),
-        "at or above zero",
-      ) &&
-        throwsError(
-          (): unknown =>
-            evaluateRenderBudgetFixture(inventory, budget, target, 0),
-          "contributor bound",
-        ), "refusals");
+    const repeated = evaluateRenderBudgetFixture(inventory, budget, target);
+    assert.ok(repeated.success);
+    assert.equal(repeated.value.digest, within.value.digest);
+    assert.notEqual(within.value.digest, over.value.digest);
+
+    const refused = evaluateRenderBudgetFixture(
+      inventory, { ...budget, limits: { triangles: -1 } }, target, 0,
+    );
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    assert.deepEqual(refused.errors.map(({ path, value }) => [path, value]), [
+      ["$input.maxContributors", 0],
+      ["$input.budget.limits.triangles", -1],
+    ]);
+    assert.match(refused.errors[0]!.reason, /contributor bound/);
+    assert.match(refused.errors[1]!.reason, /at or above zero/);
   });
 });
