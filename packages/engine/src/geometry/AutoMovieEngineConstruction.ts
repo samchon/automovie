@@ -12,6 +12,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
+  IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileBody,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
@@ -267,7 +268,7 @@ export namespace AutoMovieEngineConstruction {
   export function constructionNativeProfile(
     part: IAutoMovieViewPart,
     identity: IAutoMovieConstructionNativeProfile.IIdentity,
-  ): IAutoMovieConstructionProfileSource {
+  ): IAutoMovieResult<IAutoMovieConstructionProfileSource, IAutoMovieGeometryError, null> {
     return constructionNativeProfileImplementation(part, identity);
   }
 
@@ -449,8 +450,8 @@ export namespace AutoMovieEngineConstruction {
     loop: IAutoMovieConstructionProfileLoop,
     piece: IAutoMovieConstructionProfilePiece,
     curve: IAutoMovieConstructionProfileSource.ICurve,
-    originalDomain?: readonly [number, number],
-  ): IAutoMovieSolidSurface {
+    originalDomain?: IAutoMovieConstructionProfile.IInterval,
+  ): IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null> {
     return constructionProfileSurfaceImplementation(
       source,
       family,

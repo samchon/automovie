@@ -1,4 +1,6 @@
 import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionProfileBody,
   IAutoMovieSolidBody,
   IAutoMovieSolidMesh,
@@ -41,7 +43,7 @@ export function constructionProfileSkin(
         body.faces[face]!.cycles.some(
           (cut: (typeof body.faces)[number]["cycles"][number]): boolean =>
             cut.chart.some(
-              (p: [number, number], i: number): boolean =>
+              (p: AutoMovieVector2Tuple, i: number): boolean =>
                 Math.min(p[0], cut.chart[(i + 1) % cut.chart.length]![0]) <=
                   last &&
                 Math.max(p[0], cut.chart[(i + 1) % cut.chart.length]![0]) >=
@@ -82,19 +84,29 @@ export function constructionProfileSkin(
       );
       continue;
     }
+    const point = end.surface.point?.(end.station, 0);
+    if (point === undefined) {
+      report(end.surface.name, "profile pole", "The original tip has no Point0.");
+      continue;
+    }
+    if (!point.success) {
+      for (const error of point.errors)
+        report(end.surface.name, "profile pole", error.reason);
+      continue;
+    }
     const owner: number = AutoMovieEngineSolidMeshWrite.owner(
       body.mesh,
       end.surface,
     );
     const apex: number = AutoMovieEngineSolidMeshWrite.vertex(
       body.mesh,
-      end.surface.point!(end.station, 0),
+      point.value,
       owner,
       end.station,
       0,
     );
-    const triangles: [number, number, number][] = end.vertices.map(
-      (id: number, k: number): [number, number, number] => [
+    const triangles: AutoMovieVector3Tuple[] = end.vertices.map(
+      (id: number, k: number): AutoMovieVector3Tuple => [
         id,
         end.vertices[(k + 1) % end.vertices.length]!,
         apex,
