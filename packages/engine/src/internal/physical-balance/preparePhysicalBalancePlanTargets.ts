@@ -1,6 +1,7 @@
 import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalSimulationError,
+  IAutoMoviePlanPhysicalFloorSupportTargets,
   IAutoMoviePlanPhysicalSupportTargets,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -12,6 +13,7 @@ import { prepareRebasePhysicalTargets } from "../physical-joint-targets/prepareR
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { preparePhysicalSupportRootDrop } from "../physical-support-planning/preparePhysicalSupportRootDrop";
 import { preparePlanPhysicalFloorSupportTargets } from "../physical-support-planning/preparePlanPhysicalFloorSupportTargets";
+import { mapAvailableResult } from "../validation-shared/mapAvailableResult";
 import type { IPhysicalBalancePlanTargetsLimb } from "./IPhysicalBalancePlanTargetsLimb";
 
 export function preparePhysicalBalancePlanTargets(
@@ -79,11 +81,13 @@ export function preparePhysicalBalancePlanTargets(
         ]),
       ),
     });
-    const { success, value: fitValue } = fitted;
-    if (!success && fitValue === null) return { ...fitted, value: null };
-    const value: IAutoMoviePlanPhysicalSupportTargets.IResult = {
-      targets: fitValue.targets, residuals: fitValue.residuals, rootDrop,
-    };
-    return { ...fitted, value };
+    return mapAvailableResult(
+      fitted,
+      (fitValue: IAutoMoviePlanPhysicalFloorSupportTargets.IResult): IAutoMoviePlanPhysicalSupportTargets.IResult => ({
+        targets: fitValue.targets,
+        residuals: fitValue.residuals,
+        rootDrop,
+      }),
+    );
   };
 }

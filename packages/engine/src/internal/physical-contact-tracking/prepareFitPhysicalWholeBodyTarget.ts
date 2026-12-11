@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,6 +18,7 @@ import {
   multiply,
   rotateVector,
 } from "../rotation/quaternion";
+import { mapAvailableResult } from "../validation-shared/mapAvailableResult";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IFitPhysicalWholeBodyTargetFixed } from "./IFitPhysicalWholeBodyTargetFixed";
 import type { IFitPhysicalWholeBodyTargetMoment } from "./IFitPhysicalWholeBodyTargetMoment";
@@ -168,17 +170,19 @@ export function prepareFitPhysicalWholeBodyTarget(
         iterations: input.iterations,
         tolerance: input.tolerance,
       });
-    const { success, value: solvedValue } = solved;
-    if (!success && solvedValue === null) return { ...solved, value: null };
-    const rows: number[] = measure(solvedValue.targets);
-    const { [pivot]: _pivot, ...targets } = solvedValue.targets;
-    const value: IAutoMovieFitPhysicalWholeBodyTarget.IResult = {
-      targets,
-      residual: solvedValue.residual,
-      position: Math.hypot(rows[0]!, rows[1]!, rows[2]!),
-      approach: Math.hypot(rows[3]!, rows[4]!, rows[5]!),
-    };
-    return { ...solved, value };
+    return mapAvailableResult(
+      solved,
+      (solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult): IAutoMovieFitPhysicalWholeBodyTarget.IResult => {
+        const rows: number[] = measure(solvedValue.targets);
+        const { [pivot]: _pivot, ...targets } = solvedValue.targets;
+        return {
+          targets,
+          residual: solvedValue.residual,
+          position: Math.hypot(rows[0]!, rows[1]!, rows[2]!),
+          approach: Math.hypot(rows[3]!, rows[4]!, rows[5]!),
+        };
+      },
+    );
   };
 
   function invalid(value: string, expected: string): ReturnType<typeof refusePhysicalSimulation> {

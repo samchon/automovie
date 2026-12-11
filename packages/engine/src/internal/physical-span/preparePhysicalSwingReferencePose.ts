@@ -4,6 +4,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieResult,
+  IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,6 +20,7 @@ import {
   prepareAxisAngle,
   rotateVector,
 } from "../rotation/quaternion";
+import { mapAvailableResult } from "../validation-shared/mapAvailableResult";
 import {
   add as addVector3,
   length as lengthVector3,
@@ -139,112 +141,112 @@ export function preparePhysicalSwingReferencePose(
       iterations,
       tolerance,
     });
-    const { success, value: solvedValue } = solved;
-    if (!success && solvedValue === null) return { ...solved, value: null };
-    let out: Record<string, IAutoMovieRigidTransform> = {
-      ...solvedValue.targets,
-    };
-  // The leg's swivel about the hip-to-ankle line leaves the ankle's centre
-  // where it is and turns the shank about it: the hip's orientation follows
-  // from the foot's (Kajita et al., Section 2.5), so the swivel is the one,
-  // nearest the seed's, at which the foot's rotation relative to the shank
-  // has no part about an axis the ankle lacks.
-    const hip: IAutoMovieVector3 = hipOf(out[parent] ?? moment.base);
-    const line: IAutoMovieVector3 = subtract(centre, hip);
-    const planned: IAutoMovieQuaternion = multiply(
-      moment.rotation,
-      ankle.childFrame.rotation,
-    );
-    function wanted(
-    poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  ): IAutoMovieQuaternion {
-      return multiply(
-        inverse(
-          multiply(poses[ankle!.parent]!.rotation, ankle!.parentFrame.rotation),
-        ),
-        planned,
+    return mapAvailableResult(solved, (solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult): AutoMovieEnginePhysicalSwingReference.IPoseResult => {
+      let out: Record<string, IAutoMovieRigidTransform> = {
+        ...solvedValue.targets,
+      };
+    // The leg's swivel about the hip-to-ankle line leaves the ankle's centre
+    // where it is and turns the shank about it: the hip's orientation follows
+    // from the foot's (Kajita et al., Section 2.5), so the swivel is the one,
+    // nearest the seed's, at which the foot's rotation relative to the shank
+    // has no part about an axis the ankle lacks.
+      const hip: IAutoMovieVector3 = hipOf(out[parent] ?? moment.base);
+      const line: IAutoMovieVector3 = subtract(centre, hip);
+      const planned: IAutoMovieQuaternion = multiply(
+        moment.rotation,
+        ankle.childFrame.rotation,
       );
-    }
-    if (lacked !== undefined && lengthVector3(line) > 1e-9) {
-      const reached: Readonly<Record<string, IAutoMovieRigidTransform>> = out;
-      const turnOf: (angleDeg: number) => IAutoMovieQuaternion =
-      prepareAxisAngle(normalizeVector3(line));
-      function swivel(
-      angle: number,
-    ): Record<string, IAutoMovieRigidTransform> {
-        const turn: IAutoMovieQuaternion = turnOf((angle * 180) / Math.PI);
-        const poses: Record<string, IAutoMovieRigidTransform> = {
-          ...reached,
-        };
-        for (const bone of above)
-        poses[bone] = {
-          position: addVector3(
-            hip,
-            rotateVector(
-              turn,
-              subtract(reached[bone]!.position, hip),
+      function wanted(
+      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    ): IAutoMovieQuaternion {
+        return multiply(
+          inverse(
+            multiply(poses[ankle!.parent]!.rotation, ankle!.parentFrame.rotation),
+          ),
+          planned,
+        );
+      }
+      if (lacked !== undefined && lengthVector3(line) > 1e-9) {
+        const reached: Readonly<Record<string, IAutoMovieRigidTransform>> = out;
+        const turnOf: (angleDeg: number) => IAutoMovieQuaternion =
+        prepareAxisAngle(normalizeVector3(line));
+        function swivel(
+        angle: number,
+      ): Record<string, IAutoMovieRigidTransform> {
+          const turn: IAutoMovieQuaternion = turnOf((angle * 180) / Math.PI);
+          const poses: Record<string, IAutoMovieRigidTransform> = {
+            ...reached,
+          };
+          for (const bone of above)
+          poses[bone] = {
+            position: addVector3(
+              hip,
+              rotateVector(
+                turn,
+                subtract(reached[bone]!.position, hip),
+              ),
             ),
-          ),
-          rotation: normalize(
-            multiply(turn, reached[bone]!.rotation),
-          ),
-        };
-        return poses;
+            rotation: normalize(
+              multiply(turn, reached[bone]!.rotation),
+            ),
+          };
+          return poses;
+        }
+        function missing(angle: number): number {
+          const q: IAutoMovieQuaternion = wanted(swivel(angle));
+          const sign: number = q.w < 0 ? -1 : 1;
+          return sign * q[lacked!];
+        }
+      // The secant method from the seed's swivel, zero.
+        let a: number = 0;
+        let b: number = 0.05;
+        const seedError: number = missing(a);
+        let fa: number = seedError;
+        let fb: number = missing(b);
+        for (let i: number = 0; i < 12 && Math.abs(fb) > 1e-12; i++) {
+          if (Math.abs(fb - fa) <= 1e-15) break;
+          const next: number = b - (fb * (b - a)) / (fb - fa);
+          [a, fa] = [b, fb];
+          b = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, next));
+          fb = missing(b);
+        }
+        if (Math.abs(fb) < Math.abs(seedError)) out = swivel(b);
       }
-      function missing(angle: number): number {
-        const q: IAutoMovieQuaternion = wanted(swivel(angle));
-        const sign: number = q.w < 0 ? -1 : 1;
-        return sign * q[lacked!];
-      }
-    // The secant method from the seed's swivel, zero.
-      let a: number = 0;
-      let b: number = 0.05;
-      const seedError: number = missing(a);
-      let fa: number = seedError;
-      let fb: number = missing(b);
-      for (let i: number = 0; i < 12 && Math.abs(fb) > 1e-12; i++) {
-        if (Math.abs(fb - fa) <= 1e-15) break;
-        const next: number = b - (fb * (b - a)) / (fb - fa);
-        [a, fa] = [b, fb];
-        b = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, next));
-        fb = missing(b);
-      }
-      if (Math.abs(fb) < Math.abs(seedError)) out = swivel(b);
-    }
-  // The ankle takes the planned foot's rotation relative to the shank,
-  // admitted to its axes and limits; the foot hangs from the anchor.
-    const shank: IAutoMovieRigidTransform = out[ankle.parent]!;
-    const socket: IAutoMovieQuaternion = multiply(
-      shank.rotation,
-      ankle.parentFrame.rotation,
-    );
-    const relative: IAutoMovieQuaternion = project(wanted(out));
-    const turned: IAutoMovieQuaternion = normalize(
-      multiply(multiply(socket, relative), ankleInverse),
-    );
-    const standing: IAutoMovieRigidTransform = {
-      position: subtract(
-        ankleOf(shank),
-        rotateVector(turned, ankle.childFrame.position),
-      ),
-      rotation: turned,
-    };
-    out = composeBelow({ ...out, [foot]: standing }, moment.authored);
-    const result: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-      subtree.filter((bone) => Object.hasOwn(out, bone)).map((bone) => [
-        bone,
-        out[bone]!,
-      ]),
-    );
-    const reached: IAutoMovieVector3 = tipOf(out[foot]!);
-    const value: AutoMovieEnginePhysicalSwingReference.IPoseResult = {
-      targets: result,
-      residual: Math.hypot(
-        reached.x - moment.goal.x,
-        reached.y - moment.goal.y,
-        reached.z - moment.goal.z,
-      ),
-    };
-    return { ...solved, value };
+    // The ankle takes the planned foot's rotation relative to the shank,
+    // admitted to its axes and limits; the foot hangs from the anchor.
+      const shank: IAutoMovieRigidTransform = out[ankle.parent]!;
+      const socket: IAutoMovieQuaternion = multiply(
+        shank.rotation,
+        ankle.parentFrame.rotation,
+      );
+      const relative: IAutoMovieQuaternion = project(wanted(out));
+      const turned: IAutoMovieQuaternion = normalize(
+        multiply(multiply(socket, relative), ankleInverse),
+      );
+      const standing: IAutoMovieRigidTransform = {
+        position: subtract(
+          ankleOf(shank),
+          rotateVector(turned, ankle.childFrame.position),
+        ),
+        rotation: turned,
+      };
+      out = composeBelow({ ...out, [foot]: standing }, moment.authored);
+      const result: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+        subtree.filter((bone) => Object.hasOwn(out, bone)).map((bone) => [
+          bone,
+          out[bone]!,
+        ]),
+      );
+      const reached: IAutoMovieVector3 = tipOf(out[foot]!);
+      const value: AutoMovieEnginePhysicalSwingReference.IPoseResult = {
+        targets: result,
+        residual: Math.hypot(
+          reached.x - moment.goal.x,
+          reached.y - moment.goal.y,
+          reached.z - moment.goal.z,
+        ),
+      };
+      return value;
+    });
   };
 }

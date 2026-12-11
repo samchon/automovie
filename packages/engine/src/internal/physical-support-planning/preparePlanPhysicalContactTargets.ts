@@ -5,6 +5,7 @@ import type {
   IAutoMoviePlanPhysicalContactTargets,
   IAutoMoviePoses,
   IAutoMovieResult,
+  IAutoMovieSolvePhysicalArticulationTargets,
 } from "@automovie/interface";
 
 import type {
@@ -26,6 +27,7 @@ import {
   prepareSolvePhysicalArticulationTargets,
 } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
+import { mapAvailableResult } from "../validation-shared/mapAvailableResult";
 
 export function preparePlanPhysicalContactTargets(
   fixed: AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed,
@@ -78,14 +80,17 @@ export function preparePlanPhysicalContactTargets(
         ),
       linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
     });
-    const { success, value: fitted } = result;
-    if (!success && fitted === null) return { ...result, value: null };
-    const residuals: Map<string, number> = new Map();
-    for (const entry of [...prepared.bindings, ...prepared.points])
-      residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));
-    const value: IAutoMoviePlanPhysicalContactTargets.IResult = {
-      targets: fitted.targets, residuals: Object.fromEntries(residuals),
-    };
-    return { ...result, value };
+    return mapAvailableResult(
+      result,
+      (fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult): IAutoMoviePlanPhysicalContactTargets.IResult => {
+        const residuals: Map<string, number> = new Map();
+        for (const entry of [...prepared.bindings, ...prepared.points])
+          residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));
+        return {
+          targets: fitted.targets,
+          residuals: Object.fromEntries(residuals),
+        };
+      },
+    );
   };
 }
