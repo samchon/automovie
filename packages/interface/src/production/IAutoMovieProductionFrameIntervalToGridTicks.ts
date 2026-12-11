@@ -19,7 +19,7 @@ export namespace IAutoMovieProductionFrameIntervalToGridTicks {
      * Inclusive first film frame, a nonnegative safe integer.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 0
      * @maximum 9007199254740991
      */
     startFrame: number;
@@ -63,7 +63,7 @@ export namespace IAutoMovieProductionFrameIntervalToGridTicks {
      * returned interval.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 0
      * @maximum 9007199254740991
      */
     start: number;

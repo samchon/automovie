@@ -5,7 +5,7 @@ export interface IAutoMovieSingularMatrixBudget {
    * positive safe integer.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 1
    * @maximum 9007199254740991
    */
   maxEntries: number;

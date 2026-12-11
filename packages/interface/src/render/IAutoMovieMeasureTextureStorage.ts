@@ -14,7 +14,7 @@ export namespace IAutoMovieMeasureTextureStorage {
      * null.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     width: number;
@@ -23,7 +23,7 @@ export namespace IAutoMovieMeasureTextureStorage {
      * null.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     height: number;
@@ -32,7 +32,7 @@ export namespace IAutoMovieMeasureTextureStorage {
      * format size.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     bytesPerTexel: number | null;

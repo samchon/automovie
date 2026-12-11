@@ -19,7 +19,7 @@ export interface IAutoMovieQuadraticRefinementOptions {
    * integer, where 0 returns the native solution unpolished.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 0
    * @maximum 9007199254740991
    */
   maximumRefinements: number;

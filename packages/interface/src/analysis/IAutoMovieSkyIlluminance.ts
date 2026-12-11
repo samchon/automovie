@@ -26,7 +26,7 @@ export namespace IAutoMovieSkyIlluminance {
      * Number of hemisphere directions, a positive safe integer.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     count: number;

@@ -53,7 +53,7 @@ export interface IAutoMovieDaylightRequest {
    * Sky-vault sample count per measurement point; a positive safe integer.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 1
    * @maximum 9007199254740991
    */
   diffuseSamples: number;

@@ -13,7 +13,7 @@ export namespace IAutoMovieRecoveryImageSupportsPreparation {
      * Maximum admitted measured view count, as a positive safe integer.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     maxViews: number;
@@ -22,7 +22,7 @@ export namespace IAutoMovieRecoveryImageSupportsPreparation {
      * counted before interpolation.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     maxRows: number;

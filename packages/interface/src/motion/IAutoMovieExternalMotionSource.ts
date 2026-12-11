@@ -21,7 +21,7 @@ export interface IAutoMovieExternalMotionSource {
    * Resident byte count; a positive safe integer equal to the inspected one.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 1
    * @maximum 9007199254740991
    */
   byteLength: number;

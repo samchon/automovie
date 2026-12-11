@@ -50,7 +50,7 @@ export interface IAutoMovieInstanceSetDesign {
    * Full non-negative safe-integer seed.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 0
    * @maximum 9007199254740991
    */
   seed: number;

@@ -73,7 +73,7 @@ export interface IAutoMovieProductionTtsReceipt {
    * the WAVE file declares the same rate.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 1
    * @maximum 9007199254740991
    */
   sourceSampleRate: number;
@@ -83,7 +83,7 @@ export interface IAutoMovieProductionTtsReceipt {
    * safe integer.
    *
    * @type int64
-   * @minimum -9007199254740991
+   * @minimum 1
    * @maximum 9007199254740991
    */
   sourceSamples: number;

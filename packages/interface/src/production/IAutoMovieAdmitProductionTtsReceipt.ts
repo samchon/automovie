@@ -38,7 +38,7 @@ export namespace IAutoMovieAdmitProductionTtsReceipt {
      * safe integer, such as the mixer's 48 000.
      *
      * @type int64
-     * @minimum -9007199254740991
+     * @minimum 1
      * @maximum 9007199254740991
      */
     sampleRate: number;
