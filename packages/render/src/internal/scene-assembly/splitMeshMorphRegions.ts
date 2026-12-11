@@ -16,19 +16,21 @@ import type { IMorphRegion } from "./IMorphRegion";
  * support goes to that region, and a triangle touching two regions joins
  * them. The other triangles form the static piece, which carries no targets.
  * Pieces come static first, then regions in the order of their first target;
- * an empty static piece is left out.
+ * an empty static piece is left out. Contact separates the triangles it may
+ * move from the fixed triangles of every piece.
  *
  * Every piece copies each of its vertices whole: position, normal (taken from
  * the whole mesh, area weighted there when absent, so no shading seam
  * appears), UV, colour, relief weight, skin binding and physical vertex
  * identity. Each region piece carries each target of its region, restricted
- * densely to the piece's vertices, under the same name and driver. A mesh
- * without targets or indices, or whose triangles form one piece, returns
- * itself alone.
+ * to the piece's vertices, under the same name and driver. A mesh without
+ * indices or without either morphs or contact, or whose triangles form one
+ * piece, returns itself alone.
  *
  * V vertices, F triangles, T dense targets and N sparse entries cost
- * O(V + F + T V + N); the returned meshes are new and share only the skin's
- * joints, roll helpers and physical sources.
+ * O(F + T V + N) plus ordering the vertices of each moving piece. The
+ * deltas of a sparse target are shared if all its vertices belong to that
+ * piece. Only the GPU attribute gets a dense allocation.
  */
 export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
@@ -122,7 +124,9 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   for (let piece: number = 0; piece < pieceCount; ++piece) {
     if (start[piece] === start[piece + 1]) continue;
     const kept: number[] = [];
-    const pieceIndices: number[] = [];
+    const pieceIndices: number[] = new Array<number>(
+      3 * (start[piece + 1]! - start[piece]!),
+    );
     for (let at: number = start[piece]!; at < start[piece + 1]!; ++at) {
       const f: number = order[at]!;
       for (let k: number = 0; k < 3; ++k) {
@@ -131,16 +135,27 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
           local[v] = kept.length;
           kept.push(v);
         }
-        pieceIndices.push(local[v]!);
       }
+    }
+    // Order a moving piece by source index so a sparse accessor stays
+    // increasing without reordering or duplicating either delta buffer.
+    if (piece % offset !== 0) {
+      kept.sort((a: number, b: number): number => a - b);
+      kept.forEach((v: number, i: number): void => {
+        local[v] = i;
+      });
+    }
+    let corner: number = 0;
+    for (let at: number = start[piece]!; at < start[piece + 1]!; ++at) {
+      const face: number = order[at]!;
+      for (let i: number = 0; i < 3; ++i)
+        pieceIndices[corner++] = local[indices[3 * face + i]!]!;
     }
     const pieceTargets: IAutoMovieMeshMorphTarget[] = [];
     if (piece % offset !== 0)
       targets.forEach((target: IAutoMovieMeshMorphTarget, t: number): void => {
         if (regionOfRoot[find(t)] === (piece % offset) - 1)
-          pieceTargets.push(
-            restrictTarget(target, vertexCount, local, kept.length),
-          );
+          pieceTargets.push(restrictTarget(target, local, kept));
       });
     pieces.push(gatherPiece(mesh, normals, kept, pieceIndices, pieceTargets));
     for (const v of kept) local[v] = -1;
@@ -203,30 +218,31 @@ function forEachMoved(
 
 function restrictTarget(
   target: IAutoMovieMeshMorphTarget,
-  vertexCount: number,
   local: Int32Array,
-  count: number,
+  kept: readonly number[],
 ): IAutoMovieMeshMorphTarget {
-  const positions: number[] = new Array<number>(3 * count).fill(0);
-  const normals: number[] | null =
-    target.normals === null ? null : new Array<number>(3 * count).fill(0);
-  const vertices: readonly number[] | null = target.indices ?? null;
-  const entries: number = vertices === null ? vertexCount : vertices.length;
-  for (let k: number = 0; k < entries; ++k) {
-    const at: number = local[vertices === null ? k : vertices[k]!]!;
-    if (at === -1) continue;
-    for (let a: number = 0; a < 3; ++a) {
-      positions[3 * at + a] = target.positions[3 * k + a]!;
-      if (normals !== null) normals[3 * at + a] = target.normals![3 * k + a]!;
-    }
-  }
-  const restricted: IAutoMovieMeshMorphTarget = {
-    name: target.name,
-    positions,
-    normals,
+  const source: readonly number[] | null = target.indices ?? null;
+  if (source === null)
+    return {
+      ...target,
+      positions: gather(target.positions, kept, 3),
+      normals: target.normals === null ? null : gather(target.normals, kept, 3),
+    };
+  const indices: number[] = [];
+  for (const v of source) if (local[v] !== -1) indices.push(local[v]!);
+  if (indices.length === source.length) return { ...target, indices };
+  // A contact boundary may divide one static morph across both pieces.
+  const entries: number[] = [];
+  source.forEach((v: number, k: number): void => {
+    if (local[v] !== -1) entries.push(k);
+  });
+  return {
+    ...target,
+    indices,
+    positions: gather(target.positions, entries, 3),
+    normals:
+      target.normals === null ? null : gather(target.normals, entries, 3),
   };
-  if (target.driver !== undefined) restricted.driver = target.driver;
-  return restricted;
 }
 
 function gather(

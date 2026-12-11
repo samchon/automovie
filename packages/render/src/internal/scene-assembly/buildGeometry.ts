@@ -105,11 +105,11 @@ export function buildGeometry(
         geo.morphTargetsRelative = true;
         geo.morphAttributes.position = targets.map(
           (target: IAutoMovieMeshMorphTarget): THREE.Float32BufferAttribute => {
-            const attribute: THREE.Float32BufferAttribute =
-              new THREE.Float32BufferAttribute(
-                denseDeltas(target, target.positions, length),
-                3,
-              );
+            const attribute: THREE.Float32BufferAttribute = morphAttribute(
+              target,
+              target.positions,
+              length,
+            );
             attribute.name = target.name;
             return attribute;
           },
@@ -127,10 +127,7 @@ export function buildGeometry(
               const attribute: THREE.Float32BufferAttribute =
                 target.normals === null
                   ? new THREE.Float32BufferAttribute(length, 3)
-                  : new THREE.Float32BufferAttribute(
-                      denseDeltas(target, target.normals, length),
-                      3,
-                    );
+                  : morphAttribute(target, target.normals, length);
               attribute.name = target.name;
               return attribute;
             },
@@ -145,19 +142,18 @@ export function buildGeometry(
   );
 }
 
-/** A target's deltas with one triple per mesh vertex, from either form. */
-function denseDeltas(
+/** Write the target directly into its upload buffer, one triple per vertex. */
+function morphAttribute(
   target: IAutoMovieMeshMorphTarget,
   deltas: number[],
   length: number,
-): ArrayLike<number> {
+): THREE.Float32BufferAttribute {
   const vertices: readonly number[] | null = target.indices ?? null;
-  if (vertices === null) return deltas;
-  const dense: Float32Array = new Float32Array(length);
+  if (vertices === null) return new THREE.Float32BufferAttribute(deltas, 3);
+  const attribute: THREE.Float32BufferAttribute =
+    new THREE.Float32BufferAttribute(length, 3);
   vertices.forEach((v: number, k: number): void => {
-    dense[3 * v] = deltas[3 * k]!;
-    dense[3 * v + 1] = deltas[3 * k + 1]!;
-    dense[3 * v + 2] = deltas[3 * k + 2]!;
+    attribute.setXYZ(v, deltas[3 * k]!, deltas[3 * k + 1]!, deltas[3 * k + 2]!);
   });
-  return dense;
+  return attribute;
 }
