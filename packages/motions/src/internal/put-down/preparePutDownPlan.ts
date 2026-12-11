@@ -237,7 +237,8 @@ export function preparePutDownPlan(
     ReturnType<typeof prepareReachable>
   > = prepareReachable(context, side)(bottom);
   for (const target of targets) {
-    reaches(AutoMovieEngineVector3.add(place, target));
+    const reached: ReturnType<typeof reaches> = reaches(AutoMovieEngineVector3.add(place, target));
+    if (!reached.success) return { ...reached, warnings: [...warnings, ...(reached.warnings ?? [])] };
     if (tool !== undefined)
       prepareReachableStrikingRoll(
         context,
@@ -270,13 +271,18 @@ export function preparePutDownPlan(
       0,
       "take the prop by a grasp that places its socket on the receiver",
     )(frame, bottom);
-  reaches(
+  const placed: ReturnType<typeof reaches> = reaches(
     displacement === undefined
       ? place
       : AutoMovieEngineVector3.add(place, displacement(down)),
   );
-  if (displacement !== undefined)
-    reaches(AutoMovieEngineVector3.add(place, displacement(opened)));
+  if (!placed.success) return { ...placed, warnings: [...warnings, ...(placed.warnings ?? [])] };
+  if (displacement !== undefined) {
+    const released: ReturnType<typeof reaches> = reaches(
+      AutoMovieEngineVector3.add(place, displacement(opened)),
+    );
+    if (!released.success) return { ...released, warnings: [...warnings, ...(released.warnings ?? [])] };
+  }
   // The stance is taken over the carry the arm moves freely in, to the
   // placement or to an aperture passage's first stop, held through the
   // placement or the passage, and left over the free return, on the pick

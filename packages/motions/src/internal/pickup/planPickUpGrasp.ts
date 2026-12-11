@@ -180,7 +180,9 @@ export function planPickUpGrasp(
   const reachable: ReturnType<
     ReturnType<typeof prepareReachable>
   > = prepareReachable(context, side)(held);
-  reachable(grasp.point);
+  const reached: ReturnType<typeof reachable> = reachable(grasp.point);
+  if (!reached.success)
+    return warnings.length === 0 ? reached : { ...reached, warnings: [...warnings, ...(reached.warnings ?? [])] };
 
   // Bind the chosen grip to its own contact freedom. Interception pins the
   // selected station on the handle through braking and lift, even when a
@@ -527,7 +529,9 @@ export function planPickUpGrasp(
   // The lift is judged on the goal's own hand, fitted where the goal puts
   // it: what the body cannot raise as far as asked is refused, never lifted
   // less in silence.
-  pickUpLiftJudged(context, side, lift, goals, reach, end);
+  const raised: ReturnType<typeof pickUpLiftJudged> = pickUpLiftJudged(context, side, lift, goals, reach, end);
+  if (!raised.success)
+    return warnings.length === 0 ? raised : { ...raised, warnings: [...warnings, ...(raised.warnings ?? [])] };
 
   // The arm's goal moves at every second, along the transport and with the
   // lift: it is planned as one admitted trajectory (`trajectoryArmGoal`), not fitted
