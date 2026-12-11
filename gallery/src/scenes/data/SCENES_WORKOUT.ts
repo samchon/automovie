@@ -1,6 +1,9 @@
+import { AutoMovieArchetypeSled } from "@automovie/archetypes";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
 import type { IScene } from "../structures/IScene";
@@ -8,7 +11,51 @@ import { FIST_PUMP } from "./FIST_PUMP";
 import { SceneBuild } from "./SceneBuild";
 import { TAKE_OFF } from "./TAKE_OFF";
 
-const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, at, object, person, scene, seat, to }: typeof SceneBuild = SceneBuild;
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+const FLOOR_CROUCH: IAutoMovieMotionHumanLieDown.IPose = {
+  pitch: 48, roll: 0,
+  joints: {
+    leftUpperLeg: [104, 4, 0], rightUpperLeg: [104, 4, 0],
+    leftLowerLeg: [118, 0, 0], rightLowerLeg: [118, 0, 0],
+    leftFoot: [34, 0, 0], rightFoot: [34, 0, 0],
+    leftUpperArm: [67, 8, 0], rightUpperArm: [67, 8, 0],
+    leftLowerArm: [8, 0, 0], rightLowerArm: [8, 0, 0],
+  },
+};
+const FLOOR_PLANK: IAutoMovieMotionHumanLieDown.IPose = {
+  pitch: 68, roll: 0,
+  joints: {
+    leftUpperArm: [68, 5, 0], rightUpperArm: [68, 5, 0],
+    leftLowerArm: [5, 0, 0], rightLowerArm: [5, 0, 0],
+    leftHand: [-90, 0, 0], rightHand: [-90, 0, 0],
+    leftToes: [70, 0, 0], rightToes: [70, 0, 0],
+  },
+};
+const FLOOR_CHEST: IAutoMovieMotionHumanLieDown.IPose = {
+  ...FLOOR_PLANK,
+  pitch: 82,
+  joints: {
+    ...FLOOR_PLANK.joints,
+    leftUpperArm: [25, 30, 0], rightUpperArm: [25, 30, 0],
+    leftLowerArm: [85, 0, 0], rightLowerArm: [85, 0, 0],
+  },
+};
+
+/** A named floor station beneath one body part. */
+function ground(x: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "surface", under: to(x, z) };
+}
+
+/** Scene-authored timing and fit for a simultaneous-foot rope turn. */
+const CARDIO_ROPE = {
+  count: 16, period: 1 / 1.7, flight: 0.26, enter: 0.7,
+  prop: "rope", rotation: "ropeTurn", leftGrip: "leftGrip", rightGrip: "rightGrip", cord: "cordTop",
+};
+
+/** A weighted workout sled's first frame, aligned with the athlete's lane. */
+const WORK_SLED = { x: -1, z: -2, model: "Echo Dog" } as const;
 
 /**
  * Leg day's plyo box, its footprint centred on (`x`, `z`): placed with these
@@ -80,7 +127,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { dax: "lifter", eva: "lifter", fox: "lifter", gia: "lifter" },
       needs: [],
-      refusedUntil: 4926,
       skill: "elite",
     },
     "barbell-platform",
@@ -101,13 +147,22 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
       person("gia", "f2", 2.4, 0, 0, [
         act("workout", { kind: "overheadPress", count: 2 }),
+        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left" }),
         act("benchPress", {
           count: 2,
-          on: { prop: "bench", affordance: "surface" },
+          on: { kind: "prop", subject: "bench", point: "surface" },
+          prop: "pressBar", lead: "left", supportGrip: "gripRight",
+          frame: { type: "link", link: "chest" },
+          chest: { position: { x: 0, y: 0, z: 0.10 }, rotation: IDENTITY },
+          lockout: { position: { x: 0, y: 0.06, z: 0.49 }, rotation: IDENTITY },
+          enter: 2.1, lower: 0.75, hold: 0.24, press: 0.65,
         }),
       ]),
     ],
-    [object("bench", "createBench", "flat", 2.4, 0.9, 0)],
+    [
+      { ...object("bench", "createBench", "flat", 2.4, -0.56, 0), fixed: true },
+      object("pressBar", "createBarbell", "womens", 2.4, 0.32, 0, 0, { load: 0 }),
+    ],
   ),
   scene(
     {
@@ -200,8 +255,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { lia: "member", mo: "member", nat: "member", oz: "member" },
       needs: [],
-      // Oz's burpees have no public template until #4924.
-      refusedUntil: 4924,
     },
     "push-up-ladder",
     [
@@ -240,7 +293,15 @@ export const SCENES_WORKOUT: readonly IScene[] = [
             concentricDuration: 0.35,
           },
         }),
-        act("burpee", { count: 4 }),
+        act("burpee", {
+          count: 4,
+          palms: { left: ground(2.61, 0.49), right: ground(2.19, 0.49) },
+          toes: { left: ground(2.55, -0.96), right: ground(2.25, -0.96) },
+          floor: ground(2.4, 0.26),
+          footLift: 0.08,
+          crouch: FLOOR_CROUCH, plank: FLOOR_PLANK, bottom: FLOOR_CHEST,
+          timing: { enter: 0.45, stretch: 0.30, lower: 0.25, hold: 0.12, press: 0.25, tuck: 0.30, drive: 0.25, fly: 0.26, absorb: 0.18, return: 0.21 },
+        }),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
         act("exercise", {
           kind: "highKnees",
@@ -345,19 +406,28 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { uli: "member", val: "member", wil: "member", xen: "member" },
       needs: [],
-      refusedUntil: 4926,
     },
     "cardio-corner",
     [
       person("uli", "m1", -2.4, 0, 0, [
-        act("rowing", { count: 2 }),
+        act("sitCarried", { seat: seat("erg", "seat"), hold: 0.1 }),
+        act("rowing", {
+          on: "erg", seat: "seat", feet: { left: "leftFoot", right: "rightFoot" },
+          hands: { left: "leftGrip", right: "rightGrip" },
+          count: 2, ready: 0.8, seatTravel: "seatTravel", handleTravel: "handleTravel",
+          seatStroke: 0.30, handleStroke: 0.56, legs: 0.56, pull: 0.24, handsAway: 0.32, recover: 1.28,
+        }),
+        act("getUp", {}),
+        act("walk", { to: to(-2.4, 2.38) }),
+        act("sitCarried", { seat: seat("bike", "saddle"), hold: 0.1 }),
         act("cycling", {
-          count: 3,
-          on: { prop: "bike", affordance: "saddle" },
+          count: 3, ready: 0.8, period: 1,
+          on: "bike", seat: "saddle", crank: "crank",
+          feet: { left: "leftPedal", right: "rightPedal" }, hands: { left: "leftGrip", right: "rightGrip" },
         }),
       ]),
       person("val", "f2", -0.8, 0, 0, [
-        act("jumpRope", { count: 16 }),
+        act("jumpRope", CARDIO_ROPE),
         act("exercise", {
           kind: "highKnees",
           count: 4,
@@ -367,7 +437,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
             concentricDuration: 0.35,
           },
         }),
-        act("jumpRope", { count: 16 }),
+        act("jumpRope", CARDIO_ROPE),
       ]),
       person("wil", "f1", 0.8, 0, 0, [
         act("dance", { kind: "stepTouch" }),
@@ -380,16 +450,20 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("exercise", { kind: "buttKicks", count: 4 }),
         act("run", { to: to(2.4, -3) }),
         act("aSkip", {
-          count: 6,
-          tempo: {
-            eccentricDuration: 0.35,
-            bottomPauseDuration: 0,
-            concentricDuration: 0.35,
-          },
+          count: 6, lead: "right", dip: 30, knee: [80, 85], arms: [45, -22, 90],
+          timing: { drive: 0.15, push: 0.13, flight: 0.19, absorb: 0.13, return: 0.15 },
         }),
       ]),
     ],
-    [object("bike", "createBicycle", undefined, -2.4, 0.9)],
+    [
+      { ...object("erg", "createRowingMachine", undefined, -2.4, -0.04), fixed: true },
+      { ...object("bike", "createExerciseBike", undefined, -2.4, 2.65, 0, 0, {
+        saddleHeight: 0.80, handlebarWidth: 0.48, crank: 0.165,
+      }), fixed: true },
+      { ...object("rope", "createJumpRope", undefined, -0.8, 0.12, 0, 0.94, {
+        swing: { separation: 0.48, reach: 0.93 },
+      }), fixed: true },
+    ],
   ),
   scene(
     {
@@ -401,23 +475,20 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       roles: { yul: "athlete", zed: "athlete" },
       needs: [],
       view: "side",
-      // A sled's 0.95 m handle tops lie about as far below and beside a
-      // standing shoulder as the arm is long, so `pushPull`, which closes the
-      // hands from the upright stand, cannot take them. The heavy-sled push,
-      // which leans and lowers the body to the poles before it drives, has no
-      // public command until #4944.
-      refusedUntil: 4944,
     },
     "sled-and-carry",
     [
-      // The sled stands where stuck-sled's does from its pusher.
+      // The closer floor mark and narrow poles keep both real grips within reach.
       person("yul", "m2", -1, -2.2, 0, [
-        act("sledPush", {
-          sled: "sled",
-          to: to(-1, 2),
+        act("pushPull", {
+          prop: "sled",
+          way: "push",
+          // The chosen horizontal resistance is feasible for both body casts.
+          load: "moderate",
+          to: to(-1, 0.2),
           left: "left",
           right: "right",
-        }),
+        }, { anchor: "heavy-sled" }),
         act("selfAction", { kind: "shoulderRoll" }),
         act("walk", { to: to(-1, -2) }),
         act("rest", { left: "hip", right: "hip", hold: 1 }),
@@ -443,7 +514,15 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      object("sled", "createSled", undefined, -1, -1.85),
+      object("sled", "createSled", undefined, WORK_SLED.x, WORK_SLED.z, 0, 0, { model: WORK_SLED.model, spacing: 0.45 }),
+      {
+        ...object("sled-load", "createKettlebell", "competition", WORK_SLED.x,
+          WORK_SLED.z + AutoMovieArchetypeSled.MODELS[WORK_SLED.model].length! / 2,
+          0, AutoMovieArchetypeSled.BASE, { mass: 20 }),
+        mounted: { prop: "sled", point: "deck", offset: {
+          position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+        } },
+      },
       object("bellL", "createKettlebell", "competition", 1.25, -1.7),
       object("bellR", "createKettlebell", "competition", 0.75, -1.7),
     ],
@@ -493,7 +572,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { ama: "member", bex: "member", cas: "member", dov: "member" },
       needs: [],
-      refusedUntil: 4929,
     },
     "cool-down",
     [
@@ -513,8 +591,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("exercise", { kind: "lungeTwist", count: 2 }),
       ]),
       person("dov", "m2", 3.6, 0, 0, [
-        act("seatedFold", { hold: 1.5, manner: { pace: 1.15 } }),
-        act("hurdlerStretch", { hold: 1.5, manner: { pace: 1.15 } }),
+        act("sitOnFloor", {}),
+        act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
+        act("hurdlerStretch", { enter: 1.1, hold: 1.5, release: 1.1, side: "right", bend: [22, 12, 10], bent: [38, 18, 116] }),
       ]),
     ],
   ),
@@ -527,12 +606,15 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { fly: "stretched", gia: "partner" },
       needs: [],
-      refusedUntil: 4929,
     },
     "partner-stretch",
     [
       person("fly", "m2", 0, 0, 0, [
-        act("pnfHamstring", {}, { anchor: "pnf" }),
+        act("lieDown", { kind: "supine", hold: 0 }),
+        act("pnfHamstring", {
+          side: "right", initial: 70, relaxed: 81,
+          raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
+        }, { anchor: "pnf" }),
       ]),
       person("gia", "f1", 0, 1.3, 180, [
         act(
@@ -545,7 +627,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("touch", {
           target: at("fly", "calfRight"),
           kind: "hold",
-          hold: 12,
+          hold: 10,
         }),
       ]),
     ],

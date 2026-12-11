@@ -13,3 +13,45 @@ The phase-based support windows reuse TOWR's [contact-phase representation](http
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The stretch binds each hand or foot to its own bone-local target once. Preparation fits the named postures and uses the same standing transfer for both single-leg stretches. Playback reads the prepared root and support tracks and follows the receiving bone during the hold.
+
+# src/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.seatedFold
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The seated performer folds forward from long sitting, with the heels down and the specified hip and spinal angles.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The support fit uses the actual seat and heel stations and the authored key shape. The return uses the entered seated pose.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+One support plan covers the hold and return.
+
+# src/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.hurdlerStretch
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The named leg stays extended and the opposite knee turns out while the sole meets the extended thigh.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The existing same-body support reads the thigh's local anatomical frame with the extended heel and seat bearings active. The caller states the bent leg and trunk preferences in degrees.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The same fold planner binds one extra framed contact and uses the shared support sampler.
+
+# src/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.pnfHamstring
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The scene partner takes the calf at the first reach. The stretched performer stays supported during isometric effort, deepens after relaxation, then lowers the leg.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+Feland and Marin's contract-relax sequence sets the order. The caller supplies stage seconds and the two hip angles. A live partner touch uses the published calf-acquisition cue.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The back support and right or left leg pose curves prepare once on the same clock.

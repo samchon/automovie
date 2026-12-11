@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanConditioning,
+  IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSupport,
@@ -19,6 +21,8 @@ import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import type { MatFamily } from "../internal/exercise-floor/MatFamily";
 import { matSalutationPoses } from "../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../internal/exercise-floor/matStances";
+import { prepareBurpee } from "../internal/exercise-floor/prepareBurpee";
+import { prepareBenchPress } from "../internal/workout-planning/machine/prepareBenchPress";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerrain";
 
@@ -42,6 +46,39 @@ import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerr
  * provisional second, each one the performer's own trial of it.
  */
 export namespace AutoMovieMotionHumanMat {
+  /**
+   * Plant both palms, kick to a long plank, lower to the chest, press and jump.
+   *
+   * @param context The standing entry with foot and palm stations and an authored clock.
+   * @returns The support sequence through the last landing.
+   * @throws {AutoMovieMotionHumanRefusal} For a missing support, invalid timing or an infeasible fit.
+   * @see https://www.crossfit.com/essentials/the-burpee
+   * @mechanics delegated
+   */
+  export function burpee(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IBurpee>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareBurpee(context);
+  }
+
+  /**
+   * Lie onto a bench with a held bar, take its second grip, lower and press.
+   *
+   * The back bears on the real bench and both feet keep their stations.
+   * The bar keeps custody through the authored chest pauses and lockouts.
+   *
+   * @param context The standing lifter, bench, bar and authored placement keys.
+   * @returns The support transfer, chest pauses and final lockout.
+   * @throws {AutoMovieMotionHumanRefusal} For a bad entry, occupied hand, unsupported bench or unreachable bar pose.
+   * @see https://www.powerlifting.sport/about-ipf/disciplines
+   * @mechanics delegated
+   */
+  export function benchPress(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IBenchPress>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareBenchPress(context);
+  }
+
   /** A set of repetitions. */
   export interface ISet {
     /** Positive whole repetitions. */

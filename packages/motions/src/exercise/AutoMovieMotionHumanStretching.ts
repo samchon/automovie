@@ -1,13 +1,65 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFloorStretch,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
 import { stretch as stretchingStretch } from "../internal/stretching/stretch";
+import { prepareFloorFold } from "../internal/stretching/prepareFloorFold";
+import { preparePnfHamstring } from "../internal/stretching/preparePnfHamstring";
 
-/** Standing static stretches held and released (`IAutoMovieMotionHumanStretch`). */
+/** Supported standing and floor stretches held and released. */
 export namespace AutoMovieMotionHumanStretching {
+  /**
+   * Fold forward from the long sit with both heels kept on the floor.
+   *
+   * @param context The seated entry, authored bend and seconds.
+   * @returns The seated movement and its held reach.
+   * @throws {AutoMovieMotionHumanRefusal} For an unseated entry, invalid times or an infeasible fit.
+   * @mechanics delegated
+   */
+  export function seatedFold(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IFold>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareFloorFold(context);
+  }
+
+  /**
+   * Fold toward one extended leg while the opposite sole meets its inner thigh.
+   *
+   * @param context The seated entry, extended side and authored leg angles.
+   * @returns The same seated reach clock with a held relative foot contact.
+   * @throws {AutoMovieMotionHumanRefusal} As seatedFold, or for a missed inner thigh contact.
+   * @mechanics delegated
+   */
+  export function hurdlerStretch(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IHurdler>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareFloorFold(context);
+  }
+
+  /**
+   * Raise and hold the straight leg for a partner-assisted contract-relax stretch.
+   *
+   * The partner acquires the calf at `reachEnd1` with a live touch hold.
+   * The stretched limb keeps its angle through `contract`, advances from
+   * `relax`, and holds at `reachEnd2` before release. The back stays on the
+   * support. Feland and Marin (2004) used an isometric contraction followed
+   * by a relaxed hamstring stretch.
+   *
+   * @param context The supine entry and authored leg angles and phase seconds.
+   * @returns The stretched performer's movement and the partner's timing cues.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry or invalid angle, timing or joint fit.
+   * @see https://doi.org/10.1136/bjsm.2003.010967
+   * @mechanics delegated
+   */
+  export function pnfHamstring(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IPnf>,
+  ): IAutoMovieMotionHumanPrepared {
+    return preparePnfHamstring(context);
+  }
+
   /**
    * Enter a standing static stretch, hold it at the depth's share of the joint
    * range and release it.

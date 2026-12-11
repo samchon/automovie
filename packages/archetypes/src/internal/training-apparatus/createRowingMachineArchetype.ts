@@ -8,8 +8,10 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IRowingMachineLegs } from "./IRowingMachineLegs";
 import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_GRIP } from "./ROWING_MACHINE_GRIP";
@@ -28,16 +30,18 @@ import { ROWING_MACHINE_UNITS } from "./ROWING_MACHINE_UNITS";
 export function createRowingMachineArchetype(
   params: AutoMovieArchetypeRowingMachine.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeRowingMachine.Affordance,
   AutoMovieArchetypeRowingMachine.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension>(
       "rowingMachine",
       ROWING_MACHINE_UNITS,
       seed,
       params,
+      errors,
     );
   const legs: IRowingMachineLegs = draw.model(
     "legs",
@@ -48,6 +52,7 @@ export function createRowingMachineArchetype(
     ...draw.dimensions(ROWING_MACHINE_BANDS),
     ...legs.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRowingMachine.Affordance,
     AutoMovieArchetypeRowingMachine.Dimension
@@ -117,6 +122,18 @@ export function createRowingMachineArchetype(
     },
   );
   builder.affordance({
+    id: "seatTravel",
+    kind: "slider",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, d.seatHeight, sit),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+    ),
+    extent: null,
+    travel: d.length - ROWING_MACHINE_REACH - ROWING_MACHINE_SEAT.depth,
+    parts: ["seat"],
+  });
+  builder.affordance({
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
@@ -125,6 +142,8 @@ export function createRowingMachineArchetype(
     extent: null,
     depth: ROWING_MACHINE_SEAT.depth,
     width: ROWING_MACHINE_SEAT.width,
+    rides: "seatTravel",
+    workingSeat: true,
     // The rower's feet rest on the two stretcher plates.
     footrests: { left: "leftFoot", right: "rightFoot" },
   });
@@ -210,6 +229,18 @@ export function createRowingMachineArchetype(
     },
   );
   builder.affordance({
+    id: "handleTravel",
+    kind: "slider",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, held, front - 0.32),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+    ),
+    extent: null,
+    travel: d.length - 0.32,
+    parts: ["handle"],
+  });
+  builder.affordance({
     id: "handle",
     kind: "bar",
     symmetry: "round",
@@ -222,6 +253,23 @@ export function createRowingMachineArchetype(
     grip: "power",
     aperture: ROWING_MACHINE_GRIP,
     length: d.handleWidth,
+    rides: "handleTravel",
   });
-  return builder.build(d.mass);
+  for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] as const)
+    builder.affordance({
+      id,
+      kind: "bar",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(sign * d.handleWidth / 4, held, front - 0.32),
+        AutoMovieEngineVector3.create(0, 0, -1),
+        AutoMovieEngineVector3.create(1, 0, 0),
+      ),
+      extent: null,
+      grip: "power",
+      aperture: ROWING_MACHINE_GRIP,
+      length: d.handleWidth / 2,
+      rides: "handleTravel",
+    });
+  return { success: true, value: builder.build(d.mass) };
 }

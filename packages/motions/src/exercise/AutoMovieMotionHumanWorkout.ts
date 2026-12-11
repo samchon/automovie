@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieMotionHumanConditioning,
+  IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDance,
@@ -9,6 +11,11 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
+
+import { prepareASkip } from "../internal/workout-planning/standing-exercise/prepareASkip";
+import { prepareRopeTurns } from "../internal/workout-planning/standing-exercise/prepareRopeTurns";
+import { prepareCycling } from "../internal/workout-planning/machine/prepareCycling";
+import { prepareMachineRowing } from "../internal/workout-planning/machine/prepareMachineRowing";
 
 import { prepareDanceTurn } from "../internal/dance-choreography/prepareDanceTurn";
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
@@ -23,6 +30,79 @@ import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanAppara
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
+  /**
+   * Turn a staged rope and skip it with simultaneous take-off and landing.
+   *
+   * Both hands take their real grips and the cable's lower crossing occurs
+   * at each `ropeUnder<n>`, in the middle of the ballistic hop. Authored
+   * period and flight are seconds. The cable keeps its two modeled outlets.
+   *
+   * @param context The standing entry, rope geometry and repetition clock.
+   * @returns The prepared footfalls, handle grips and cable rotation.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid support, rhythm, reach,
+   *   or an arch that misses the floor-to-foot crossing or head clearance.
+   * @see https://doi.org/10.5007/1980-0037.2009v11n4p379
+   * @mechanics local ballistic flight sets the underpass and ground-depth keys
+   */
+  export function jumpRope(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareRopeTurns(context);
+  }
+
+  /**
+   * Turn an exercise bike's crank while the seated rider holds both grips and pedals.
+   *
+   * @param context The seated rider, rigged machine and revolution clock.
+   * @returns The five material contacts on the machine and its driven crank.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, support, crank or reach.
+   * @see https://doi.org/10.1371/journal.pone.0264346
+   * @mechanics delegated
+   */
+  export function cycling(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.ICycling>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareCycling(context);
+  }
+
+  /**
+   * Pull a rowing ergometer while its seat, handle and feet remain connected.
+   *
+   * The seat and extended arms move through the leg drive. The handle then
+   * comes to its finish, the hands go away, and the seat slides back to the
+   * catch. The authored four spans preserve Concept2's order of movement.
+   *
+   * @param context The seated rower, rigged ergometer and stroke clock.
+   * @returns The synchronized seated contacts and machine travels.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, support, travel or reach.
+   * @see https://www.concept2.com/training/rowing-technique
+   * @mechanics delegated
+   */
+  export function rowing(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareMachineRowing(context);
+  }
+
+  /**
+   * Alternate a knee drive with a real hop on the opposite foot.
+   *
+   * Each repetition loads the support, leaves it at `takeoff<n>`, returns
+   * on the same foot at `landed<n>` and regathers the other foot before the
+   * next knee drive. The arm angles and phase seconds are authored.
+   *
+   * @param context The standing entry, first knee and rhythmic key poses.
+   * @returns The prepared one-foot contacts and airborne intervals.
+   * @throws {AutoMovieMotionHumanRefusal} For missing standing support, a
+   *   holding hand, invalid timing or an infeasible foot or joint fit.
+   * @mechanics delegated
+   */
+  export function aSkip(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.ISkip>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareASkip(context);
+  }
+
   /** Rows performed on the entry stance with no loaded-bar constraint. */
   export type Standing =
     | "arabesque"
