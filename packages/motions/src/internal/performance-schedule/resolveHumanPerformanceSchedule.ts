@@ -229,24 +229,22 @@ export function resolveHumanPerformanceSchedule(
     },
   });
   if (result.success) return result.value;
-  if (result.type === "callback") {
-    if (result.error instanceof AutoMovieMotionHumanRefusal) {
+  for (const finding of result.errors) {
+    if (finding.cause === "callback") {
+      const error: unknown = finding.value;
       if (
-        result.error.performer !== "" &&
-        findHumanPerson(self, result.error.performer) === undefined
+        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        (error.performer !== "" && findHumanPerson(self, error.performer) === undefined)
       )
-        throw result.error;
-      recordHumanRefusal(self, result.error);
-      return buildFallbackSchedule(self);
+        throw error;
+      recordHumanRefusal(self, error, finding.site.start);
+      continue;
     }
-    throw result.error;
+    const refusal: Error = diagnose(finding.diagnostic, finding.site.ordinal);
+    if (!(refusal instanceof AutoMovieMotionHumanRefusal)) throw refusal;
+    recordHumanRefusal(self, refusal, finding.site.start);
   }
-  const refusal: Error = diagnose(result.error, result.site.ordinal);
-  if (refusal instanceof AutoMovieMotionHumanRefusal) {
-    recordHumanRefusal(self, refusal, result.site.start);
-    return buildFallbackSchedule(self);
-  }
-  throw refusal;
+  return buildFallbackSchedule(self);
 
   function diagnose(
     error: IAutoMovieScheduleLaws.IUnplaced,

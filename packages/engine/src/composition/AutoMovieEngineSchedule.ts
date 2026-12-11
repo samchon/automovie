@@ -1,15 +1,15 @@
 import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
+  IAutoMovieConstraintError,
   IAutoMovieEvaluateSchedule,
   IAutoMovieIntent,
   IAutoMovieMeasureSchedule,
+  IAutoMovieResult,
   IAutoMovieSchedule,
-  IAutoMovieScheduleCallbackRefusal,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleLaws,
-  IAutoMovieScheduleResult,
   IAutoMovieScheduleSite,
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
@@ -285,27 +285,29 @@ export namespace AutoMovieEngineSchedule {
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
-    const result: Result = resolveResult(composition, laws);
+    const result = resolveResult(composition, laws);
     if (result.success) return result.value;
-    throw result.error;
+    const failure: PlacementError = result.errors[0]!;
+    throw failure.cause === "callback" ? failure.value : failure.diagnostic;
   }
 
   /**
-   * Place a composition and retain the first failure through nested demands.
+   * Place a composition and retain the unrecoverable placement finding through
+   * nested demands.
    *
    * @param composition The authored placement tree, in declaration order.
    * @param laws The production's callbacks and cue tracks.
-   * @returns The same schedule as `resolve` on success. A failed placement
-   *   retains the Engine diagnosis or the exact value its production law threw.
+   * @returns The same schedule as `resolve` on success. Each failure exposes a
+   *   typed finding with the authored site and its diagnosis or thrown value.
    */
   export function resolveResult(
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
-  ): Result {
+  ): IAutoMovieResult<IAutoMovieSchedule, PlacementError> {
     try {
       return { success: true, value: place(composition, laws) };
     } catch (error) {
-      if (error instanceof Failure) return error.result;
+      if (error instanceof Failure) return { success: false, errors: [error.finding] };
       throw error;
     }
   }
@@ -316,11 +318,25 @@ export namespace AutoMovieEngineSchedule {
     subject: number;
   }
 
-  /** The schedule or the failure at the boundary that produced it. */
-  type Result = IAutoMovieScheduleResult<AutoMovieEngineScheduleError>;
+  /** A placement's own constraint or its authored callback failure. */
+  export type PlacementError = IPlacementDiagnosis | IPlacementCallbackError;
+
+  /** A constraint the schedule rejected at a known authored placement. */
+  export interface IPlacementDiagnosis extends IAutoMovieConstraintError {
+    cause: "schedule";
+    diagnostic: AutoMovieEngineScheduleError;
+    site: IAutoMovieScheduleSite;
+  }
+
+  /** A production operation failed while placing the indicated node. */
+  export interface IPlacementCallbackError extends IAutoMovieConstraintError {
+    cause: "callback";
+    axis: Exclude<keyof IAutoMovieScheduleLaws, "cues">;
+    site: IAutoMovieScheduleSite;
+  }
 
   class Failure {
-    constructor(readonly result: Extract<Result, { success: false }>) {}
+    constructor(readonly finding: PlacementError) {}
   }
 
   function place(
@@ -328,7 +344,7 @@ export namespace AutoMovieEngineSchedule {
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
     function callback<A extends unknown[], R>(
-      axis: IAutoMovieScheduleCallbackRefusal["axis"],
+      axis: IPlacementCallbackError["axis"],
       law: (...args: A) => R,
     ): (...args: A) => R {
       return (...args: A): R => {
@@ -336,12 +352,20 @@ export namespace AutoMovieEngineSchedule {
           return law.apply(laws, args);
         } catch (error) {
           if (error instanceof Failure) throw error;
+          const site: IAutoMovieScheduleSite = walk.site!();
           throw new Failure({
-            success: false,
-            type: "callback",
+            domain: "constraint",
+            kind: "temporal",
+            severity: "error",
+            cause: "callback",
+            path: `callbacks.${axis}`,
             axis,
-            error,
-            site: walk.site!(),
+            value: error,
+            expected: "the production operation supplies a value for this placement",
+            reason: error instanceof Error ? error.message : `The ${axis} callback threw at this placement.`,
+            fix: "Repair this production callback for the authored placement.",
+            location: { filmTime: site.start },
+            site,
           });
         }
       };
@@ -765,7 +789,21 @@ export namespace AutoMovieEngineSchedule {
             walk.laws.skipUnplaced?.(error, site) === true
           )
             return start;
-          throw new Failure({ success: false, type: "schedule", error, site });
+          const choices: string = error.alternatives.join(", ");
+          throw new Failure({
+            domain: "constraint",
+            kind: error.code === "index" ? "range" : "temporal",
+            severity: "error",
+            cause: "schedule",
+            path: `placements[${site.slot}].${error.code}`,
+            value: error.value,
+            expected: choices === "" ? "an admissible reference or placement value" : choices,
+            reason: error.message,
+            fix: choices === "" ? "Correct the named placement input." : `Choose an available value from ${choices}.`,
+            location: { filmTime: site.start, ...(error.subject === undefined ? {} : { subject: error.subject }) },
+            diagnostic: error,
+            site,
+          });
         }
         throw error;
       } finally {

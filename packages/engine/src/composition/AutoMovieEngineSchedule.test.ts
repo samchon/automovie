@@ -484,10 +484,11 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
       instants: () => [{ name: "beat", time: 1 }],
     };
     const diagnosis = AutoMovieEngineSchedule.resolveResult(group, dependent);
-    assert.ok(!diagnosis.success &&
-      diagnosis.type === "schedule" && diagnosis.error.code === "index" &&
-      diagnosis.site.placement === alignment && diagnosis.site.slot === 2 &&
-      diagnosis.site.start === 2 && diagnosis.site.ordinal === 3, "demand retains the failing alignment");
+    assert.ok(!diagnosis.success);
+    const placement = diagnosis.errors[0]!;
+    assert.ok(placement.cause === "schedule" && placement.diagnostic.code === "index" &&
+      placement.site.placement === alignment && placement.site.slot === 2 &&
+      placement.site.start === 2 && placement.site.ordinal === 3, "demand retains the failing alignment");
     const payload = new Error("track unavailable");
     const callback = AutoMovieEngineSchedule.resolveResult(group, {
       ...dependent,
@@ -495,10 +496,11 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
         throw payload;
       },
     });
-    assert.ok(!callback.success &&
-      callback.type === "callback" && callback.axis === "instants" &&
-      callback.error === payload && callback.site.placement === alignment &&
-      callback.site.slot === 2 && callback.site.start === 2 && callback.site.ordinal === 3, "demand retains the first callback refusal");
+    assert.ok(!callback.success);
+    const failure = callback.errors[0]!;
+    assert.ok(failure.cause === "callback" && failure.axis === "instants" &&
+      failure.value === payload && failure.site.placement === alignment &&
+      failure.site.slot === 2 && failure.site.start === 2 && failure.site.ordinal === 3, "demand retains the first callback refusal");
   });
 });
 
@@ -581,24 +583,30 @@ describe("AutoMovieEngineSchedule realized anchors", (): void => {
     });
     const composition = AutoMovieEngineComposition.parallel(lead, alignment);
     const missing = AutoMovieEngineSchedule.resolveResult(composition, laws);
-    assert.ok(!missing.success && missing.type === "schedule");
-    assert.equal(missing.error.code, "index");
-    assert.equal(missing.site.ordinal, 1);
-    assert.equal(missing.site.placement, alignment);
+    assert.ok(!missing.success);
+    const placement = missing.errors[0]!;
+    assert.ok(placement.cause === "schedule");
+    assert.equal(placement.diagnostic.code, "index");
+    assert.equal(placement.site.ordinal, 1);
+    assert.equal(placement.site.placement, alignment);
 
     const payload = new Error("The production could not read its closing second");
-    const failed = AutoMovieEngineSchedule.resolveResult(composition, {
+    const throwing: IAutoMovieScheduleLaws = {
       ...laws,
       realizedEnd: (): never => {
         throw payload;
       },
-    });
-    assert.ok(!failed.success && failed.type === "callback");
-    assert.equal(failed.axis, "realizedEnd");
-    assert.equal(failed.error, payload);
-    assert.equal(failed.site.placement, alignment);
-    assert.equal(failed.site.slot, 1);
-    assert.equal(failed.site.start, 0);
-    assert.equal(failed.site.ordinal, 1);
+    };
+    const failed = AutoMovieEngineSchedule.resolveResult(composition, throwing);
+    assert.ok(!failed.success);
+    const callback = failed.errors[0]!;
+    assert.ok(callback.cause === "callback");
+    assert.equal(callback.axis, "realizedEnd");
+    assert.equal(callback.value, payload);
+    assert.equal(callback.site.placement, alignment);
+    assert.equal(callback.site.slot, 1);
+    assert.equal(callback.site.start, 0);
+    assert.equal(callback.site.ordinal, 1);
+    assert.throws(() => AutoMovieEngineSchedule.resolve(composition, throwing), (caught) => caught === payload);
   });
 });
