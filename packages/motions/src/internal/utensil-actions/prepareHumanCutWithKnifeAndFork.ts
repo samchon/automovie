@@ -26,13 +26,15 @@ export function prepareHumanCutWithKnifeAndFork(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { knife, knifeSide, blade, fork, forkSide, course, path, seconds }: AutoMovieMotionHumanUtensilTasks.ICutWithKnifeAndFork =
     context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"cutStart" | "cutEnd">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "cutStart", length: seconds, fixed: true },
         { name: "cutEnd", length: 0, fixed: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "cutStart" | "cutEnd" | "end"> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   const steady: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,

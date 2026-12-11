@@ -29,8 +29,8 @@ export function prepareHumanDrill(
     drill: tool, side, trigger, bit, work, ready, depth, squeezeSeconds,
     feedSeconds, withdrawSeconds, releaseSeconds,
   }: AutoMovieMotionHumanUtensilTasks.IDrill = context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "squeeze" | "feed" | "fed" | "withdrawn" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"squeeze" | "feed" | "fed" | "withdrawn">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "squeeze", length: squeezeSeconds, fixed: true, event: false },
         { name: "feed", length: feedSeconds, fixed: true },
@@ -38,6 +38,8 @@ export function prepareHumanDrill(
         { name: "withdrawn", length: releaseSeconds, fixed: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "squeeze" | "feed" | "fed" | "withdrawn" | "end"> = clock.value;
   const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {

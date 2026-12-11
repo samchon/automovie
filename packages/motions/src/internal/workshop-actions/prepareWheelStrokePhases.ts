@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /** Bind a wrench or crank's three authored lengths to its working cue. */
 export function prepareWheelStrokePhases(
@@ -19,12 +20,15 @@ export function prepareWheelStrokePhases(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   };
   const approach: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approachSeconds", props.approachSeconds, range);
-  if (!approach.success) return approach;
   const stroke: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("strokeSeconds", props.strokeSeconds, range);
-  if (!stroke.success) return stroke;
   const returning: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("returnSeconds", props.returnSeconds, range);
-  if (!returning.success) return returning;
-  const value: IAutoMovieMotionHumanPhases<"start" | "approach" | "engaged" | "turned" | "returned" | "end"> = AutoMovieMotionHumanPhases.sequence(context, {
+  if (!approach.success || !stroke.success || !returning.success)
+    return humanValidationFailure(context, [
+      ...(approach.success ? [] : approach.errors),
+      ...(stroke.success ? [] : stroke.errors),
+      ...(returning.success ? [] : returning.errors),
+    ]);
+  return AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "approach", length: approach.value, fixed: true, event: false },
       { name: "engaged", length: stroke.value, fixed: true },
@@ -32,5 +36,4 @@ export function prepareWheelStrokePhases(
       { name: "returned", length: 0, fixed: true },
     ],
   });
-  return { success: true, value };
 }

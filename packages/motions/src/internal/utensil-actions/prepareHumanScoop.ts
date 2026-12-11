@@ -47,10 +47,8 @@ export function prepareHumanScoop(
         location: { ...error.location, subject: context.subject, filmTime: context.offset },
       })),
     };
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "loading" | "scooped" | "lifted" | "end"
-  > =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"loading" | "scooped" | "lifted">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "loading",
@@ -65,6 +63,8 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "loading" | "scooped" | "lifted" | "end"> = clock.value;
   const move: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(context, {
     phases,
     prop: spoon,
@@ -76,7 +76,7 @@ export function prepareHumanScoop(
       { time: "lifted", pose: lifted },
     ],
   });
-  const mount: ReturnType<typeof AutoMovieMotionHumanCustody.mount> | undefined = food === undefined ? undefined
+  const mount: ReturnType<typeof AutoMovieMotionHumanCustody.mount> | undefined = food === undefined || !move.success ? undefined
     : AutoMovieMotionHumanCustody.mount(context, {
       phases,
       time: "scooped",
@@ -91,7 +91,7 @@ export function prepareHumanScoop(
       events: () => phases.events().filter(({ name }) => name !== "scooped"),
     },
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: mount?.success === true ? [move, mount.value] : [move],
+    parts: mount?.success === true ? [move, mount] : [move],
     ...(loadedFood ? { decisive: "scooped" } : {}),
     family: "scoop",
     interrupts: AutoMovieMotionHumanCut.table({
@@ -103,7 +103,7 @@ export function prepareHumanScoop(
     }),
   });
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(mount?.warnings ?? []),
+    ...(mount !== undefined && !mount.success ? (mount.warnings ?? []) : []),
     ...(prepared.warnings ?? []),
   ];
   const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };

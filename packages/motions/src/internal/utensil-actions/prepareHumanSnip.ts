@@ -21,8 +21,8 @@ export function prepareHumanSnip(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { scissors, side, thumbRing, openSeconds, dwellSeconds, closeSeconds }: AutoMovieMotionHumanUtensilTasks.ISnip =
     context.params;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "opening" | "opened" | "closing" | "snipped" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"opening" | "opened" | "closing" | "snipped">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "opening", length: openSeconds, fixed: true, event: false },
         { name: "opened", length: dwellSeconds, fixed: true },
@@ -30,14 +30,15 @@ export function prepareHumanSnip(
         { name: "snipped", length: 0, fixed: true },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "opening" | "opened" | "closing" | "snipped" | "end"> = clock.value;
   const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(context, { phases, prop: scissors, sides: [side], start: "start", end: "end" });
-  if (!held.success) return held;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       held,
-      AutoMovieMotionHumanHand.driveHeld(context, {
+      ...(held.success ? [AutoMovieMotionHumanHand.driveHeld(context, {
         phases,
         prop: scissors,
         side,
@@ -46,7 +47,7 @@ export function prepareHumanSnip(
         time: "opened",
         holdEnd: "closing",
         end: "snipped",
-      }),
+      })] : []),
     ],
     decisive: "snipped",
     family: "snip",
