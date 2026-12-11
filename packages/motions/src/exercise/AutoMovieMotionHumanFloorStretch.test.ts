@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { nclose } from "@automovie/config";
-import type { IAutoMovieMotionHumanFloorStretch, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { IAutoMovieMotionHumanFloorStretch, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanEvaluator,
@@ -9,6 +9,7 @@ import {
   AutoMovieMotionHumanStretching,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
@@ -71,11 +72,12 @@ test("The seated stretches retain the loaded seat and their own heel or inner-th
     posture, base: { kind: "seated" },
     supports: [{ part: "seat", kind: "seat", support: { kind: "ground" } }],
   });
-  const fold = AutoMovieMotionHumanStretching.seatedFold(context);
-  const hurdle = AutoMovieMotionHumanStretching.hurdlerStretch({
+  const fold: IAutoMovieMotionHumanPrepared =
+    requireMotionValue(AutoMovieMotionHumanStretching.seatedFold(context));
+  const hurdle: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStretching.hurdlerStretch({
     ...context,
     params: { ...params, side: "right", bent: [38, 18, 116] },
-  });
+  }));
   for (const plan of [fold, hurdle]) {
     const reach = plan.events.find(({ name }) => name === "reached")!.time;
     const release = plan.events.find(({ name }) => name === "release")!.time;

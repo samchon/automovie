@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
 
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
@@ -30,11 +31,11 @@ describe("HumanMountOnPlan", () => {
       placement,
     );
     const seat: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(
         horse,
         undefined,
         "horse",
-      )(placement);
+      ))(placement);
     const performance: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance({
         seed: "ride-out",

@@ -22,6 +22,7 @@ import {
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
@@ -77,7 +78,7 @@ describe("humanTravelCarGetIn", () => {
       yaw: 0,
     };
     const seat: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat")(placement);
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat"))(placement);
     const door: IAutoMovieMotionObstacleAperture =
       AutoMovieMotionHumanObject.prepareApertures(model)(placement).find(
         (opening: IAutoMovieMotionObstacleAperture): boolean =>

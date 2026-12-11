@@ -17,6 +17,7 @@ import {
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanFrame } from "../internal/reference-frames/prepareHumanFrame";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
@@ -56,7 +57,7 @@ test("The equipment plan shares one travel with the five material contacts", asy
   };
   function seated<P extends IAutoMovieMotionHumanGymMachine.ISites>(request: P, model: typeof bike | typeof erg) {
     const prop = AutoMovieMotionHumanObject.prop(request.on, model, placement);
-    const seat: IAutoMovieMotionHumanSeated.ISeat = AutoMovieMotionHumanObject.prepareSeat(model, request.seat, request.on)(placement);
+    const seat: IAutoMovieMotionHumanSeated.ISeat = requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(model, request.seat, request.on))(placement);
     const before = motionActionContext(body, { seat, hold: 0.2 }, { at: { ...seat.at, y: 0 }, props: [prop] });
     const transfer = AutoMovieMotionHumanSeatedTransitions.sitCarried(before);
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, transfer);

@@ -136,20 +136,15 @@ describe("AutoMovieMotionHumanSport", () => {
 
   test("refuses an implement address or split step with no authored setup", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
-    for (const kind of ["readyPosition", "splitStep", "golfAddress"] as const)
-      assert.throws(
-        () =>
-          AutoMovieMotionHumanSport.racket(
-            motionActionContext<IAutoMovieMotionHumanRacket.IParams>(
-              performer,
-              { kind },
-            ),
-          ),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === (kind === "splitStep" ? "split" : "address"),
+    for (const kind of ["readyPosition", "splitStep", "golfAddress"] as const) {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        AutoMovieMotionHumanSport.racket(
+          motionActionContext<IAutoMovieMotionHumanRacket.IParams>(performer, { kind }),
+        ),
       );
+      assert.equal(finding.kind, "parameter");
+      assert.equal(finding.axis, kind === "splitStep" ? "split" : "address");
+    }
   });
 
   /**
@@ -180,7 +175,7 @@ describe("AutoMovieMotionHumanSport", () => {
         leftFoot: [30, 0, 0], rightFoot: [30, 0, 0],
       },
     } as const;
-    const hop = AutoMovieMotionHumanSport.racket({
+    const hop: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSport.racket({
       ...context,
       params: {
         kind: "splitStep",
@@ -193,7 +188,7 @@ describe("AutoMovieMotionHumanSport", () => {
           settle: { seconds: 0.3, posture: upright },
         },
       },
-    });
+    }));
     assert.equal(hop.decisive, "touchdown");
     assert.equal(hop.events.find(({ name }) => name === "takeoff")?.time, 0.5);
     const touchdown = hop.events.find(({ name }) => name === "touchdown");
@@ -221,16 +216,16 @@ describe("AutoMovieMotionHumanSport", () => {
     };
     const hold: number = 0.4;
     const played: IAutoMovieMotionHumanPrepared[] = [
-      AutoMovieMotionHumanSport.racket(
+      requireMotionValue(AutoMovieMotionHumanSport.racket(
         motionActionContext<IAutoMovieMotionHumanRacket.IParams>(performer, {
           kind: "readyPosition", address, hold,
         }),
-      ),
-      AutoMovieMotionHumanSport.racket(
+      )),
+      requireMotionValue(AutoMovieMotionHumanSport.racket(
         motionActionContext<IAutoMovieMotionHumanRacket.IParams>(performer, {
           kind: "golfAddress", address: { ...address, lean: 30 }, hold,
         }),
-      ),
+      )),
       requireMotionValue(AutoMovieMotionHumanSport.baseball(
         motionActionContext<IAutoMovieMotionHumanBaseball.IParams>(performer, {
           kind: "battingStance", address, hold,
@@ -565,11 +560,11 @@ describe("AutoMovieMotionHumanSport", () => {
   });
 
   test("swings a stroke in the racket hand and cuts from relax", async () => {
-    const prepared = AutoMovieMotionHumanSport.racket(
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSport.racket(
       motionActionContext<IAutoMovieMotionHumanRacket.IParams>(await fixture(), {
         kind: "tennisForehand",
       }),
-    );
+    ));
     assert.ok(prepared.end > 0);
     for (const name of ["stand", "walk", "racket"])
       assert.deepEqual(

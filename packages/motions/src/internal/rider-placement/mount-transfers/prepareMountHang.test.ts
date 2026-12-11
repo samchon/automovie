@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFixture } from "../../test/human/fixtures/humanFixture";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { MOTION_HUMAN_PEOPLE } from "../../test/people/MOTION_HUMAN_PEOPLE";
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
@@ -84,7 +85,7 @@ function hangOnStockHorse(
     placement,
   );
   const seat: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.prepareSeat(horse, undefined, "horse")(
+    requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(horse, undefined, "horse"))(
       placement,
     );
   const propReader: IAutoMovieMotionHumanPropReader = {

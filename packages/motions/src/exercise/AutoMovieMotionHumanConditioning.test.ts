@@ -6,11 +6,11 @@ import type { IAutoMovieMotionHumanConditioning, IAutoMovieMotionHumanPrepared }
 
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanWorkout } from "../index";
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Alternate one-foot contacts in a skip and match both-foot flight to real cable travel.
@@ -32,7 +32,8 @@ test("A-skips change the landing foot and the rope reaches bottom in flight", as
   };
   const seconds = (plan: IAutoMovieMotionHumanPrepared, name: string): number =>
     plan.events.find((cue) => cue.name === name)!.time;
-  const plan = AutoMovieMotionHumanWorkout.aSkip(motionActionContext(body, skip));
+  const plan: IAutoMovieMotionHumanPrepared =
+    requireMotionValue(AutoMovieMotionHumanWorkout.aSkip(motionActionContext(body, skip)));
   for (const [n, side] of [[1, "leftFoot"], [2, "rightFoot"]] as const) {
     const at: number = seconds(plan, `landed${n}`);
     assert.ok(nclose(at - seconds(plan, `takeoff${n}`), skip.timing.flight, 1e-12));
@@ -45,7 +46,8 @@ test("A-skips change the landing foot and the rope reaches bottom in flight", as
     prop: "rope", rotation: "ropeTurn", leftGrip: "leftGrip", rightGrip: "rightGrip", cord: "cordTop",
   };
   const context = motionActionContext(body, turns, { props: [placed] });
-  const doing = AutoMovieMotionHumanWorkout.jumpRope(context);
+  const doing: IAutoMovieMotionHumanPrepared =
+    requireMotionValue(AutoMovieMotionHumanWorkout.jumpRope(context));
   const drive = doing.drives.find(({ prop }) => prop === "rope")!;
   const travel = prepareReadPreparedScalar(drive.travel);
   for (const n of [1, 2]) {
@@ -57,7 +59,7 @@ test("A-skips change the landing foot and the rope reaches bottom in flight", as
     assert.ok(doing.contacts.filter(({ part }) => part.endsWith("Foot"))
       .every(({ start, end }) => under < start * doing.end || end * doing.end < under));
   }
-  assert.equal(captureRefusal(isHumanMotionAbort, () =>
+  assert.equal(readMotionFinding(
     AutoMovieMotionHumanWorkout.jumpRope({ ...context, params: { ...turns, period: turns.flight } }),
-  )?.axis, "period");
+  ).axis, "period");
 });

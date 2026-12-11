@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
@@ -10,6 +11,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import type { IPrior as IGestureHandsPrior } from "../../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import { planned as gestureHandsPlanned } from "../../gesture-vocabulary/phrases/gesture-hands/planned";
 import { prepareWritten as gestureHandsPrepareWritten } from "../../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import type { IBraceArms } from "./prepare-brace-arms/IBraceArms";
 
 /** Prepare the arms rising from entry to the set goals and holding there. */
@@ -31,7 +33,7 @@ export function prepareBraceArms(
   function envelope(t: number): number {
     return share(t / set);
   }
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
+  const planned: ReturnType<typeof gestureHandsPlanned> =
     gestureHandsPlanned(
       body,
       { start: 0, ready: set, relax: end, end },
@@ -50,5 +52,10 @@ export function prepareBraceArms(
       envelope,
     );
 
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
+    requireHumanValidation(planned);
+  const warnings: readonly IAutoMovieMotionError[] =
+    planned.success ? planned.warnings ?? [] : [];
+  for (const warning of warnings) context.notice?.(warning);
   return gestureHandsPrepareWritten(["left", "right"], arms);
 }

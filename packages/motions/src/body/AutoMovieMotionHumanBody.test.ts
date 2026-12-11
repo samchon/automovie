@@ -52,11 +52,13 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieResult,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieSkeletonTopology,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieSwivelSeed,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -3032,6 +3034,14 @@ describe("AutoMovieEngineKinematics.measureAutoMovieHumanoidBody", (): void => {
   });
 });
 
+/** Read the admitted value of the engine flight fixture. */
+function requireTrajectoryFixture<T>(
+  result: IAutoMovieResult<T, IAutoMovieTrajectoryIntegrationError, unknown>,
+): T {
+  if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
+  return result.value;
+}
+
 describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
   const rotateX: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -3052,7 +3062,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         };
       };
       const result: AutoMovieEngineMotionAirborneTakeoff.ISolution =
-        AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+        requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
           history,
           start: 0,
           end: 1,
@@ -3061,7 +3071,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
           twist: 0,
           maximum,
           h: 1 / 60,
-        });
+        }));
       const work: number = starts;
       if (
         result.met !== (maximum === Infinity) ||
@@ -3178,7 +3188,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         const selected: IAutoMovieIntegrateAirborneRotation.IHistory =
           adaptive && q0 === identity ? native : history;
         const known: IAutoMovieIntegrateAirborneRotation.IFlight =
-          AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+          requireTrajectoryFixture(AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
             history: selected,
             start: 0,
             end: 1,
@@ -3188,9 +3198,9 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
               AutoMovieEngineVector3.scale(axis, 2 * Math.PI),
             ),
             ...(adaptive ? { tolerance: precision } : {}),
-          });
+          }));
         const solved: IAutoMovieSolveAirborneTakeoff.ISolution =
-          AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+          requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
             history: selected,
             start: 0,
             end: 1,
@@ -3198,7 +3208,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
             somersault: 1,
             twist: 0,
             ...(adaptive ? { integration: precision } : {}),
-          });
+          }));
         const world: string =
           q0 === identity ? "identity world" : "rotated world";
         for (const [label, flight] of [
@@ -3246,7 +3256,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
     function shoot(
       change: Partial<IAutoMovieSolveAirborneTakeoff.IProps>,
     ): IAutoMovieSolveAirborneTakeoff.ISolution {
-      return AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      return requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: 1,
@@ -3255,7 +3265,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         twist: 0,
         h: 1 / 60,
         ...change,
-      });
+      }));
     }
     if (!throwsError((): unknown => shoot({ tolerance: 0 })))
       complaints.push("a zero tolerance was shot");
@@ -3285,7 +3295,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       absolute: 0,
     };
     const solution: IAutoMovieSolveAirborneTakeoff.ISolution =
-      AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: 1,
@@ -3293,7 +3303,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         somersault: 1,
         twist: 0,
         integration,
-      });
+      }));
     if (
       !solution.met ||
       !(
@@ -3369,7 +3379,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       airbornePlaced(["hips", "head", "leftFoot"]);
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const tucked: IAutoMovieSolveAirborneTakeoff.ISolution =
-      AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
           AIRBORNE_CORE,
           (t: number): IAutoMovieResolvedBones => {
@@ -3386,7 +3396,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         q0: AutoMovieEngineQuaternion.identity(),
         somersault: 1,
         twist: 0,
-      });
+      }));
     // The somersault angle is L times the integral, linear in L, so a residual
     // within the solver's tolerance bounds L's relative error by that many turns.
     const within: number =
@@ -3418,7 +3428,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
       twist: number,
       maximum?: number,
     ): IAutoMovieSolveAirborneTakeoff.ISolution {
-      return AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      return requireTrajectoryFixture(AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history,
         start: 0,
         end: flight,
@@ -3426,7 +3436,7 @@ describe("AutoMovieEngineMotionAirborneTakeoff.prepareSolve", (): void => {
         somersault: 1,
         twist,
         ...(maximum === undefined ? {} : { maximum }),
-      });
+      }));
     }
     let plain: number = 0;
     for (const twist of [0, 1, 2]) {

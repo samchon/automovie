@@ -35,7 +35,7 @@ const placement: IAutoMovieMotionHumanObject.IPlacement = {
 /** The stock sedan's driver seat and opening. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
   const seat: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat")(placement);
+    requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat"))(placement);
   const through: IAutoMovieMotionObstacleAperture =
     AutoMovieMotionHumanObject.prepareApertures(model)(placement).find(
       (opening: IAutoMovieMotionObstacleAperture): boolean =>

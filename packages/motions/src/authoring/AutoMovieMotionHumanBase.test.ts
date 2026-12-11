@@ -119,6 +119,7 @@ import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMissing } from "../internal/human-performance-reading/refuseHumanMissing";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 function motionFindingPair(result: IAutoMovieResult<unknown, IAutoMovieMotionError>): readonly [string, string] {
@@ -7015,8 +7016,9 @@ describe("base travel", () => {
         nclose(emptyBeat.duration, freeBeat.duration) &&
         emptyBeat.steps === freeBeat.steps, "an empty beat track keeps the gait's own clock");
     // A station and a moving prop are resolved through the staged readers.
-    for (const [field, props] of [
-      ["station", {
+    const guide: ReturnType<typeof AutoMovieMotionHumanBase.route> =
+      AutoMovieMotionHumanBase.route(context, {
+        target: far,
         station: {
           formation: {
             blocks: [{ count: 1, layout: { kind: "line", files: 1, ranks: 1, spacing: { lateral: 1, depth: 1 } } }],
@@ -7024,19 +7026,18 @@ describe("base travel", () => {
           },
           slot: 0,
         },
-      }],
+      });
+    assert.deepEqual(motionFindingPair(guide), ["parameter", "station.until"]);
+    for (const [field, props] of [
       ["on", { on: { prop: "deck" } }],
       ["run on", { pace: "run", on: { prop: "deck" } }],
       ["walk with gait on", { gait: {}, on: { prop: "deck" } }],
     ] as const satisfies readonly (readonly [string, Partial<IAutoMovieMotionHumanBase.IRoute>])[]) {
-      const outcome: ReturnType<typeof AutoMovieMotionHumanBase.route> = AutoMovieMotionHumanBase.route(context, {
-        target: far,
-        ...props,
-      });
-      assert.equal(outcome.success, false, `a ${field} the stage lacks reaches the gait law`);
-      assert.ok(outcome.errors.length > 0);
-      if (field === "station")
-        assert.deepEqual(motionFindingPair(outcome), ["parameter", "station.until"]);
+      assert.throws(
+        () => AutoMovieMotionHumanBase.route(context, { target: far, ...props }),
+        (error: unknown): boolean => isHumanMissing(error, "prop", "deck"),
+        `a ${field} the stage lacks reports the missing required prop`,
+      );
     }
 
     // 8: facing toward a point while sidestepping.

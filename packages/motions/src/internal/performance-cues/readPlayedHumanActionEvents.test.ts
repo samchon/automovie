@@ -228,7 +228,7 @@ describe("readPlayedHumanActionEvents seat contact", () => {
       fixed: true,
     };
     const seat: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(chair, "seat", "chair")(placement);
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(chair, "seat", "chair"))(placement);
     const staged: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "chair",
       chair,

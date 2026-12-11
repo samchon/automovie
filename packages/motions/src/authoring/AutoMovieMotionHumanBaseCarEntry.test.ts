@@ -28,7 +28,7 @@ function driver(): IAutoMovieMotionHumanTravelCar.IParams {
     yaw: 0,
   };
   return {
-    seat: AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat")(placement),
+    seat: requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat"))(placement),
     through: AutoMovieMotionHumanObject.prepareApertures(model)(placement).find(
       (opening: IAutoMovieMotionObstacleAperture): boolean =>
         opening.id === "driverAperture",

@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanProp,
@@ -13,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
 import type { IPlate } from "./IPlate";
 import type { IPlateFrame } from "./IPlateFrame";
 import { plateRefusal } from "./plateRefusal";
@@ -60,14 +63,36 @@ export function preparePlate(
   const articulate: IAutoMovieMotionHumanProp["articulate"] = prop.articulate;
   if (project === undefined && articulate === undefined)
     throw plateRefusal("articulation", articulation, "provide the prop's articulation reader");
-  const place = AutoMovieEngineRigidTransform.prepareCompose(
-    source.frame(context.offset),
-  );
+  const place: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+    AutoMovieEngineRigidTransform.prepareCompose(
+      source.frame(context.offset),
+    );
+  const reported: Set<string> = new Set();
 
   function at(travel: number): IPlateFrame {
     const state: Readonly<Record<string, number>> = { [articulation]: travel };
-    const posed: IAutoMovieAffordance | undefined =
-      project?.(site, state) ?? articulate?.(state).affordances[slot];
+    let posed: IAutoMovieAffordance | undefined = project?.(site, state);
+    if (posed === undefined && articulate !== undefined) {
+      const reading: IAutoMovieMotionHumanProp.ArticulationResult =
+        readHumanObjectArticulation(prop, state);
+      const findings: readonly IAutoMovieArchetypeError[] =
+        (reading.success ? reading.warnings : reading.errors) ?? [];
+      for (const finding of findings) {
+        const key: string = `${finding.kind}:${finding.path}:${finding.reason}`;
+        if (reported.has(key)) continue;
+        reported.add(key);
+        context.notice?.(toHumanMotionError({
+          kind: "affordance",
+          axis: finding.path,
+          value: finding.value,
+          feasible: finding.feasible,
+          reason: finding.reason,
+          fix: finding.fix,
+          source: finding,
+        }, finding.location?.filmTime, finding.location?.point, finding.severity));
+      }
+      posed = reading.value.affordances[slot];
+    }
     if (posed === undefined)
       throw plateRefusal("articulation", articulation, "project the pedal plate at its declared travel");
     const frame: IAutoMovieRigidTransform = place({

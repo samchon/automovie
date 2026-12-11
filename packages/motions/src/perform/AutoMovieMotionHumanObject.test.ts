@@ -34,6 +34,8 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
@@ -87,18 +89,13 @@ describe("perform human object", () => {
   }
 
   /** Whether a task refuses the seat offering the given ones. */
-  function refused(task: () => unknown, seats: string[]): boolean {
-    try {
-      task();
-      return false;
-    } catch (error) {
-      return (
-        isHumanMotionAbort(error) &&
-        error.axis === "seat" &&
-        error.feasible?.kind === "alternatives" &&
-        error.feasible.values.join() === seats.join()
-      );
-    }
+  function refused(result: ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat>, seats: string[]): boolean {
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    return (
+      error.axis === "seat" &&
+      error.feasible?.kind === "alternatives" &&
+      error.feasible.values.join() === seats.join()
+    );
   }
 
   /**
@@ -212,11 +209,11 @@ describe("perform human object", () => {
       ],
     };
     const seat: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(
         chair,
         undefined,
         "chair",
-      )({ at: P(1, 0, 2), yaw: 90 });
+      ))({ at: P(1, 0, 2), yaw: 90 });
     assert.ok(near(seat.at, P(1.2, 0.45, 2)) &&
         Math.abs(seat.yaw - 90) <= PLACE &&
         seat.pitch === undefined &&
@@ -226,7 +223,7 @@ describe("perform human object", () => {
         seat.carrier === "chair" &&
         seat.point === "seat" &&
         seat.footrests === undefined &&
-        AutoMovieMotionHumanObject.prepareSeat(chair)({ at: P(0, 0, 0), yaw: 0 })
+        requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(chair))({ at: P(0, 0, 0), yaw: 0 })
           .carrier === undefined, "a seat in the world");
 
     // 4. Footrests.
@@ -247,14 +244,14 @@ describe("perform human object", () => {
       affordances: [testAffordance("seat", "seat", P(0, 0.45, 0.2)), ...pedals],
     };
     const carriedBike: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(bike, undefined, "bike")(origin);
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(bike, undefined, "bike"))(origin);
     assert.ok(near(carriedBike.footrests!.left!, P(0.15, 0.1, 0.3)) &&
         near(carriedBike.footrests!.right!, P(-0.15, 0.1, 0.3)) &&
         carriedBike.footrestPoints?.left === "left" &&
         carriedBike.footrestPoints.right === "right" &&
-        AutoMovieMotionHumanObject.prepareSeat(bike)(origin).footrestPoints ===
+        requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(bike))(origin).footrestPoints ===
           undefined, "a seat's footrests are the treads it names");
-    assert.ok(AutoMovieMotionHumanObject.prepareSeat(unstated)(origin).footrests ===
+    assert.ok(requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(unstated))(origin).footrests ===
         undefined, "a seat that names no footrests rests on none, though pedals lie below it");
 
     // 5. A tilted seat.
@@ -264,9 +261,9 @@ describe("perform human object", () => {
       z: 0,
       w: Math.cos(Math.PI / 36),
     };
-    assert.ok(AutoMovieMotionHumanObject.prepareSeat({
+    assert.ok(requireMotionValue(AutoMovieMotionHumanObject.prepareSeat({
         affordances: [testAffordance("seat", "seat", P(0, 0.45, 0), tilt)],
-      })(origin).pitch !== undefined, "a tilted seat states its pitch");
+      }))(origin).pitch !== undefined, "a tilted seat states its pitch");
 
     // 7. Declared rests and holds.
     const cabin: IAutoMovieMotionHumanObject.IModel = {
@@ -284,11 +281,11 @@ describe("perform human object", () => {
     };
     const placedCabin = { at: P(1, 0, 2), yaw: 90 };
     const declared: IAutoMovieMotionHumanSeated.ISeat =
-      AutoMovieMotionHumanObject.prepareSeat(
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(
         cabin,
         undefined,
         "car",
-      )(placedCabin);
+      ))(placedCabin);
     const rim: IAutoMovieMotionHumanSeated.IHandhold | undefined =
       declared.handholds?.right;
     assert.ok(near(declared.footrests!.left!, P(1.6, 0.5, 1.8)) &&
@@ -310,18 +307,14 @@ describe("perform human object", () => {
       };
     }
     assert.ok((["footrests", "handholds"] as const).every((field): boolean => {
-        try {
-          AutoMovieMotionHumanObject.prepareSeat(misnamed(field))(placedCabin);
-          return false;
-        } catch (error) {
-          return (
-            isHumanMotionAbort(error) &&
-            error.axis === field &&
-            error.value === "missing" &&
-            error.feasible?.kind === "alternatives" &&
-            error.feasible.values.join() === ids.join()
-          );
-        }
+        const error: ReturnType<typeof readMotionFinding> =
+          readMotionFinding(AutoMovieMotionHumanObject.prepareSeat(misnamed(field)));
+        return (
+          error.axis === field &&
+          error.value === "missing" &&
+          error.feasible?.kind === "alternatives" &&
+          error.feasible.values.join() === ids.join()
+        );
       }), "a seat that names an id the object lacks is refused, listing its ids");
     assert.ok(rim !== undefined &&
         near(rim.position, P(1.5, 0.7, 2.2)) &&
@@ -330,7 +323,7 @@ describe("perform human object", () => {
         rim.aperture === 0.03 &&
         declared.handholds?.left === undefined &&
         declared.handholdPoints?.right === "rim" &&
-        AutoMovieMotionHumanObject.prepareSeat(cabin)(placedCabin)
+        requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(cabin))(placedCabin)
           .handholdPoints === undefined, "a seat's declared hand hold is the affordance's world frame and width");
 
     // 6. Refusals.
@@ -341,19 +334,18 @@ describe("perform human object", () => {
       ],
     };
     assert.ok(refused(
-        () => AutoMovieMotionHumanObject.prepareSeat(two)(origin),
+        AutoMovieMotionHumanObject.prepareSeat(two),
         ["a", "b"],
       ) &&
         refused(
-          () => AutoMovieMotionHumanObject.prepareSeat(two, "c")(origin),
+          AutoMovieMotionHumanObject.prepareSeat(two, "c"),
           ["a", "b"],
         ) &&
         refused(
-          () =>
-            AutoMovieMotionHumanObject.prepareSeat({ affordances: [] })(origin),
+          AutoMovieMotionHumanObject.prepareSeat({ affordances: [] }),
           [],
         ) &&
-        AutoMovieMotionHumanObject.prepareSeat(two, "b")(origin).at.x === 0.5, "seats refused");
+        requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(two, "b"))(origin).at.x === 0.5, "seats refused");
   });
 });
 

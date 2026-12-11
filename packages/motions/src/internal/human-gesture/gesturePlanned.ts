@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanArmTrajectory,
@@ -18,6 +19,7 @@ import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary
 import type { IPrior as IGestureHandsPrior } from "../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import { planned as gestureHandsPlanned } from "../gesture-vocabulary/phrases/gesture-hands/planned";
 import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
@@ -144,7 +146,7 @@ export function gesturePlanned(
   }
   // The arms planned over the whole gesture as one trajectory, when the
   // gesture is planned, so no posture read plans them.
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+  const motion: ReturnType<typeof gestureHandsPlanned> | undefined =
     sides.length === 0
       ? undefined
       : gestureHandsPlanned(
@@ -159,6 +161,11 @@ export function gesturePlanned(
           humanArmPlannedTogether(context.handover, stretches, context.tempo),
         );
 
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
+    motion === undefined ? undefined : requireHumanValidation(motion);
+  const warnings: readonly IAutoMovieMotionError[] =
+    motion?.success ? motion.warnings ?? [] : [];
+  for (const warning of warnings) context.notice?.(warning);
   const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =
     arms === undefined ? undefined : gestureHandsPrepareWritten(sides, arms);
   // The moving arms at the entry and at rest, as the carry reads them.

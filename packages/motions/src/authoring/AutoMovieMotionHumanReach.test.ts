@@ -2930,13 +2930,13 @@ describe("reach posture beneath", () => {
     assert.ok(admitted.tracks.some(
         (track) => track.type === "limb" && track.limb === "rightArm",
       ), "the crouch brings the thigh within reach of the right hand");
-    const bearing = AutoMovieMotionHumanBearing.bear(lowered, {
+    const bearing: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBearing.bear(lowered, {
       phases,
       effector: { type: "hand", side: "right" },
       target: thigh,
       start: "contact",
       end: "release",
-    });
+    }));
     assert.ok(bearing.contacts.some((contact) => contact.part === "rightHand"), "the own thigh can bear the right hand over the crouch");
   });
 });
