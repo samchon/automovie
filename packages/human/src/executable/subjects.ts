@@ -5,9 +5,12 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieArkitChannel,
+  AutoMovieViseme,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSkinPreparationStage,
+  IAutoMovieHumanVisemeWeights,
   IAutoMovieMark,
   IAutoMovieMotionSample,
 } from "@automovie/interface";
@@ -25,6 +28,7 @@ import { AutoMovieHumanCaptureFigure } from "../capture/AutoMovieHumanCaptureFig
 import { AutoMovieHumanCaptureSubject } from "../capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureSubjects";
 import { buildHumanCaptureContactMatrix } from "../capture/buildHumanCaptureContactMatrix";
+import { buildHumanCaptureVisemeMatrix } from "../capture/buildHumanCaptureVisemeMatrix";
 import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_EXPRESSION_VIEWS } from "../capture/HUMAN_CAPTURE_EXPRESSION_VIEWS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
@@ -34,9 +38,9 @@ import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupE
 import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
 import { listHumanCaptureBodyFrames } from "../capture/listHumanCaptureBodyFrames";
 import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExpressionFrames";
+import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
-import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
 import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
 
 /*
@@ -59,6 +63,8 @@ import { AutoMovieHumanTonguePose } from "../skeleton/AutoMovieHumanTonguePose";
  * the front and from above. `f1@contact-matrix` seeks across the poses of
  * the skin's self-contact (#5093) that `listHumanCaptureContactPoses` lists,
  * marking each pose's crossing triangles and reporting its region pairs.
+ * `f1@contact-matrix-before` draws the same poses without skin contact.
+ * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
  */
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -67,7 +73,7 @@ export function subjects(): Readonly<
     AutoMovieHumanCaptureSubjects.list().map(
       (name: string): [string, IAutoMovieRenderDrawSubject] => [
         name,
-        { create: async (): Promise<IAutoMovieRenderDrawScene> => build(name) },
+        { create: (): Promise<IAutoMovieRenderDrawScene> => build(name) },
       ],
     ),
   );
@@ -75,10 +81,10 @@ export function subjects(): Readonly<
 
 const RASTER: number = 960;
 
-function buildPoseMatrix(
+async function buildPoseMatrix(
   person: string,
   pose: string,
-): IAutoMovieRenderDrawScene {
+): Promise<IAutoMovieRenderDrawScene> {
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
   const declared: IAutoMovieHumanF1.IConstruction =
     AutoMovieHumanF1.constructionFrom(placed);
@@ -98,10 +104,16 @@ function buildPoseMatrix(
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const prepared: IAutoMovieHumanPreparedSkin =
-    AutoMovieHumanPreparedSkin.prepare(real.mesh, placed.frames, {
-      revision: `${person}.${pose}`,
+    await loadHumanCaptureSkin(real.mesh, placed.frames, {
+      revision: person,
       method,
       correctives,
+      contact: pose !== "contact-matrix-before",
+      ...(pose === "body-matrix" || pose === "body-closeups"
+        ? { bodyRig: true }
+        : {}),
+      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
+        console.info("human.skin.stage " + JSON.stringify(stage)),
       eyePieces: eyes,
       mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
       mouth: declared.mouth.mouth,
@@ -113,6 +125,10 @@ function buildPoseMatrix(
     prepared.jointAxes,
     prepared.restFrames,
   );
+  function dispose(): void {
+    instance.dispose();
+    template.dispose();
+  }
 
   const rootGroup: THREE.Group = new THREE.Group();
   rootGroup.name = person;
@@ -150,8 +166,12 @@ function buildPoseMatrix(
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
 
-  if (pose === "contact-matrix")
-    return buildHumanCaptureContactMatrix({
+  if (
+    pose === "contact-matrix" ||
+    pose === "contact-matrix-before" ||
+    pose === "viseme-matrix"
+  ) {
+    const input: Parameters<typeof buildHumanCaptureContactMatrix>[0] = {
       person,
       prepared,
       instance,
@@ -159,11 +179,17 @@ function buildPoseMatrix(
       scene,
       camera,
       raster: RASTER,
-      dispose: (): void => {
-        instance.dispose();
-        template.dispose();
-      },
-    });
+      dispose,
+    };
+    try {
+      return pose === "viseme-matrix"
+        ? buildHumanCaptureVisemeMatrix({ ...input, mouth: declared.mouth.mouth })
+        : buildHumanCaptureContactMatrix(input);
+    } catch (error) {
+      dispose();
+      throw error;
+    }
+  }
 
   if (pose === "body-matrix" || pose === "body-closeups") {
     const frames: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(
@@ -208,10 +234,7 @@ function buildPoseMatrix(
         camera.lookAt(framed);
         camera.updateMatrixWorld(true);
       },
-      dispose: (): void => {
-        instance.dispose();
-        template.dispose();
-      },
+      dispose,
     };
   }
 
@@ -229,21 +252,45 @@ function buildPoseMatrix(
     ];
     // Every ARKit channel, then the other undriven targets: a channel a joint
     // carries keeps its frame though its target became a driven corrective.
+    const extra: string[] = undriven.filter(
+      (name: string): boolean =>
+        !AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel),
+    );
+    const manual: string[] = extra.filter(
+      (name: string): boolean => !name.startsWith("viseme_"),
+    );
+    // The player owns ARKit and speech. Bind any remaining shapes once
+    // across the mesh pieces to avoid a second traversal on each seek.
+    const setShapes: Array<(target: string | null) => void> = [];
+    if (manual.length !== 0)
+      instance.model.object.traverse((object: THREE.Object3D): void => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const mesh: THREE.Mesh = object;
+        const weights: number[] | undefined = mesh.morphTargetInfluences;
+        if (mesh.morphTargetDictionary === undefined || weights === undefined)
+          return;
+        for (const name of manual) {
+          const index: number | undefined = mesh.morphTargetDictionary[name];
+          if (index !== undefined)
+            setShapes.push((target: string | null): void => {
+              weights[index] = name === target ? 1 : 0;
+            });
+        }
+      });
     const frames: IHumanCaptureExpressionFrame[] =
       listHumanCaptureExpressionFrames([
         ...AutoMovieEngineArkitChannels,
-        ...undriven.filter(
-          (name: string): boolean =>
-            !AutoMovieEngineArkitChannels.has(name as AutoMovieArkitChannel),
-        ),
+        ...extra,
       ]);
-    const express = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
+    const express: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveExpressionJoints
+    > = AutoMovieEngineKinematics.prepareResolveExpressionJoints(
       prepared.skeleton,
       prepared.model.expressionJoints ?? [],
+      prepared.model.visemeJoints ?? [],
     );
-    const look = AutoMovieEngineKinematics.prepareResolveLookAt(
-      prepared.model.lookAt,
-    );
+    const look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt> =
+      AutoMovieEngineKinematics.prepareResolveLookAt(prepared.model.lookAt);
     const head: THREE.Vector3 = new THREE.Vector3();
     return {
       scene,
@@ -263,47 +310,36 @@ function buildPoseMatrix(
           AutoMovieEngineArkitChannels.has(frame.target as AutoMovieArkitChannel)
             ? (frame.target as AutoMovieArkitChannel)
             : null;
+        const visemes: IAutoMovieHumanVisemeWeights | undefined =
+          frame.target?.startsWith("viseme_")
+            ? { [frame.target.slice("viseme_".length) as AutoMovieViseme]: 1 }
+            : undefined;
         // The frame as the render player resolves a sample: the joints its
         // channels move, then gaze; the helpers follow where it is placed.
         const sample: IAutoMovieMotionSample = look(
-          express({
-            pose: { skeleton: prepared.skeleton.id, root: null, joints: [] },
-            expression:
-              frame.preset === null && channel === null
-                ? null
-                : {
-                    preset: frame.preset ?? "neutral",
-                    intensity: 1,
-                    blendshapes:
-                      channel === null ? null : [{ channel, weight: 1 }],
-                  },
-          }),
+          express(
+            {
+              pose: { skeleton: prepared.skeleton.id, root: null, joints: [] },
+              expression:
+                frame.preset === null && channel === null
+                  ? null
+                  : {
+                      preset: frame.preset ?? "neutral",
+                      intensity: 1,
+                      blendshapes:
+                        channel === null ? null : [{ channel, weight: 1 }],
+                    },
+            },
+            visemes,
+          ),
         );
         instance.applyPose(sample.pose);
         AutoMovieRenderSceneMotion.applyExpression(
           instance.model,
           sample.expression,
+          visemes,
         );
-        // The resolved channels stay; every other undriven target is cleared
-        // and a frame's own non-ARKit target set.
-        const channels: Map<string, number> =
-          AutoMovieEngineKinematics.expressionChannelWeights(sample.expression);
-        instance.model.object.traverse((object: THREE.Object3D): void => {
-          if (!(object instanceof THREE.Mesh)) return;
-          const mesh: THREE.Mesh = object;
-          if (
-            mesh.morphTargetDictionary === undefined ||
-            mesh.morphTargetInfluences === undefined
-          )
-            return;
-          for (const name of undriven) {
-            const index: number | undefined = mesh.morphTargetDictionary[name];
-            if (index !== undefined)
-              mesh.morphTargetInfluences[index] =
-                channels.get(name) ??
-                (channel === null && name === frame.target ? 1 : 0);
-          }
-        });
+        for (const setShape of setShapes) setShape(frame.target);
         rootGroup.updateMatrixWorld(true);
         instance.model.bones.get("head")?.getWorldPosition(head);
         const [dx, dy, dz] = frame.view.direction;
@@ -316,10 +352,7 @@ function buildPoseMatrix(
         camera.lookAt(head);
         camera.updateMatrixWorld(true);
       },
-      dispose: (): void => {
-        instance.dispose();
-        template.dispose();
-      },
+      dispose,
     };
   }
 
@@ -388,10 +421,7 @@ function buildPoseMatrix(
         camera.lookAt(aim);
         camera.updateMatrixWorld(true);
       },
-      dispose: (): void => {
-        instance.dispose();
-        template.dispose();
-      },
+      dispose,
     };
   }
 
@@ -425,14 +455,11 @@ function buildPoseMatrix(
       instance.applyPose(poseFromCaptureMatrix(prepared.skeleton.id, seconds));
       rootGroup.updateMatrixWorld(true);
     },
-    dispose: (): void => {
-      instance.dispose();
-      template.dispose();
-    },
+    dispose,
   };
 }
 
-function build(name: string): IAutoMovieRenderDrawScene {
+async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   const resolved = AutoMovieHumanCaptureSubject.resolve({ name });
   if (resolved.pose !== "reference")
     return buildPoseMatrix(resolved.person, resolved.pose);
