@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The operator returns an animal and cart over one film span. The authored hitch must belong to the animal. Legged and vehicle refusals remain available through shared validation.
+The operator returns an animal and cart over one film span in `value`. The authored hitch must belong to the animal. Legged and vehicle refusals retain their owned findings in `errors`.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

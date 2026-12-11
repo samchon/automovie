@@ -67,14 +67,14 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
       mass: ox.properties.mass,
     },
     seed: "draft",
-    trajectory: course.data,
+    trajectory: course.value,
   };
   const result = AutoMovieMotionAnimalDraft.prepare({
     animal: { ...animal, neck: "neck", tail: "tail" },
     cart: tow,
   });
   if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
-  const { animal: { plan }, cart: drawn } = result.data;
+  const { animal: { plan }, cart: drawn } = result.value;
   assert.ok(nclose(drawn.start, plan.start));
   assert.ok(nclose(drawn.end, plan.end));
   const hitch = AutoMovieEngineEntity.prepareReader(plan).site("hitch");

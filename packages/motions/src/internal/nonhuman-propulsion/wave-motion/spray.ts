@@ -11,7 +11,7 @@ import type {
   IAutoMovieFluidSurface,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
-  IAutoMovieValidation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
@@ -37,7 +37,7 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,
-): IAutoMovieValidation<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError> {
+): IAutoMovieResult<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError> {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
   const domainCheck: IAutoMovieConstraintValidation =
     AutoMovieEngineFluid.validateFluidDomain({ domain });
@@ -134,7 +134,7 @@ export function spray(
   return {
     success: true,
     ...advice,
-    data: {
+    value: {
       start,
       end,
       at: (

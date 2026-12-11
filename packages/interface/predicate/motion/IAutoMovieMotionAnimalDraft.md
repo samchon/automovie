@@ -44,7 +44,7 @@ The result returns the plans their owners produced. It creates no second motion 
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-Success carries both plans. Failures identify the rejected animal course, hitch or vehicle constraints.
+Success carries both plans in `value`. The `errors` array identifies a rejected animal course, hitch or vehicle constraint.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -52,4 +52,4 @@ The result uses the shared success discriminant and preserves the component erro
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-One existing validation envelope reports the joint draft operation.
+One shared SDK result reports the joint draft operation.

@@ -35,7 +35,7 @@ export function prepareAnimalDraft<
     };
   }
   if (!moved.success) return moved;
-  const { plan } = moved.data;
+  const { plan } = moved.value;
   const cart: IAutoMovieMotionVehicleDrive.IResult<Cart> =
     AutoMovieMotionVehicle.tow({
       ...props.cart,
@@ -49,6 +49,6 @@ export function prepareAnimalDraft<
   ];
   const notes = warnings.length === 0 ? {} : { warnings };
   return cart.success
-    ? { success: true, data: { animal: moved.data, cart: cart.data }, ...notes }
+    ? { success: true, value: { animal: moved.value, cart: cart.value }, ...notes }
     : { success: false, errors: cart.errors, ...notes };
 }

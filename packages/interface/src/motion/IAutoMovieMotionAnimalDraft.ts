@@ -1,5 +1,5 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionLegged } from "./IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedMoved } from "./IAutoMovieMotionLeggedMoved";
@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionAnimalDraft {
     Effector extends string,
     Animal extends string,
     Cart extends string,
-  > = IAutoMovieValidation<
+  > = IAutoMovieResult<
     IPlans<Gait, Effector, Animal, Cart>,
     IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError
   >;
