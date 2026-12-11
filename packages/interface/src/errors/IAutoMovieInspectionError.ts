@@ -1,3 +1,4 @@
+import type { IAutoMovieCaptureAdmissionError } from "./IAutoMovieCaptureAdmissionError";
 import type { IAutoMovieCaptureClockError } from "./IAutoMovieCaptureClockError";
 import type { IAutoMovieCaptureObservationError } from "./IAutoMovieCaptureObservationError";
 import type { IAutoMovieDeliveryDecodeError } from "./IAutoMovieDeliveryDecodeError";
@@ -12,6 +13,7 @@ import type { IAutoMovieRetainedRootError } from "./IAutoMovieRetainedRootError"
 
 /** Inspection failures, narrowed by kind and capture-record operation. */
 export type IAutoMovieInspectionError =
+  | IAutoMovieCaptureAdmissionError
   | IAutoMovieCaptureClockError
   | IAutoMovieCaptureObservationError
   | IAutoMovieDeliveryDecodeError

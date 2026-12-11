@@ -22,6 +22,7 @@ import { compareWorldRoots } from "./compareWorldRoots";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 import { planRenderCapture } from "./planRenderCapture";
 import { run } from "./run";
+import { requireVideoValue } from "../test/requireVideoValue";
 
 interface ICapture {
   readonly name: string;
@@ -88,7 +89,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
     marks: [],
     ...(cue === undefined ? {} : { playedCues: [event(0, 0.25, 0.125), cue] }),
   };
-  const plan: IAutoMovieCapturePlan = planRenderCapture({
+  const plan: IAutoMovieCapturePlan = requireVideoValue(planRenderCapture({
     request: parseCapturePlanRequest(
       new URLSearchParams(
         cue === undefined ? `at=${props.second}&trail=hero` : `cue=${cue.id}&entry=${cue.entry}&trail=hero`,
@@ -96,7 +97,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
     ),
     subject,
     cuts: [],
-  });
+  }));
   const authored: Uint8Array = text(props.name);
   const beforeSha256: string = sha256(authored);
   const source: Root.ISource = {
@@ -166,7 +167,7 @@ async function capture(props: ICapture): Promise<Root.IInput> {
     revision: props.name,
     match: "cell",
     ...(props.withoutSeal === true ? {} : { section: { worldRoot: source } }),
-  });
+  }).then(requireVideoValue);
   const record: Uint8Array = memory.files.get("out/record.json") ?? new Uint8Array(0);
   const manifest: Root.IManifest = {
     version: 1,

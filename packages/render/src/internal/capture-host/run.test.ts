@@ -20,6 +20,7 @@ import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 import { planRenderCapture } from "./planRenderCapture";
 import { run } from "./run";
+import { requireVideoValue } from "../test/requireVideoValue";
 
 type Draw = (cell: IAutoMovieCaptureCell) => Promise<IAutoMovieCaptureDrawing>;
 
@@ -167,11 +168,11 @@ function pair(drawn: string[]): IScene {
 }
 
 function planOf(scene: IScene): IAutoMovieCapturePlan {
-  return planRenderCapture({
+  return requireVideoValue(planRenderCapture({
     request: parseCapturePlanRequest(new URLSearchParams(scene.request)),
     subject: scene.subject,
     cuts: [],
-  });
+  }));
 }
 
 /** Plan the scene and run it into the root of the storage. */
@@ -195,7 +196,7 @@ async function capture(
     revision: "abc123",
     match: "cell",
     ...(resume === undefined ? {} : { resume }),
-  });
+  }).then(requireVideoValue);
 }
 
 /** A journaled run of source `s1` killed while it writes the still `still`. */

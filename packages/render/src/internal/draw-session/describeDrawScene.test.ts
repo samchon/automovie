@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { throwsError } from "@automovie/config";
 import type {
   IAutoMovieCaptureCell,
-  IAutoMovieCapturePlan,
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDrawable,
   IAutoMovieMixFilmSound,
@@ -27,6 +25,8 @@ import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { describeDrawScene } from "./describeDrawScene";
+import { requireVideoValue } from "../test/requireVideoValue";
+import { captureRefusalReason } from "../test/captureRefusalReason";
 
 /**
  * Capture can request declared kinds that appear after an empty opening,
@@ -137,25 +137,25 @@ test("admits kinds declared before they appear without seeking or inventing mark
     new URLSearchParams("at=1&trail=actor&marks=trail/route"),
   );
   assert.equal(
-    AutoMovieRenderCapture.plan({ request, subject: authored, cuts: [] }).cells
+    requireVideoValue(AutoMovieRenderCapture.plan({ request, subject: authored, cuts: [] })).cells
       .length,
     1,
   );
-  assert.throws(
-    () => AutoMovieRenderCapture.plan({ request, subject: undeclared, cuts: [] }),
+  assert.match(
+    captureRefusalReason(AutoMovieRenderCapture.plan({ request, subject: undeclared, cuts: [] })),
     /Mark pattern "trail\/route"/u,
   );
   assert.deepEqual([seeks, sourceReads], [0, 0]);
 
   // A grid capture is planned on any subject: the instrument measures its kinds.
   assert.equal(
-    AutoMovieRenderCapture.plan({
+    requireVideoValue(AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(
         new URLSearchParams("at=1&grid=-1,-1,1,1&marks=grid"),
       ),
       subject: undeclared,
       cuts: [],
-    }).cells.length,
+    })).cells.length,
     1,
   );
 });
@@ -252,7 +252,7 @@ describe("stable identities", (): void => {
     );
 
     // 2. The build-up is admitted by identity and staged.
-    function plan(of: IAutoMovieCaptureSubject): IAutoMovieCapturePlan {
+    function plan(of: IAutoMovieCaptureSubject): ReturnType<typeof AutoMovieRenderCapture.plan> {
       return AutoMovieRenderCapture.plan({
         request: AutoMovieRenderCapture.parsePlanRequest(
           new URLSearchParams("at=1&shade=clay&stages=color"),
@@ -262,13 +262,13 @@ describe("stable identities", (): void => {
       });
     }
     const blue: number = AutoMovieRenderInspectionPalette.stage[0]!.color;
-    const foundation: IAutoMovieCaptureCell = plan(subject).cells[0]!;
+    const foundation: IAutoMovieCaptureCell = requireVideoValue(plan(subject)).cells[0]!;
     assert.deepEqual([foundation.stage?.id, foundation.request.hide, foundation.request.color],
       ["foundation", ["shed/roof"], [{ pattern: "shed/slab", color: blue }]],
     );
-    assert.ok(throwsError(
-        () =>
-          plan({
+    assert.match(
+      captureRefusalReason(
+        plan({
             ...subject,
             drawables: subject.drawables.map(
               ({
@@ -277,9 +277,9 @@ describe("stable identities", (): void => {
               }: IAutoMovieInspectionDrawable): IAutoMovieInspectionDrawable =>
                 drawable,
             ),
-          }),
-        "match no drawn object: shed/slab, shed/roof",
+        }),
       ),
+      /match no drawn object: shed\/slab, shed\/roof/u,
     );
 
     // 3. The cell's request reaches the drawn meshes.

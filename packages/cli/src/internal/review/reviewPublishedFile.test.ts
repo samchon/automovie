@@ -215,12 +215,14 @@ describe("reviewPublishedFile", () => {
         const values: Map<string, string> = AutoMovieRenderCapture.readArguments(args);
         const out: string = values.get("out")!;
         for (const key of ["out", "module", "props"]) values.delete(key);
-        const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+        const planned = AutoMovieRenderCapture.plan({
           request: AutoMovieRenderCapture.parsePlanRequest(values),
           subject: { name: "scene", durationSeconds: 1, fps: 24, width: 4, height: 2, views: [], drawables: [], marks: [] },
           cuts: [],
         });
-        await AutoMovieRenderCapture.run({
+        assert.ok(planned.success, JSON.stringify(planned));
+        const plan: IAutoMovieCapturePlan = planned.value;
+        const captured = await AutoMovieRenderCapture.run({
           plan,
           draw: async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
             picture: { width: 4, height: 2, pixels: new Uint8ClampedArray(4 * 2 * 4).fill(255) },
@@ -251,6 +253,7 @@ describe("reviewPublishedFile", () => {
           revision: "r",
           match: "cell",
         });
+        assert.ok(captured.success, JSON.stringify(captured));
         const file: string = path.join(out, "record.json");
         return { file, text: await fs.readFile(file, "utf8") };
       };

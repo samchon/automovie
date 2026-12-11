@@ -185,12 +185,14 @@ describe("inspectProductionCheckCapture", () => {
     hasFinding: (seconds: number) => boolean = (): boolean => false,
     retimed: boolean = false,
   ): Promise<Extract<IAutoMovieCaptureRecord, { state: "complete" }>> {
-    const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+    const planned = AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(new URLSearchParams(query)),
       subject: { ...picture, name: "walk", durationSeconds: 4, fps: 2, views: ["front"], drawables: [], marks: [] },
       cuts: [],
     });
-    return AutoMovieRenderCapture.run({
+    assert.ok(planned.success, JSON.stringify(planned));
+    const plan: IAutoMovieCapturePlan = planned.value;
+    const captured = await AutoMovieRenderCapture.run({
       plan,
       draw: async (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> => ({
         picture: { ...picture, pixels: picture.pixels.slice() },
@@ -227,6 +229,8 @@ describe("inspectProductionCheckCapture", () => {
       revision,
       match: "cell",
     });
+    assert.ok(captured.success, JSON.stringify(captured));
+    return captured.value;
   }
 
   test("scopes compared rounds to the selected native frame, a retimed shot and an off-grid instant", async () => {

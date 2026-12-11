@@ -1,12 +1,15 @@
 import type {
   IAutoMovieAssertCaptureClockExpected,
   IAutoMovieAssertCaptureClockHost,
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestEntry,
   IAutoMovieCaptureRequestSource,
   IAutoMovieCaptureSubject,
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionViewError,
   IAutoMoviePlanVideoFramesProps,
   IAutoMoviePlaybackEvent,
   IAutoMovieResult,
@@ -97,7 +100,7 @@ export namespace AutoMovieRenderCapture {
    */
   export function plan(
     props: IAutoMovieCapturePlanProps,
-  ): IAutoMovieCapturePlan {
+  ): IAutoMovieResult<IAutoMovieCapturePlan, IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError, null> {
     return planRenderCapture(props);
   }
 
@@ -120,7 +123,7 @@ export namespace AutoMovieRenderCapture {
       "name" | "durationSeconds" | "playedCues"
     >,
     cue: IAutoMovieCapturePlanRequest.ICue,
-  ): Readonly<IAutoMoviePlaybackEvent> {
+  ): IAutoMovieResult<Readonly<IAutoMoviePlaybackEvent>, IAutoMovieCaptureAdmissionError, null> {
     return resolveCaptureCue(subject, cue);
   }
 

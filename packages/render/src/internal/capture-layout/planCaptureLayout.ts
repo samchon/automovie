@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureLayoutProps,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
 import { countRasterSheetLines } from "../raster-processing/countRasterSheetLines";
 import { measureRasterSheetCaption } from "../raster-processing/measureRasterSheetCaption";
 import { CAPTURE_LAYOUT_EPSILON } from "./CAPTURE_LAYOUT_EPSILON";
@@ -35,7 +38,8 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  * cells to fit; only then does a cell fall under `smallest`, because a reader
  * would downsize a larger sheet anyway.
  *
- * It throws for a raster, count or group that is not a positive whole number.
+ * Report a raster, count or group that is not a positive whole number,
+ * or a reader budget that cannot fit the planned cells.
  *
  * ```ts
  * planCaptureLayout({
@@ -51,7 +55,7 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  */
 export function planCaptureLayout(
   props: IAutoMovieCaptureLayoutProps,
-): IAutoMovieCaptureLayout {
+): IAutoMovieResult<IAutoMovieCaptureLayout, IAutoMovieCaptureAdmissionError, null> {
   const { width, height, count, budget } = props;
   for (const [key, value] of Object.entries({
     width,
@@ -59,9 +63,22 @@ export function planCaptureLayout(
     count,
     group: props.group,
   }))
-    if (value <= 0)
-      throw new Error(
+    if (!Number.isSafeInteger(value) || value <= 0)
+      return refuseCaptureAdmission(
+        "layout", key, value, "A positive whole number.",
         `A capture layout's ${key} ${value} is not a positive whole number`,
+        "Supply a positive raster and a nonempty capture plan.",
+      );
+  for (const [key, value] of Object.entries({
+    longest: budget.longest,
+    pixels: budget.pixels,
+    smallest: budget.smallest,
+  }))
+    if (!Number.isSafeInteger(value) || value <= 0)
+      return refuseCaptureAdmission(
+        "layout", `request.budget.${key}`, value, "A positive whole number.",
+        `A capture layout's ${key} budget ${value} is not a positive whole number`,
+        "Supply a positive reader budget.",
       );
 
   // The smallest cell the reader can read, never larger than the still.
@@ -166,15 +183,22 @@ export function planCaptureLayout(
   }
 
   if (best === null)
-    throw new Error("The capture budget cannot contain the requested cells and captions");
+    return refuseCaptureAdmission(
+      "layout", "request.budget", budget, "Room for a cell and its caption within the edge and area budgets.",
+      "The capture budget cannot contain the requested cells and captions",
+      "Increase the reader's longest edge or pixel budget.",
+    );
   return {
-    cell: { width: best.width, height: best.cell },
-    caption: best.strip.height,
-    lines: best.strip.lines,
-    columns: best.columns,
-    rows: best.rows,
-    perSheet,
-    sheets,
-    reduction: budget.reduction,
+    success: true,
+    value: {
+      cell: { width: best.width, height: best.cell },
+      caption: best.strip.height,
+      lines: best.strip.lines,
+      columns: best.columns,
+      rows: best.rows,
+      perSheet,
+      sheets,
+      reduction: budget.reduction,
+    },
   };
 }

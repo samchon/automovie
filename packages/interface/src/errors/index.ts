@@ -21,6 +21,7 @@ export type * from "./IAutoMovieErrorLocation";
 export type * from "./IAutoMovieErrorRange";
 export type * from "./IAutoMovieGeometryError";
 export type * from "./IAutoMovieInspectionError";
+export type * from "./IAutoMovieCaptureAdmissionError";
 export type * from "./IAutoMovieCaptureClockError";
 export type * from "./IAutoMovieCaptureObservationError";
 export type * from "./IAutoMovieDeliveryDecodeError";

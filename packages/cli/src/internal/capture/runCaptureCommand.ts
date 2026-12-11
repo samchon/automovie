@@ -118,6 +118,7 @@ export async function runCaptureCommand(
   let sealed: IWorldRootSealWritten | undefined;
   let drawn: (() => void) | undefined;
   let reused: number = 0;
+  let comparisonRefused: boolean = false;
   const module: string | null = options.module;
   if (options.file !== null) {
     // A video file: probe it, then capture its own frames.
@@ -150,7 +151,8 @@ export async function runCaptureCommand(
           "-",
         ]),
       );
-    record = await render.AutoMovieRenderCapture.runVideo({
+    const captured: Awaited<ReturnType<typeof render.AutoMovieRenderCapture.runVideo>> =
+      await render.AutoMovieRenderCapture.runVideo({
       file,
       subject: { name, ...probe },
       streamIndex: probe.streamIndex,
@@ -178,6 +180,14 @@ export async function runCaptureCommand(
       },
       revision: readProductionRevision(root),
     });
+    for (const { reason } of captured.warnings ?? [])
+      process.stderr.write(`${reason}\n`);
+    if (!captured.success) {
+      for (const { reason } of captured.errors) process.stderr.write(`${reason}\n`);
+      if (captured.value === null) return 1;
+      comparisonRefused = true;
+    }
+    record = captured.value;
     backend = `ffmpeg ${ffmpeg}`;
   } else if (module !== null) {
     // A drawn subject, through the draw page in headless Chromium.
@@ -243,9 +253,12 @@ export async function runCaptureCommand(
           ? {}
           : { section: { worldRoot: seal.section.worldRoot } }),
       });
+      for (const { reason } of captured.warnings ?? [])
+        process.stderr.write(`${reason}\n`);
       if (!captured.success) {
         for (const { reason } of captured.errors) process.stderr.write(`${reason}\n`);
-        return 1;
+        if (captured.value === null) return 1;
+        comparisonRefused = true;
       }
       record = captured.value;
     } finally {
@@ -282,7 +295,7 @@ export async function runCaptureCommand(
   const output: string = `${lines.join("\n")}\n`;
   drawn?.();
   write(output);
-  return record.rows.every(
+  return !comparisonRefused && record.rows.every(
     (row: IAutoMovieCaptureCellRecord): boolean => row.success,
   )
     ? 0

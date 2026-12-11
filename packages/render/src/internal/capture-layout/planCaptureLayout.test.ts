@@ -5,10 +5,16 @@ import type {
   IAutoMovieCaptureLayoutProps,
 } from "@automovie/interface";
 
+import { captureRefusalReason } from "../test/captureRefusalReason";
+import { requireVideoValue } from "../test/requireVideoValue";
 import { planCaptureLayout } from "./planCaptureLayout";
 
 describe("planCaptureLayout", (): void => {
   function plan(patch: Partial<IAutoMovieCaptureLayoutProps>): IAutoMovieCaptureLayout {
+    return requireVideoValue(layout(patch));
+  }
+
+  function layout(patch: Partial<IAutoMovieCaptureLayoutProps>): ReturnType<typeof planCaptureLayout> {
     return planCaptureLayout({
       width: 1280,
       height: 720,
@@ -92,6 +98,7 @@ describe("planCaptureLayout", (): void => {
       [{ count: 0 }, /count 0 is not a positive whole number/u],
       [{ group: 0 }, /group 0 is not a positive whole number/u],
     ];
-    for (const [patch, message] of refusals) assert.throws((): unknown => plan(patch), message);
+    for (const [patch, message] of refusals)
+      assert.match(captureRefusalReason(layout(patch)), message);
   });
 });

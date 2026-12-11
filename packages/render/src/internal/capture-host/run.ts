@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellRecord,
-  IAutoMovieCaptureComparison,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
   IAutoMovieRasterImage,
+  IAutoMovieResult,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
@@ -90,7 +91,7 @@ import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
  */
 export async function run(
   props: IAutoMovieRunCaptureProps,
-): Promise<IAutoMovieCaptureCompleteRecord> {
+): Promise<IAutoMovieResult<IAutoMovieCaptureCompleteRecord, IAutoMovieCaptureAdmissionError>> {
   const { plan } = props;
   const { layout, subject, request } = plan;
   const { folder } = props;
@@ -355,7 +356,7 @@ export async function run(
             ): number => left.time.filmTime - right.time.filmTime,
           ),
         );
-  const comparison: IAutoMovieCaptureComparison | null =
+  const comparison: Awaited<ReturnType<typeof compareRounds>> | null =
     request.compare === null
       ? null
       : await compareRounds({
@@ -370,7 +371,7 @@ export async function run(
         });
   // A complete folder holds what an unjournaled capture writes, nothing more.
   await journal?.clear();
-  return folder.close({
+  const value: IAutoMovieCaptureCompleteRecord = await folder.close({
     subject: {
       name: subject.name,
       durationSeconds: subject.durationSeconds,
@@ -387,9 +388,11 @@ export async function run(
     ...(plan.playedCue === undefined ? {} : { playedCue: plan.playedCue }),
     rows,
     sheets,
-    comparison,
+    comparison: comparison?.value ?? null,
+    ...(comparison !== null && !comparison.success ? { comparisonErrors: comparison.errors } : {}),
     video: props.video ?? null,
     section: props.section ?? null,
     ...(diagnostics === undefined ? {} : { diagnostics }),
   });
+  return comparison === null ? { success: true, value } : { ...comparison, value };
 }

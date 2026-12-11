@@ -33,6 +33,7 @@ import {
 import { planGuidePassOutputs } from "../internal/capture-guides/planGuidePassOutputs";
 import { createCaptureMemory } from "../internal/test/render/capture/createCaptureMemory";
 import { nrows } from "../internal/test/render/nrows";
+import { requireVideoValue } from "../internal/test/requireVideoValue";
 
 describe("motion trails", (): void => {
   /**
@@ -221,7 +222,7 @@ describe("motion trails", (): void => {
     async function capture(evidence: typeof tracks, selectTrail: boolean = true) {
       tracks = evidence;
       const memory = createCaptureMemory();
-      const plan = AutoMovieRenderCapture.plan({
+      const plan = requireVideoValue(AutoMovieRenderCapture.plan({
         request: AutoMovieRenderCapture.parsePlanRequest(
           new URLSearchParams(
             selectTrail ? "at=1.5&trail=walker&reach=.25&ticks=4" : "at=1.5",
@@ -229,7 +230,7 @@ describe("motion trails", (): void => {
         ),
         subject: session.subject,
         cuts: [],
-      });
+      }));
       const result = await AutoMovieRenderCapture.run({
         plan,
         draw: (cell) => session.drawing(cell, plan),
@@ -241,7 +242,7 @@ describe("motion trails", (): void => {
         }),
         revision: "same-source",
         match: "cell",
-      });
+      }).then(requireVideoValue);
       const bytes: string = memory.text("capture/record.json");
       const record = JSON.parse(bytes) as typeof result;
       const row = record.rows[0];
@@ -634,13 +635,13 @@ describe("finding diff", (): void => {
       fps: number = SUBJECT.fps,
       shotSeconds?: (seconds: number) => number,
     ): Promise<IAutoMovieCaptureFindingDiff | undefined> {
-      const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+      const plan: IAutoMovieCapturePlan = requireVideoValue(AutoMovieRenderCapture.plan({
         request: AutoMovieRenderCapture.parsePlanRequest(
           new URLSearchParams(text),
         ),
         subject: { ...SUBJECT, fps },
         cuts: [],
-      });
+      }));
       const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
         await AutoMovieRenderCapture.run({
           plan,
@@ -678,7 +679,7 @@ describe("finding diff", (): void => {
           }),
           revision: "r",
           match: "cell",
-        });
+        }).then(requireVideoValue);
       return record.comparison?.findings;
     }
     function finding(
@@ -1166,13 +1167,13 @@ describe("run order", (): void => {
   test("writes every still, sheet and record in order under the round's root", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
     function plan(text: string): IAutoMovieCapturePlan {
-      return AutoMovieRenderCapture.plan({
+      return requireVideoValue(AutoMovieRenderCapture.plan({
         request: AutoMovieRenderCapture.parsePlanRequest(
           new URLSearchParams(text),
         ),
         subject: SUBJECT,
         cuts: [],
-      });
+      }));
     }
     const drawn: string[] = [];
     async function draw(
@@ -1210,7 +1211,7 @@ describe("run order", (): void => {
         }),
         revision: "abc123",
         match: "cell",
-      });
+      }).then(requireVideoValue);
     }
 
     // 1. The order of calls.
@@ -1434,7 +1435,7 @@ describe("failed cells", (): void => {
    */
   test("records a failed cell and marks it on the sheet without stopping the run", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = createCaptureMemory();
-    const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+    const plan: IAutoMovieCapturePlan = requireVideoValue(AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(
         new URLSearchParams("at=0.5,1,1.5"),
       ),
@@ -1449,7 +1450,7 @@ describe("failed cells", (): void => {
         marks: [],
       },
       cuts: [],
-    });
+    }));
     function fill(width: number, height: number): IAutoMovieRasterImage {
       const pixels: Uint8ClampedArray = new Uint8ClampedArray(width * height * 4);
       for (let offset: number = 0; offset < pixels.length; offset += 4)
@@ -1479,7 +1480,7 @@ describe("failed cells", (): void => {
         }),
         revision: "r",
         match: "cell",
-      });
+      }).then(requireVideoValue);
     assert.deepEqual([...memory.files.keys()].sort((a: string, b: string): number =>
         a < b ? -1 : a > b ? 1 : 0,
       ),
@@ -1589,13 +1590,13 @@ describe("graphics plate", (): void => {
       drawables: [],
       marks: [],
     };
-    const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+    const plan: IAutoMovieCapturePlan = requireVideoValue(AutoMovieRenderCapture.plan({
       request: AutoMovieRenderCapture.parsePlanRequest(
         new URLSearchParams("at=0&passes=beauty,graphics"),
       ),
       subject,
       cuts: [],
-    });
+    }));
     await AutoMovieRenderCapture.run({
       plan,
       draw: async (): Promise<IAutoMovieCaptureDrawing> => ({
@@ -1611,7 +1612,7 @@ describe("graphics plate", (): void => {
       }),
       revision: "r",
       match: "cell",
-    });
+    }).then(requireVideoValue);
     function still(pass: string): Uint8Array {
       return [...memory.files].find(([path]: [string, Uint8Array]): boolean =>
         path.endsWith(`-${pass}.png`),
@@ -1734,16 +1735,16 @@ describe("video pairing", (): void => {
         root: "out",
         run: runner(report, held),
         revision: "r",
-      });
+      }).then(requireVideoValue);
     }
 
     /** Write a round that draws the source in a different backend. */
     async function source(text: string): Promise<void> {
-      const plan: IAutoMovieCapturePlan = AutoMovieRenderCapture.plan({
+      const plan: IAutoMovieCapturePlan = requireVideoValue(AutoMovieRenderCapture.plan({
         request: request(text),
         subject: SOURCE,
         cuts: [],
-      });
+      }));
       await AutoMovieRenderCapture.run({
         plan,
         folder: await AutoMovieRenderCaptureFolder.open({
@@ -1761,7 +1762,7 @@ describe("video pairing", (): void => {
           labels: [],
           backend: "swiftshader",
         }),
-      });
+      }).then(requireVideoValue);
     }
     await source("rate=2&round=source");
 

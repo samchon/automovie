@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
@@ -153,8 +155,14 @@ export function mountInspectorScene(
     let seconds: number;
     try {
       assertInspectorRaster(props.name, instance);
+      const first: ReturnType<typeof firstSecond> = firstSecond(wanted, instance);
+      if (!first.success) {
+        if (!disposed) report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
+        instance.dispose();
+        return;
+      }
       playhead.setDuration(instance.durationSeconds);
-      playhead.seek(firstSecond(wanted, instance));
+      playhead.seek(first.value);
       seconds = playhead.getSnapshot().seconds;
       await instance.seek(seconds);
     } catch (error) {
@@ -595,9 +603,10 @@ export function mountInspectorScene(
   function firstSecond(
     request: IAutoMovieCapturePlanRequest,
     instance: IAutoMovieRenderDrawScene,
-  ): number {
-    if (request.cue === undefined) return firstInspectorSecond(request);
-    return AutoMovieRenderCapture.resolveCue(
+  ): IAutoMovieResult<number, IAutoMovieCaptureAdmissionError, null> {
+    if (request.cue === undefined)
+      return { success: true, value: firstInspectorSecond(request) };
+    const cue: ReturnType<typeof AutoMovieRenderCapture.resolveCue> = AutoMovieRenderCapture.resolveCue(
       {
         name: props.name,
         durationSeconds: instance.durationSeconds,
@@ -606,7 +615,8 @@ export function mountInspectorScene(
           : { playedCues: instance.playedCues }),
       },
       request.cue,
-    ).globalTime;
+    );
+    return cue.success ? { ...cue, value: cue.value.globalTime } : cue;
   }
   return {
     apply: (request: IAutoMovieCapturePlanRequest): void => {
@@ -616,16 +626,17 @@ export function mountInspectorScene(
       const now: IInspectorLive | undefined = live;
       if (now === undefined) return;
 
-      let nextSecond: number;
-      let previousSecond: number;
-      try {
-        nextSecond = firstSecond(request, now.instance);
-        previousSecond = firstSecond(now.applied, now.instance);
-      } catch (error) {
+      const next: ReturnType<typeof firstSecond> = firstSecond(request, now.instance);
+      const prior: ReturnType<typeof firstSecond> = firstSecond(now.applied, now.instance);
+      const refused = next.success ? (prior.success ? undefined : prior) : next;
+      if (!next.success || !prior.success) {
         wanted = now.applied;
-        report.refused(now.applied, messageOfInspectorError(error));
+        const findings: readonly IAutoMovieCaptureAdmissionError[] = refused?.errors ?? [];
+        report.refused(now.applied, findings.map(({ reason }) => reason).join("\n"), findings);
         return;
       }
+      const nextSecond: number = next.value;
+      const previousSecond: number = prior.value;
 
       if (request.inspection.trail.length === 0)
         clearTrails(playhead.getSnapshot().seconds);

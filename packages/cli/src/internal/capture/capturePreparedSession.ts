@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionViewError,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -25,8 +28,13 @@ export async function capturePreparedSession(
   host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
   session: Pick<AutoMovieRenderDrawSession, "subject" | "speak" | "drawing" | "close">,
   props: IAutoMovieCliCaptureHostInput,
-): Promise<IAutoMovieResult<IAutoMovieCaptureCompleteRecord, IAutoMovieVideoEncodingError, null>> {
+): Promise<IAutoMovieResult<
+  IAutoMovieCaptureCompleteRecord,
+  IAutoMovieVideoEncodingError | IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError,
+  IAutoMovieCaptureCompleteRecord | null
+>> {
   const { render }: Pick<IOpenedCaptureHost, "render"> = host;
+  const warnings: (IAutoMovieVideoEncodingError | IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError)[] = [];
   try {
     const root: string = resolveCaptureFolder(
       host.root,
@@ -46,6 +54,7 @@ export async function capturePreparedSession(
       const rate: IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null> =
         render.AutoMovieRenderVideo.frameRate(fps);
       if (!rate.success) return rate;
+      warnings.push(...(rate.warnings ?? []));
       const frameRate: IAutoMovieProductionFrameRate = rate.value;
       const dialogue: Awaited<ReturnType<typeof render.AutoMovieRenderAudio.admitDialogue>> =
         await render.AutoMovieRenderAudio.admitDialogue({
@@ -54,7 +63,9 @@ export async function capturePreparedSession(
           totalFrames: Math.round(durationSeconds * fps),
           read: (file: string): Promise<Uint8Array> => fs.readFile(path.resolve(host.root, file)),
         });
-      if (!dialogue.success) return { ...dialogue, value: null };
+      warnings.push(...(dialogue.warnings ?? []));
+      if (!dialogue.success)
+        return { ...dialogue, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
       await session.speak(
         render.AutoMovieRenderAudio.planDialogueMouths({
           lines: dialogue.value,
@@ -63,11 +74,15 @@ export async function capturePreparedSession(
         }),
       );
     }
-    const plan: IAutoMovieCapturePlan = render.AutoMovieRenderCapture.plan({
+    const planned: ReturnType<typeof render.AutoMovieRenderCapture.plan> = render.AutoMovieRenderCapture.plan({
       request: props.request,
       subject: session.subject,
       cuts: [],
     });
+    warnings.push(...(planned.warnings ?? []));
+    if (!planned.success)
+      return { ...planned, ...(warnings.length === 0 ? {} : { warnings }) };
+    const plan: IAutoMovieCapturePlan = planned.value;
     const folder: AutoMovieRenderCaptureFolder =
       await render.AutoMovieRenderCaptureFolder.open({
         storage: props.storage ?? fs,
@@ -80,7 +95,7 @@ export async function capturePreparedSession(
       host.observe,
       "capture-run",
     );
-    const record: IAutoMovieCaptureCompleteRecord =
+    const captured: Awaited<ReturnType<typeof render.AutoMovieRenderCapture.run>> =
       await render.AutoMovieRenderCapture.run({
         plan,
         draw: (
@@ -93,7 +108,8 @@ export async function capturePreparedSession(
         ...(props.resume === undefined ? {} : { resume: props.resume }),
       });
     completed?.();
-    return { success: true, value: record };
+    warnings.push(...(captured.warnings ?? []));
+    return { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };
   } finally {
     await session.close();
   }

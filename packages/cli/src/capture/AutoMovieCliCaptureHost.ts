@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureFolderOpenProps,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
+  IAutoMovieConstraintError,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieInspectionViewError,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
@@ -76,7 +79,11 @@ export class AutoMovieCliCaptureHost {
    */
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
-  ): Promise<IAutoMovieResult<IAutoMovieCaptureCompleteRecord, IAutoMovieVideoEncodingError, null>> {
+  ): Promise<IAutoMovieResult<
+    IAutoMovieCaptureCompleteRecord,
+    IAutoMovieVideoEncodingError | IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError,
+    IAutoMovieCaptureCompleteRecord | null
+  >> {
     const session: AutoMovieRenderDrawSession = await this.session({
       subject: props.request.subject,
       props: props.props,
@@ -221,19 +228,23 @@ export namespace AutoMovieCliCaptureHost {
      * Admit capture layout before any drawing.
      *
      * @param props The request and the subject it is checked against.
-     * @returns The plan's cells and layout.
+     * @returns The plan's cells and layout or its admission findings.
      */
-    plan(props: IAutoMovieCapturePlanProps): IAutoMovieCapturePlan;
+    plan(props: IAutoMovieCapturePlanProps): IAutoMovieResult<
+      IAutoMovieCapturePlan,
+      IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError,
+      null
+    >;
 
     /**
      * Draw the plan and publish its stills, contact sheets and record.
      *
      * @param props The plan, the draw function and the folder.
-     * @returns The capture's complete record.
+     * @returns The capture record, with a finding if the comparison was refused.
      */
     run(
       props: IAutoMovieRunCaptureProps,
-    ): Promise<IAutoMovieCaptureCompleteRecord>;
+    ): Promise<IAutoMovieResult<IAutoMovieCaptureCompleteRecord, IAutoMovieCaptureAdmissionError>>;
   }
 
   /** The folder operation of `AutoMovieRenderCaptureFolder`. */
