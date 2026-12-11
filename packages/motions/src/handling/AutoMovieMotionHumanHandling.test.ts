@@ -781,7 +781,7 @@ describe("handling pick up round rail reach", () => {
     );
     const bench = AutoMovieMotionHumanObject.prop(
       "bench",
-      AutoMovieArchetypeTable.create({ kind: "workbench", height: BENCH_HEIGHT }),
+      requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "workbench", height: BENCH_HEIGHT })),
       { at: { x: 0, y: 0, z: 0.37 }, yaw: 0, fixed: true },
     );
     const film: AutoMovieMotionHumanPerformance =
@@ -1245,7 +1245,7 @@ describe("handling selective set down", () => {
   /** Stage the bench, the three dice and the episode chains once for the describe. */
   async function prepareStage() {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const bench = AutoMovieArchetypeTable.create({ kind: "workbench" });
+    const bench = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "workbench" }));
     const benchAt: IAutoMovieVector3 = { x: 0, y: 0, z: 0.72 };
     const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       benchAt,

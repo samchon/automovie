@@ -23,6 +23,7 @@ import {
   AutoMovieMotionProp,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () => {
   /**
@@ -56,7 +57,7 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     });
     const knife = AutoMovieMotionHumanObject.prop(
       "knife",
-      AutoMovieArchetypeSword.create({ kind: "knife" }),
+      requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "knife" })),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
     );
     const staged: IAutoMovieMotionHumanSheath.IStaging = AutoMovieMotionProp.sheathe(
