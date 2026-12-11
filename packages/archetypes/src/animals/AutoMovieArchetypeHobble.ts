@@ -19,13 +19,12 @@ export namespace AutoMovieArchetypeHobble {
    *
    * @param cannon The radius of the cannon the cuffs close round, metres.
    * @param params The strap's length and the model's id.
-   * @returns The hobble.
-   * @throws {RangeError} For a nonpositive cannon radius or strap length.
+   * @returns The fitted hobble or findings about the cannon radius and cuff clearance.
    */
   export function create(
     cannon: number,
     params: AutoMovieArchetypeHobble.IParams,
-  ): AutoMovieArchetype<never, never> {
+  ): AutoMovieArchetype.IConstruction<never, never> {
     return createHobble(cannon, params);
   }
 

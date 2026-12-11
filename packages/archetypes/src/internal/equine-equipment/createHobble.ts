@@ -5,11 +5,14 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
 import { EQUINE_HOBBLE_STRAP } from "./EQUINE_HOBBLE_STRAP";
 import { emitAnnularFitting } from "./emitAnnularFitting";
 import { prepareAnnularFitting } from "./prepareAnnularFitting";
+import { refuseEquipmentLength } from "./refuseEquipmentLength";
 
 /**
  * A fore hobble: a cuff round each foreleg's cannon and a strap between them.
@@ -26,17 +29,20 @@ import { prepareAnnularFitting } from "./prepareAnnularFitting";
  * radius and the mass are authored.
  * @param cannon The radius of the cannon the cuffs close round, metres.
  * @param params The strap's length and the model's id.
- * @returns The hobble.
- * @throws {RangeError} For a nonpositive cannon radius or strap length.
+ * @returns The fitted hobble or findings about its sizing inputs.
  */
 export function createHobble(
   cannon: number,
   params: AutoMovieArchetypeHobble.IParams,
-): AutoMovieArchetype<never, never> {
-  if (cannon <= 0 || params.strap <= 0)
-    throw new RangeError(
-      "A hobble closes round a cannon of positive radius with a strap of positive length",
-    );
+): AutoMovieArchetype.IConstruction<never, never> {
+  const errors: AutoMovieArchetypeRefusal[] = [];
+  const validCannon = Number.isFinite(cannon) && cannon > 0;
+  if (!validCannon) errors.push(refuseEquipmentLength("hobble", "cannon", cannon, 0));
+  const ring = validCannon ? cannon + EQUINE_HOBBLE_CUFF.thickness : 0;
+  const minimum = 2 * ring;
+  if (!Number.isFinite(params.strap) || params.strap <= minimum)
+    errors.push(refuseEquipmentLength("hobble", "strap", params.strap, minimum));
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const draw: AutoMovieArchetypeDrawSession<never> =
     new AutoMovieArchetypeDrawSession<never>("hobble", {}, undefined, {});
   const builder: AutoMovieArchetypeBuilder<never, never> =
@@ -46,11 +52,6 @@ export function createHobble(
       name: "hobble",
       draw,
     });
-  const ring: number = cannon + EQUINE_HOBBLE_CUFF.thickness;
-  if (params.strap <= 2 * ring)
-    throw new RangeError(
-      "A hobble's strap is longer than its two cuffs are wide",
-    );
   const half: number = params.strap / 2;
   const wall: readonly AutoMovieArchetypeConvexCell.ICell[] =
     prepareAnnularFitting(cannon, ring, EQUINE_HOBBLE_CUFF.width);
@@ -80,5 +81,5 @@ export function createHobble(
     { color: "#4a2f1b" },
     params.strap - 2 * ring,
   );
-  return builder.build(EQUINE_HOBBLE_MASS);
+  return { success: true, value: builder.build(EQUINE_HOBBLE_MASS) };
 }
