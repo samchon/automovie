@@ -30,6 +30,7 @@ export function measure<ErrorT extends IAutoMovieError>(
   let underflowingContribution: boolean = false;
   let overflowedContribution: boolean = false;
   let collapsedNode: boolean = false;
+  const warnings: ErrorT[] = [];
   if (endpoints)
     for (const piece of pieces) {
       const beginning = speed(piece.derivative, piece.domain.start);
@@ -49,7 +50,11 @@ export function measure<ErrorT extends IAutoMovieError>(
     overflowedContribution,
     collapsedNode,
   };
-  return checked === true ? { success: true, value } : value;
+  return checked !== true
+    ? value
+    : warnings.length === 0
+      ? { success: true, value }
+      : { success: true, value, warnings };
 
   /**
    * Observe each original norm without applying either public owner's failure
@@ -60,7 +65,13 @@ export function measure<ErrorT extends IAutoMovieError>(
     parameter: number,
   ): number | IAutoMovieResult.IFailure<null, ErrorT> {
     const sampled = read(parameter);
-    if ("success" in sampled && !sampled.success) return sampled;
+    if ("success" in sampled) {
+      if (!sampled.success)
+        return warnings.length === 0
+          ? sampled
+          : { ...sampled, warnings: [...warnings, ...(sampled.warnings ?? [])] };
+      if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
+    }
     const derivative: Readonly<AutoMovieVector3Tuple> =
       "success" in sampled ? sampled.value : sampled;
     const value: number = Math.hypot(
@@ -69,7 +80,7 @@ export function measure<ErrorT extends IAutoMovieError>(
       derivative[2],
     );
     // A finite XYZ derivative can overflow its speed.
-    overflowedDerivative ||= value === Infinity;
+    overflowedDerivative ||= !Number.isFinite(value);
     return value;
   }
 

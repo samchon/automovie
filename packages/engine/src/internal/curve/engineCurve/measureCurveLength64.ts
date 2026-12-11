@@ -13,23 +13,14 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
  * Estimate a curve's length and panel discrepancy in millimetres.
  *
  * Panels range from 1 to 1024, default 1. The caller sets convergence criteria.
- * Invalid arithmetic throws.
+ * Invalid arithmetic produces a measurement finding.
  */
-export function measureCurveLength64(
-  pieces: IAutoMovieMeasureCurveLength64.IPieces,
-  subdivisions?: number,
-): IAutoMovieCurveLengthMeasurement64;
-export function measureCurveLength64<ErrorT extends IAutoMovieError>(
-  pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
-  subdivisions: number,
-  checked?: true,
-): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null>;
-export function measureCurveLength64<ErrorT extends IAutoMovieError>(
+export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
   subdivisions: number = 1,
-  checked?: true,
-): IAutoMovieCurveLengthMeasurement64 | IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-  if (subdivisions < 1 || subdivisions > 1024)
+): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
+  let warnings: readonly ErrorT[] | undefined;
+  if (!Number.isInteger(subdivisions) || subdivisions < 1 || subdivisions > 1024)
     return reject("Curve length subdivisions must be an integer in [1,1024]", "$input.subdivisions", subdivisions);
   if (pieces.length === 0)
     return reject("Curve length needs an original piece", "$input.pieces", pieces.length);
@@ -41,11 +32,12 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError>(
       end: b,
     }: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"] = piece.domain;
     // A finite domain can still overflow its own width.
-    if (b <= a || b - a === Infinity)
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || b - a === Infinity)
       return reject("Curve length needs increasing representable domains", "$input.pieces.domain", piece.domain);
   }
   const estimate = measureCurveLengthQuadrature64(pieces, subdivisions, true, true);
   if (!estimate.success) return estimate;
+  warnings = estimate.warnings;
   const measured = estimate.value;
   if (measured.overflowedDerivative)
     return reject(
@@ -69,15 +61,14 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError>(
     lengthMm: measured.fineMm,
     differenceMm: Math.abs(measured.fineMm - measured.coarseMm),
   };
-  return checked === true ? { success: true, value } : value;
+  return { ...estimate, value };
 
   function reject(
     reason: string,
     path: string,
     observed?: unknown,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
-    if (checked === true)
-      return refuseGeometry("measurement", reason, { path, value: observed });
-    throw new Error(reason);
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError | ErrorT> {
+    const failure = refuseGeometry("measurement", reason, { path, value: observed });
+    return warnings === undefined ? failure : { ...failure, warnings };
   }
 }
