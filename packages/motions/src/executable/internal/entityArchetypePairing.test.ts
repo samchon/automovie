@@ -361,7 +361,7 @@ test("the fixed-wing flight law rolls and lifts the stock aircraft archetype off
       ],
     },
   });
-  if (!result.success) assert.fail(`${result.type}: ${result.fix}`);
+  if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const plan: IAutoMovieMotionEntityPlan<string> = result.value;
   assert.deepEqual(
     plan.instants.map(({ name }) => name),
@@ -426,7 +426,7 @@ test("the autorotation law lands the stock helicopter archetype on its skids, tu
       ],
     },
   });
-  if (!result.success) assert.fail(`${result.type}: ${result.fix}`);
+  if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const plan: IAutoMovieMotionEntityPlan<string> = result.value;
   const touchdown: IAutoMovieMotionPose<string> = plan.pose(16);
   assert.ok(Math.abs(touchdown.root.position.y) <= 1e-10, `${touchdown.root.position.y}`);
@@ -470,7 +470,7 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
     start: 2,
     end: 4,
   });
-  if (!result.success) assert.fail(`${result.type}: ${result.fix}`);
+  if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const reach: Record<string, number> = Object.fromEntries(
     (["leftWing", "rightWing"] as const).map((id): [string, number] => {
       const at = insect.affordance(id).frame.translation;
@@ -538,12 +538,12 @@ test("the vegetation pose bends the stock flower's stem on its own hinge", (): v
     start: 2,
     end: 6,
   });
-  if (!posed.success) assert.fail(`${posed.type}: ${posed.axis}`);
+  if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const beam = AutoMovieMotionProp.vegetation({
     branch: { ...branch, base: stem.translation, direction: along },
     wind,
   });
-  if (!beam.success) assert.fail(`${beam.type}: ${beam.axis}`);
+  if (!beam.success) assert.fail(beam.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const shown = AutoMovieEngineEntity.prepare(entity);
   for (const t of [2, 4, 6]) {
     const pose = posed.value.pose(t);
@@ -610,7 +610,8 @@ test("stock grass culms and shrub stems bend independently on their material hin
     const result = AutoMovieMotionProp.vegetationSiblingPose({
       entity, branches: bindings, placement: PLACEMENT, wind, start: 2, end: 6,
     });
-    if (!result.success) assert.fail(`${model.id}: ${result.axis} ${result.fix}`);
+    if (!result.success)
+      assert.fail(`${model.id}: ${result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n")}`);
     const { pose } = result.value;
     for (const time of [2, 4, 6]) {
       const frame = pose(time);
@@ -624,7 +625,8 @@ test("stock grass culms and shrub stems bend independently on their material hin
         const beam = AutoMovieMotionProp.vegetation({
           branch: { ...branch, base: rest.position, direction }, wind,
         });
-        if (!beam.success) assert.fail(`${link}: ${beam.axis} ${beam.fix}`);
+        if (!beam.success)
+          assert.fail(`${link}: ${beam.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n")}`);
         assert.ok(AutoMovieEngineVector3.distance(current.position, rest.position) <= 1e-9);
         assert.ok(frame.travels[link]! > 0 && frame.travels[link]! < 90);
         const leaned = AutoMovieEngineQuaternion.rotateVector(current.rotation, { x: 1, y: 0, z: 0 });

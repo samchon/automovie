@@ -58,7 +58,7 @@ describe("entity bird walk", () => {
     const walk: ReturnType<typeof birdWalk<Link>> =
       birdWalk(props);
     if (!walk.success) throw new Error(walk.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"));
-    const { plan, footfalls } = walk.data;
+    const { plan, footfalls } = walk.value;
     const stanceAt = (t: number): Foot[] =>
       footfalls.stances
         .filter(({ start, end }): boolean => start <= t && t < end)
@@ -110,7 +110,7 @@ describe("entity bird walk", () => {
       endSpeed: speed,
     });
     if (!result.success) throw new Error(result.errors[0]!.reason);
-    return result.data;
+    return result.value;
   }
 
   function birdRig(): IAutoMovieEntity<Link> {

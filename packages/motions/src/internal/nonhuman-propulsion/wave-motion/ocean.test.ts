@@ -91,7 +91,7 @@ describe("entity vehicle hull wave", () => {
       const before: number = heightReads;
       predicate(
         "hull follows both rails",
-        nclose(ride.data.pose(second).root.position.y, height, 1e-9),
+        nclose(ride.value.pose(second).root.position.y, height, 1e-9),
       );
       equals(
         "one height read per hull support at a pose",
@@ -259,11 +259,13 @@ describe("entity wave", () => {
       predicate(
         `${axis} reports the invalid input`,
         !refusal.success &&
-          refusal.type === type &&
-          refusal.axis === axis &&
-          refusal.fix.length > 0 &&
-          (type !== "spectrum" ||
-            (refusal.feasible?.type === "range" && refusal.feasible.minimum === 1)),
+          refusal.errors.some((error) =>
+            error.cause === type &&
+            error.axis === axis &&
+            error.fix.length > 0 &&
+            (type !== "spectrum" ||
+              (error.feasible?.kind === "range" && error.feasible.minimum === 1)),
+          ),
       );
     }
   }
