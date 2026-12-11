@@ -1466,6 +1466,9 @@ export namespace IAutoMovieMotionHumanBase {
      */
     contacts: readonly ISupportContact<Instant>[];
 
+    /** A hand or foot held in the frame of another part of this body. */
+    selfContacts?: readonly ISelfSupportContact<Instant>[];
+
     /**
      * Whole-body postures passed through, in time order; the fit stays nearest
      * them where the supports allow. The entry posture throughout when absent.
@@ -1486,6 +1489,40 @@ export namespace IAutoMovieMotionHumanBase {
      * skipping rope's flight. None when absent.
      */
     flights?: readonly ISupportFlight<Instant>[];
+  }
+
+  /**
+   * A relative limb goal held over a keyed posture. A contact contributes no
+   * external support. A pose goal places the limb without publishing contact.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISelfSupportContact<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** A rigid hand or foot point. The wrist origin is available to pose goals. */
+    effector:
+      | IAutoMovieMotionHumanEffectorHand
+      | IAutoMovieMotionHumanEffectorFoot
+      | (Omit<IAutoMovieMotionHumanEffectorHand, "surface"> & { point: "wrist" });
+
+    /** Which bone carries the target and where it lies in that bone's frame. */
+    on: {
+      bone: AutoMovieHumanoidBone;
+      /** Position in the bone's rest frame, metres. */
+      point: IAutoMovieVector3;
+      /** Outward normal in the bone's rest frame, opposite the contacting surface. */
+      normal?: IAutoMovieVector3;
+    };
+
+    /** First fitted instant. */
+    start: Instant;
+
+    /** Last fitted instant. It may equal the first instant. */
+    end: Instant;
+
+    /** Whether the fit publishes a physical contact. `contact` when absent. */
+    role?: "contact" | "pose";
   }
 
   /**
@@ -1529,8 +1566,11 @@ export namespace IAutoMovieMotionHumanBase {
     /** Where it bears: the origin is the contact point, +Y out of the surface. */
     target: IAutoMovieMotionFrameTarget;
 
-    /** `grip` closes a hand on the target; `bear` presses. `bear` when absent. */
-    kind?: "bear" | "grip";
+    /**
+     * `grip` closes a hand; `bear` presses; `pivot` turns a foot about a
+     * fixed heel or ball. `bear` when absent.
+     */
+    kind?: "bear" | "grip" | "pivot";
 
     /** The instant it lands; borne from the act's start when absent. */
     start?: Instant;

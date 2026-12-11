@@ -1653,6 +1653,9 @@ export namespace AutoMovieMotionHumanBase {
    * Between two contacts on the same part, a swing key moves the point up by
    * `lift` over the higher endpoint. Fitted keys are interpolated in joint space.
    * A fixed sole or palm stays on its material point while the body moves.
+   * A pivot foot turns about a fixed heel or ball. A self-contact keeps the
+   * palm or foot point in the named bone's frame as that part moves. A
+   * relative pose goal uses the same fit and playback without bearing contact.
    * Other changing targets can drift between keys, so author suitable keys
    * where precise placement matters. Static balance checks the projection of the
    * centre of mass against the bearing contacts at each fitted key. Explicit

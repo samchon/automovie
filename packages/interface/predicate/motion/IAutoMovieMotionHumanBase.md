@@ -32,6 +32,16 @@ The placement stage only needs clock and support-ending choices. Grip geometry, 
 
 Hanging swing, climb and swim measurements use the same validation result. Duration, cycle or reach measurements live in its success payload. Refusals carry the measured parameter and its location in the error list.
 
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISelfSupportContact
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The goal states a rigid hand or foot point, a target bone's local point in metres, an optional outward normal in that same frame, and two instants on one clock. Equal instants specify one fitted posture.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The whole-body fit and prepared limb use the same bone frame. A material contact publishes a zero-load witness on the performer; a pose goal contributes only the relative placement. External bearing and balance continue to use the stationary or moving surfaces named in the action.
+
 # src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISlide
 
 ## @evidence contracts/development/common.md#meaningful-documentation
