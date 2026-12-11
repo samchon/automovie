@@ -240,8 +240,11 @@ export namespace TakeCompute {
       const textileSetup = built.textiles === undefined
         ? undefined
         : prepareTakeTextiles(built, objects);
+      for (const finding of textileSetup?.warnings ?? [])
+        if (!warnings.includes(finding)) warnings.push(finding);
       if (textileSetup !== undefined && !textileSetup.success) {
-        errors.push(...textileSetup.errors);
+        for (const finding of textileSetup.errors)
+          if (!errors.includes(finding)) errors.push(finding);
         if (!preview) return refuse();
       }
       const textiles = textileSetup?.value;

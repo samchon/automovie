@@ -68,7 +68,9 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
           <= AutoMovieEngineFilmTolerance.SITE, `${subject} stays planted through the draw`);
       }
       assert((["left", "right"] as const).some((side) => {
-        const load = performance.softLoad("tug-rope", subject, side)(heldTime);
+        const reader = performance.softLoad("tug-rope", subject, side);
+        assert(reader.success, `${subject} has an admitted ${side} material load reader`);
+        const load = reader.value(heldTime);
         return load.x ** 2 + load.y ** 2 + load.z ** 2 > 0;
       }), `${subject} receives material load through the rope`);
     }

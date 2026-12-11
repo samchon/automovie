@@ -34,7 +34,9 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
       );
       const sample = AutoMovieRenderFrameGrid.time(frame, baked.duration, baked.track.fps);
       const positions = track.frames[frame]!.mesh.positions;
-      const native = performance.soft(subject)(sample);
+      const reader = performance.soft(subject);
+      assert(reader.success, `${subject} has an admitted native textile reader`);
+      const native = reader.value(sample);
       assert.equal(positions.length, native.length);
       assert(positions.every((value, index) => value === native[index]));
       const start = track.frames[0]!.mesh.positions;

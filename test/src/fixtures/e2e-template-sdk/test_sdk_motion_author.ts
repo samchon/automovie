@@ -96,7 +96,14 @@ export function test_sdk_motion_author(): void {
         { name: "release", length: { type: "transport", reach: 0.5 } },
       ],
     });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    const gaze = AutoMovieMotionHumanLook.at(context, {
+      phases,
+      start: "start",
+      end: "end",
+      target,
+      recruit: "head",
+    });
+    const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -127,16 +134,11 @@ export function test_sdk_motion_author(): void {
           start: "start",
           back: "end",
         }),
-        AutoMovieMotionHumanLook.at(context, {
-          phases,
-          start: "start",
-          end: "end",
-          target,
-          recruit: "head",
-        }),
+        ...(gaze.value === null ? [] : [gaze.value]),
       ],
       decisive: "press",
     });
+    return { ...gaze, value: prepared };
   }
 
   function quiet(
