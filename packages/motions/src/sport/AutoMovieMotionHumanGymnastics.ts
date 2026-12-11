@@ -1,17 +1,23 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGymnastics,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanSupportedAction } from "../internal/base/prepareHumanSupportedAction";
 import { prepareHandstand } from "../internal/gymnastics/prepareHandstand";
 import { prepareTumblingCourse } from "../internal/gymnastics/prepareTumblingCourse";
-import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../internal/human-refusal-diagnostics/refuseHumanMotion";
+
+type SwingInstant = "start" | "draw" | "swing" | "end" | "relax";
 
 /**
  * Gymnastics skills on the floor, borne on the hands.
@@ -45,15 +51,14 @@ export namespace AutoMovieMotionHumanGymnastics {
    * the floor, and `standing` as the body stands.
    *
    * @param context The occurrence, with the hold and manner bound.
-   * @returns The prepared handstand with `inverted` decisive.
-   * @throws {Error} `parameter` on `hold` when it is
-   *   negative; the support plan's refusals, such as a stance no posture
+   * @returns The prepared handstand with `inverted` decisive, or findings
+   *   for the hold and support plan, such as a stance no posture
    *   within the joints' ranges balances.
    * @mechanics delegated
    */
   export function handstand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHandstand> {
     return prepareHandstand(context);
   }
 
@@ -67,14 +72,13 @@ export namespace AutoMovieMotionHumanGymnastics {
    * The actor's timed posture keys give the shape of each part of the skill.
    *
    * @param context The athlete, named skill, contact frames and posture keys.
-   * @returns The fitted course and its hand, flight and landing cues.
-   * @throws {Error} For a missing entry plant, nonpositive
-   *   beat, non-inverted two-palm key or refused support and flight fit.
+   * @returns The fitted course and its hand, flight and landing cues, or
+   *   findings for the entry, beats, inverted key and support or flight fit.
    * @mechanics delegated
    */
   export function tumble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.Tumble>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareTumblingCourse> {
     return prepareTumblingCourse(context);
   }
 
@@ -87,42 +91,64 @@ export namespace AutoMovieMotionHumanGymnastics {
    * marks the decisive passage under the bar and `relax` the final turn.
    *
    * @param context The hanging athlete, entered holds, draw and cycle count.
-   * @returns The prepared swing on the same bar through the final turning point.
-   * @throws {Error} For invalid draw timing or cycle
-   *   count, or when the pendulum refuses the amplitude, entry or grips.
+   * @returns The prepared swing through the final turning point, or findings
+   *   for the timing, cycle count, amplitude, entry or grips.
    * @mechanics delegated
    */
   export function barSwing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IBarSwing>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSupportedAction> {
     const p: IAutoMovieMotionHumanGymnastics.IBarSwing = context.params;
     if (!Number.isSafeInteger(p.count) || p.count < 1)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "count",
         value: p.count,
         reason: "a bar swing needs at least one whole cycle",
         fix: "give a positive whole count",
+      }, context.offset, context.entry.posture.root);
+    const draw: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      admitHumanNumericRange("draw", p.draw, {
+        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
       });
-    const draw: number = HumanMotionBound.above("draw", p.draw, 0, "s");
-    const pendulum: AutoMovieMotionHumanBase.IPreparedSwing =
+    if (!draw.success) return draw;
+    const pendulum: ReturnType<typeof AutoMovieMotionHumanBase.prepareSwing> =
       AutoMovieMotionHumanBase.prepareSwing(context, p);
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "draw", length: draw, fixed: true },
-        { name: "swing", length: p.count * pendulum.period, fixed: true },
-      ],
-      names: { end: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      family: "barSwing",
+    if (!pendulum.success) return pendulum;
+    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<SwingInstant>, IAutoMovieMotionError, null> =
+      AutoMovieMotionHumanPhases.sequenceResult(context, {
+        phases: [
+          { name: "draw", length: draw.value, fixed: true },
+          { name: "swing", length: p.count * pendulum.value.period, fixed: true },
+        ],
+        names: { end: "relax" },
+      });
+    if (!clock.success) return pendulum.warnings === undefined ? clock : {
+      ...clock,
+      warnings: [...pendulum.warnings, ...(clock.warnings ?? [])],
+    };
+    const phases: IAutoMovieMotionHumanPhases<SwingInstant> = clock.value;
+    const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+      context,
       phases,
-      base: pendulum.place({ phases, start: "swing", end: "end", draw: p.toward }),
-      parts: [],
-      decisive: "bottom1",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
-      }),
-    });
+      pendulum.value.place({ phases, start: "swing", end: "end", draw: p.toward }),
+      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> =>
+        AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          family: "barSwing",
+          phases,
+          base,
+          parts: [],
+          decisive: "bottom1",
+          interrupts: AutoMovieMotionHumanCut.table({
+            rows: [{ target: "barSwing", window: "fromRelax", blend: "smooth" }],
+          }),
+        }),
+    );
+    const warnings: IAutoMovieMotionError[] = [
+      ...(pendulum.warnings ?? []),
+      ...(clock.warnings ?? []),
+      ...(prepared.warnings ?? []),
+    ];
+    return warnings.length === 0 ? prepared : { ...prepared, warnings };
   }
 }

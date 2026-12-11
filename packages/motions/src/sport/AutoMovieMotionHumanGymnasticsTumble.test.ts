@@ -3,16 +3,19 @@ import { test, vi } from "vitest";
 
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGymnastics,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Every tumbling form owns its ordered named contacts and unsupported intervals.
@@ -51,14 +54,19 @@ test("lays out the four tumbling courses with the correct palm and airborne wind
   ] as const satisfies readonly (readonly [IAutoMovieMotionHumanGymnastics.Tumble, readonly string[], string])[];
 
   const support = vi.spyOn(AutoMovieMotionHumanBase, "support").mockImplementation(
-    (_, props) => prepareHumanPart({ events: props.keys?.map(({ time }) => ({
-      name: time,
-      time: props.phases.time(time),
-    })) ?? [] }),
+    (_, props) => ({
+      success: true,
+      value: prepareHumanPart({ events: props.keys?.map(({ time }) => ({
+        name: time,
+        time: props.phases.time(time),
+      })) ?? [] }),
+    }),
   );
   try {
     for (const [params, flights, secondPalm] of cases) {
-      const plan = AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, params));
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+        AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, params)),
+      );
       const [, placed] = support.mock.lastCall!;
       assert.equal(placed.contacts[2]?.start, "handsDown");
       assert.equal(placed.contacts[3]?.start, secondPalm);
@@ -67,14 +75,14 @@ test("lays out the four tumbling courses with the correct palm and airborne wind
       assert.equal(plan.decisive, params.kind === "cartwheel" ? "inverted" : "feetDown");
     }
     const [first] = cases[0];
-    assert.throws(
-      () => AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, {
+    const refusal: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanGymnastics.tumble(motionActionContext(body, {
         ...first,
         inverted: neutral,
       })),
-      (error: unknown) => isHumanMotionAbort(error) &&
-        error.kind === "parameter" && error.axis === "inverted.posture",
     );
+    assert.equal(refusal.kind, "parameter");
+    assert.equal(refusal.axis, "inverted.posture");
   } finally {
     support.mockRestore();
   }

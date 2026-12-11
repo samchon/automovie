@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -17,9 +18,10 @@ import { AutoMovieMotionHumanHandFrame } from "../authoring/AutoMovieMotionHuman
 import { stagedHangHoldName } from "../internal/suspension-exercise/stagedHangHoldName";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A bar routine keeps two held sites and times whole cycles after its draw.
@@ -79,7 +81,9 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
     supports,
     base: { kind: "hanging" },
   });
-  const plan = AutoMovieMotionHumanGymnastics.barSwing(context);
+  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+    AutoMovieMotionHumanGymnastics.barSwing(context),
+  );
   assert.equal(plan.events.find(({ name }) => name === "swing")?.time, 0.5);
   assert.equal(plan.decisive, "bottom1");
   const bottom = plan.events.filter(({ name }) => name.startsWith("bottom"));
@@ -89,8 +93,10 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
     ["leftHand", 0, 1],
     ["rightHand", 0, 1],
   ]);
-  assert.throws(
-    () => AutoMovieMotionHumanGymnastics.barSwing({ ...context, params: { ...params, count: 0.5 } }),
-    (error: unknown) => isHumanMotionAbort(error) && error.axis === "count",
+  assert.equal(
+    readMotionFinding(
+      AutoMovieMotionHumanGymnastics.barSwing({ ...context, params: { ...params, count: 0.5 } }),
+    ).axis,
+    "count",
   );
 });

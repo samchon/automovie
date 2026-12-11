@@ -1,12 +1,16 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSupport,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
 import type { IHangStaged } from "./IHangStaged";
@@ -14,7 +18,6 @@ import { hangHoldPart } from "./hangHoldPart";
 import { hangStagedAt } from "./hangStagedAt";
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { stagedHangHoldName } from "./stagedHangHoldName";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A hang's hold as the support law's contact: its part, its place staged under
@@ -26,7 +29,7 @@ export function holdHangContact(
   hold: IAutoMovieMotionHumanBase.IHold,
   axis: string,
   staged: IHangStaged[],
-): IAutoMovieMotionHumanSupport.IContact {
+): IAutoMovieResult<IAutoMovieMotionHumanSupport.IContact, IAutoMovieMotionError, null> {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
   const target: IAutoMovieMotionHumanBase.IHoldTarget = hold.target;
@@ -34,9 +37,11 @@ export function holdHangContact(
   // The floor under a point, or a frame offset from it (an inclined plate),
   // is a fixed world point with its normal, read once.
   if (anchor.type === "surface") {
-    const ground: IAutoMovieRigidTransform =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
-    return {
+    const measured: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
+      readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareAt(context, { target })(0));
+    if (!measured.success) return measured;
+    const ground: IAutoMovieRigidTransform = measured.value;
+    return { success: true, value: {
       part: hangHoldPart(hold.effector),
       target: {
         kind: "point",
@@ -46,28 +51,32 @@ export function holdHangContact(
       },
       kind,
       ...(hold.step === true ? { step: true } : {}),
-    };
+    } };
   }
   if (anchor.entity === undefined || anchor.entity === context.subject)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis,
       value: anchor.site,
       reason: "a hang's hold names a site of the performer's own body",
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
-    });
+    }, context.offset, context.entry.posture.root);
   const name: string = stagedHangHoldName(anchor.site, target);
-  if (hangStagedAt(staged, anchor.entity, name) === undefined)
+  if (hangStagedAt(staged, anchor.entity, name) === undefined) {
+    const prepared: IAutoMovieResult<IHangStaged["frame"], IAutoMovieMotionError, null> =
+      readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareAt(context, { target }));
+    if (!prepared.success) return prepared;
     staged.push({
       subject: anchor.entity,
       name,
       target,
-      frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
+      frame: prepared.value,
     });
-  return {
+  }
+  return { success: true, value: {
     part: hangHoldPart(hold.effector),
     target: { kind: "prop", subject: anchor.entity, point: name },
     kind,
     ...(hold.step === true ? { step: true } : {}),
-  };
+  } };
 }

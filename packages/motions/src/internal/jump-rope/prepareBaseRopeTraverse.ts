@@ -13,8 +13,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import { UP } from "../reference-frames/UP";
@@ -28,13 +31,13 @@ import { on as ropeHoldsOn } from "../rope/rope-holds/on";
 import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 import type { ILine } from "../rope/rope-line/ILine";
 import { read } from "../rope/rope-line/read";
-import { refusal } from "../rope/rope-line/refusal";
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
 import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { ropeCourseRefusal } from "./ropeCourseRefusal";
 
 /**
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -69,7 +72,8 @@ export function prepareBaseRopeTraverse(
   context: IAutoMovieMotionHumanActionContext,
   p: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedRopeTraverse, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null> {
-  const prepared = readHumanValidation(context, () => plan(context, p));
+  const prepared: IAutoMovieResult<ReturnType<typeof prepareBaseRopeTraverse>, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => plan(context, p));
   return prepared.success ? prepared.value : prepared;
 }
 
@@ -80,38 +84,37 @@ function plan(
   const monkey: boolean = p.style === "monkey";
   const fromHanging: boolean = "entry" in p && p.entry === "hanging";
   if (monkey) {
-    AutoMovieMotionHumanEntry.base(context, [
+    const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, [
       fromHanging ? "hanging" : "standing",
     ]);
+    if (!entered.success) return entered;
     if (!fromHanging) {
-      AutoMovieMotionHumanEntry.planted(context);
-      AutoMovieMotionHumanEntry.free(context, {
-        side: "left",
-        axis: "leftHand",
-      });
-      AutoMovieMotionHumanEntry.free(context, {
-        side: "right",
-        axis: "rightHand",
-      });
+      const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+      if (!planted.success) return planted;
+      for (const side of ["left", "right"] as const) {
+        const free: ReturnType<typeof admitHumanEntryFreeHand> =
+          admitHumanEntryFreeHand(context, { side, axis: `${side}Hand` });
+        if (!free.success) return free;
+      }
     }
     if (
       context.carrier !== undefined ||
       context.entry.time !== context.offset ||
       (context.beneath?.length ?? 0) !== 0
     )
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "base",
         axis: "base",
         value: context.entry.base.kind,
         reason: "the crawl needs an unlayered entry at its opening instant on fixed support",
         fix: "start the crawl directly on its staged ground or bar support",
-      });
+      }, context.offset, context.entry.posture.root);
   }
   const reader: IAutoMovieMotionHumanPropReader | undefined = monkey
     ? readHumanFrameProp(context, p.rope)
     : context.prop(p.rope);
   if (reader === undefined)
-    throw refusal("rope", p.rope, "the performance has no such rope");
+    return refuseCrossing("rope", p.rope, "the performance has no such rope");
   const line: ILine = read(
     { offset: context.offset, prop: () => reader },
     p.rope,
@@ -119,7 +122,7 @@ function plan(
     monkey ? "fixedRigid" : undefined,
   );
   if (monkey && Math.abs(line.axis.y) >= 1e-6)
-    throw refusal("line", p.line, "the crawl needs a level rope");
+    return refuseCrossing("line", p.line, "the crawl needs a level rope");
   const entered: ReturnType<typeof prepareMonkeyTraverseEntry> | undefined = fromHanging
     ? prepareMonkeyTraverseEntry(context, p, line)
     : undefined;
@@ -134,7 +137,7 @@ function plan(
   const arm: number = measure.upperArm + measure.forearm;
   const step: number = stepped.value * arm;
   if (!fromHanging && line.low.y - context.entry.posture.root.y > measure.shoulderHeight + arm)
-    throw refusal(
+    return refuseCrossing(
       "line",
       p.line,
       "the rope is beyond the standing reach",
@@ -197,7 +200,7 @@ function plan(
       });
   const end: number = here + p.along;
   if (end < 0 || end > line.length)
-    throw refusal("along", p.along, "the traverse runs past the rope's end");
+    return refuseCrossing("along", p.along, "the traverse runs past the rope's end");
   function shoulder(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.dot(
       AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -226,9 +229,9 @@ function plan(
       : Math.min(place.left, place.right);
   }
   if (monkey && entered === undefined && (Math.min(start.left, start.right) < 0 || Math.max(start.left, start.right) > line.length))
-    throw refusal("line", p.line, "the opening hand span falls outside the rope");
+    return refuseCrossing("line", p.line, "the opening hand span falls outside the rope");
   if (monkey && sign * (end - front(start)) <= 1e-6)
-    throw refusal("along", p.along, "the destination must pass the opening leading hand");
+    return refuseCrossing("along", p.along, "the destination must pass the opening leading hand");
   function hands(
     place: Record<AutoMovieHumanSide, number>,
   ): IAutoMovieMotionHumanBase.IHold[] {
@@ -341,10 +344,11 @@ function plan(
       (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)
     );
     if (!rest)
-      throw refusal("line", p.line, "the crawl needs a stationary rope");
+      return refuseCrossing("line", p.line, "the crawl needs a stationary rope");
   }
-  const prepared = planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false);
-  const motion = prepared.value;
+  const prepared: ReturnType<typeof planHumanHang> =
+    planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false);
+  const motion: IHumanPlan | null = prepared.value;
   if (motion === null) return noHumanMotionValue(prepared);
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(motion);
   const value: IAutoMovieMotionHumanBase.IPreparedRopeTraverse = {
@@ -356,4 +360,8 @@ function plan(
     },
   };
   return { ...prepared, value };
+
+  function refuseCrossing(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return ropeCourseRefusal(context, "reach", axis, value, reason, "stage a longer rope or a nearer landing");
+  }
 }

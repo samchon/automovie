@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanSegment,
@@ -13,10 +14,9 @@ import {
   AutoMovieMotionHumanGymnastics,
   AutoMovieMotionHumanPerformance,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 /** Play the handstand from quiet standing on one performer. */
 function perform(
@@ -98,16 +98,12 @@ describe("AutoMovieMotionHumanGymnastics handstand", () => {
     const end: number = segment!.offset + segment!.motion.end;
     assert.ok(y(end, "head") > y(end, "hips"), "stands at the end");
 
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanGymnastics.handstand(
-          motionActionContext(body, { hold: -1 }),
-        ),
+    const refusal: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanGymnastics.handstand(
+        motionActionContext(body, { hold: -1 }),
+      ),
     );
-    assert.ok(
-      refusal !== null && refusal.kind === "parameter" && refusal.axis === "hold",
-      String(refusal),
-    );
+    assert.equal(refusal.kind, "parameter");
+    assert.equal(refusal.axis, "hold");
   });
 });

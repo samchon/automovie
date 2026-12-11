@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -14,7 +15,10 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+
+type Instant = "start" | "fold" | "handsDown" | "inverted" | "relax" | "release" | "end" | "ready";
 
 /** The bearing hands, laid by the first stance's solve and kept there. */
 const HANDS: readonly IAutoMovieMotionHumanSupport.IContact[] = [
@@ -50,45 +54,38 @@ const INVERTED: IAutoMovieMotionHumanLieDown.IPose = {
  * fold back onto the feet and standing.
  *
  * @param context The occurrence, with the hold and manner bound.
- * @returns The prepared handstand with `inverted` decisive.
- * @throws {Error} `parameter` on `hold` when it is
- *   negative; the support plan's refusals.
+ * @returns The prepared handstand with `inverted` decisive, or findings for
+ *   the hold and support plan.
  */
 export function prepareHandstand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const params: IAutoMovieMotionHumanGymnastics.IParams = context.params;
   const entry: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.entry" });
   const fold: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.fold" });
-  const hold: number = HumanMotionBound.least(
-    "hold",
-    params.hold,
-    0,
-    "s",
-  );
+  const held: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    admitHumanNumericRange("hold", params.hold, {
+      kind: "range", minimum: 0, maximum: null, unit: "s",
+    });
+  if (!held.success) return held;
+  const hold: number = held.value;
   const half: number = entry.value / 2;
-  const phases: IAutoMovieMotionHumanPhases<
-    | "start"
-    | "fold"
-    | "handsDown"
-    | "inverted"
-    | "relax"
-    | "release"
-    | "end"
-    | "ready"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
-    ...(params.manner === undefined ? {} : { manner: params.manner }),
-    phases: [
-      { name: "fold", length: half, event: false },
-      { name: "handsDown", length: half },
-      { name: "inverted", length: hold, still: true },
-      { name: "relax", length: half },
-      { name: "release", length: half },
-    ],
-    names: { inverted: "ready" },
-  });
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<Instant>, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      ...(params.manner === undefined ? {} : { manner: params.manner }),
+      phases: [
+        { name: "fold", length: half, event: false },
+        { name: "handsDown", length: half },
+        { name: "inverted", length: hold, still: true },
+        { name: "relax", length: half },
+        { name: "release", length: half },
+      ],
+      names: { inverted: "ready" },
+    });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   function span(
     from: "start" | "handsDown" | "inverted" | "relax" | "release",
     to: "handsDown" | "inverted" | "relax" | "release" | "end",
@@ -151,20 +148,26 @@ export function prepareHandstand(
       prefer: stood,
     },
   ];
-  const supported: IAutoMovieMotionHumanPreparedPart & { end: number } =
-    AutoMovieMotionHumanBase.support(context, {
-      stances,
-      ends: { kind: "standing" },
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    context,
     phases,
-    base: {
-      ...supported,
-      defaults: [...supported.defaults, entry.use, fold.use],
+    AutoMovieMotionHumanBase.support(context, { stances, ends: { kind: "standing" } }),
+    (supported: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base: {
+          ...supported,
+          defaults: [...supported.defaults, entry.use, fold.use],
+        },
+        parts: [],
+        family: "gymnastics",
+        yields: ["head"],
+        decisive: "inverted",
+      });
     },
-    parts: [],
-    family: "gymnastics",
-    yields: ["head"],
-    decisive: "inverted",
-  });
+  );
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

@@ -1,23 +1,26 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGymnastics,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 type Cue =
   | "kick"
@@ -28,24 +31,27 @@ type Cue =
   | "firstFootDown"
   | "feetDown"
   | "relax";
+type Phase = Cue | "approach";
 
 /** Lay each tumbling skill's contact order, flights and keyed poses on one clock. */
 export function prepareTumblingCourse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymnastics.Tumble>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.planted(context);
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const planted: IAutoMovieResult<readonly AutoMovieHumanSide[], IAutoMovieMotionError, null> =
+    admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const p: IAutoMovieMotionHumanGymnastics.Tumble = context.params;
   if (AutoMovieEngineQuaternion.rotateVectorY(
     AutoMovieMotionHumanPose.heading(p.inverted.posture),
     UP,
   ) >= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "inverted.posture",
       value: p.inverted.posture,
       reason: "the two-palm key must turn the athlete upside down",
       fix: "author an inverted pose reached on both palms",
-    });
+    }, context.offset, context.entry.posture.root);
   const vault: boolean = p.kind === "handspringVault";
   const sideways: boolean = p.kind === "cartwheel" || p.kind === "roundOff";
   const lead: AutoMovieHumanSide = p.kind === "handspringVault" ? "left" : p.lead;
@@ -60,17 +66,21 @@ export function prepareTumblingCourse(
     ["feetDown", p.feetDown],
     ["relax", p.relax],
   ];
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: beats.map(([cue, beat], index) => ({
-      name: index === 0 ? "approach" as const : beats[index - 1]![0],
-      length: HumanMotionBound.above(
-        `${cue}.seconds`, beat.seconds, 0, "s",
-      ),
-      fixed: true,
-      event: false,
-    })),
-    names: { end: "relax" as const },
-  });
+  const durations: IAutoMovieMotionHumanPhases.IPhase<Phase>[] = [];
+  let previous: Phase = "approach";
+  for (const [cue, beat] of beats) {
+    const duration: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      admitHumanNumericRange(`${cue}.seconds`, beat.seconds, {
+        kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+      });
+    if (!duration.success) return duration;
+    durations.push({ name: previous, length: duration.value, fixed: true, event: false });
+    previous = cue;
+  }
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<Phase | "start" | "end">, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, { phases: durations, names: { end: "relax" } });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = clock.value;
   const contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<Cue>[] = [
     {
       ...AutoMovieMotionHumanFoot.entryContact<Cue>(context, lead),
@@ -104,25 +114,35 @@ export function prepareTumblingCourse(
     ...(vault ? [{ start: "kick", end: "handsDown" }] as const : []),
     ...(p.kind === "cartwheel" ? [] : [{ start: "release", end: "feetDown" }] as const),
   ];
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.support(context, {
+  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
+    context,
     phases,
-    contacts,
-    flights,
-    keys: beats.map(([time, { posture }]) => ({ time, posture })),
-    balance: "free",
-    ends: "standing",
-  });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases: { ...phases, events: () => [] },
-    base,
-    parts: [],
-    family: p.kind,
-    decisive: p.kind === "cartwheel" ? "inverted" : "feetDown",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "stand", window: "fromRelax", blend: "smooth" },
-        { target: "walk", window: "fromRelax", blend: "smooth" },
-      ],
+    AutoMovieMotionHumanBase.support(context, {
+      phases,
+      contacts,
+      flights,
+      keys: beats.map(([time, { posture }]) => ({ time, posture })),
+      balance: "free",
+      ends: "standing",
     }),
-  });
+    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanSupportedAction> => {
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases: { ...phases, events: () => [] },
+        base,
+        parts: [],
+        family: p.kind,
+        decisive: p.kind === "cartwheel" ? "inverted" : "feetDown",
+        interrupts: AutoMovieMotionHumanCut.table({
+          rows: [
+            { target: "stand", window: "fromRelax", blend: "smooth" },
+            { target: "walk", window: "fromRelax", blend: "smooth" },
+          ],
+        }),
+      });
+    },
+  );
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }
