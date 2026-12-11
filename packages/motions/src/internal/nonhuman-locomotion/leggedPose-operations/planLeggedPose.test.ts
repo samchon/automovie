@@ -115,16 +115,15 @@ describe("planLeggedPose", () => {
   });
 
   test("verifies an inexact chain's tip from its unchanged parent frame", () => {
-    // Two links are too few for the closed form, so each key verifies the tip.
-    // The longer shank reaches the sole at every key, so no key is capped
-    // and none needs the tip's full read.
-    const free = fixture(entity(1.06, SHANK, SOLE));
+    // The locked hip twist prevents the unrestricted closure. Flexion can hold
+    // the sole on the sagittal course, so each key verifies the real tip.
+    const free = fixture(entity(1.06, LEG, SOLE, ["twist"]));
     const plan = planLeggedPose(free.props);
     assert.ok(!("success" in plan), reason(plan));
     assert.ok(free.counts.spherical > 0);
     assert.deepEqual(free.counts.reads("hoof"), []);
     // A capped carriage holds translated frames, which only a full read verifies.
-    const capped = fixture(entity(0.7, SHANK, SOLE));
+    const capped = fixture(entity(0.7, LEG, SOLE, ["twist"]));
     const lowered = planLeggedPose(capped.props);
     assert.ok(!("success" in lowered), reason(lowered));
     assert.ok(lowered.pose(0).root.position.y < 0);
@@ -132,8 +131,18 @@ describe("planLeggedPose", () => {
     assert.ok(capped.counts.reads("hoof").length > 0);
   });
 
+  test("refuses a planted sole that the shank can reach only by tilting it", () => {
+    // With the hip outside the driven chain, the prescribed flat sole puts
+    // the hoof joint 59 mm inside the shank's only possible radius at entry.
+    const { props } = fixture(entity(1.06, SHANK, SOLE));
+    const result = planLeggedPose(props);
+    assert.ok("success" in result && result.success === false);
+    assert.equal(result.axis, "entity.effectors");
+    assert.match(result.reason, /planted foot misses its attitude/);
+  });
+
   test("prepares nothing more while the plan is sampled in any order", () => {
-    for (const rig of [entity(1, LEG), entity(1.06, SHANK, SOLE)]) {
+    for (const rig of [entity(1, LEG), entity(1.06, LEG, SOLE, ["twist"])]) {
       const { props, counts } = fixture(rig);
       const plan = planLeggedPose(props);
       assert.ok(!("success" in plan), reason(plan));
@@ -167,9 +176,15 @@ function reason(result: object): string {
 
 /**
  * A one-legged support rig whose thigh and shank each span `scale * sqrt(65)/8` m,
- * its foot driven by `chain` and its sole `sole` m behind the hoof.
+ * its foot driven by `chain` and its sole `sole` m behind the hoof. The hip can
+ * lock selected axes while the other joints remain spherical.
  */
-function entity(scale: number, chain: readonly Link[], sole: number = 0): IAutoMovieEntity<Link> {
+function entity(
+  scale: number,
+  chain: readonly Link[],
+  sole: number = 0,
+  locked?: IAutoMovieJointSpherical["locked"],
+): IAutoMovieEntity<Link> {
   return {
     id: "support",
     profile: null,
@@ -178,7 +193,7 @@ function entity(scale: number, chain: readonly Link[], sole: number = 0): IAutoM
       bones: [
         { bone: "body", parent: null, rest: at(0, 0), joint: { type: "fixed" } },
         { bone: "mount", parent: "body", rest: at(0.5, 0), joint: { type: "fixed" } },
-        { bone: "hip", parent: "mount", rest: at(1.5, 0), joint: BALL },
+        { bone: "hip", parent: "mount", rest: at(1.5, 0), joint: { ...BALL, locked } },
         { bone: "knee", parent: "hip", rest: at(-scale, 0.125 * scale), joint: BALL },
         { bone: "hoof", parent: "knee", rest: at(-scale, -0.125 * scale), joint: BALL },
       ],
