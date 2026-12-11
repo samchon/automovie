@@ -15,12 +15,12 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanJuggling,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Compose an authored window with a siteswap pass across both hands.
@@ -76,9 +76,9 @@ describe("exercise juggling plan", () => {
         props: [ball],
         holds: { right: ball.subject },
       });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanJuggling.juggle(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanJuggling.juggle(
       context,
-    );
+    ));
     assert.equal(plan.family, "juggle");
     assert.equal(plan.decisive, "relax");
     const thrown = plan.events.find(({ name }) => name === "throw1");
@@ -95,12 +95,10 @@ describe("exercise juggling plan", () => {
     assert.equal(plan.holds[0]?.side, "left");
     assert.equal(plan.holds[0]?.start, caught.time / plan.end);
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanJuggling.juggle({
+      readMotionFinding(AutoMovieMotionHumanJuggling.juggle({
           ...context,
           params: { ...params, perform: 0.1 },
-        }),
-      )?.axis,
+        })).axis,
       "phases",
     );
   });

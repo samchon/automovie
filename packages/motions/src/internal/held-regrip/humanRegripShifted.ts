@@ -17,24 +17,6 @@ import type {
 
 import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { humanRegripSite } from "./humanRegripSite";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-
-/**
- * Where a grip of another site would hold the prop, in the grip frame.
- */
-export function humanRegripShifted(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  prop: IAutoMovieMotionHumanProp,
-  frame: IAutoMovieRigidTransform,
-  id: string,
-  socket: IAutoMovieVector3,
-): IAutoMovieRigidTransform {
-  return requireHumanValidation(prepareHumanRegripShift(
-    context, side, prop, frame, humanRegripSite(prop, id), socket,
-  ));
-}
 
 /** Locate the admitted shifted grip on the prop's rigid geometry. */
 export function prepareHumanRegripShift(

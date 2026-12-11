@@ -23,7 +23,7 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
   const prepared = course(context, props, "prepare");
   if (!prepared.success) return prepared;
   const route = prepared.value;
-  const value = joinHumanParts([
+  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> =
     AutoMovieMotionHumanCustody.share(context, {
       phases,
       prop: garment,
@@ -34,7 +34,11 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
         { time: props.times.opening, pose: route.opening },
         { time: props.times.clear, pose: route.clear },
       ],
-    }),
+    });
+  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
+  if (!bearing.success) return { ...bearing, warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    bearing.value,
     prepareHumanPart({
       events: [
         { name: "collarOpening", time: times.opening },
@@ -44,5 +48,5 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
       wears: [{ prop: garment, bone: "neck", start: 1 }],
     }),
   ]);
-  return { ...prepared, value };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

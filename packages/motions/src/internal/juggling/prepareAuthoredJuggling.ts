@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
@@ -15,7 +14,7 @@ import type { AutoMovieMotionHumanJuggling } from "../../exercise/AutoMovieMotio
 /** Prepare the entry and toss windows on the authored clock. */
 export function prepareAuthoredJuggling(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanJuggling.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { prepare, perform, ...pattern }: AutoMovieMotionHumanJuggling.IParams = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "prepare" | "juggling" | "end" | "relax"
@@ -26,7 +25,7 @@ export function prepareAuthoredJuggling(
     ],
     names: { end: "relax" },
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     family: "juggle",
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
@@ -20,7 +21,8 @@ import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * A deflecting effector can require the ball to touch the displayed surface.
@@ -75,7 +77,10 @@ test("checks the offset sphere's material tangency before deflection", async () 
   const tolerance: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
   }).value;
-  const strike = (gap: number, aim: IAutoMovieMotionHumanCustody.IStrikeAim) => {
+  function strike(
+    gap: number,
+    aim: IAutoMovieMotionHumanCustody.IStrikeAim,
+  ): ReturnType<typeof AutoMovieMotionHumanCustody.strike> {
     const sample = (time: number): IAutoMovieRigidTransform => ({
       ...ball.frame,
       position: AutoMovieEngineVector3.addScaled(point, normal, gap + impact - time),
@@ -101,18 +106,17 @@ test("checks the offset sphere's material tangency before deflection", async () 
       aim,
       contact: "sphere",
     });
-  };
+  }
   for (const aim of [
     { type: "deflect", restitution: 0 },
     { type: "velocity", velocity: normal },
   ] as const satisfies readonly IAutoMovieMotionHumanCustody.IStrikeAim[]) {
-    const tangent = strike(0, aim);
+    const tangent: IAutoMovieMotionHumanPreparedPart =
+      requireMotionValue(strike(0, aim));
     assert.deepEqual(tangent.launches[0]?.point, point);
     assert.deepEqual(tangent.defaults.map(({ key }) => key), ["contact.point"]);
-    assert.throws(
-      () => strike(2 * tolerance, aim),
-      (error: unknown) => isHumanMotionAbort(error) &&
-        error.kind === "reach" && error.axis === "contact",
-    );
+    const missed: ReturnType<typeof readMotionFinding> =
+      readMotionFinding(strike(2 * tolerance, aim));
+    assert.deepEqual([missed.kind, missed.axis], ["reach", "contact"]);
   }
 });

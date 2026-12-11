@@ -2,10 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
@@ -38,7 +35,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function release(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
     context.params.hand,
@@ -63,10 +60,10 @@ export function release(
       ],
     });
   const open: number = phases.time("open");
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
   if (held !== undefined && launch?.prop !== held)
     parts.push(
-      AutoMovieMotionHumanCustody.launch(context, {
+      AutoMovieMotionHumanCustody.prepareLaunch(context, {
         phases,
         prop: held,
         sides: [side],
@@ -91,7 +88,7 @@ export function release(
         speed: launch.speed,
       }),
     );
-  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     overlay: true,
     interrupts: {
       any: [
@@ -106,7 +103,7 @@ export function release(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
-  }) };
+  });
 }
 
 /**

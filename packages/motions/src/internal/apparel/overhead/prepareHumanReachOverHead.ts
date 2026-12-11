@@ -36,9 +36,9 @@ export function prepareHumanReachOverHead<Instant extends string>(
       reason: "the shell must lift, descend, then release within the action",
       fix: "order lifted, placed and release, with time for the lift and descent",
     });
-  const prepared = prepareRoute(context, props);
+  const prepared: ReturnType<typeof prepareRoute> = prepareRoute(context, props);
   if (!prepared.success) return prepared;
-  const route = prepared.value;
+  const route: typeof prepared.value = prepared.value;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lift", length: lifted, fixed: true, event: false },
@@ -52,7 +52,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
       },
     ],
   });
-  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
     context,
     {
       phases,
@@ -74,9 +74,11 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     },
   );
-  const value = joinHumanParts([
-    ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing)]),
-    bearing,
+  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
+  if (!bearing.success) return { ...bearing, warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+    ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing.value)]),
+    bearing.value,
     prepareHumanPart({
       events: [
         { name: "lifted", time: lifted },
@@ -93,5 +95,5 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     }),
   ]);
-  return { success: true, value };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

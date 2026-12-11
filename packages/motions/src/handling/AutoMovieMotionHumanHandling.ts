@@ -184,13 +184,12 @@ export namespace AutoMovieMotionHumanHandling {
    * @param context The performer, the held prop, the hand and the
    *   receptacle's sites.
    * @returns The prepared placement and release.
-   * @throws {Error} As
-   *   `AutoMovieMotionHumanCustody.preparePutDownAperture`.
+   * The result reports findings for the opening and approach.
    * @mechanics delegated
    */
   export function putDownAperture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof preparePutDownApertureAction> {
     return preparePutDownApertureAction(context);
   }
 

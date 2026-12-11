@@ -28,6 +28,8 @@ import {
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -64,7 +66,7 @@ describe("carrying rigid load", () => {
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(context, { phases });
     const grips: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.share(context, {
+      requireMotionValue(AutoMovieMotionHumanCustody.share(context, {
         phases,
         prop: prop.subject,
         frame: { type: "world", transform: prop.frame },
@@ -73,7 +75,7 @@ describe("carrying rigid load", () => {
           { side: "left", site: "left-handle", start: "start" },
           { side: "right", site: "right-handle", start: "start" },
         ],
-      });
+      }));
     const motion: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
@@ -178,7 +180,7 @@ describe("carrying rigid load", () => {
         type === "box"
           ? AutoMovieMotionHumanCarrying.carryBox
           : AutoMovieMotionHumanCarrying.carryTray;
-      const motion: IAutoMovieMotionHumanPrepared = prepare(context);
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(context));
       const courses: IAutoMovieMotionHumanPreparedProp[] = motion.tracks.filter(
         (track): track is IAutoMovieMotionHumanPreparedProp => track.type === "prop",
       );
@@ -221,10 +223,8 @@ describe("carrying rigid load", () => {
         ), type === "box", `${type} retains the authored pitch only for the box`);
     }
 
-    const release: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanCarrying.carryBox({
+    const release: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanCarrying.carryBox({
           ...context,
           entry: { ...context.entry, holds: { left: prop.subject } },
         }),
@@ -265,7 +265,7 @@ describe("carrying rigid load", () => {
         props: [prop],
         holds: { left: prop.subject, right: prop.subject },
       });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanCarrying.turn(context);
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanCarrying.turn(context));
     assert.ok(nclose(motion.end, 5.2, 1e-9) &&
         nclose(motion.events.find(({ name }) => name === "arrive")?.time ?? -1, 5, 1e-9), "the turn settles at the end of its window and holds");
     assert.deepEqual(motion.tracks.flatMap((track) => (track.type === "prop" ? [track.prop] : [])), [prop.subject], "one course of the load");
@@ -283,9 +283,8 @@ describe("carrying rigid load", () => {
       ], "both grips continue");
     assert.ok(motion.interrupts.stand?.every(({ window, keep }) => window.start === "arrive" && keep?.includes("grip")), "the stand cut opens at arrive and keeps the grips");
     for (const [seconds, axis] of [[0.01, "end"], [0, "seconds"]] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => AutoMovieMotionHumanCarrying.turn({ ...context, params: { ...params, seconds } }),
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        AutoMovieMotionHumanCarrying.turn({ ...context, params: { ...params, seconds } }),
       );
       assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `a ${seconds} s window`);
     }

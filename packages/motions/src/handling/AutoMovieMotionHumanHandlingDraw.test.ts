@@ -62,11 +62,22 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
       requireArchetypeFixture(AutoMovieArchetypeSword.create({ kind: "knife" })),
       { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
     );
-    const staged: IAutoMovieMotionHumanSheath.IStaging = AutoMovieMotionProp.sheathe(
+    const sheathed: ReturnType<typeof AutoMovieMotionProp.sheathe> = AutoMovieMotionProp.sheathe(
       sheath,
       knife,
       { mouth: "mouth", tip: "point", handle: "grip", clearance: 0.085 },
     );
+    assert.ok(sheathed.success);
+    const staged: IAutoMovieMotionHumanSheath.IStaging = sheathed.value;
+    const missing: ReturnType<typeof AutoMovieMotionProp.sheathe> = AutoMovieMotionProp.sheathe(sheath, knife, {
+      mouth: "absent", tip: "point", handle: "grip", clearance: 0.085,
+    });
+    assert.ok(!missing.success);
+    assert.equal(missing.value, null);
+    assert.equal(missing.errors[0]?.domain, "motion");
+    assert.equal(missing.errors[0]?.kind, "affordance");
+    assert.equal(missing.errors[0]?.path, "mouth");
+    assert.equal(missing.errors[0]?.value, "absent");
     const { seat, entry, slider, slide } = staged.sheath;
     const from = { prop: "sheath", aperture: entry, point: seat, slider, slide };
     const play = (gripped: boolean): AutoMovieMotionHumanPerformance => {

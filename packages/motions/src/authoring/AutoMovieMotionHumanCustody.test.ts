@@ -1152,10 +1152,10 @@ describe("custody give receive", () => {
         subject === receiver.subject &&
         near(time, receiver.offset + recovered.holds[0]!.start * receiving.end),
     };
-    const ceded: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.cede(
+    const ceded: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.cede(
       { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
       { phases, prop: handle.subject, to: receiver.subject, time: "contact" },
-    );
+    ));
     assert.ok(recovered.holds.length === 1 && ceded.holds.length === 0 &&
       near(event(recovered, "taken"), receiving.time("contact")) &&
       near(event(ceded, "released"), phases.time("contact")) &&
@@ -1163,7 +1163,7 @@ describe("custody give receive", () => {
         recovered.holds[0]!.start * receiving.end,
         ceded.contacts[0]!.end * phases.end,
       ), "a take and release meet without a custody overlap");
-    const mismatched = captureRefusal(isHumanMotionAbort, () =>
+    const mismatched: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanCustody.cede(
         { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
         { phases, prop: handle.subject, to: receiver.subject, time: "release" },
@@ -1457,14 +1457,14 @@ describe("custody juggle catch", () => {
         { name: "pass", length: 1.2, fixed: true },
       ],
     });
-    const part = AutoMovieMotionHumanCustody.juggle(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.juggle(context, {
       phases,
       props: [prop.subject],
       pattern: "1",
       height: 0.9,
       throws: 1,
       start: "pass",
-    });
+    }));
     const launch = part.launches[0]!;
     const catchTime = part.events.find(({ name }) => name === "catch1")!.time;
     const duration: number = catchTime - launch.time;
@@ -2420,7 +2420,7 @@ describe("custody push", () => {
       ],
     };
     const part: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.push(over, props);
+      requireMotionValue(AutoMovieMotionHumanCustody.push(over, props));
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
       context,
       { phases, base, parts: [part] },
@@ -2500,9 +2500,8 @@ describe("custody push", () => {
     for (const [i, point] of displayed(middle, frame(0.5)).entries())
       assert.ok(error(point, first[i]!) < 1e-9, "the midpoint grip replays");
 
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanCustody.push(over, { ...props, end: "start" }),
+    const refused: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanCustody.push(over, { ...props, end: "start" }),
     );
     assert.ok(refused?.axis === "end", "reversed travel refuses on end");
 
@@ -2512,7 +2511,7 @@ describe("custody push", () => {
       {
         phases,
         base,
-        parts: [AutoMovieMotionHumanCustody.push(over, { ...props, set: "start" })],
+        parts: [requireMotionValue(AutoMovieMotionHumanCustody.push(over, { ...props, set: "start" }))],
       },
     );
     const entered: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -2532,9 +2531,8 @@ describe("custody push", () => {
     }
     gripsHandles(prepareDisplayed(setting), "set from the entry");
 
-    const late: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanCustody.push(over, { ...props, set: "release" }),
+    const late: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanCustody.push(over, { ...props, set: "release" }),
     );
     assert.ok(late?.kind === "parameter" && late.axis === "set", "a set after the start refuses on set");
   }
@@ -2900,14 +2898,14 @@ describe("custody share", () => {
             },
           }]);
           const world = AutoMovieEngineRigidTransform.prepareCompose(prop.frame);
-          const sharing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+          const sharing: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(
             AutoMovieMotionHumanAuthoring.over(context, [base]),
             {
               ...authored,
               frame: { type: "root" },
               path: authored.path.map(({ time, pose }) => ({ time, pose: convert(world(pose)) })),
             },
-          );
+          ));
           return AutoMovieMotionHumanAuthoring.prepare(context, {
             phases: authored.phases,
             base,
@@ -3230,10 +3228,10 @@ describe("custody share", () => {
   ): ISharePlan {
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(context, { phases: props.phases });
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(
       AutoMovieMotionHumanAuthoring.over(context, [base]),
       props,
-    );
+    ));
     return {
       part,
       motion: AutoMovieMotionHumanAuthoring.prepare(context, {
@@ -3328,9 +3326,8 @@ describe("custody share", () => {
     kind: HumanMotionAbort["kind"],
     axis: string,
   ): void {
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanCustody.share(context, props),
+    const refusal: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanCustody.share(context, props),
     );
     assert.ok(refusal?.kind === kind && (axis.endsWith(".") ? refusal.axis.startsWith(axis) : refusal.axis === axis), `${kind} refusal on ${axis}`);
   }
@@ -3607,7 +3604,7 @@ describe("custody share composed grip", () => {
             grip,
             "entry",
           );
-      const part = AutoMovieMotionHumanCustody.share(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.share(
         AutoMovieMotionHumanAuthoring.over(context, [base]),
         {
           phases,
@@ -3623,7 +3620,7 @@ describe("custody share composed grip", () => {
           })),
           path: [{ time: "start", pose: prop.frame }],
         },
-      );
+      ));
       return AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base,
@@ -3733,7 +3730,7 @@ describe("custody strike", () => {
     const prepare = (
       aim: IAutoMovieMotionHumanCustody.IStrikeAim,
       action: IAutoMovieMotionHumanActionContext = context,
-    ): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanCustody.strike(
+    ): ReturnType<typeof AutoMovieMotionHumanCustody.strike> => AutoMovieMotionHumanCustody.strike(
       action,
       {
         phases,
@@ -3745,10 +3742,10 @@ describe("custody strike", () => {
     );
 
     const velocity: IAutoMovieVector3 = { x: 0.5, y: 0.25, z: 3 };
-    const direct: IAutoMovieMotionHumanPreparedPart = prepare({
+    const direct: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepare({
       type: "velocity",
       velocity,
-    });
+    }));
     const launch: IAutoMovieMotionPropLaunch = direct.launches[0]!;
     assert.ok(direct.launches.length === 1 &&
         direct.events.length === 1 &&
@@ -3774,36 +3771,36 @@ describe("custody strike", () => {
       },
     };
     const duration: number = 0.8;
-    const aimed: IAutoMovieMotionPropLaunch = prepare({
+    const aimed: IAutoMovieMotionPropLaunch = requireMotionValue(prepare({
       type: "target",
       target,
       duration,
-    }).launches[0]!;
+    })).launches[0]!;
     assert.ok(nclose(aimed.sphere!.radius, 0.1) &&
         vclose(aimed.point, frame.position) &&
         vclose(arrival(centre, aimed.velocity, duration), endpoint), "fixed-time ball aim uses its centre");
-    const angled: IAutoMovieMotionPropLaunch = prepare({
+    const angled: IAutoMovieMotionPropLaunch = requireMotionValue(prepare({
       type: "angle",
       target,
       elevation: 45,
-    }).launches[0]!;
+    })).launches[0]!;
     assert.ok(nclose(angled.velocity.y, angled.velocity.z) && angled.velocity.z > 0 &&
         vclose(arrival(centre, angled.velocity, 4 / angled.velocity.z), endpoint), "angle and arrival of a 45-degree ball aim");
 
-    const fixed = captureRefusal(isHumanMotionAbort, () =>
+    const fixed: IAutoMovieMotionError = readMotionFinding(
       prepare(
         { type: "velocity", velocity },
         motionActionContext(body, {}, { props: [{ ...ball, fixed: true }] }),
       ),
     );
-    const held = captureRefusal(isHumanMotionAbort, () => prepare(
+    const held: IAutoMovieMotionError = readMotionFinding(prepare(
       { type: "velocity", velocity },
       motionActionContext(body, {}, { props: [ball], holds: { right: "ball" } }),
     ));
-    const instantaneous = captureRefusal(isHumanMotionAbort, () =>
+    const instantaneous: IAutoMovieMotionError = readMotionFinding(
       prepare({ type: "target", target, duration: 0 }),
     );
-    const tooFlat = captureRefusal(isHumanMotionAbort, () =>
+    const tooFlat: IAutoMovieMotionError = readMotionFinding(
       prepare({ type: "angle", target, elevation: 0 }),
     );
     assert.ok(fixed?.kind === "affordance" && fixed.axis === "prop", "fixed prop is refused");
@@ -3841,10 +3838,10 @@ describe("custody strike", () => {
       }),
     };
     const deflected: IAutoMovieMotionPropLaunch =
-      prepare({ type: "deflect", restitution: 0.6 }, tracked).launches[0]!;
+      requireMotionValue(prepare({ type: "deflect", restitution: 0.6 }, tracked)).launches[0]!;
     assert.ok(vclose(deflected.point, frame.position, 1e-10) &&
         vclose(deflected.velocity, vector({ x: 1.3, y: 1.2, z: 0.7 }), 1e-8), "reflection keeps tangent speed and returns sixty percent of normal speed");
-    const absent = captureRefusal(isHumanMotionAbort, () =>
+    const absent: IAutoMovieMotionError = readMotionFinding(
       prepare({ type: "deflect", restitution: 0.6 }),
     );
     assert.ok(absent?.kind === "reach" && absent.axis === "time", "a deflection needs an incoming flight");

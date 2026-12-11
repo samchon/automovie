@@ -8,6 +8,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieMotionPropLaunch,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,11 +31,12 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { measureCustodyJuggle } from "../prop-custody/measureCustodyJuggle";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -45,22 +48,31 @@ import type { IBeat } from "./prepare-custody-juggle/IBeat";
 import type { IHand } from "./prepare-custody-juggle/IHand";
 import { refuse } from "./prepare-custody-juggle/refuse";
 import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
   velocity: (origin: IAutoMovieVector3, aim: IAutoMovieVector3, seconds: number) => IAutoMovieVector3,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const lead: AutoMovieHumanSide = props.lead ?? "right";
-  const schedule = requireHumanValidation(measureCustodyJuggle(context, props, lead));
+  const measured: ReturnType<typeof measureCustodyJuggle> = measureCustodyJuggle(context, props, lead);
+  if (!measured.success) return measured;
+  const schedule: typeof measured.value = measured.value;
+  const warnings: IAutoMovieMotionError[] = [...(measured.warnings ?? [])];
+  function decline(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return warnings.length === 0
+      ? failure
+      : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
+  }
   if (props.props.length !== schedule.props || new Set(props.props).size !== schedule.props)
-    refuse("props", props.props.length, `the pattern needs ${schedule.props} distinct props`, "stage that many props");
+    return decline(refuse("props", props.props.length, `the pattern needs ${schedule.props} distinct props`, "stage that many props", context.offset));
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.end;
   if (start + schedule.duration > end)
-    refuse("phases", end, "the last juggling event falls after the action ends", "lengthen the action through the last catch");
+    return decline(refuse("phases", end, "the last juggling event falls after the action ends", "lengthen the action through the last catch", context.offset + end));
 
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(
@@ -90,10 +102,11 @@ export function prepareCustodyJuggle<Instant extends string>(
   }
   const beneath = prepareHumanBeneath(context);
   const tracks: IAutoMovieMotionHumanPreparedLimb[] = [];
-  const displayed: Record<AutoMovieHumanSide, (t: number) => IAutoMovieRigidTransform> = {
-    left: prepareHandRead("left"),
-    right: prepareHandRead("right"),
-  };
+  const readers: ReturnType<typeof readHumanValidation<Record<AutoMovieHumanSide, (t: number) => IAutoMovieRigidTransform>>> =
+    readHumanValidation(context, () => ({ left: prepareHandRead("left"), right: prepareHandRead("right") }));
+  if (!readers.success) return decline(readers);
+  warnings.push(...(readers.warnings ?? []));
+  const displayed: typeof readers.value = readers.value;
   const balls: (IBall | undefined)[] = props.props.map(() => undefined);
   const events: IAutoMovieMotionEvent[] = [];
   const launches: IAutoMovieMotionPropLaunch[] = [];
@@ -107,7 +120,13 @@ export function prepareCustodyJuggle<Instant extends string>(
   for (const [index, { beat, release, caught }] of instants.entries()) {
     const from: IHand = hands[beat.from];
     const to: IHand = hands[beat.to];
-    const ball: IBall = balls[beat.prop] ?? initial(beat.prop, beat.from);
+    const known: IBall | undefined = balls[beat.prop];
+    const opened: ReturnType<typeof initial> = known === undefined
+      ? initial(beat.prop, beat.from)
+      : { success: true, value: known };
+    if (!opened.success) return decline(opened);
+    warnings.push(...(opened.warnings ?? []));
+    const ball: IBall = opened.value;
     balls[beat.prop] = ball;
     const air: number = beat.catch === undefined
       ? Math.sqrt(8 * beat.height / AutoMovieEngineGravity.STANDARD)
@@ -189,14 +208,14 @@ export function prepareCustodyJuggle<Instant extends string>(
     let vacant: number = 0;
     for (const [from, to] of spans) {
       if (from < vacant)
-        refuse("drops", props.drops, `the ${side} hand is occupied at ${from} s`, "drop a terminal throw or change the pattern length");
+        return decline(refuse("drops", props.drops, `the ${side} hand is occupied at ${from} s`, "drop a terminal throw or change the pattern length", context.offset + from));
       vacant = to;
     }
   }
 
   const margin: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks,
     contacts,
     holds,
@@ -205,6 +224,7 @@ export function prepareCustodyJuggle<Instant extends string>(
     events: events.sort((a, b) => a.time - b.time),
     flights: launches.length,
   });
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 
   function prepareHandRead(side: AutoMovieHumanSide): (t: number) => IAutoMovieRigidTransform {
     const wrist = prepareHumanPostureLinkFrame(body, `${side}Hand`);
@@ -267,7 +287,10 @@ export function prepareCustodyJuggle<Instant extends string>(
     });
   }
 
-  function initial(index: number, side: AutoMovieHumanSide): IBall {
+  function initial(
+    index: number,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IBall, IAutoMovieMotionError, null> {
     const name: string = props.props[index]!;
     const reader: IAutoMovieMotionHumanPropReader = context.prop(name);
     const holder = reader.holderAt?.(entry.time);
@@ -276,13 +299,13 @@ export function prepareCustodyJuggle<Instant extends string>(
       entry.holds[side] !== name &&
       (holder?.subject !== context.subject || holder.side !== side)
     ))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "affordance", axis: `props[${index}]`, value: name,
         reason: `${name} must be a portable sphere staged in the ${side} hand`,
         fix: "give the throwing hand a sphere for this first-release slot",
-      });
+      }, entry.time);
     const frame: IAutoMovieRigidTransform = reader.frame(entry.time);
-    return {
+    return { success: true, value: {
       name,
       rotation: frame.rotation,
       sphere: { radius: sphere.radius, centre: sphere.transform.position },
@@ -293,6 +316,6 @@ export function prepareCustodyJuggle<Instant extends string>(
       ),
       heldSince: 0,
       released: false,
-    };
+    } };
   }
 }

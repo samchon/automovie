@@ -34,7 +34,6 @@ import type { IHeldGrasp } from "./IHeldGrasp";
 import type { IPreparedSupportingGrip } from "./IPreparedSupportingGrip";
 import { apertureMargin } from "./apertureMargin";
 import { calibrateGripCapsule } from "./calibrateGripCapsule";
-import { prepareHeld } from "./prepareHeld";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
@@ -88,11 +87,6 @@ export function prepareAffordance<Instant extends string>(
     AutoMovieMotionHumanVariation.quantity(context, {
       range: apertureMargin(),
     });
-  // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
-  // normal and forward, the alignment the reach reads a hand surface's goal by.
-  const gripSocket = prepareHeld(() =>
-    readGripSocket(context.body, props.side),
-  );
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =
@@ -195,7 +189,7 @@ export function prepareAffordance<Instant extends string>(
     freedom: chosen.freedom,
   };
   const rotation: IAutoMovieQuaternion = held.rotation;
-  const rest: ReturnType<typeof gripSocket> = gripSocket();
+  const rest: ReturnType<typeof readGripSocket> = readGripSocket(context.body, props.side);
   const socket: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.add(
       held.point,

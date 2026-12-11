@@ -374,7 +374,7 @@ describe("dressing wardrobe template plan helmet", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(entry, { phases }),
         parts: [
-          AutoMovieMotionHumanCustody.share(entry, {
+          requireMotionValue(AutoMovieMotionHumanCustody.share(entry, {
             phases,
             prop: helmet.subject,
             frame: { type: "world", transform: helmet.frame },
@@ -391,7 +391,7 @@ describe("dressing wardrobe template plan helmet", () => {
                 },
               },
             ],
-          }),
+          })),
         ],
       });
     const posture: IAutoMovieMotionHumanPosture =
@@ -487,7 +487,7 @@ describe("dressing wardrobe template plan neck loop", () => {
         phases,
         base: preparedMotion.part(),
         parts: [
-          AutoMovieMotionHumanCustody.share(staged, {
+          requireMotionValue(AutoMovieMotionHumanCustody.share(staged, {
             phases,
             prop: prop.subject,
             frame: { type: "world", transform: ORIGIN },
@@ -496,7 +496,7 @@ describe("dressing wardrobe template plan neck loop", () => {
               { side: "right", site: "holdRight", start: "start" },
             ],
             path: [{ time: "start", pose: prop.frame }],
-          }),
+          })),
         ],
       },
     );

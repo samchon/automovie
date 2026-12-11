@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function turn(
     context: IAutoMovieMotionHumanActionContext<ITurn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carryingTurn> {
     return carryingTurn(context);
   }
 
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryBox(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carryingCarryBox> {
     return carryingCarryBox(context);
   }
 
@@ -151,7 +151,7 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryTray(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carryingCarryTray> {
     return carryingCarryTray(context);
   }
 
@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carry(
     context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof carryingCarry> {
     return carryingCarry(context);
   }
 }

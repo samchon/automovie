@@ -24,7 +24,7 @@ import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepare
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { prepareHumanPostureLinkFrame } from "../../reference-frames/prepareHumanPostureLinkFrame";
-import { placeHumanKeys } from "../placeHumanKeys";
+import { placeHumanFittedKeys } from "../placeHumanFittedKeys";
 import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../prepareHumanCurve";
 import { radiansHumanCurve } from "../radiansHumanCurve";
@@ -76,19 +76,16 @@ export function prepareLiftWrist(
   }, [{}]);
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
-  const prepared: Map<number, ILiftKey> = new Map(
-    [opening, clear].map((time: number): [number, ILiftKey] => [
-      time,
-      {
+  let nextKey: number = 1;
+  function key(time: number): IAutoMovieResult<ILiftKey, IAutoMovieMotionError, null> {
+    if (time === opening || time === clear) return {
+      success: true,
+      value: {
         swivel: swivel(time) * 180 / Math.PI,
         twist: twist(time) * 180 / Math.PI,
       },
-    ]),
-  );
-  function key(time: number, index: number): ILiftKey {
-    const known: ILiftKey | undefined = prepared.get(time);
-    if (known !== undefined) return known;
-    const seed = fit(
+    };
+    const seed: ReturnType<typeof fit> = fit(
       {
         type: "pass",
         time,
@@ -102,33 +99,33 @@ export function prepareLiftWrist(
           reach: "exact",
         },
       },
-      index,
+      nextKey++,
     );
-    const made: ILiftKey = { swivel: seed.swivel, twist: seed.twist ?? 0 };
-    prepared.set(time, made);
-    return made;
+    if (!seed.success) return seed;
+    const value: ILiftKey = { swivel: seed.value.swivel, twist: seed.value.twist ?? 0 };
+    return { ...seed, value };
   }
-  function curve(keys: readonly number[], name: keyof ILiftKey): IAutoMovieMotionHumanPreparedLimb["swivel"] {
+  function curve(keys: readonly ILiftKey[], seconds: readonly number[], name: keyof ILiftKey): IAutoMovieMotionHumanPreparedLimb["swivel"] {
     return radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
         angle: true,
-        keys: keys.map((time, index) => ({
+        keys: seconds.map((time: number, index: number) => ({
           type: time === opening || time === clear ? "stop" : "pass",
           time,
-          value: key(time, index)[name],
+          value: keys[index]![name],
         })),
       }),
     );
   }
-  function lift(keys: readonly number[]): IAutoMovieMotionHumanPreparedLimb {
+  function lift(keys: readonly ILiftKey[], seconds: readonly number[]): IAutoMovieMotionHumanPreparedLimb {
     return {
       ...track,
       start: opening,
       position: path,
       rotation: turn,
-      swivel: curve(keys, "swivel"),
-      twist: curve(keys, "twist"),
+      swivel: curve(keys, seconds, "swivel"),
+      twist: curve(keys, seconds, "twist"),
     };
   }
   // The original stop keys fix the wrist's position. Refine its elbow and
@@ -152,20 +149,23 @@ export function prepareLiftWrist(
         2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
     };
   }
-  const placed: ReturnType<typeof placeHumanKeys> = placeHumanKeys({
+  const placed: ReturnType<typeof placeHumanFittedKeys<ILiftKey>> = placeHumanFittedKeys({
     times: [opening, clear],
-    error: (seconds) => error(lift(seconds)),
+    fitResult: key,
+    error: (keys, seconds) => error(lift(keys, seconds)),
   });
   if (!placed.success) return {
     ...placed,
-    value: placed.value === null ? null : { ...lift(placed.value), end: placed.value.at(-1)! },
+    value: placed.value === null ? null : {
+      ...lift(placed.value.keys, placed.value.times), end: placed.value.times.at(-1)!,
+    },
   };
-  const keys: NonNullable<typeof placed.value> = placed.value;
-  const fitted: IAutoMovieMotionHumanPreparedLimb = lift(keys);
+  const { keys, times: seconds }: typeof placed.value = placed.value;
+  const fitted: IAutoMovieMotionHumanPreparedLimb = lift(keys, seconds);
   const measured: (time: number) => number = error(fitted);
-  const missed: number | undefined = keys.find((time) => measured(time) > 1);
+  const missed: number | undefined = seconds.find((time: number): boolean => measured(time) > 1);
   if (missed !== undefined)
     return refuseHumanMotion(wardrobeFinding("reach", { second: missed, limb: track.limb },
       "the wrist cannot retain the collar's fixed attitude on its lift"), context.offset + missed);
-  return { success: true, value: fitted };
+  return { ...placed, value: fitted };
 }

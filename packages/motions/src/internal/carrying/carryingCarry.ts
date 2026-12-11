@@ -1,19 +1,23 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
 import { WORLD } from "./WORLD";
@@ -23,53 +27,66 @@ import { WORLD } from "./WORLD";
  */
 export function carryingCarry(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { type, prop, leftSite, rightSite, to, arrival, speed }: AutoMovieMotionHumanCarrying.IParams =
     context.params;
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-    AutoMovieMotionHumanStep.prepareLocomote(context, {
-      mode: "walk",
-      path: [to],
-      ...(speed === undefined ? {} : { speed }),
-    });
+  const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!entered.success) return entered;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  const planned: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> = AutoMovieMotionHumanStep.prepareLocomote(context, {
+    mode: "walk",
+    path: [to],
+    ...(speed === undefined ? {} : { speed }),
+  });
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const walk: NonNullable<typeof planned.value> = planned.value;
   const phases: IAutoMovieMotionHumanPhases<Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
       names: { end: "arrive" },
     });
-  const base: IAutoMovieMotionHumanPreparedPart = walk.place({
+  const placed: ReturnType<typeof walk.place> = walk.place({
     phases,
     start: "start",
     end: "end",
   });
-  const carried: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanCustody.share<Instant>(
-      AutoMovieMotionHumanAuthoring.over(context, [base]),
-      {
-        phases,
-        prop,
-        frame: WORLD,
-        holders: [
-          { side: "left", site: leftSite },
-          { side: "right", site: rightSite },
-        ],
-        path: [
-          {
-            time: "start",
-            pose: context.prop(prop).frame(context.entry.time),
-          },
-          { time: "end", pose: arrival },
-        ],
-        orientation: type === "tray" ? "upright" : "hand",
-        recourse: [],
-      },
-    );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base,
-    parts: [carried],
-    interrupts: INTERRUPTS,
+  const warnings: readonly IAutoMovieMotionError[] = [...(planned.warnings ?? []), ...(placed.warnings ?? [])];
+  const support: typeof placed = planned.success
+    ? { ...placed, warnings }
+    : { ...planned, warnings, value: placed.value, errors: [
+      ...planned.errors, ...(placed.success ? [] : placed.errors),
+    ] };
+  return prepareHumanSupportedAction(context, phases, support, (
+    base: IAutoMovieMotionHumanPreparedPart,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+    const carried: ReturnType<typeof AutoMovieMotionHumanCustody.share<Instant>> =
+      AutoMovieMotionHumanCustody.share<Instant>(
+        AutoMovieMotionHumanAuthoring.over(context, [base]),
+        {
+          phases,
+          prop,
+          frame: WORLD,
+          holders: [
+            { side: "left", site: leftSite },
+            { side: "right", site: rightSite },
+          ],
+          path: [
+            {
+              time: "start",
+              pose: context.prop(prop).frame(context.entry.time),
+            },
+            { time: "end", pose: arrival },
+          ],
+          orientation: type === "tray" ? "upright" : "hand",
+          recourse: [],
+        },
+      );
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [carried],
+      interrupts: INTERRUPTS,
+    });
   });
 }

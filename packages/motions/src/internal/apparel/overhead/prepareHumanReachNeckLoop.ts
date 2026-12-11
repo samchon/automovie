@@ -70,7 +70,7 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
     ],
   });
   const poses: readonly IAutoMovieRigidTransform[] = route.path.frames;
-  const bearing: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(
+  const bearing: ReturnType<typeof AutoMovieMotionHumanCustody.share> = AutoMovieMotionHumanCustody.share(
     context,
     {
       phases,
@@ -95,11 +95,13 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       ],
     },
   );
-  const value = joinHumanParts([
+  const warnings: readonly IAutoMovieMotionError[] = [...(staged.warnings ?? []), ...(bearing.warnings ?? [])];
+  if (!bearing.success) return { ...bearing, warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     ...(route.bothHeld
       ? []
-      : [prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing)]),
-    bearing,
+      : [prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing.value)]),
+    bearing.value,
     prepareHumanPart({
       events: [
         { name: "lifted", time: lifted },
@@ -117,5 +119,5 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       }],
     }),
   ]);
-  return { ...staged, value };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

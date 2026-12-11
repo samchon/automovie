@@ -36,6 +36,7 @@ import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
@@ -63,7 +64,7 @@ import type { IPickUpInterceptResult } from "./pickUpIntercept";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -593,7 +594,7 @@ export function planPickUpGrasp(
       return { ...laid, joints: { ...laid.joints, ...digits(t / reach) } };
     };
   }
-  function cannotGrip(): Parameters<typeof createHumanMotionAbort>[0] {
+  function cannotGrip(): IHumanMotionAbortProps {
     return {
       kind: "reach",
       axis: "grip",
@@ -610,48 +611,50 @@ export function planPickUpGrasp(
     if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
       return [toHumanMotionError(cannotGrip(), context.offset + reach)];
   };
-  return accepted({
-    ...traced,
-    prepare: (): IAutoMovieMotionHumanActionPlan => {
-      const { prepare: _prepare, ...prepared } = traced.prepare?.() ?? traced;
-      // The fit samples the admitted wrist and the sweep measures its digits.
-      // Resolve those observations through the body's bound readers.
-      const frames = fit.trajectory({
-        closed,
-        apex: aperture,
-        peak,
-        reference: shapeAt,
-        wrist: (ratio) => {
-          const laid = prepared.posture(ratio * reach);
-          const hand = readWrist(resolveWrist(laid).pose)[
-            AutoMovieEngineBoneIndex[handBone]
-          ]!;
-          return {
-            point: hand.worldPosition,
-            rotation: hand.worldRotation,
-          };
-        },
-        display: (ratio, digits) => {
-          const laid = prepared.posture(ratio * reach);
-          const shaped: IAutoMovieMotionHumanPosture = {
-            ...laid,
-            joints: { ...laid.joints, ...digits(ratio) },
-          };
-          return readHand(resolveHand(shaped).pose);
-        },
-      });
-      if (frames === undefined) throw createHumanMotionAbort(cannotGrip());
+  if (context.settled !== true) return accepted({ ...traced, verifyDisplayed });
+  const fitted: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => traced.prepare?.() ?? traced, reach);
+  if (!fitted.success)
+    return warnings.length === 0 ? fitted : { ...fitted, warnings: [...warnings, ...(fitted.warnings ?? [])] };
+  warnings.push(...(fitted.warnings ?? []));
+  const { prepare: _prepare, ...prepared }: IAutoMovieMotionHumanActionPlan = fitted.value;
+  // The fit samples the admitted wrist and the sweep measures its digits.
+  // Resolve those observations through the body's bound readers.
+  const frames: ReturnType<typeof fit.trajectory> = fit.trajectory({
+    closed,
+    apex: aperture,
+    peak,
+    reference: shapeAt,
+    wrist: (ratio) => {
+      const laid: IAutoMovieMotionHumanPosture = prepared.posture(ratio * reach);
+      const hand: IAutoMovieResolvedBone = readWrist(resolveWrist(laid).pose)[
+        AutoMovieEngineBoneIndex[handBone]
+      ]!;
       return {
-        ...prepared,
-        posture: prepareShaped(prepared.posture, frames),
-        preparePosture: (channels) =>
-          prepareShaped(
-            prepared.preparePosture?.(channels) ?? prepared.posture,
-            frames,
-          ),
-        verifyDisplayed,
+        point: hand.worldPosition,
+        rotation: hand.worldRotation,
       };
     },
+    display: (ratio, digits) => {
+      const laid: IAutoMovieMotionHumanPosture = prepared.posture(ratio * reach);
+      const shaped: IAutoMovieMotionHumanPosture = {
+        ...laid,
+        joints: { ...laid.joints, ...digits(ratio) },
+      };
+      return readHand(resolveHand(shaped).pose);
+    },
+  });
+  if (frames === undefined) {
+    const failure: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion(cannotGrip(), context.offset + reach);
+    return warnings.length === 0 ? failure : { ...failure, warnings };
+  }
+  return accepted({
+    ...prepared,
+    posture: prepareShaped(prepared.posture, frames),
+    preparePosture: (channels) => prepareShaped(
+      prepared.preparePosture?.(channels) ?? prepared.posture,
+      frames,
+    ),
     verifyDisplayed,
   });
 }
