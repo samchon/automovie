@@ -6,11 +6,10 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  *
  * A distal twist solve reads it to skip a candidate whose bound already
  * exceeds the best miss, without projecting that candidate.
+ *
+ * @param rotation The requested bone-local rotation.
+ * @returns The squared lower bound, radians squared.
  */
-export interface IAutoMovieEngineMotionWristChord {
-  /**
-   * @param rotation The requested bone-local rotation.
-   * @returns The squared lower bound, radians squared.
-   */
-  (rotation: IAutoMovieQuaternion): number;
-}
+export type AutoMovieEngineMotionWristChord = (
+  rotation: IAutoMovieQuaternion,
+) => number;

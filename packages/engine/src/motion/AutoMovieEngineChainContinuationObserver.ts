@@ -4,17 +4,13 @@
  * physically tried. Events never choose an algorithm or certify a pose. The
  * observer may collect counters but must not mutate source, goal, rig or seed
  * inputs while their fit is active; a thrown observer error propagates.
+ *
+ * @param event One actual event. The callback is released after return.
  */
-export interface IAutoMovieEngineChainContinuationObserver {
-  /**
-   * Each invocation represents one actual event, with no retained callback
-   * after return.
-   */
-  (
-    event:
-      | "orientationRootTrial"
-      | "orientationRootAccepted"
-      | "nearAttempt"
-      | "coldAttempt",
-  ): void;
-}
+export type AutoMovieEngineChainContinuationObserver = (
+  event:
+    | "orientationRootTrial"
+    | "orientationRootAccepted"
+    | "nearAttempt"
+    | "coldAttempt",
+) => void;

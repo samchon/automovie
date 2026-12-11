@@ -7,10 +7,10 @@ export * from "./AutoMovieEngineMotionHydrodynamics";
 export * from "./AutoMovieEngineMotionJointProjection";
 export * from "./AutoMovieEngineMotionKinematics";
 export * from "./AutoMovieEngineMotionPlanting";
-export * from "./IAutoMovieEngineChainContinuationObserver";
-export type * from "./IAutoMovieEngineMotionJointProjectionPairReader";
-export type * from "./IAutoMovieEngineMotionJointProjectionReader";
-export type * from "./IAutoMovieEngineMotionWristChord";
+export type * from "./AutoMovieEngineChainContinuationObserver";
+export type * from "./AutoMovieEngineMotionJointProjectionPairReader";
+export type * from "./AutoMovieEngineMotionJointProjectionReader";
+export type * from "./AutoMovieEngineMotionWristChord";
 
 // Prepared chain effector resolution is part of the Planting owner.
 
