@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanFootSource,
   IAutoMovieHumanLegSourceFamily,
   IAutoMovieHumanLegWalk,
@@ -15,6 +16,8 @@ import { humanFootSourceFromRegion } from "../../foot/foot-source/humanFootSourc
 import { humanLegRegionFromControls } from "../leg-region/humanLegRegionFromControls";
 import { humanLegWalkReparent } from "../leg-walk/humanLegWalkReparent";
 import { humanLegWalkSource } from "../leg-walk/humanLegWalkSource";
+import { humanResultReason } from "../../result/humanResultReason";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /**
  * Own the lazy base and explicit completion without a global registry.
@@ -37,13 +40,13 @@ export function humanLegSourceFamilyCreate(
   let local: LocalResult | undefined;
   function regional(): ILocal {
     if (local !== undefined) {
-      if (!local.success) throw local.error;
+      if (!local.success) throw local.errors[0]!.value;
       return local.value;
     }
     try {
-      const chartResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> =
+      const chartResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> =
         humanLegWalkSource(input.name, input.bones, input.law, input.gap);
-      if (!chartResult.success) throw new Error(chartResult.reason);
+      if (!chartResult.success) throw new Error(humanResultReason(chartResult));
       const chart: IAutoMovieHumanWalkPart.ISource = chartResult.value;
       const controls: IAutoMovieHumanSiteRegionControls.IOutput =
         humanSiteRegionControlsCreate(chart.input, "calf");
@@ -53,7 +56,10 @@ export function humanLegSourceFamilyCreate(
       local = { success: true, value };
       return value;
     } catch (error: unknown) {
-      local = { success: false, error };
+      local = humanResultFailure(
+        error instanceof Error ? error.message : String(error), "$input.bones", error,
+        "an admitted original bone chart and distal source", "construction",
+      );
       throw error;
     }
   }
@@ -110,17 +116,7 @@ export function humanLegSourceFamilyCreate(
   };
 }
 
-type LocalResult = ILocalSuccess | ILocalFailure;
-
-interface ILocalSuccess {
-  success: true;
-  value: ILocal;
-}
-
-interface ILocalFailure {
-  success: false;
-  error: unknown;
-}
+type LocalResult = IAutoMovieResult<ILocal, IAutoMovieGeometryError>;
 
 /**
  * One actual bone chart and its independently prepared calf/ankle scalar

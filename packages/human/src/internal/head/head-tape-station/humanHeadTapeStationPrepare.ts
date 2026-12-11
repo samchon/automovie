@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadTapeStationVector } from "./humanHeadTapeStationVector";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Own the actual scalar values once; numeric conics remain a lazy explicit
@@ -26,7 +27,7 @@ export function humanHeadTapeStationPrepare(
     station,
   );
   if (!inputsResult.success)
-    throw new Error(`Head tape original value: ${inputsResult.reason}`);
+    throw new Error(`Head tape original value: ${humanResultReason(inputsResult)}`);
   const inputs = inputsResult.value;
   let curve: IAutoMovieLoftSectionNative.ICurve | undefined;
   let pointReader: ((phase: number) => AutoMovieVector3Tuple) | undefined;

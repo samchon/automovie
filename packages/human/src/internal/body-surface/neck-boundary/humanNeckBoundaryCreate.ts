@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../../trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Admit the native section and prepare its neck seat at a physical Y station in millimetres.
@@ -108,7 +109,7 @@ function prepare(
 ): IAutoMovieViewOutline.IOutline {
   const result: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
-  if (!result.success) throw new Error(result.detail);
+  if (!result.success) throw new Error(humanResultReason(result));
   return result.value;
 }
 
@@ -120,7 +121,7 @@ function read(
   station: number,
 ): IAutoMovieViewOutline.IReading {
   const outcome = AutoMovieEngineViewOutlineRead.at(outline, station);
-  if (!outcome.success) throw new Error(outcome.reason);
+  if (!outcome.success) throw new Error(humanResultReason(outcome));
   const result = outcome.value;
   if (result.stationJet === null)
     throw new Error("Original neck boundary has no qualified physical2");

@@ -4,8 +4,6 @@ import type { IAutoMovieHumanF1NativeRoot } from "./IAutoMovieHumanF1NativeRoot"
 /** A root inspection column with source jets and residuals available. */
 export interface IAutoMovieHumanF1NativeRootInspected
   extends IAutoMovieHumanF1NativeRoot.IRootRow {
-  /** The full source2 capabilities used by this row are available. */
-  success: true;
   /** New target-curve clock2, distinct from physical source derivatives. */
   targetClock2: IAutoMovieHumanF1NativeRoot.IInspectedTargetClock2;
   /** Emitted rail station minus the raw desired native station, mm. */

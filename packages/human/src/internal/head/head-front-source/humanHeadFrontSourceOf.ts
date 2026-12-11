@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Compose the retained lower source, one regular bridge and the upper head.
@@ -178,7 +179,7 @@ function prepare(
   const sourceResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
   if (!sourceResult.success)
-    throw new Error(`Head front source: ${sourceResult.detail}`);
+    throw new Error(`Head front source: ${humanResultReason(sourceResult)}`);
   return sourceResult.value;
 }
 
@@ -191,6 +192,6 @@ function read(
 ): IAutoMovieViewOutline.IReading {
   const valueResult = AutoMovieEngineViewOutlineRead.at(source, station);
   if (!valueResult.success)
-    throw new Error(`Head front source: ${valueResult.reason}`);
+    throw new Error(`Head front source: ${humanResultReason(valueResult)}`);
   return valueResult.value;
 }

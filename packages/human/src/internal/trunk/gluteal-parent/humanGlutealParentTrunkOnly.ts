@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
   IAutoMovieResult,
   IAutoMovieViewPart,
@@ -11,8 +12,8 @@ import { humanGlutealParentTrunkChord } from "./humanGlutealParentTrunkChord";
 /** Read one actual trunk without inventing an unrelated leg parent. */
 export function humanGlutealParentTrunkOnly(
   part: IAutoMovieViewPart,
-): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> {
-  const prepared: IAutoMovieResult<HumanGlutealParentField> = humanGlutealParentPrepare(
+): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError> {
+  const prepared: IAutoMovieResult<HumanGlutealParentField, IAutoMovieGeometryError> = humanGlutealParentPrepare(
     part,
   );
   if (!prepared.success) return prepared;
@@ -25,7 +26,7 @@ export function humanGlutealParentTrunkOnly(
       chord(
         y: number,
         z: number,
-      ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[]> {
+      ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError> {
         return humanGlutealParentTrunkChord(field, y, z);
       },
     },

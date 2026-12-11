@@ -17,6 +17,7 @@ import type {
 
 import { humanHeadNeckScalarsHeight } from "../head-neck-scalars/humanHeadNeckScalarsHeight";
 import { humanHeadNeckBaseTrialPrepareNative } from "./humanHeadNeckBaseTrialPrepareNative";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * ISO 8559-1 3.1.7 identifies an anterior trapezius border, not a fixed
@@ -220,7 +221,7 @@ function prepareScalar(
   const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline);
   if (!preparedResult.success)
-    throw new Error("Neck original source: " + preparedResult.detail);
+    throw new Error("Neck original source: " + humanResultReason(preparedResult));
   return preparedResult.value;
 }
 
@@ -232,7 +233,7 @@ function read(
   station: number,
 ): IAutoMovieViewOutline.IReading {
   const outcome = AutoMovieEngineViewOutlineRead.at(outline, station);
-  if (!outcome.success) throw new Error(outcome.reason);
+  if (!outcome.success) throw new Error(humanResultReason(outcome));
   const result = outcome.value;
   if (result.stationJet === null)
     throw new Error("Neck original path has no regular derivative");

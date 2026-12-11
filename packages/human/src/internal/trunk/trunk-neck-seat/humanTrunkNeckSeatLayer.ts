@@ -8,6 +8,7 @@ import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * The neck's bottom layer as the shoulders' top layer (rule J3): its
@@ -118,7 +119,7 @@ export function humanTrunkNeckSeatLayer(neck: IAutoMovieLoftChain): IAutoMovieLo
   };
   if (AutoMovieEngineLoftSection.present(neck)) {
     const fieldResult = AutoMovieEngineLoftSectionConnect.capture(neck, a.y);
-    if (!fieldResult.success) throw new Error(fieldResult.reason);
+    if (!fieldResult.success) throw new Error(humanResultReason(fieldResult));
     const field = fieldResult.value;
     boundary.sectionSource = AutoMovieEngineLoftSectionSource.bind(boundary, field);
   }

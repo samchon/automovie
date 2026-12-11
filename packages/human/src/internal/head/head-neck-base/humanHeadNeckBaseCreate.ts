@@ -15,6 +15,7 @@ import { humanHeadNeckBaseTrialCreate } from "../head-neck-base-trial/humanHeadN
 import { humanHeadNeckBaseTrialPrepareNative } from "../head-neck-base-trial/humanHeadNeckBaseTrialPrepareNative";
 import { humanHeadNeckScalarsAxis } from "../head-neck-scalars/humanHeadNeckScalarsAxis";
 import { humanHeadNeckScalarsCreate } from "../head-neck-scalars/humanHeadNeckScalarsCreate";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Each trial owns its actual side phase, height partition and complete
@@ -266,6 +267,6 @@ function value(
   station: number,
 ): number {
   const outcome = AutoMovieEngineViewOutlineRead.value(outline, station);
-  if (!outcome.success) throw new Error(outcome.reason);
+  if (!outcome.success) throw new Error(humanResultReason(outcome));
   return outcome.value;
 }

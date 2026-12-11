@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBreastConnection,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -16,7 +17,7 @@ export namespace AutoMovieHumanBreastConnection {
    */
   export function create(
     input: IAutoMovieHumanBreastConnection.IInput,
-  ): IAutoMovieResult<IAutoMovieHumanBreastConnection.IConnection> {
+  ): IAutoMovieResult<IAutoMovieHumanBreastConnection.IConnection, IAutoMovieGeometryError> {
     return humanBreastConnectionCreate(input);
   }
 }

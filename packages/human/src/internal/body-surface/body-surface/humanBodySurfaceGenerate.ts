@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBodyCalibration,
@@ -30,6 +31,7 @@ import { humanBodySurfacePolesDomed } from "../body-surface-poles/humanBodySurfa
 import { humanBodySurfaceReadChain } from "../body-surface-read/humanBodySurfaceReadChain";
 import { humanBodySurfaceSolidsDraw } from "../body-surface-solids/humanBodySurfaceSolidsDraw";
 import { humanBodySurfaceSolidsNames } from "../body-surface-solids/humanBodySurfaceSolidsNames";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Loft the whole calibrated body.
@@ -98,7 +100,7 @@ export function humanBodySurfaceGenerate(
     IAutoMovieHumanApertureSpan.ISpan,
   ][] = [];
   for (const opening of context.apertures) {
-    const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> =
+    const spanResult: IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError> =
       humanApertureSpanOf(
         opening,
         opening.aperture.base !== undefined &&
@@ -114,7 +116,7 @@ export function humanBodySurfaceGenerate(
       );
     if (!spanResult.success)
       throw new Error(
-        `Opening ${opening.aperture.name} lies on no chain or pair of chains sharing a ring: ${spanResult.reason}`,
+        `Opening ${opening.aperture.name} lies on no chain or pair of chains sharing a ring: ${humanResultReason(spanResult)}`,
       );
     const span: IAutoMovieHumanApertureSpan.ISpan = spanResult.value;
     if (opening.lid !== null && span.points.length !== opening.edge.length)

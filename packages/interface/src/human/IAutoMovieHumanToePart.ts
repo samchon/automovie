@@ -1,10 +1,11 @@
 import type { IAutoMovieViewParallelAxis } from "../construction/IAutoMovieViewParallelAxis";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanSectionSource } from "./IAutoMovieHumanSectionSource";
 import type { IAutoMovieHumanSourceDefinition } from "./IAutoMovieHumanSourceDefinition";
-import type { IAutoMovieHumanToePartSourceFailure } from "./IAutoMovieHumanToePartSourceFailure";
-import type { IAutoMovieHumanToePartSourceSuccess } from "./IAutoMovieHumanToePartSourceSuccess";
+import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRealization";
 import type { IAutoMovieHumanToeVertical } from "./IAutoMovieHumanToeVertical";
 
 /**
@@ -86,9 +87,17 @@ export namespace IAutoMovieHumanToePart {
   }
 
   /** A prepared toe source, or the realization that refused it. */
-  export type ISourceResult =
-    | IAutoMovieHumanToePartSourceSuccess
-    | IAutoMovieHumanToePartSourceFailure;
+  export type ISourceResult = IAutoMovieResult<ISource, IAutoMovieGeometryError, IUnavailableSource>;
+
+  /** Realization record preserved for a refused toe source. */
+  export interface IUnavailableSource extends IAutoMovieHumanSourceRealization {
+    /** No view part was built. */
+    part: null;
+    /** No loft was built. */
+    loft: null;
+    /** No view was admitted. */
+    view: null;
+  }
 
   /**
    * Final source plus the exact millimetre coordinate owner used by its axis

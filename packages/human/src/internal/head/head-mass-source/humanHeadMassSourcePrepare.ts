@@ -4,6 +4,7 @@ import {
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanHeadBackProfile,
   IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
@@ -26,6 +27,7 @@ import { humanHeadSectionConstraintsLateral } from "../head-section-constraints/
 import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf";
 import { humanHeadVaultBackProfile } from "../head-vault/humanHeadVaultBackProfile";
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare the common axis, outlines and two lower named calipers once. Only
@@ -48,7 +50,7 @@ export function humanHeadMassSourcePrepare(
   const preparedRadius: IAutoMovieViewOutline.IResult | null =
     neck === undefined ? null : AutoMovieEngineViewOutline.create(neck.radius);
   if (preparedRadius !== null && !preparedRadius.success)
-    throw new Error(`Head neck radius: ${preparedRadius.detail}`);
+    throw new Error(`Head neck radius: ${humanResultReason(preparedRadius)}`);
   const radius: IAutoMovieViewOutline.IOutline | null =
     preparedRadius === null ? null : preparedRadius.value;
 
@@ -173,13 +175,13 @@ export function humanHeadMassSourcePrepare(
       top: last,
     });
   if (!preparedFrontResult.success)
-    throw new Error(`Head front declaration: ${preparedFrontResult.detail}`);
+    throw new Error(`Head front declaration: ${humanResultReason(preparedFrontResult)}`);
   const preparedFront: IAutoMovieViewOutline.IOutline =
     preparedFrontResult.value;
   function readFront(y: number): number {
     const valueResult = AutoMovieEngineViewOutlineRead.value(preparedFront, y);
     if (!valueResult.success)
-      throw new Error(`Head front declaration: ${valueResult.reason}`);
+      throw new Error(`Head front declaration: ${humanResultReason(valueResult)}`);
     return valueResult.value;
   }
 
@@ -251,12 +253,12 @@ export function humanHeadMassSourcePrepare(
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const atPole: boolean = site === "vertex";
     // Null above the neck's band or without a neck: the back profile reads.
-    const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading> | null =
+    const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError> | null =
       radius !== null && station <= neck!.band[1]
         ? AutoMovieEngineViewOutlineRead.at(radius, station)
         : null;
     if (radialResult !== null && !radialResult.success)
-      throw new Error(`Head neck radial source: ${radialResult.reason}`);
+      throw new Error(`Head neck radial source: ${humanResultReason(radialResult)}`);
     const radial: IAutoMovieViewOutline.IReading | null =
       radialResult === null ? null : radialResult.value;
     const p: number = readFront(station);

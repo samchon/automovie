@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmFrame,
   IAutoMovieHumanArmHandControls,
   IAutoMovieHumanArmSources,
@@ -25,6 +26,7 @@ import { humanArmInterimSites } from "../arm-interim/humanArmInterimSites";
 import { HUMAN_ARM_WALK_ORDER } from "../arm-walk/HUMAN_ARM_WALK_ORDER";
 import { humanArmWalkPrepare } from "../arm-walk/humanArmWalkPrepare";
 import { HUMAN_ARM_SOURCES_FINGERS } from "./HUMAN_ARM_SOURCES_FINGERS";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Prepare this side's actual arm laws once; no leg, foot, trunk or opposite
@@ -79,7 +81,7 @@ export function humanArmSourcesCreate(
   // close no upper-arm tape or bideltoid constraint for a digit request.
   const frame: () => IAutoMovieHumanArmFrame.IOutput =
     AutoMovieHumanSiteViewPart.lazy((): IAutoMovieHumanArmFrame.IOutput => {
-      const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
+      const value: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError> =
         humanArmFrameCreate({
           name: `arm.${side}`,
           bones: { shoulder, elbow, wrist },
@@ -92,7 +94,7 @@ export function humanArmSourcesCreate(
           radial: hand.frame.across,
           order: HUMAN_ARM_WALK_ORDER,
         });
-      if (!value.success) throw new Error(value.reason);
+      if (!value.success) throw new Error(humanResultReason(value));
       return value.value;
     });
   const shared: () => IAutoMovieHumanArmHandControls.IOutput =

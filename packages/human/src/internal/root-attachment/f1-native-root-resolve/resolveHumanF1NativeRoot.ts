@@ -8,6 +8,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieHumanF1NativeRoot,
+  IAutoMovieHumanF1NativeRootInspected,
   IAutoMovieLoftViewFullSource,
   IAutoMoviePeriodicCubic,
   IAutoMovieSolidSurface,
@@ -17,6 +18,8 @@ import type {
 import { readHumanF1RootTargets } from "../f1-native-root-control/readHumanF1RootTargets";
 import { prepareHumanF1RootLevel } from "../f1-native-root-level/prepareHumanF1RootLevel";
 import { prepareHumanRootVectorJet } from "../root-clock/prepareHumanRootVectorJet";
+import { humanResultReason } from "../../result/humanResultReason";
+import { humanResultFailure } from "../../result/humanResultFailure";
 
 /*
  * Resolve F1 native root operator correspondences.
@@ -98,7 +101,7 @@ export function resolveHumanF1NativeRoot(
     original.input.correspondence,
   );
   if (!phasesResult.success)
-    throw new Error(original.input.name + ": actual source clock: " + phasesResult.reason);
+    throw new Error(original.input.name + ": actual source clock: " + humanResultReason(phasesResult));
   const phases: number[] = phasesResult.value;
 
   // A local source-control identity borrows the original clock exactly. It
@@ -219,9 +222,8 @@ export function resolveHumanF1NativeRoot(
             uv: AutoMovieEngineSolidVector.sub(actual2.uv, candidate2.uv),
             vv: AutoMovieEngineSolidVector.sub(actual2.vv, candidate2.vv),
           };
-          return {
+          const value: IAutoMovieHumanF1NativeRootInspected = {
             ...row,
-            success: true,
             targetClock2: {
               parent: clockParent(row.sourceClock),
               child: clockChild(row.sourceClock),
@@ -249,8 +251,15 @@ export function resolveHumanF1NativeRoot(
             units:
               "actual physical2: station-mm/phase-radians; affine-target clock2 and eC/eQ/g are discarded-hypothesis diagnostics, not the new source-membership residual",
           };
+          return { success: true, value };
         } catch (error: unknown) {
-          return { ...row, success: false, unavailable: message(error) };
+          return {
+            ...humanResultFailure(
+              message(error), "$input.part", { part: part.name, station: s, phase },
+              "native second-order surface readings at the original addresses", "surface",
+            ),
+            value: row,
+          };
         }
       },
     );

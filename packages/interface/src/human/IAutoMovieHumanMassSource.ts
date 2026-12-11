@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieConstructionView } from "../construction/IAutoMovieConstructionView";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
@@ -42,7 +43,7 @@ export namespace IAutoMovieHumanMassSource {
      * Same whole-parent reader that determined the root, with its explicit
      * absence.
      */
-    contact(phi: number): IAutoMovieResult<IContact>;
+    contact(phi: number): IAutoMovieResult<IContact, IAutoMovieGeometryError>;
   }
 
   /** The original object of {@link IConnection}. */

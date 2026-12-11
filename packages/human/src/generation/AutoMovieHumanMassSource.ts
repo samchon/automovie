@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanMassSource,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieResult,
@@ -27,7 +28,7 @@ export namespace AutoMovieHumanMassSource {
   export function seed(
     part: IAutoMovieViewPart,
     connection: IAutoMovieHumanMassSource.IConnection,
-  ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> {
+  ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError> {
     return humanMassSourceSeed(part, connection);
   }
 

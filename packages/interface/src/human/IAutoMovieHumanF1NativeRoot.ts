@@ -3,16 +3,15 @@ import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieC
 import type { IAutoMovieLoftSectionFrame } from "../construction/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieViewAxis } from "../construction/IAutoMovieViewAxis";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type {
   IAutoMovieHumanF1NativeRootInspected,
 } from "./IAutoMovieHumanF1NativeRootInspected";
 import type {
   IAutoMovieHumanF1NativeRootProjectedResidual,
 } from "./IAutoMovieHumanF1NativeRootProjectedResidual";
-import type {
-  IAutoMovieHumanF1NativeRootUnavailable,
-} from "./IAutoMovieHumanF1NativeRootUnavailable";
 import type {
   IAutoMovieHumanF1NativeRootUnavailableProjection,
 } from "./IAutoMovieHumanF1NativeRootUnavailableProjection";
@@ -323,7 +322,11 @@ export namespace IAutoMovieHumanF1NativeRoot {
   }
 
   /** The closed outcome of reading one emitted root column. */
-  export type IInspection = IAutoMovieHumanF1NativeRootInspected | IAutoMovieHumanF1NativeRootUnavailable;
+  export type IInspection = IAutoMovieResult<
+    IAutoMovieHumanF1NativeRootInspected,
+    IAutoMovieGeometryError,
+    IRootRow
+  >;
 
   /**
    * Original elliptic-radius level controls for one root, with observed radial

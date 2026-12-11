@@ -5,6 +5,7 @@ import {
   AutoMovieEngineLoftViewSource,
 } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieResult,
@@ -12,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
+import { humanResultContext } from "../../result/humanResultContext";
 
 /**
  * Place an AP extreme without moving its height or transverse coordinate. The
@@ -32,7 +34,7 @@ export function humanTrunkMassPlacementOf(
   part: IAutoMovieViewPart,
   target: AutoMovieVector3Tuple,
   facing: 1 | -1,
-): IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> {
+): IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement, IAutoMovieGeometryError> {
   const y: number = target[1];
   const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> = part.axis.at(y);
   if (
@@ -45,18 +47,37 @@ export function humanTrunkMassPlacementOf(
       (value: number, axis: number): boolean => value !== [0, 0, 1][axis],
     )
   )
-    return humanResultFailure("mass placement needs the actual level world-X/Z trunk source");
+    return humanResultFailure(
+      "mass placement needs the actual level world-X/Z trunk source",
+      "$input.part.axis",
+      frame,
+      "a level trunk frame on the world X and Z axes",
+      "construction",
+    );
   const prepared: ReturnType<typeof AutoMovieEngineLoftViewSource.create> =
     AutoMovieEngineLoftViewSource.create(part);
-  if (prepared === null || prepared.source === null)
-    return humanResultFailure(`mass wall source failed: ${JSON.stringify(prepared?.diagnostics ?? "girth source unavailable")}`);
+  if (prepared === null)
+    return humanResultFailure(
+      'mass wall source failed: "girth source unavailable"',
+      "$input.part",
+      part.name,
+      "an admitted original trunk source",
+      "construction",
+    );
+  if (!prepared.success) return humanResultContext(prepared, "mass wall source failed");
   const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-    AutoMovieEngineLoftViewRead.values(prepared.source, y);
+    AutoMovieEngineLoftViewRead.values(prepared.value, y);
   if (!valuesResult.success) return valuesResult;
   const values: typeof valuesResult.value = valuesResult.value;
   const across: number = target[2] - frame.origin[2];
   if (across < -values.extents[3]! || across > values.extents[1]!)
-    return humanResultFailure(`mass apex across ${across} mm is outside its actual source wall`);
+    return humanResultFailure(
+      `mass apex across ${across} mm is outside its actual source wall`,
+      "$input.target",
+      { across, target },
+      "an apex within its actual source wall",
+      "construction",
+    );
   const point: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
     AutoMovieEngineLoftSectionNative.point(values);
   function z(phi: number): number {
@@ -74,7 +95,13 @@ export function humanTrunkMassPlacementOf(
     Math.abs(phase) === Infinity ||
     Math.abs(z(phase) - across) > 1e-9
   )
-    return humanResultFailure("mass wall across query has no admitted source root");
+    return humanResultFailure(
+      "mass wall across query has no admitted source root",
+      "$input.target",
+      across,
+      "an admitted source root at the target's across position",
+      "construction",
+    );
   const local: [number, number] = point(phase);
   const origin: AutoMovieVector3Tuple = [
     frame.origin[0] + local[0],
@@ -83,7 +110,13 @@ export function humanTrunkMassPlacementOf(
   ];
   const amplitude: number = facing * (target[0] - origin[0]);
   if (Math.abs(amplitude) === Infinity || amplitude <= 0)
-    return humanResultFailure(`mass apex leaves no positive AP projection above its source wall: ${amplitude} mm`);
+    return humanResultFailure(
+      `mass apex leaves no positive AP projection above its source wall: ${amplitude} mm`,
+      "$input.target",
+      { target, amplitude },
+      "positive projection above the source wall",
+      "construction",
+    );
   return {
     success: true,
     value: {

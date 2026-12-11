@@ -1,5 +1,6 @@
 import { AutoMovieEngineLoftPoint } from "@automovie/engine";
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanBranchEvent,
@@ -26,7 +27,7 @@ export function humanApertureSpanOf(
   prepared: IAutoMovieHumanBodyApertures.IPrepared,
   chains: readonly IAutoMovieLoftChain[],
   events: readonly IAutoMovieHumanBranchEvent[],
-): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> {
+): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan, IAutoMovieGeometryError> {
   const margin: readonly [number, number, number][] = prepared.edge;
   const range: [number, number] = humanLoftApertureRange(margin);
   const tolerance: number = prepared.aperture.depth;
@@ -84,6 +85,10 @@ export function humanApertureSpanOf(
       .join("; ");
     return humanResultFailure(
       `${kept.length} of ${owners.length} margin points have a foot over heights ${range[0].toFixed(1)} to ${range[1].toFixed(1)} (${reading})`,
+      "$input.prepared.edge",
+      range,
+      "source footing for every aperture margin point",
+      "surface",
     );
   }
   const names: string[] = [
@@ -124,7 +129,13 @@ export function humanApertureSpanOf(
     };
   }
   if (names.length !== 2)
-    return humanResultFailure(`margin on ${names.length} chains: ${names.join(", ")}`);
+    return humanResultFailure(
+      `margin on ${names.length} chains: ${names.join(", ")}`,
+      "$input.chains",
+      names,
+      "one or two owning chains for the margin",
+      "surface",
+    );
 
   // The two chains must meet at one ring; its owner is the event's parent.
   const ring: IRing | null = shared(
@@ -132,7 +143,13 @@ export function humanApertureSpanOf(
     byName.get(names[1]!)!,
     events,
   );
-  if (ring === null) return humanResultFailure(`chains ${names.join(" and ")} share no ring`);
+  if (ring === null) return humanResultFailure(
+    `chains ${names.join(" and ")} share no ring`,
+    "$input.chains",
+    names,
+    "two owning chains on one common ring",
+    "surface",
+  );
   const owner: IAutoMovieLoftChain = byName.get(ring.owner)!;
   const neighbour: IAutoMovieLoftChain = byName.get(ring.neighbour)!;
 

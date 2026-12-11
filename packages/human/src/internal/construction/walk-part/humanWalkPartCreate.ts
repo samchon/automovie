@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanWalkPart,
   IAutoMovieResult,
@@ -6,6 +7,7 @@ import type {
 
 import { humanSiteViewPartCreate } from "../../calibration/site-view-part/humanSiteViewPartCreate";
 import { humanWalkPartSource } from "./humanWalkPartSource";
+import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Build and loft the walk.
@@ -16,7 +18,7 @@ import { humanWalkPartSource } from "./humanWalkPartSource";
 export function humanWalkPartCreate(
   input: IAutoMovieHumanWalkPart.IInput,
 ): IAutoMovieHumanSourceRealization {
-  const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> = humanWalkPartSource(
+  const built: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError> = humanWalkPartSource(
     input,
   );
   return !built.success
@@ -29,7 +31,7 @@ export function humanWalkPartCreate(
             producer: `walk.${input.name}`,
             level: 2,
             contract: "axis",
-            detail: built.reason,
+            detail: humanResultReason(built),
           },
         ],
       }

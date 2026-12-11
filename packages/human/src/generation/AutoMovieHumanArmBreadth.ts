@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanArmBreadth,
   IAutoMovieHumanSectionSource,
   IAutoMovieResult,
@@ -31,7 +32,7 @@ export namespace AutoMovieHumanArmBreadth {
     domain: IAutoMovieHumanArmBreadth.Domain,
     breadth: number,
     lateral: number,
-  ): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> {
+  ): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult, IAutoMovieGeometryError> {
     return humanArmBreadthFit(input, side, domain, breadth, lateral);
   }
 }

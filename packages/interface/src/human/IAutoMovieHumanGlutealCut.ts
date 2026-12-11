@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryError } from "../validation/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /**
@@ -22,5 +23,5 @@ export namespace IAutoMovieHumanGlutealCut {
    * Result of AutoMovieHumanGlutealCut.create. Preserve the existing point-only
    * consumer without preparing another field or solving another cut.
    */
-  export type CreateResult = IAutoMovieResult<[number, number][]>;
+  export type CreateResult = IAutoMovieResult<[number, number][], IAutoMovieGeometryError>;
 }

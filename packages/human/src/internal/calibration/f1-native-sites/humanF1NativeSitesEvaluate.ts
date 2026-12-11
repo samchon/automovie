@@ -103,8 +103,8 @@ export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.II
   const trunkSource: ReturnType<typeof AutoMovieEngineLoftViewSource.create> = AutoMovieEngineLoftViewSource.create(
     humanConicLoftSource(trunk),
   );
-  if (trunkSource === null || trunkSource.source === null) throw new Error("native sites need the trunk's bare source");
-  const bare = trunkSource.source;
+  if (trunkSource === null || !trunkSource.success) throw new Error("native sites need the trunk's bare source");
+  const bare = trunkSource.value;
   // Null where the bare source has no section at the station.
   function posterior(s: number): number | null {
     const values: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =

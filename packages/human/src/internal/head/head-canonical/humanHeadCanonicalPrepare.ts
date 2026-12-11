@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanNeckConstructionDefine } from "../../neck/neck-construction/humanNeckConstructionDefine";
+import { humanResultFailure } from "../../result/humanResultFailure";
 import { humanHeadCaliperClose } from "../head-caliper/humanHeadCaliperClose";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
 import { humanHeadEarPlateOf } from "../head-ear-plate/humanHeadEarPlateOf";
@@ -89,7 +90,6 @@ export function humanHeadCanonicalPrepare(
   const baseMilliseconds: number = performance.now() - attachmentStart;
   let completed: IAutoMovieHumanHeadCanonical.IOutput | undefined;
   let attempt: IAutoMovieHumanHeadCanonical.IClosureAttempt = Object.freeze({
-    success: false,
     type: "unrequested",
   });
   let lower:
@@ -121,7 +121,7 @@ export function humanHeadCanonicalPrepare(
   }
   function closed(): IAutoMovieHumanHeadCanonical.IOutput {
     if (completed !== undefined) return completed;
-    if (!attempt.success && attempt.type === "failed") throw attempt.error;
+    if ("success" in attempt && !attempt.success) throw attempt.errors[0]!.value;
     try {
       const earStart: number = performance.now();
       const attachments: [number, number][] = (
@@ -172,10 +172,13 @@ export function humanHeadCanonicalPrepare(
         attachmentMilliseconds,
         tapeMilliseconds: performance.now() - tapeStart,
       };
-      attempt = Object.freeze({ success: true });
+      attempt = Object.freeze({ success: true as const, value: completed });
       return completed;
     } catch (error: unknown) {
-      attempt = Object.freeze({ success: false, type: "failed", error });
+      attempt = Object.freeze(humanResultFailure(
+        error instanceof Error ? error.message : String(error),
+        "$input.layout", error, "a layout that admits full cranial closure", "construction",
+      ));
       throw error;
     }
   }
