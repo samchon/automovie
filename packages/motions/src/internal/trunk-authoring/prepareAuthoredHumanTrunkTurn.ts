@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -19,15 +21,16 @@ import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal"
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
-import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Turns the trunk about the vertical by a yaw, or toward a target.
  *
- * @throws {Error} `parameter` on `by.degrees` or
+ * @returns The fitted turn, or a parameter finding on `by.degrees` or
  *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
  *   the posture at the window's opening, with `feasible` the yaw they take on
  *   that side (fix: turn less, or turn the feet with a step first).
@@ -35,19 +38,22 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const influence: IAutoMovieMotionInfluence = props.phases.influence(props);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof readHumanValidation<IAutoMovieMotionInfluence>> =
+    readHumanValidation(context, (): IAutoMovieMotionInfluence => props.phases.influence(props));
+  if (!timed.success) return timed;
+  const influence: IAutoMovieMotionInfluence = timed.value;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const righting: boolean = props.righting ?? false;
   const postureAt: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
   const opening: IAutoMovieMotionHumanPosture = postureAt(influence.start);
-  const direction: IAuthoredHumanTrunkDirection = prepareAuthoredHumanTrunkDirection(
-    context,
-    props.by.type === "yaw" ? undefined : props.by,
-    opening,
-    influence.start,
-  );
+  const oriented: ReturnType<typeof readHumanValidation<IAuthoredHumanTrunkDirection>> =
+    readHumanValidation(context, (): IAuthoredHumanTrunkDirection => prepareAuthoredHumanTrunkDirection(
+      context, props.by.type === "yaw" ? undefined : props.by, opening, influence.start,
+    ), influence.start);
+  if (!oriented.success) return withContactWarnings(oriented, timed);
+  const direction: IAuthoredHumanTrunkDirection = oriented.value;
   // The turn's split between the lumbar and the thoracic spine.
   const lumbar: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, {
@@ -66,13 +72,14 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
     props.by.type === "yaw" ? props.by.degrees : undefined;
   const yaw: IAuthoredHumanTrunkDirection["azimuth"] =
     degrees === undefined ? direction.azimuth : (): number => degrees;
-  const asked: number = yaw(opening, influence.start) * influence.peak;
+  const initialYaw: number = yaw(opening, influence.start);
+  const asked: number = initialYaw * influence.peak;
   const room: number = prepareHumanTrunkPoseTwistRoom(body, weights)(
     opening,
     Math.sign(asked),
   );
   if (Math.abs(asked) > room)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: props.by.type === "yaw" ? "by.degrees" : "by.target",
       value: asked,
@@ -84,31 +91,34 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
       },
       reason: `the lumbar and thoracic joints turn ${room.toFixed(1)} degrees that way from where they stand, short of the ${Math.abs(asked).toFixed(1)} asked`,
       fix: "turn less, or turn the feet with a step first",
-    });
+    }, context.offset + influence.start);
   const twist: ReturnType<typeof prepareHumanTrunkPoseTwist> =
     prepareHumanTrunkPoseTwist(body, weights, righting);
   const weight: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight(influence);
-  const keys: readonly IHumanChangeKey[] = influenceKeyTimes(
-    influence,
-    direction.live,
-  ).map((key: IInfluenceKeyTime): IHumanChangeKey => {
+  const keys: IHumanChangeKey[] = [];
+  for (const key of influenceKeyTimes(influence, direction.live)) {
     const beneath: IAutoMovieMotionHumanPosture =
       key.time === influence.start ? opening : postureAt(key.time);
-    return {
+    const angle: ReturnType<typeof readHumanValidation<number>> = key.time === influence.start
+      ? { success: true, value: initialYaw }
+      : readHumanValidation(context, (): number => yaw(beneath, key.time), key.time);
+    if (!angle.success) return withContactWarnings(angle, timed, oriented);
+    keys.push({
       ...key,
       beneath,
-      changed: twist(beneath, yaw(beneath, key.time) * weight(key.time)),
-    };
-  });
+      changed: twist(beneath, angle.value * weight(key.time)),
+    });
+  }
   const bones: readonly AutoMovieHumanoidBone[] = righting
     ? ["spine", "chest", "neck", "head"]
     : ["spine", "chest"];
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: bones.flatMap(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
         prepareHumanJointChange(keys, bone, influence.start, influence.end),
     ),
     defaults: [lumbar.use, thoracic.use],
   });
+  return withContactWarnings({ success: true, value }, timed, oriented);
 }

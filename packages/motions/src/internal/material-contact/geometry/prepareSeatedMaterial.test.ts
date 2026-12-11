@@ -9,7 +9,9 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import type { ISeat } from "./prepare-seated-material/ISeat";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 describe("prepareSeatedMaterial", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -53,29 +55,27 @@ describe("prepareSeatedMaterial", () => {
     const ctx = motionActionContext(body, {}, { props: [chair] });
 
     assert.equal(
-      prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0 }, yaw: 0 }),
+      requireMotionValue(prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0 }, yaw: 0 })),
       undefined,
     );
 
-    assert.throws(
-      () =>
-        prepareSeatedMaterial(ctx, {
-          at: { x: 0, y: 0.4, z: 0 },
-          yaw: 0,
-          carrier: "chair",
-          point: "underside",
-        }),
-      (err: unknown) => isHumanMotionAbort(err),
-    );
+    const down: ReturnType<typeof readMotionFinding> = readMotionFinding(prepareSeatedMaterial(ctx, {
+      at: { x: 0, y: 0.4, z: 0 },
+      yaw: 0,
+      carrier: "chair",
+      point: "underside",
+    }));
+    assert.deepEqual([down.kind, down.axis, down.value], ["reach", "seat", "underside"]);
 
-    const bound = prepareSeatedMaterial(ctx, {
+    const bound: ISeat | undefined = requireMotionValue(prepareSeatedMaterial(ctx, {
       at: { x: 0, y: 0.45, z: 0.25 },
       yaw: 0,
       carrier: "chair",
       point: "seat",
       back: 8,
       backrest: "back",
-    })!;
+    }));
+    assert.ok(bound !== undefined);
     assert.ok(nclose(bound.vertical, 1, 1e-12));
     assert.ok(bound.back !== undefined);
 
@@ -130,21 +130,21 @@ describe("prepareSeatedMaterial", () => {
     };
     const ctx = motionActionContext(body, {}, { props: [chair, bench, pair] });
 
-    const bound = prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "bench" });
+    const bound: ISeat | undefined = requireMotionValue(
+      prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "bench" }),
+    );
     assert.ok(bound !== undefined && nclose(bound.vertical, 1, 1e-12));
     assert.deepEqual(bound.support, { kind: "prop", subject: "bench", point: "left" });
 
-    assert.throws(
-      () => prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "pair" }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) &&
-        err.axis === "seat.point" &&
-        err.feasible?.kind === "alternatives" &&
-        err.feasible.values.join() === "left,right",
+    const pairFinding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "pair" }),
     );
+    assert.ok(pairFinding.axis === "seat.point" &&
+      pairFinding.feasible?.kind === "alternatives" &&
+      pairFinding.feasible.values.join() === "left,right");
 
     assert.equal(
-      prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0 }, yaw: 0, carrier: "chair" }),
+      requireMotionValue(prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0 }, yaw: 0, carrier: "chair" })),
       undefined,
     );
   });

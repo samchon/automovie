@@ -77,6 +77,7 @@ import { prepareAuthoredHumanTrunkCrouch } from "../internal/trunk-crouch/prepar
  *     toward: { type: "heading", azimuth: 0 },
  *     angle: 15,
  *   });
+ *   if (!lean.success) return lean;
  */
 export namespace AutoMovieMotionHumanTrunk {
   /**
@@ -168,8 +169,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param context The occurrence's context.
    * @param props The phases, the window, the direction and angle, the share,
    *   the hips' travel and the goals kept within reach.
-   * @returns The part.
-   * @throws {Error} `parameter`: on `toward` or `angle`
+   * @returns The part, or a parameter finding on `toward` or `angle`
    *   when only one of the two is given (fix: give both, or neither with goals
    *   in `within`), or when neither is given with no goals (fix: give a
    *   direction and an angle, or the goals); on `angle` when it is not positive
@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanTrunkLean<Instant>> {
     return prepareAuthoredHumanTrunkLean<Instant>(context, props);
   }
 
@@ -269,8 +269,7 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the yaw or target and the righting.
-   * @returns The part.
-   * @throws {Error} `parameter` on `by.degrees` or
+   * @returns The part, or a parameter finding on `by.degrees` or
    *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
    *   the posture at the window's opening, with `feasible` the yaw they take on
    *   that side (fix: turn less, or turn the feet with a step first).
@@ -278,7 +277,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function turn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanTrunkTurn<Instant>> {
     return prepareAuthoredHumanTrunkTurn<Instant>(context, props);
   }
 
@@ -434,8 +433,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param context The occurrence's context.
    * @param props The phases, the window, the pitch, the hips' travel back and
    *   the movement's opening instant when the bow leads another movement.
-   * @returns The part.
-   * @throws {Error} `parameter` on `angle` when it is not
+   * @returns The part, or a parameter finding on `angle` when it is not
    *   positive (fix: give a positive pitch), or when it passes the hip flexion
    *   the planted legs leave at the bow's opening, including any lead, with
    *   `feasible` that flexion (fix: bow less, or stand the feet nearer under
@@ -444,7 +442,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function bow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IBow<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanTrunkBow<Instant>> {
     return prepareAuthoredHumanTrunkBow<Instant>(context, props);
   }
 

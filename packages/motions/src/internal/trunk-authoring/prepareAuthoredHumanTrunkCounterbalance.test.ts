@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,6 +16,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAuthoredHumanTrunkBow } from "./prepareAuthoredHumanTrunkBow";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareAuthoredHumanTrunkCounterbalance } from "./prepareAuthoredHumanTrunkCounterbalance";
 
 describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
@@ -40,12 +42,12 @@ describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
   });
 
   test("shifts the hips backward at peak extension under a forward bow and returns at window ends", () => {
-    const bow = prepareAuthoredHumanTrunkBow(context, {
+    const bow: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkBow(context, {
       phases,
       start: "start",
       end: "end",
       angle: 55,
-    });
+    }));
     const underBow = AutoMovieMotionHumanAuthoring.over(context, [bow]);
     const counter = prepareAuthoredHumanTrunkCounterbalance(underBow, {
       phases,

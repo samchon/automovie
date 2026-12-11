@@ -52,7 +52,7 @@ import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactP
 import { prepareHumanMaterialContactWorld } from "./prepareHumanMaterialContactWorld";
 import { refuseTabletopCast } from "./refuseTabletopCast";
 import { refuseTabletopReach } from "./refuseTabletopReach";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */
@@ -69,10 +69,12 @@ export function prepareHumanMeetingTabletop(
     first: select(first),
     second: select(second),
   };
-  const clasp: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: props.clasp },
-  )(0);
+  const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
+    readHumanValidation(context, (): IAutoMovieRigidTransform =>
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.clasp })(0),
+    );
+  if (!placed.success) return placed;
+  const clasp: IAutoMovieRigidTransform = placed.value;
   const rotation: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.normalize(clasp.rotation);
   const position: IAutoMovieVector3 = { ...clasp.position };
@@ -184,7 +186,10 @@ export function prepareHumanMeetingTabletop(
         reason: "the tabletop fit requires a displayed seated entry",
         fix: "seat the performer before its part of the meeting",
       }, instants.stroke);
-    function refuseSupport(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    function refuseSupport(
+      reason: string,
+      source?: IAutoMovieMotionError,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return refuseHumanMotion({
         kind: "affordance",
         axis: `elbows.${name}`,
@@ -192,15 +197,19 @@ export function prepareHumanMeetingTabletop(
         reason,
         fix: "name a stationary finite face whose origin bears on the displayed elbow",
         performer: role.subject,
+        ...(source === undefined ? {} : { source }),
       }, instants.stroke);
     }
-    let prop: IAutoMovieMotionHumanPropReader;
-    try {
-      prop = context.prop(support.prop);
-    } catch (error: unknown) {
-      if (!isHumanMotionAbort(error) || error.structural) throw error;
-      return refuseSupport("the declared elbow support prop is unavailable");
-    }
+    const bound: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+      readHumanValidation(context, (): IAutoMovieMotionHumanPropReader => context.prop(support.prop), instants.stroke - context.offset);
+    if (!bound.success)
+      return {
+        ...bound,
+        errors: bound.errors.flatMap((error: IAutoMovieMotionError): readonly IAutoMovieMotionError[] =>
+          refuseSupport("the declared elbow support prop is unavailable", error).errors,
+        ),
+      };
+    const prop: IAutoMovieMotionHumanPropReader = bound.value;
     if (prop.restsThrough?.(instants.relax) !== true)
       return refuseSupport(
         "the elbow support must be proven stationary through the key and its dwell",

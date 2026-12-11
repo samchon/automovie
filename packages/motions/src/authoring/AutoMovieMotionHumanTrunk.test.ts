@@ -10,6 +10,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
@@ -42,6 +43,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
@@ -815,16 +818,20 @@ describe("trunk refusal", () => {
     const window = { phases, start: "start", end: "end" } as const;
     function refused(
       title: string,
-      build: () => ReturnType<typeof AutoMovieMotionHumanTrunk.lean>,
+      build: () => ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | IAutoMovieMotionHumanPreparedPart,
       kind: string,
       axis: string,
       below?: number,
       short?: true,
     ): void {
-      const error: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        build,
-      );
+      let error: IAutoMovieMotionError | HumanMotionAbort | null = null;
+      try {
+        const built: ReturnType<typeof build> = build();
+        if ("success" in built) error = readMotionFinding(built);
+      } catch (refused: unknown) {
+        if (!isHumanMotionAbort(refused)) throw refused;
+        error = refused;
+      }
       assert.deepEqual([error?.kind, error?.axis], [kind, axis], title);
       assert.ok(error !== null &&
           error.fix.length > 0 &&
@@ -1189,15 +1196,15 @@ describe("trunk shape", () => {
     assert.ok(nclose(inclination, 20, 1e-6), "the full descent distributes the requested twenty degrees across pelvis and spine");
 
     const bowed: IAutoMovieMotionHumanPosture = written(
-      AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 }),
+      requireMotionValue(AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 })),
       contact,
     );
     const stepped: IAutoMovieMotionHumanPosture = written(
-      AutoMovieMotionHumanTrunk.bow(context, {
+      requireMotionValue(AutoMovieMotionHumanTrunk.bow(context, {
         ...window,
         angle: 30,
         back: 0.04,
-      }),
+      })),
       contact,
     );
     assert.ok(nclose(bowed.pitch - entry.pitch, 30) &&
@@ -1208,14 +1215,14 @@ describe("trunk shape", () => {
     const rise: number = 0.1 * phases.end;
     assert.ok(nclose(
         written(
-          AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 }),
+          requireMotionValue(AutoMovieMotionHumanTrunk.bow(context, { ...window, angle: 30 })),
           rise / 2,
         ).pitch - entry.pitch,
         15,
       ), "a bow is weighed by the influence");
 
     function preparation(anticipation: number): IAutoMovieMotionHumanPreparedPart {
-      return AutoMovieMotionHumanTrunk.bow(
+      return requireMotionValue(AutoMovieMotionHumanTrunk.bow(
         {
           ...context,
           skill: {
@@ -1232,7 +1239,7 @@ describe("trunk shape", () => {
           fall: 0.1,
           prepares: "contact",
         },
-      );
+      ));
     }
     const novice: IAutoMovieMotionHumanPreparedPart = preparation(0);
     const elite: IAutoMovieMotionHumanPreparedPart = preparation(1);
@@ -1297,13 +1304,13 @@ describe("trunk shape", () => {
     for (const [name, part] of [
       [
         "lean",
-        AutoMovieMotionHumanTrunk.lean(context, {
+        requireMotionValue(AutoMovieMotionHumanTrunk.lean(context, {
           ...window,
           toward: { type: "heading", azimuth: 0 },
           angle: 10,
           share: "hips",
           shift: 0.03,
-        }),
+        })),
       ],
       [
         "knee crouch",

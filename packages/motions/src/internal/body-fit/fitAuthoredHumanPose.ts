@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFitGoals,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,35 +24,41 @@ import {
 } from "../body-kinematics/prepareResolveHumanPosture";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { admitFitGeometry } from "./fit-authored-human-pose/admitFitGeometry";
 import { fitTarget } from "./fit-authored-human-pose/fitTarget";
 import { refuse } from "./fit-authored-human-pose/refuse";
 import {
   prepareHumanBodyFitFit,
 } from "./prepareHumanBodyFitFit";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Fit an authored pose against its supports and measured relations. */
 export function fitAuthoredHumanPose(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IFit,
-): IAutoMovieMotionHumanPose.IFitted {
+): IAutoMovieResult<IAutoMovieMotionHumanPose.IFitted, IAutoMovieMotionError, null> {
   if (props.holds.length === 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "holds",
       value: 0,
       reason: "a fit needs a support to stand on",
       fix: "give at least one hold",
-    });
+    }, context.offset);
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = props.holds.map(
-    (hold: IAutoMovieMotionHumanPose.IFitHold): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
-      fitTarget(context, hold, props.hands),
-  );
+  const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
+  const findings: ReturnType<typeof fitTarget>[] = [];
+  for (const hold of props.holds) {
+    const target: ReturnType<typeof fitTarget> = fitTarget(context, hold, props.hands);
+    if (!target.success) return withContactWarnings(target, ...findings);
+    targets.push(target.value);
+    findings.push(target);
+  }
   const seed: IAutoMovieMotionHumanPosture = props.seed ?? context.entry.posture;
-  const resolved: IAutoMoviePose = prepareResolveHumanPosture(body)(seed).pose;
-  const fitting: ReturnType<typeof prepareHumanBodyFitFit> =
-    prepareHumanBodyFitFit({ body });
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const resolved: IAutoMoviePose = resolve(seed).pose;
   const angles: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of resolved.joints)
     angles[joint.bone] = [
@@ -72,10 +80,14 @@ export function fitAuthoredHumanPose(
     limbs: {},
   };
   // The centre's frame on the floor: its origin and its heading.
-  const centreFrame: IAutoMovieRigidTransform | undefined =
+  const centre: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> | undefined =
     props.centre === undefined
       ? undefined
-      : prepareHumanFrame(context, props.centre.of)().at(0);
+      : readHumanValidation(context, (): IAutoMovieRigidTransform =>
+          prepareHumanFrame(context, props.centre!.of)().at(0),
+        );
+  if (centre?.success === false) return withContactWarnings(centre, ...findings);
+  const centreFrame: IAutoMovieRigidTransform | undefined = centre?.value;
   const ahead: IAutoMovieVector3 | undefined =
     centreFrame === undefined
       ? undefined
@@ -132,16 +144,28 @@ export function fitAuthoredHumanPose(
     ),
     ...(props.centre === undefined ? [] : [nominal(props.centre.behind)]),
   ];
-  const drawn: IAutoMovieMotionHumanVariation.IQuantified[] = [
-    ...(props.angles ?? []).map(
-      (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
-        AutoMovieMotionHumanVariation.quantity(context, { range: angle.degrees }),
-    ),
-    ...(props.centre === undefined
-      ? []
-      : [AutoMovieMotionHumanVariation.quantity(context, { range: props.centre.behind })]),
-  ];
   const count: number = props.angles?.length ?? 0;
+  for (let index: number = 0; index < count; ++index) {
+    const angle: number = steady[index]!.value;
+    if (!(angle > 0 && angle < 180))
+      return withContactWarnings(refuseHumanMotion({
+        kind: "parameter",
+        axis: `angles[${index}].degrees`,
+        value: angle,
+        feasible: { kind: "range", minimum: 0, maximum: 180, open: "both", unit: "degrees" },
+        reason: "an included-angle goal lies strictly between 0 and 180 degrees",
+        fix: "give a measured angle within the open range",
+      }, context.offset), ...findings, ...(centre === undefined ? [] : [centre]));
+  }
+  if (count !== 0) {
+    const geometry: ReturnType<typeof admitFitGeometry> = admitFitGeometry(
+      context,
+      props.hands === undefined ? resolved : resolve(posture).pose,
+      props.angles!,
+    );
+    if (!geometry.success)
+      return withContactWarnings(geometry, ...findings, ...(centre === undefined ? [] : [centre]));
+  }
   function values(
     quantities: readonly IAutoMovieMotionHumanVariation.IQuantified[],
   ): [number[], number | undefined] {
@@ -152,23 +176,38 @@ export function fitAuthoredHumanPose(
       props.centre === undefined ? undefined : quantities[count]!.value,
     ];
   }
+  const fitting: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit({ body });
   const base: IAutoMovieMotionHumanBodyFitTypes.IResult = solve(
     ...values(steady),
   );
-  if (!base.feasible) refuse(props, base);
+  if (!base.feasible)
+    return withContactWarnings(refuse(props, base, context.offset), ...findings, ...(centre === undefined ? [] : [centre]));
+  const drawn: IAutoMovieMotionHumanVariation.IQuantified[] = [
+    ...(props.angles ?? []).map(
+      (angle: IAutoMovieMotionHumanPose.IFitAngle): IAutoMovieMotionHumanVariation.IQuantified =>
+        AutoMovieMotionHumanVariation.quantity(context, { range: angle.degrees }),
+    ),
+    ...(props.centre === undefined
+      ? []
+      : [AutoMovieMotionHumanVariation.quantity(context, { range: props.centre.behind })]),
+  ];
   const same: boolean = drawn.every(
     (q: IAutoMovieMotionHumanVariation.IQuantified, i: number): boolean =>
       q.value === steady[i]!.value,
   );
-  const varied: IAutoMovieMotionHumanBodyFitTypes.IResult | undefined = same
+  const validDraw: boolean = drawn.slice(0, count).every(
+    (q: IAutoMovieMotionHumanVariation.IQuantified): boolean => q.value > 0 && q.value < 180,
+  );
+  const varied: IAutoMovieMotionHumanBodyFitTypes.IResult | undefined = same || !validDraw
     ? undefined
     : solve(...values(drawn));
   const chosen: [IAutoMovieMotionHumanBodyFitTypes.IResult, IAutoMovieMotionHumanVariation.IQuantified[]] =
     varied !== undefined && varied.feasible ? [varied, drawn] : [base, steady];
-  return {
+  const value: IAutoMovieMotionHumanPose.IFitted = {
     posture: { ...chosen[0].posture, limbs: {} },
     uses: chosen[1].map(
       (q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use,
     ),
   };
+  return withContactWarnings({ success: true, value }, ...findings, ...(centre === undefined ? [] : [centre]));
 }

@@ -41,7 +41,7 @@ export function prepareAuthoredHumanTrunkDirection(
       const local: IAutoMovieVector3 = prepareHumanFrameLocal({
         origin: { x: 0, y: 0, z: 0 },
         yaw: posture.yaw,
-      })(live ? wayTo(posture, t) : way);
+      })(live && (t !== start || posture !== opening) ? wayTo(posture, t) : way);
       return (Math.atan2(local.x, local.z) * 180) / Math.PI;
     },
   };

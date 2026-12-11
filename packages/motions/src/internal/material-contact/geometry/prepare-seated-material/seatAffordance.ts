@@ -1,8 +1,10 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -12,12 +14,13 @@ import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/human
  */
 export function seatAffordance(
   reader: IAutoMovieMotionHumanPropReader,
-): string | undefined {
+  filmTime: number,
+): IAutoMovieResult<string | undefined, IAutoMovieMotionError, null> {
   const seats: readonly IAutoMovieAffordance[] = (
     reader.prop.affordances ?? []
   ).filter((affordance: IAutoMovieAffordance): boolean => affordance.kind === "seat");
-  if (seats.length <= 1) return seats[0]?.id;
-  throw createHumanMotionAbort({
+  if (seats.length <= 1) return { success: true, value: seats[0]?.id };
+  return refuseHumanMotion({
     kind: "parameter",
     axis: "seat.point",
     value: undefined,
@@ -27,5 +30,5 @@ export function seatAffordance(
     },
     reason: `the carrier "${reader.prop.subject}" declares ${seats.length} seats and the seat names none of them`,
     fix: "name the seat's point on its carrier",
-  });
+  }, filmTime);
 }

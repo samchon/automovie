@@ -1,17 +1,19 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
-import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
@@ -25,24 +27,29 @@ import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 export function prepareHumanTrunkStatedLean(
   context: IAutoMovieMotionHumanActionContext,
   props: IAuthoredHumanTrunkLean,
-): IAutoMovieMotionHumanPreparedTrack[] {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
   const influence: IAutoMovieMotionInfluence = props.influence;
   const stance: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
   const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
-  const direction: IAuthoredHumanTrunkDirection = prepareAuthoredHumanTrunkDirection(
-    context,
-    props.toward.type === "target" ? props.toward : undefined,
-    opening,
-    influence.start,
-    props.toward.type === "heading" ? props.toward.azimuth : 0,
-  );
-  admitHumanTrunkLean(
+  const oriented: ReturnType<typeof readHumanValidation<IAuthoredHumanTrunkDirection>> =
+    readHumanValidation(context, (): IAuthoredHumanTrunkDirection => prepareAuthoredHumanTrunkDirection(
+      context,
+      props.toward.type === "target" ? props.toward : undefined,
+      opening,
+      influence.start,
+      props.toward.type === "heading" ? props.toward.azimuth : 0,
+    ), influence.start);
+  if (!oriented.success) return oriented;
+  const direction: IAuthoredHumanTrunkDirection = oriented.value;
+  const admission: ReturnType<typeof admitHumanTrunkLean> = admitHumanTrunkLean(
     context.body,
     opening,
     props,
     direction.azimuth(opening, influence.start),
+    context.offset + influence.start,
   );
+  if (!admission.success) return admission;
   // A tip about the ankles turns about the feet where the posture at the
   // window's opening plants them, so a lean after a step tips about the feet
   // that step left.
@@ -57,23 +64,23 @@ export function prepareHumanTrunkStatedLean(
   );
   const weight: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight(influence);
-  return prepareHumanChange(
-    context,
-    influenceKeyTimes(influence, direction.live).map(
-      (key: IInfluenceKeyTime): IHumanChangeKey => {
-        const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
-        return {
-          ...key,
-          beneath,
-          changed: leaned(
-            beneath,
-            (direction.azimuth(beneath, key.time) * Math.PI) / 180,
-            weight(key.time),
-          ),
-        };
-      },
-    ),
-    influence.start,
-    influence.end,
+  const keys: IHumanChangeKey[] = [];
+  for (const key of influenceKeyTimes(influence, direction.live)) {
+    const beneath: IAutoMovieMotionHumanPosture = key.time === influence.start ? opening : stance(key.time);
+    const angle: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(
+      context,
+      (): number => direction.azimuth(beneath, key.time),
+      key.time,
+    );
+    if (!angle.success) return angle;
+    keys.push({
+      ...key,
+      beneath,
+      changed: leaned(beneath, (angle.value * Math.PI) / 180, weight(key.time)),
+    });
+  }
+  const value: IAutoMovieMotionHumanPreparedTrack[] = prepareHumanChange(
+    context, keys, influence.start, influence.end,
   );
+  return { success: true, value };
 }

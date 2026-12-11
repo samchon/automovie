@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPose } from "@automovie/interface";
 
-import { captureRefusal } from "../../test/motions/captureRefusal";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { FIT_CENTRE_PER_DEGREE } from "./FIT_CENTRE_PER_DEGREE";
 import { FIT_CONTACT } from "./FIT_CONTACT";
 import { refuse } from "./refuse";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const result = (contacts: number[], angles: number[], centre: number) =>
   ({ residuals: contacts.map((point) => ({ point })), angles, centre }) as unknown as IAutoMovieMotionHumanBodyFitTypes.IResult;
@@ -14,8 +13,10 @@ const props = {
   centre: { behind: { key: "behind" } },
   angles: [{ degrees: { key: "a0" } }, { degrees: { key: "a1" } }],
 } as unknown as IAutoMovieMotionHumanPose.IFit;
-const refusal = (fit: IAutoMovieMotionHumanPose.IFit, r: IAutoMovieMotionHumanBodyFitTypes.IResult) =>
-  captureRefusal(isHumanMotionAbort, () => refuse(fit, r));
+const refusal = (
+  fit: IAutoMovieMotionHumanPose.IFit,
+  r: IAutoMovieMotionHumanBodyFitTypes.IResult,
+): ReturnType<typeof readMotionFinding> => readMotionFinding(refuse(fit, r, 0));
 
 test("blames the worst missed hold first, as reach", () => {
   const blamed = refusal(props, result([0, FIT_CONTACT * 2, FIT_CONTACT * 1.5], [9], 99));
