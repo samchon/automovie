@@ -115,17 +115,22 @@ function plan(
     : context.prop(p.rope);
   if (reader === undefined)
     return refuseCrossing("rope", p.rope, "the performance has no such rope");
-  const line: ILine = read(
-    { offset: context.offset, prop: () => reader },
+  const measured: ReturnType<typeof read> = read(
+    { ...context, prop: () => reader },
     p.rope,
     p.line,
     monkey ? "fixedRigid" : undefined,
   );
+  if (!measured.success) return measured;
+  const line: ILine = measured.value;
   if (monkey && Math.abs(line.axis.y) >= 1e-6)
     return refuseCrossing("line", p.line, "the crawl needs a level rope");
-  const entered: ReturnType<typeof prepareMonkeyTraverseEntry> | undefined = fromHanging
+  const entry: ReturnType<typeof prepareMonkeyTraverseEntry> | undefined = fromHanging
     ? prepareMonkeyTraverseEntry(context, p, line)
     : undefined;
+  if (entry?.success === false) return entry;
+  const entered: NonNullable<ReturnType<typeof prepareMonkeyTraverseEntry>["value"]> | undefined =
+    entry?.value;
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const stepped: IAutoMovieMotionHumanDefault.INumbered =
@@ -144,7 +149,9 @@ function plan(
     );
   // A hand hanging below a level rope lies over it, its palm pressing on the
   // rope's top (an overhand hang); a hooked foot presses on it from above.
-  const holds: IOn = ropeHoldsOn(context, p.rope, p.line);
+  const preparedHold: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, p.rope, p.line);
+  if (!preparedHold.success) return preparedHold;
+  const holds: IOn = preparedHold.value;
   function onRope(s: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       line.low,
@@ -318,7 +325,7 @@ function plan(
   }
 
   // Each stance is reached one beat after the one before; the last at the end.
-  const clock: IClock = ropeHoldsClock(
+  const timed: ReturnType<typeof ropeHoldsClock> = ropeHoldsClock(
     context,
     oneFootAtATime(
       stances.map(
@@ -332,6 +339,8 @@ function plan(
     ),
     p.manner,
   );
+  if (!timed.success) return timed;
+  const clock: IClock = timed.value;
   if (monkey) {
     const rest: boolean = reader.restsThrough?.(
       context.offset + clock.phases.end,
@@ -344,10 +353,21 @@ function plan(
       (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)
     );
     if (!rest)
-      return refuseCrossing("line", p.line, "the crawl needs a stationary rope");
+      return {
+        ...refuseCrossing("line", p.line, "the crawl needs a stationary rope"),
+        ...(timed.warnings === undefined ? {} : { warnings: timed.warnings }),
+      };
   }
-  const prepared: ReturnType<typeof planHumanHang> =
+  const planned: ReturnType<typeof planHumanHang> =
     planHumanHang(context, clock, undefined, monkey ? (opening ?? true) : false);
+  const warnings: IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(planned.warnings ?? []),
+  ];
+  const prepared: ReturnType<typeof planHumanHang> = {
+    ...planned,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
   const motion: IHumanPlan | null = prepared.value;
   if (motion === null) return noHumanMotionValue(prepared);
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(motion);

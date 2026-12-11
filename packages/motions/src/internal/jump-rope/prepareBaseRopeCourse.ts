@@ -32,7 +32,6 @@ import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHa
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import type { IBaseClimbCourse } from "../climbing/IBaseClimbCourse";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
@@ -136,7 +135,9 @@ export function prepareBaseRopeCourse(
       axis,
       (height - position.y) / axis.y,
     );
-  const held: IOn = ropeHoldsOn(context, entity, site);
+  const preparedHold: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, entity, site);
+  if (!preparedHold.success) return preparedHold;
+  const held: IOn = preparedHold.value;
   const posed: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const arm: number = body.measure.upperArm + body.measure.forearm;
   const step: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -305,20 +306,23 @@ export function prepareBaseRopeCourse(
     add(`hand${stops.length}`, [...holding, ...locked], climbing);
     if (!lockBeforeGrip) shiftLock((paired ? Math.min(heights.left, heights.right) : height) - low);
   }
-  const timed: IAutoMovieResult<IClock, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => ropeHoldsClock(context, oneFootAtATime(stops), undefined));
+  const timed: ReturnType<typeof ropeHoldsClock> =
+    ropeHoldsClock(context, oneFootAtATime(stops), undefined);
   if (!timed.success) return timed;
   const clock: IClock = timed.value;
   const through: boolean = velocity !== undefined || (reader.restsThrough?.(context.offset + (horizon ?? clock.phases.end)) ??
     (reader.prop.motion === undefined && reader.prop.point === undefined && reader.prop.poseAt === undefined &&
       reader.prop.tracks === undefined && (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)));
   if (!through)
-    return ropeCourseRefusal(action, "affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends");
+    return {
+      ...ropeCourseRefusal(action, "affordance", "route.line", route.line, "the line must remain stationary over the entire climb", "keep this bar fixed until the course ends"),
+      ...(timed.warnings === undefined ? {} : { warnings: timed.warnings }),
+    };
   const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
     context,
     { key: "hang.clearance" },
   );
-  const prepared: ReturnType<typeof planHumanHang> =
+  const planned: ReturnType<typeof planHumanHang> =
     planHumanHang(context, clock, (from: IAutoMovieVector3, into: IAutoMovieVector3): IAutoMovieVector3[] => [
       AutoMovieEngineVector3.addScaled(
         AutoMovieEngineVector3.prepareLerp(from, into)(0.5),
@@ -326,6 +330,14 @@ export function prepareBaseRopeCourse(
         clearance.value,
       ),
     ]);
+  const warnings: IAutoMovieMotionError[] = [
+    ...(timed.warnings ?? []),
+    ...(planned.warnings ?? []),
+  ];
+  const prepared: ReturnType<typeof planHumanHang> = {
+    ...planned,
+    ...(warnings.length === 0 ? {} : { warnings }),
+  };
   const plan: IHumanPlan | null = prepared.value;
   if (plan === null) return noHumanMotionValue(prepared);
   const value: IBaseClimbCourse = {
