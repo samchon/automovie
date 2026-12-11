@@ -1,4 +1,4 @@
-import type { IAutoMovieError, IAutoMovieMotionProp, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieErrorLocation, IAutoMovieMotionProp, IAutoMovieResult } from "@automovie/interface";
 
 import type { IPropMotionFinding } from "./IPropMotionFinding";
 import { describePropMotionFinding } from "./describePropMotionFinding";
@@ -10,7 +10,7 @@ export function refusePropMotion<T, Cause extends string>(
   value: T,
   cause: Cause,
   finding: IPropMotionFinding,
-  location?: IAutoMovieError.ILocation,
+  location?: IAutoMovieErrorLocation,
 ): IAutoMovieResult.IFailure<T, IAutoMovieMotionProp.IError<Cause>> {
   return { success: false, value, errors: [describePropMotionFinding(subject, act, cause, finding, location)] };
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieError, IAutoMovieMotionProp } from "@automovie/interface";
+import type { IAutoMovieErrorLocation, IAutoMovieMotionProp } from "@automovie/interface";
 
 import type { IPropMotionFinding } from "./IPropMotionFinding";
 
@@ -8,7 +8,7 @@ export function describePropMotionFinding<Cause extends string>(
   act: string,
   cause: Cause,
   finding: IPropMotionFinding,
-  location?: IAutoMovieError.ILocation,
+  location?: IAutoMovieErrorLocation,
   severity: "error" | "warning" = "error",
 ): IAutoMovieMotionProp.IError<Cause> {
   const { axis, value, feasible, fix, reason, path, expected }: IPropMotionFinding = finding;

@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorLocation } from "./IAutoMovieErrorLocation";
 
 /** Common fields shared by each SDK error domain. */
 export interface IAutoMovieErrorBase<
@@ -30,5 +30,5 @@ export interface IAutoMovieErrorBase<
   readonly fix: string;
 
   /** Film address when the producer can identify where to inspect the finding. */
-  readonly location?: IAutoMovieError.ILocation;
+  readonly location?: IAutoMovieErrorLocation;
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieConstraintError, IAutoMovieError } from "@automovie/interface";
+import type { IAutoMovieConstraintError, IAutoMovieErrorLocation } from "@automovie/interface";
 
 /** Report the authored mesh field, retaining its value and optional world point. */
 export function navigationConstraintError(
@@ -7,7 +7,7 @@ export function navigationConstraintError(
   value: unknown,
   expected: string,
   fix: string,
-  location?: IAutoMovieError.ILocation,
+  location?: IAutoMovieErrorLocation,
 ): IAutoMovieConstraintError {
   return {
     domain: "constraint",

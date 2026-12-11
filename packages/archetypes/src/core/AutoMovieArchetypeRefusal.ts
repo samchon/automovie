@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieError } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieErrorFeasible } from "@automovie/interface";
 
 import { describeArchetypeFeasibility } from "../internal/seeded-parameters/describeArchetypeFeasibility";
 import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArchetypeRefusal";
@@ -34,7 +34,7 @@ export class AutoMovieArchetypeRefusal extends Error implements IAutoMovieArchet
   /**
    * Accepted numeric range or alternatives. Null indicates no set was supplied.
    */
-  public readonly feasible: IAutoMovieError.IFeasible | null;
+  public readonly feasible: IAutoMovieErrorFeasible | null;
 
   /** Human-readable admission condition or feasible values. */
   public readonly expected: string;
@@ -51,7 +51,7 @@ export class AutoMovieArchetypeRefusal extends Error implements IAutoMovieArchet
    * @param props Facts supplied by the operation that refused the request.
    */
   public constructor(props: AutoMovieArchetypeRefusal.IProps) {
-    const feasible: IAutoMovieError.IFeasible | null =
+    const feasible: IAutoMovieErrorFeasible | null =
       props.feasible ?? null;
     const description: string | null =
       feasible === null ? null : describeArchetypeFeasibility(feasible);
@@ -75,7 +75,7 @@ export class AutoMovieArchetypeRefusal extends Error implements IAutoMovieArchet
    * @returns Text such as `0.38 to 0.56 m`, `at least 1`, a list of names,
    *   `any` for an unbounded range or `none` for an empty list.
    */
-  public static describe(feasible: IAutoMovieError.IFeasible): string {
+  public static describe(feasible: IAutoMovieErrorFeasible): string {
     return describeArchetypeFeasibility(feasible);
   }
 }
@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeRefusal {
     value: unknown;
 
     /** Optional accepted range or alternatives. */
-    feasible?: IAutoMovieError.IFeasible | null;
+    feasible?: IAutoMovieErrorFeasible | null;
 
     /** Condition that the request failed. */
     reason: string;

@@ -15,6 +15,8 @@ export type * from "./IAutoMovieConstraintError";
 export type * from "./IAutoMovieError";
 export type * from "./IAutoMovieErrorAlternatives";
 export type * from "./IAutoMovieErrorBase";
+export type * from "./IAutoMovieErrorFeasible";
+export type * from "./IAutoMovieErrorLocation";
 export type * from "./IAutoMovieErrorRange";
 export type * from "./IAutoMovieGeometryError";
 export type * from "./IAutoMovieInspectionError";

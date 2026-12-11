@@ -1,11 +1,8 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieActingRhythmError } from "./IAutoMovieActingRhythmError";
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
 import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
 import type { IAutoMovieCollisionError } from "./IAutoMovieCollisionError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
-import type { IAutoMovieErrorAlternatives } from "./IAutoMovieErrorAlternatives";
-import type { IAutoMovieErrorRange } from "./IAutoMovieErrorRange";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
@@ -24,27 +21,3 @@ export type IAutoMovieError =
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError;
-
-/** Feasible inputs and the in-film address of a finding. */
-export namespace IAutoMovieError {
-  /** Bounded numbers or a list of authored choices. */
-  export type IFeasible = IAutoMovieErrorRange | IAutoMovieErrorAlternatives;
-
-  /** Address available to a time-based inspection or overlay. */
-  export interface ILocation {
-    /** Name of the affected subject. */
-    readonly subject?: string;
-
-    /** Name of the affected action. */
-    readonly act?: string;
-
-    /** One-based occurrence of the action. */
-    readonly instance?: number;
-
-    /** Second on the film clock. */
-    readonly filmTime?: number;
-
-    /** Witness position in metres in the scene's world frame. */
-    readonly point?: IAutoMovieVector3;
-  }
-}

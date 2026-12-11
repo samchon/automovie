@@ -18,7 +18,7 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieConstraintError,
   IAutoMovieEntity,
-  IAutoMovieError,
+  IAutoMovieErrorFeasible,
   IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityPlan,
@@ -58,7 +58,7 @@ export function playgroundEntityLaw(
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const shape = (): IAutoMovieEntity => ({ ...AutoMovieEngineEntity.fromModel(model), id: object.subject });
   function motionFinding(
-    error: IAutoMovieConstraintError & { axis?: string; feasible?: IAutoMovieError.IFeasible | null; cause?: string },
+    error: IAutoMovieConstraintError & { axis?: string; feasible?: IAutoMovieErrorFeasible | null; cause?: string },
   ): IAutoMovieMotionError & { cause: string } {
     return {
       ...error, cause: error.cause ?? error.kind,

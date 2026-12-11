@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
-import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** An unrealized performer or entity action, or a finding about its motion. */
@@ -19,7 +19,7 @@ export interface IAutoMovieMotionError
   readonly axis: string;
 
   /** Feasible inputs, or null when the law has no feasible range or list. */
-  readonly feasible: IAutoMovieError.IFeasible | null;
+  readonly feasible: IAutoMovieErrorFeasible | null;
 
   /** Arm group that the law identifies, when applicable. */
   readonly group?: number;

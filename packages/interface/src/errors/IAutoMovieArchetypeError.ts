@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A finding about a modeled archetype's input, affordance or articulation. */
@@ -11,7 +11,7 @@ export interface IAutoMovieArchetypeError
   readonly axis: string;
 
   /** Feasible input, or null when no range or list applies. */
-  readonly feasible: IAutoMovieError.IFeasible | null;
+  readonly feasible: IAutoMovieErrorFeasible | null;
 }
 
 /** Archetype finding categories. */

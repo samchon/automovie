@@ -1,5 +1,5 @@
 import type { IAutoMovieEngineKernelError, IAutoMovieEngineMotionPlan } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieEntity, IAutoMovieErrorLocation, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
@@ -12,7 +12,7 @@ export function bindPropResult<Link extends string, Cause extends string>(
   act: string,
   motion: IAutoMovieResult<IAutoMovieEngineMotionPlan | null, IAutoMovieEngineKernelError<Cause>>,
   time: number,
-  origin: IAutoMovieError.ILocation,
+  origin: IAutoMovieErrorLocation,
   placement?: IAutoMovieRigidTransform,
 ): AutoMovieMotionProp.IRootResult<Link, Cause> {
   const warnings = motion.warnings?.map((warning) =>

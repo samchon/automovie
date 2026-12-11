@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 
 /**
  * A composition the vocabulary refuses to perform, as a value its author can
@@ -112,7 +112,7 @@ export namespace IAutoMovieMotionHumanRefusal {
     | "rule";
 
   /** What an axis accepts: a numeric range or a list of alternatives. */
-  export type IFeasible = IAutoMovieError.IFeasible;
+  export type IFeasible = IAutoMovieErrorFeasible;
 
   /**
    * The message of a refusal: `performer.act#instance axis: reason; feasible:

@@ -1,7 +1,7 @@
-import type { IAutoMovieError } from "@automovie/interface";
+import type { IAutoMovieErrorFeasible } from "@automovie/interface";
 
 /** Render the feasible range or authored alternatives in a structured refusal. */
-export function describeArchetypeFeasibility(feasible: IAutoMovieError.IFeasible): string {
+export function describeArchetypeFeasibility(feasible: IAutoMovieErrorFeasible): string {
   if (feasible.kind === "alternatives")
     return feasible.values.length === 0 ? "none" : feasible.values.join(", ");
   const { minimum, maximum, open, unit } = feasible;

@@ -1,4 +1,4 @@
-import type { IAutoMovieError } from "@automovie/interface";
+import type { IAutoMovieErrorFeasible } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
@@ -25,7 +25,7 @@ describe("climbEscalatorArchetype", (): void => {
         () => climbEscalatorArchetype({ direction: "down", flight }, "up", against),
         (error: unknown): boolean => {
           if (!(error instanceof AutoMovieArchetypeRefusal)) return false;
-          const feasible: IAutoMovieError.IFeasible | null = error.feasible;
+          const feasible: IAutoMovieErrorFeasible | null = error.feasible;
           return (
             error.archetype === "escalator" &&
             error.axis === "climb.heading" &&
