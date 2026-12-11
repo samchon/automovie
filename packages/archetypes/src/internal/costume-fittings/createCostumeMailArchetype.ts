@@ -1,18 +1,20 @@
+import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { requireCostumeConstruction } from "./requireCostumeConstruction";
 import { torsoArmourCells } from "./torsoArmourCells";
 
 /** Worn mail costume. */
 export function createCostumeMailArchetype(
   params: AutoMovieArchetypeCostumeMail.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeMail.Affordance,
-  AutoMovieArchetypeCostumeMail.Dimension
+): IAutoMovieValidation<
+  AutoMovieArchetype<
+    AutoMovieArchetypeCostumeMail.Affordance,
+    AutoMovieArchetypeCostumeMail.Dimension
+  >,
+  IAutoMovieArchetypeError
 > {
-  return requireCostumeConstruction(
-    buildCostumeConstruction("mail", params, seed, torsoArmourCells),
-  );
+  return buildCostumeConstruction("mail", params, seed, torsoArmourCells);
 }

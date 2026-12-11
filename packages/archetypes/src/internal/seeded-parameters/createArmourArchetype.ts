@@ -3,7 +3,6 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import type { IArmourProfileCell } from "../costume-fittings/IArmourProfileCell";
 import type { IArmourProfileProfile } from "../costume-fittings/IArmourProfileProfile";
@@ -35,19 +34,5 @@ export function createArmourArchetype(
     vambrace: limbArmourCells,
     greave: limbArmourCells,
   };
-  const built: ReturnType<typeof buildCostumeConstruction> =
-    buildCostumeConstruction(params.kind, params, seed, variants[params.kind]);
-  if (built.success) return built;
-  return {
-    success: false,
-    errors: built.errors.map(
-      ({
-        archetype, axis, domain, expected, feasible,
-        fix, kind, path, reason, severity, value,
-      }: AutoMovieArchetypeRefusal): IAutoMovieArchetypeError => ({
-        archetype, axis, domain, expected, feasible,
-        fix, kind, path, reason, severity, value,
-      }),
-    ),
-  };
+  return buildCostumeConstruction(params.kind, params, seed, variants[params.kind]);
 }

@@ -15,15 +15,15 @@ export function admitCostumeMeasure(
   const errors: AutoMovieArchetypeRefusal[] = [];
   for (const field of ARMOUR_MEASURE_FIELDS[kind]) {
     const value: number | undefined = measure[field];
-    if (value === undefined || value <= 0)
+    if (value === undefined || !Number.isFinite(value) || value <= 0)
       errors.push(new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: "armour",
         axis: `measure.${field}`,
         value,
         feasible: null,
-        reason: `${kind} needs a positive ${field} in metres`,
-        fix: `supply the body's measured ${field} above zero`,
+        reason: `${kind} needs a finite positive ${field} in metres`,
+        fix: `supply the body's finite measured ${field} above zero`,
       }));
   }
   const shoulder: number | undefined = measure.shoulderHeight;
@@ -32,6 +32,8 @@ export function admitCostumeMeasure(
     kind === "cuirass" &&
     shoulder !== undefined &&
     waist !== undefined &&
+    Number.isFinite(shoulder) &&
+    Number.isFinite(waist) &&
     shoulder > 0 &&
     waist > 0 &&
     shoulder <= waist

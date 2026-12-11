@@ -1,18 +1,20 @@
+import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeVambrace } from "../../weapons/AutoMovieArchetypeCostumeVambrace";
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { requireCostumeConstruction } from "./requireCostumeConstruction";
 import { limbArmourCells } from "./limbArmourCells";
 
 /** Worn forearm costume. */
 export function createCostumeVambraceArchetype(
   params: AutoMovieArchetypeCostumeVambrace.IParams = {},
   seed?: number,
-): AutoMovieArchetype<
-  AutoMovieArchetypeCostumeVambrace.Affordance,
-  AutoMovieArchetypeCostumeVambrace.Dimension
+): IAutoMovieValidation<
+  AutoMovieArchetype<
+    AutoMovieArchetypeCostumeVambrace.Affordance,
+    AutoMovieArchetypeCostumeVambrace.Dimension
+  >,
+  IAutoMovieArchetypeError
 > {
-  return requireCostumeConstruction(
-    buildCostumeConstruction("vambrace", params, seed, limbArmourCells),
-  );
+  return buildCostumeConstruction("vambrace", params, seed, limbArmourCells);
 }

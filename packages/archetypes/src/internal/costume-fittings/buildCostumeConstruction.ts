@@ -1,5 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
   IAutoMovieValidation,
 } from "@automovie/interface";
@@ -42,7 +43,7 @@ export function buildCostumeConstruction(
   cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
 ): IAutoMovieValidation<
   AutoMovieArchetypeArmour.IAssemblyModel,
-  AutoMovieArchetypeRefusal
+  IAutoMovieArchetypeError
 > {
   const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
@@ -68,7 +69,7 @@ export function buildCostumeConstruction(
   };
   const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
   if (m !== undefined) errors.push(...admitCostumeMeasure(kind, m));
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return findings(errors);
   if (model.name === undefined)
     throw new Error(`Missing armour catalogue for ${kind}`);
   let profile: IArmourProfileProfile;
@@ -78,7 +79,7 @@ export function buildCostumeConstruction(
     cells = cellsOf(profile);
   } catch (error: unknown) {
     if (error instanceof AutoMovieArchetypeRefusal)
-      return { success: false, errors: [error] };
+      return findings([error]);
     throw error;
   }
   const steel: ICostumeConstructionSteel = {
@@ -180,4 +181,14 @@ export function buildCostumeConstruction(
       ...(kind === "mail" ? {} : { outcome: { glance: ARMOUR_GLANCE } }),
     });
   }
+}
+
+/** Publish the authored fields without exposing an exception as data. */
+function findings(errors: readonly AutoMovieArchetypeRefusal[]): IAutoMovieValidation.IFailure<IAutoMovieArchetypeError> {
+  return {
+    success: false,
+    errors: errors.map(({ archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value }) => ({
+      archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value,
+    })),
+  };
 }

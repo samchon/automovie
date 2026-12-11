@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
 
+import { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
+
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { boxArmourCell } from "./boxArmourCell";
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
-import { requireCostumeConstruction } from "./requireCostumeConstruction";
 
 /** One wall spanning the profile's outer envelope's front. */
 function front(profile: IArmourProfileProfile): readonly IArmourProfileCell[] {
@@ -21,13 +22,28 @@ function front(profile: IArmourProfileProfile): readonly IArmourProfileCell[] {
 }
 
 describe("buildCostumeConstruction", (): void => {
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Calls the concrete cuirass factory with a disallowed wall thickness and an independent invalid body measure.
+   * @evidence contracts/development/testing.md#independent-expectations The separate catalogue and body measurement constraints both appear in the no-fallback result.
+   */
+  test("reports independent authored errors from the concrete costume factory", (): void => {
+    const built = AutoMovieArchetypeCostumeCuirass.create({
+      thickness: 0.1,
+      measure: { chestBreadth: -1, chestDepth: 0.18 },
+    });
+    assert.ok(!built.success && !("data" in built));
+    assert.ok(built.errors.some(({ axis }) => axis === "thickness"));
+    assert.ok(built.errors.some(({ axis }) => axis === "measure.chestBreadth"));
+  });
   test("builds the shell cells at the default record's mass with the wear socket at the origin", (): void => {
-    const model: ReturnType<typeof requireCostumeConstruction> = requireCostumeConstruction(buildCostumeConstruction(
+    const result = buildCostumeConstruction(
       "cuirass",
       { id: "plate" },
       undefined,
       front,
-    ));
+    );
+    assert.ok(result.success);
+    const model = result.data;
     assert.equal(model.id, "plate");
     assert.deepEqual(
       model.parts.map((part: IAutoMovieModelPart): string => part.id),
@@ -57,12 +73,14 @@ describe("buildCostumeConstruction", (): void => {
         { ...shifted("thumb", 2 * profile.outer.x), bone: "ThumbProximal" },
       ];
     };
-    const model: ReturnType<typeof requireCostumeConstruction> = requireCostumeConstruction(buildCostumeConstruction(
+    const result = buildCostumeConstruction(
       "gauntlet",
       { id: "glove", measure },
       undefined,
       thirds,
-    ));
+    );
+    assert.ok(result.success);
+    const model = result.data;
     const record = model.record;
     assert.ok(record?.kind === "armour");
     assert.equal(record.fitted, measure);
@@ -80,9 +98,9 @@ describe("buildCostumeConstruction", (): void => {
       assert.ok(vclose(part.affordance("wear").frame.translation, { x: 0, y: 0, z: 0 }), part.id);
     }
     // A catalogue-sized piece on one bone is worn whole.
-    const plate = requireCostumeConstruction(
-      buildCostumeConstruction("cuirass", { id: "plate" }, undefined, front),
-    ).record;
+    const plain = buildCostumeConstruction("cuirass", { id: "plate" }, undefined, front);
+    assert.ok(plain.success);
+    const plate = plain.data.record;
     assert.ok(plate?.kind === "armour" && plate.fitted === null && plate.segments.length === 0);
   });
 

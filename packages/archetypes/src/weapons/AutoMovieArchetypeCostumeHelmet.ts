@@ -1,3 +1,5 @@
+import type { IAutoMovieArchetypeError, IAutoMovieValidation } from "@automovie/interface";
+
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { COSTUME_HELMET_KINDS } from "../internal/costume-fittings/COSTUME_HELMET_KINDS";
 import { createCostumeHelmetArchetype } from "../internal/costume-fittings/createCostumeHelmetArchetype";
@@ -14,16 +16,17 @@ export namespace AutoMovieArchetypeCostumeHelmet {
    * @param params The scene id and optional measurements and model choice of
    *   this costume.
    * @param seed Resolves omitted settings.
-   * @returns The digital model and its authored contact frames.
-   * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
-   *   profile cannot use.
+   * @returns The fitted model or all input findings for the selected profile.
    */
   export function create(
     params: AutoMovieArchetypeCostumeHelmet.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
-    AutoMovieArchetypeCostumeHelmet.Affordance,
-    AutoMovieArchetypeCostumeHelmet.Dimension
+  ): IAutoMovieValidation<
+    AutoMovieArchetype<
+      AutoMovieArchetypeCostumeHelmet.Affordance,
+      AutoMovieArchetypeCostumeHelmet.Dimension
+    >,
+    IAutoMovieArchetypeError
   > {
     return createCostumeHelmetArchetype(params, seed);
   }

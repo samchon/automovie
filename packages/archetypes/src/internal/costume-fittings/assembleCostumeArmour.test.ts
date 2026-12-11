@@ -149,10 +149,13 @@ function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
 }
 
 describe("assembleCostumeArmour", (): void => {
-  const helmet: ReturnType<typeof createCostumeHelmetArchetype> =
+  const helmetResult: ReturnType<typeof createCostumeHelmetArchetype> =
     createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet", measure: MEASURE });
-  const cuirass: ReturnType<typeof createCostumeCuirassArchetype> =
+  const cuirassResult: ReturnType<typeof createCostumeCuirassArchetype> =
     createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
+  assert.ok(helmetResult.success && cuirassResult.success);
+  const helmet = helmetResult.data;
+  const cuirass = cuirassResult.data;
 
   test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
     const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
@@ -224,13 +227,15 @@ describe("assembleCostumeArmour", (): void => {
       refusedAxis({ subject: "helmet", body, pieces: { head: helmet } }),
       "id",
     );
+    const duplicate = createCostumeCuirassArchetype({ id: "helmet", measure: MEASURE });
+    assert.ok(duplicate.success);
     assert.equal(
       refusedAxis({
         subject: "knight",
         body,
         pieces: {
           head: helmet,
-          chest: createCostumeCuirassArchetype({ id: "helmet", measure: MEASURE }),
+          chest: duplicate.data,
         },
       }),
       "id",
