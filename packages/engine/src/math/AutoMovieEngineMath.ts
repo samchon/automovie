@@ -7,6 +7,7 @@ import {
   type IAutoMovieColor,
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieCreateQuadraticMemory,
+  type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
@@ -24,6 +25,7 @@ import {
   type IAutoMovieQuadraticWorkingSetStep,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedPhysicalVertices,
+  type IAutoMovieResult,
   type IAutoMovieRigidTransformVelocity,
   type IAutoMovieRootSearch,
   type IAutoMovieSimplexAtom,
@@ -938,13 +940,13 @@ export namespace AutoMovieEngineMath {
    * correction, but are not interval certificates of all dot-product rounding
    * at a requested sub-ulp target.
    */
-  export function minimizeSimplexQuadratic(
+  export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
     width: number,
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
     budget: IAutoMovieSimplexBudget,
-    charge: ((work: number) => void) | undefined = undefined,
-  ): IAutoMovieSimplexMinimum {
+    charge?: (work: number) => IAutoMovieResult<null, ErrorT> | void,
+  ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
     return minimizeSimplexQuadraticImplementation(
       width,
       atoms,
