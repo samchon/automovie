@@ -15,7 +15,7 @@ export interface IAutoMovieRenderBudgetAssessment {
    * The verdict, including the two that are not a pass.
    *
    * `not-run` means no report exists because a renderer identity or an
-   * admitted semantic mask is unavailable. A report's `incomplete` retains its measured
+   * admitted measurement input is unavailable. A report's `incomplete` retains its measured
    * findings while one or more analyses have unresolved inputs or bounds;
    * neither state is clearance.
    */
@@ -27,7 +27,7 @@ export interface IAutoMovieRenderBudgetAssessment {
   /** The bounded verdict, or `null` when the assessment did not run. */
   report: IAutoMovieRenderReport | null;
 
-  /** The measured cost, or `null` when the assessment did not run. */
+  /** Independently measured costs, or `null` when no inventory is available. */
   inventory: IAutoMovieRenderInventory | null;
 
   /** The palette the report's owners resolve in, or `null` as above. */

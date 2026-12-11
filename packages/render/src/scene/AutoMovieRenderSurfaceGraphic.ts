@@ -39,7 +39,7 @@ export namespace AutoMovieRenderSurfaceGraphic {
    *
    * @param props The shot, scene, model registry and mounted model lookup.
    * @returns A shot-owned graphics handle. Dispose it when the shot retires.
-   * A refusal keeps independently mounted tracks. Missing host bindings and
+   * A refusal keeps independently mounted layers and tracks. Missing host bindings and
    * unsupported image resources can throw and release acquired resources.
    */
   export const prepare: typeof prepareInternal = prepareInternal;

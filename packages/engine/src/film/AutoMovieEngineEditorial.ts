@@ -68,7 +68,7 @@ export namespace AutoMovieEngineEditorial {
     return sequenceEventTimelineImplementation(sequence, shots);
   }
 
-  /** Project events from independently supplied shots or report their invalid layout. */
+  /** Project events over the established cut prefix and report any invalid layout. */
   export function prepareSequenceEventTimeline(
     sequence: IAutoMovieSequence,
     shots: readonly IAutoMovieShot[],

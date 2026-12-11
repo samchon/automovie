@@ -10,7 +10,8 @@ import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
 
 /**
  * Lower a film's event sound onto its frames through its playback entries,
- * on the frame grid the drawn video encodes.
+ * on the frame grid the drawn video encodes. A refused occurrence leaves
+ * independently placed events and carries its original source finding.
  *
  * Without entries, every declared shot plays from second zero for the whole
  * film, as its shot effects do. The film's name seeds the events.
