@@ -564,14 +564,13 @@ export namespace AutoMovieEngineGeometry {
    *
    * @param mesh Resident mesh, copied into the selected representation.
    * @param representation Source coordinates or Float32 coordinates.
-   * @returns Full separation and early decision reads.
-   * @throws Error for malformed geometry, unrepresentable Float32 coordinates,
-   *   negative clearance or budget, or exhausted required work.
+   * @returns Full separation and early decision reads, or the first resident
+   *   geometry or Float32 representation finding.
    */
   export function createMeshSeparationQuery(
     mesh: IAutoMovieMesh,
     representation: "source" | "float32" = "source",
-  ): IAutoMovieMeshSeparationQuery {
+  ): IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null> {
     return buildMeshSeparation(mesh, representation);
   }
 
@@ -589,7 +588,11 @@ export namespace AutoMovieEngineGeometry {
     vertexCount: number,
     indices: readonly number[],
     representation: "source" | "float32" = "source",
-  ): (positions: readonly number[]) => IAutoMovieMeshSeparationQuery {
+  ): IAutoMovieResult<
+    (positions: readonly number[]) => IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null>,
+    IAutoMovieGeometryError,
+    null
+  > {
     return bindMeshSeparation(vertexCount, indices, representation);
   }
 
