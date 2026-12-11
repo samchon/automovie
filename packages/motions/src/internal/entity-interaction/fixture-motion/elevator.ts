@@ -1,3 +1,5 @@
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionProfile,
@@ -20,9 +22,9 @@ import { prepareDoorShare } from "./elevator-operations/prepareDoorShare";
 /** Ride an elevator through its trips. */
 export function elevator<Link extends string>(
   props: IAutoMovieMotionFixture.IElevatorProps<Link>,
-): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+): IAutoMovieMotionFixture.IResult<Link> {
   const root: IAutoMovieRigidTransform = props.placement;
-  const caps: IAutoMovieMotionFixture.IFailure | null =
+  const caps: IFixtureFinding | null =
     admitFixturePrismaticJoint(props.entity, props.car, "car") ??
     admitFixtureRange(
       "rated.speed",
@@ -57,12 +59,13 @@ export function elevator<Link extends string>(
       props.doorDuration > 0,
     ) ??
     admitFixtureLanding("landing", props.landing, props.landings.length);
-  if (caps !== null) return caps;
+  const first: number = props.trips[0]?.start ?? 0;
+  if (caps !== null) return refuseFixture(props, "elevator", first, caps);
   const initialHeight: number = props.landings[props.landing]!;
   for (const [i, door] of (props.doors ?? []).entries()) {
-    const refused: IAutoMovieMotionFixture.IFailure | null =
+    const refused: IFixtureFinding | null =
       admitFixtureSlide(props.entity, door.link, `doors[${i}].link`);
-    if (refused !== null) return refused;
+    if (refused !== null) return refuseFixture(props, "elevator", first, refused);
   }
   // Plan the trips in order: each car move and its two door moves.
   const moves: IAutoMovieMotionProfile.IPlan[] = [];
@@ -70,8 +73,10 @@ export function elevator<Link extends string>(
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   let at: number = props.landing;
   let ready: number = -Infinity;
+  let failure: IFixtureFinding | null = null;
+  let refusalTime: number = first;
   for (const [i, trip] of props.trips.entries()) {
-    const refused: IAutoMovieMotionFixture.IFailure | null =
+    const refused: IFixtureFinding | null =
       admitFixtureLanding(
         `trips[${i}].to`,
         trip.to,
@@ -85,7 +90,11 @@ export function elevator<Link extends string>(
         "s",
         trip.start >= ready,
       );
-    if (refused !== null) return refused;
+    if (refused !== null) {
+      failure = refused;
+      refusalTime = trip.start;
+      break;
+    }
     const depart: number = trip.start + props.doorDuration;
     const move: IAutoMovieMotionProfile.IPlan =
       AutoMovieEngineMotionProfile.prepare({
@@ -136,13 +145,10 @@ export function elevator<Link extends string>(
     const share: number = doorShare(move.start, t);
     return move.opening ? share : 1 - share;
   }
-  const last: number = props.trips.length === 0 ? -Infinity : ready;
-  return {
-    success: true,
-    plan: {
+  const value: IAutoMovieMotionEntityPlan<Link> = {
       entity: props.entity,
       start: props.trips[0]?.start ?? -Infinity,
-      end: last,
+      end: moves.length > 0 ? ready : failure === null ? -Infinity : first,
       pose: (t: number): IAutoMovieMotionPose<Link> => {
         const travels: Partial<Record<Link, number>> = {};
         travels[props.car] = car(t);
@@ -154,6 +160,6 @@ export function elevator<Link extends string>(
       rate: (): null => null,
       cycles: [],
       instants,
-    },
   };
+  return failure === null ? { success: true, value } : refuseFixture(props, "elevator", refusalTime, failure, value);
 }

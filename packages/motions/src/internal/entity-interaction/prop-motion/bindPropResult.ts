@@ -4,7 +4,7 @@ import type { IAutoMovieEntity, IAutoMovieError, IAutoMovieResult, IAutoMovieRig
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 import { describePropMotionFinding } from "./describePropMotionFinding";
-import { holdPropMotion } from "./holdPropMotion";
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 
 /** Bind the motion actually available, retaining all preparation findings. */
 export function bindPropResult<Link extends string, Cause extends string>(
@@ -26,7 +26,7 @@ export function bindPropResult<Link extends string, Cause extends string>(
   return {
     success: false,
     value: motion.value !== null ? bindEntityRootMotion(entity, motion.value).value
-      : placement === undefined ? null : holdPropMotion(entity, placement, time),
+      : placement === undefined ? null : holdEntityPlan(entity, placement, time),
     errors: motion.errors.map((error) => describePropMotionFinding(entity.id, act, error.cause, error, origin)),
     ...notices,
   };

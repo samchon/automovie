@@ -1,6 +1,9 @@
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { AutoMovieEngineMotionProfile } from "@automovie/engine";
 import type {
   IAutoMovieMotionFixture,
+  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
@@ -17,14 +20,14 @@ import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRa
  */
 export function turntable<Link extends string>(
   props: IAutoMovieMotionFixture.ITurntableProps<Link>,
-): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+): IAutoMovieMotionFixture.IResult<Link> {
   const root: IAutoMovieRigidTransform = props.placement;
-  const refused: IAutoMovieMotionFixture.IFailure | null =
+  const refused: IFixtureFinding | null =
     admitFixtureJoint(props.entity, props.spindle, "spindle", ["continuous"]);
-  if (refused !== null) return refused;
+  if (refused !== null) return refuseFixture(props, "turntable", props.push.start, refused);
   const push: IAutoMovieMotionProfile.IPlan =
     AutoMovieEngineMotionProfile.prepare(props.push);
-  const releasing: IAutoMovieMotionFixture.IFailure | null =
+  const releasing: IFixtureFinding | null =
     admitFixtureRange(
       "release",
       props.release,
@@ -33,7 +36,15 @@ export function turntable<Link extends string>(
       "s",
       props.release >= push.start && props.release <= push.end,
     );
-  if (releasing !== null) return releasing;
+  if (releasing !== null) {
+    const end: number = props.release < push.start ? push.start : push.end;
+    const value: IAutoMovieMotionEntityPlan<Link> = place(
+      (t: number): number => push.at(Math.min(t, end)).value,
+      props.release < push.start ? [] : [{ name: "push", time: push.start }],
+      end,
+    );
+    return refuseFixture(props, "turntable", end, releasing, value);
+  }
   // The disc keeps the angle and angular speed it had when let go.
   const released: IAutoMovieMotionProfile.IState = push.at(props.release);
   function angle(t: number): number {
@@ -41,25 +52,30 @@ export function turntable<Link extends string>(
       ? push.at(t).value
       : released.value + released.rate * (t - props.release);
   }
-  return {
-    success: true,
-    plan: {
+  return { success: true, value: place(angle, [
+    { name: "push", time: push.start },
+    { name: "release", time: props.release },
+  ]) };
+
+  function place(
+    at: (t: number) => number,
+    instants: IAutoMovieMotionEntityPlan.IInstant[],
+    end: number = Infinity,
+  ): IAutoMovieMotionEntityPlan<Link> {
+    return {
       entity: props.entity,
       start: -Infinity,
-      end: Infinity,
+      end,
       pose: (t: number): IAutoMovieMotionPose<Link> => ({
         root,
         links: {},
-        travels: { [props.spindle]: angle(t) } as Partial<
+        travels: { [props.spindle]: at(t) } as Partial<
           Record<Link, number>
         >,
       }),
       rate: (): null => null,
       cycles: [],
-      instants: [
-        { name: "push", time: push.start },
-        { name: "release", time: props.release },
-      ],
-    },
-  };
+      instants,
+    };
+  }
 }

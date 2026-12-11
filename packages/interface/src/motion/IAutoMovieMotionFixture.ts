@@ -1,9 +1,11 @@
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
-import type { IAutoMovieMotionTrajectoryFailure } from "./IAutoMovieMotionTrajectoryFailure";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 
 /**
  * Data contracts of the fixture laws (`AutoMovieMotionFixture`): a running
@@ -86,9 +88,6 @@ export namespace IAutoMovieMotionFixture {
 
   /** A running conveyor. */
   export interface IConveyor<Link extends string = string> {
-    /** Marks the planned result, as against a refusal. */
-    success: true;
-
     /** The fixture's plan: the band link's travel and the `tread` cycle. */
     plan: IAutoMovieMotionEntityPlan<Link>;
 
@@ -293,15 +292,11 @@ export namespace IAutoMovieMotionFixture {
     start: number;
   }
 
-  /** A fixture's plan. */
-  export interface ISuccess<Link extends string = string> {
-    /** Marks the planned result, as against a refusal. */
-    success: true;
+  /** Available fixture playback, including the held entry or an admitted prefix on failure. */
+  export type IResult<Link extends string = string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError>;
 
-    /** The plan. */
-    plan: IAutoMovieMotionEntityPlan<Link>;
-  }
-
-  /** Why a fixture cannot run as authored; the trajectory's failure's fields. */
-  export type IFailure = IAutoMovieMotionTrajectoryFailure;
+  /** A running band, or the known fixture pose with the originating findings. */
+  export type IConveyorResult<Link extends string = string> =
+    | IAutoMovieResult.ISuccess<IConveyor<Link>, IAutoMovieMotionError | IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError | IAutoMovieConstraintError>;
 }

@@ -1,16 +1,17 @@
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionProp,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ISelectedHinge } from "./ISelectedHinge";
 import type { IWorldHinge } from "./IWorldHinge";
+import { refusePropMotion } from "../prop-motion/refusePropMotion";
 
 /**
  * Bind a world-space beam and its hinge's transverse bend response.
@@ -24,8 +25,8 @@ export function prepareWorldHinge<Link extends string>(
   rest: IAutoMovieTransform,
   wind: IAutoMovieVector3,
 ):
-  | IAutoMovieMotionPreparationSuccess<IWorldHinge<Link>>
-  | IAutoMovieEngineRefusal<"hinge"> {
+  | IAutoMovieResult.ISuccess<IWorldHinge<Link>, IAutoMovieMotionProp.IError<"hinge">>
+  | IAutoMovieResult.IFailure<null, IAutoMovieMotionProp.IError<"hinge">> {
   const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rest.rotation,
     { x: 1, y: 0, z: 0 },
@@ -44,14 +45,12 @@ export function prepareWorldHinge<Link extends string>(
     : AutoMovieEngineVector3.dot(jointAxis, bendAxis) / magnitude;
   // A roundoff-sized component carries no mean bending moment through the hinge.
   if (magnitude !== 0 && Math.abs(projection) <= 32 * Number.EPSILON)
-    return {
-      success: false,
-      type: "hinge",
+    return refusePropMotion("", "worldHinge", null, "hinge", {
       axis: `${hinge.path}link.axis`,
       value: projection,
       feasible: null,
       fix: "Give the hinge an axis that can bend the branch with the mean wind.",
-    };
+    }, { point: rest.translation });
   return {
     success: true,
     value: {

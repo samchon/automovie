@@ -9,8 +9,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
 import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
 import type { IRailReader } from "./conveyor-operations/IRailReader";
 import { prepareRail } from "./conveyor-operations/prepareRail";
 import { prepareTread } from "./conveyor-operations/prepareTread";
@@ -18,27 +21,24 @@ import { prepareTread } from "./conveyor-operations/prepareTread";
 /** Run a conveyor at its rated speed. */
 export function conveyor<Link extends string>(
   props: IAutoMovieMotionFixture.IConveyorProps<Link>,
-):
-  | IAutoMovieMotionFixture.IConveyor<Link>
-  | IAutoMovieMotionFixture.IFailure {
-  const refused: IAutoMovieMotionFixture.IFailure | null =
+): IAutoMovieMotionFixture.IConveyorResult<Link> {
+  const refused: IFixtureFinding | null =
     admitFixturePrismaticJoint(props.entity, props.band, "band") ??
     admitFixtureRating(props);
-  if (refused !== null) return refused;
+  if (refused !== null) return refuseFixture(props, "conveyor", props.epoch, refused);
   const names: string[] = [];
   for (const rail of props.rails ?? []) {
     if (!names.includes(rail.name)) {
       names.push(rail.name);
       continue;
     }
-    return {
-      success: false,
+    return refuseFixture(props, "conveyor", props.epoch, {
       axis: "rails",
       value: rail.name,
       feasible: null,
       reason: `two rails are named ${rail.name}`,
       fix: "name each rail once",
-    };
+    });
   }
   const velocity: number = props.direction * props.speed;
   function travel(t: number): number {
@@ -52,14 +52,15 @@ export function conveyor<Link extends string>(
     });
   if (!band.success)
     return {
-      success: false,
-      axis: "path",
-      value: props.path.length,
-      feasible: null,
-      reason: band.errors[0]!.reason,
-      fix: band.errors[0]!.fix,
+      ...band,
+      value: holdEntityPlan(props.entity, props.placement, props.epoch),
+      errors: band.errors.map((error) => ({
+        ...error, location: {
+          subject: props.entity.id, filmTime: props.epoch, point: props.placement.position, ...error.location,
+        },
+      })),
     };
-  const prepared: IAutoMovieMotionConveyor.IPrepared = band.data;
+  const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
   const root: IAutoMovieRigidTransform = props.placement;
   const tread: IAutoMovieMotionFixture.IConveyor["tread"] = prepareTread(
     props.placement,
@@ -71,8 +72,7 @@ export function conveyor<Link extends string>(
       read: prepareRail(props.placement, prepared, rail),
     }),
   );
-  return {
-    success: true,
+  const value: IAutoMovieMotionFixture.IConveyor<Link> = {
     plan: {
       entity: props.entity,
       start: -Infinity,
@@ -104,4 +104,5 @@ export function conveyor<Link extends string>(
       return rail.read;
     },
   };
+  return { ...band, value };
 }

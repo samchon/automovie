@@ -1,0 +1,23 @@
+import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionError, IAutoMovieResult, IAutoMovieRigidTransform } from "@automovie/interface";
+
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
+import type { IFixtureFinding } from "./IFixtureFinding";
+
+/** Report an authored refusal while retaining the installed or already prepared state. */
+export function refuseFixture<Link extends string>(
+  { entity, placement }: { entity: IAutoMovieEntity<Link>; placement: IAutoMovieRigidTransform },
+  act: string,
+  filmTime: number,
+  { axis, value, feasible, reason, fix }: IFixtureFinding,
+  plan?: IAutoMovieMotionEntityPlan<Link>,
+): IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionError> {
+  return {
+    success: false,
+    value: plan ?? holdEntityPlan(entity, placement, filmTime),
+    errors: [{
+      domain: "motion", kind: "parameter", severity: "error", performer: entity.id, act, instance: 0,
+      path: `$input.${axis}`, axis, value, feasible, reason, expected: fix, fix,
+      location: { subject: entity.id, filmTime, point: { ...placement.position } },
+    }],
+  };
+}

@@ -21,7 +21,7 @@ import type { ITravel } from "./prepareVegetationPose-operations/ITravel";
 import type { IWorldHinge } from "./prepareVegetationPose-operations/IWorldHinge";
 import { prepareWorldHinge } from "./prepareVegetationPose-operations/prepareWorldHinge";
 import { describePropMotionFinding } from "./prop-motion/describePropMotionFinding";
-import { holdPropMotion } from "./prop-motion/holdPropMotion";
+import { holdEntityPlan } from "../nonhuman-transport/holdEntityPlan";
 import type { IPropMotionFinding } from "./prop-motion/IPropMotionFinding";
 import { refusePropMotion } from "./prop-motion/refusePropMotion";
 
@@ -47,7 +47,7 @@ export function prepareVegetationPose<Link extends string>(
     finding: IPropMotionFinding,
     point: IAutoMovieVector3 = placement.position,
   ): IResult<Link, "duplicate" | "non-sibling"> {
-    return refusePropMotion(entity.id, act, holdPropMotion(entity, placement, start), cause, finding, { filmTime: start, point });
+    return refusePropMotion(entity.id, act, holdEntityPlan(entity, placement, start), cause, finding, { filmTime: start, point });
   }
   if (end <= start)
     return refuse("clock", {
@@ -145,7 +145,10 @@ export function prepareVegetationPose<Link extends string>(
       mean,
     );
     if (!placed.success)
-      errors.push(describePropMotionFinding(entity.id, act, placed.type, placed, { filmTime: start, point: frame.translation }));
+      errors.push(...placed.errors.map((error) => ({
+        ...error, performer: entity.id, act,
+        location: { ...error.location, subject: entity.id, filmTime: start },
+      })));
     else world.push(placed.value);
   }
 
@@ -154,7 +157,7 @@ export function prepareVegetationPose<Link extends string>(
   if (!field.success)
     return {
       success: false,
-      value: holdPropMotion(entity, placement, start),
+      value: holdEntityPlan(entity, placement, start),
       errors: [...errors, ...field.errors.map((error) => describePropMotionFinding(entity.id, act, error.cause, error, { filmTime: start, point: root.position }))],
     };
   const travels: ITravel<Link>[] = [];

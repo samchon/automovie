@@ -4,6 +4,7 @@ import {
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
+import type { IFractureCapture } from "./IFractureCapture";
 import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";
 import { describePropMotionFinding } from "./describePropMotionFinding";
@@ -34,25 +35,36 @@ export function fractureFall(
   const prepared: ReturnType<typeof prepareFractureSupport> =
     prepareFractureSupport(props);
   if (!prepared.success)
-    return refusePropMotion("", "fractureFall", null, prepared.type, prepared, { filmTime: props.source.instant.time });
+    return {
+      ...prepared, value: prepared.value === null ? null : held(prepared.value),
+      errors: prepared.errors.map((error) => ({
+        ...error, act: "fractureFall",
+        location: {
+          filmTime: props.source.instant.time,
+          ...(prepared.value === null ? {} : { point: prepared.value.frame.position }),
+          ...error.location,
+        },
+      })),
+    };
   const { instant, scope, shards, floor, frame }: IFractureSupport = prepared.value;
   const { start, end }: typeof scope = scope;
-  const held: AutoMovieMotionProp.IFractureFallPlan = {
-    instant, end: start, at: (t: number) => t < start ? null : { frame, shards, velocity: ZERO },
-  };
+  function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureFallPlan {
+    const { instant, frame, shards } = capture;
+    return { instant, end: instant.time, at: (t: number) => t < instant.time ? null : { frame, shards, velocity: ZERO } };
+  }
   const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
     prepared.value,
     ZERO,
   );
   if (!flight.success)
-    return { success: false, value: held, errors: flight.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(
     flight.value,
     floor,
   );
   if (!clear.success)
-    return { success: false, value: held, errors: clear.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: clear.errors.map((error) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
   const stop: number = clear.value === null ? end : start + clear.value.time;
   const elapsedLimit: number = clear.value?.time ?? flight.value.interval.end;

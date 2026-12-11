@@ -1,6 +1,9 @@
-import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
+import { AutoMovieEngineMotionRotorcraft, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
+import { bindEntityRootMotion } from "../bindEntityRootMotion";
+import { holdEntityPlan } from "../holdEntityPlan";
 import { bind } from "./bind";
 
 /**
@@ -11,23 +14,43 @@ import { bind } from "./bind";
  */
 export function autorotate<Link extends string>(
   props: AutoMovieMotionRotorcraft.IAutorotation<Link>,
-): AutoMovieMotionRotorcraft.IResult<Link> | AutoMovieMotionRotorcraft.IBindingRefusal {
+): AutoMovieMotionRotorcraft.IResult<Link> {
   const { entity, rotor, descent }: AutoMovieMotionRotorcraft.IAutorotation<Link> = props;
   const joint = entity.rig.bones.find(({ bone }) => bone === rotor)?.joint;
-  if (
+  const binding: AutoMovieMotionRotorcraft.IBindingError | undefined =
     joint?.type !== "continuous" ||
     joint.coupling !== undefined ||
     joint.interlock !== undefined
-  )
-    return {
-      success: false,
-      type: "rotorBinding",
+    ? {
+      domain: "constraint", kind: "type", cause: "rotorBinding", severity: "error",
       axis: "rotor",
+      path: "$input.rotor",
       value: rotor,
-      feasible: null,
+      expected: "An independent continuous joint along body +Y",
       reason: "The blade channel requires an independent continuous joint.",
       fix: "Name a free continuous rotor joint with its axis along body +Y.",
-    };
+      location: { subject: entity.id, filmTime: descent.time, point: descent.position },
+    } : undefined;
   const prepared = AutoMovieEngineMotionRotorcraft.autorotate(descent);
-  return prepared.success ? bind(entity, 0, prepared.value, [rotor]) : prepared;
+  if (prepared.success) {
+    if (binding === undefined)
+      return { ...prepared, value: bind(entity, 0, prepared.value, [rotor]).value };
+    return {
+      success: false, value: bindEntityRootMotion(entity, prepared.value).value, errors: [binding],
+      ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
+    };
+  }
+  const value: IAutoMovieMotionEntityPlan<Link> = holdEntityPlan(entity, {
+    position: descent.position,
+    rotation: AutoMovieEngineQuaternion.prepareFromEuler()({
+      order: "YXZ", x: descent.pitch, y: descent.heading % 360, z: 0,
+    }),
+  }, descent.time);
+  const errors: AutoMovieMotionRotorcraft.IError[] = prepared.errors.map((error) => {
+    const index: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
+    const point = index === undefined ? descent : descent.keys[Number(index)] ?? descent;
+    return { ...error, location: { subject: entity.id, filmTime: point.time, point: point.position, ...error.location } };
+  });
+  if (binding !== undefined) errors.push(binding);
+  return { ...prepared, value, errors };
 }

@@ -46,8 +46,6 @@ import {
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
-import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
-import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 import { playgroundSail } from "./playgroundSail";
 
 /** Bind storable arguments to the public law and prepare its displayed model. */
@@ -74,13 +72,14 @@ export function playgroundEntityLaw(
     prepared?: IAutoMovieEntity.IPrepared<Link>,
     rest?: Readonly<Record<Link, IAutoMovieRigidTransform>>,
   ): playgroundEntityLaw.IPlan {
-    const held: IAutoMovieRigidTransform | undefined = result.value === null || (!result.success && result.value.start >= end)
-      ? result.value?.pose(result.value.start).root ?? placed() : undefined;
-    const plan: playgroundEntityLaw.IPlan = held !== undefined
-      ? { start: 0, end, instants: [], at: () => ({ root: held, parts: [] }) }
-      : draw(model, result.value!, prepared, rest);
+    const placedRoot = placed();
+    const plan: playgroundEntityLaw.IPlan = result.value === null
+      ? { start: 0, end, instants: [], at: () => ({ root: placedRoot, parts: [] }) }
+      : draw(model, result.value, prepared, rest);
+    const frame = !result.success && plan.start >= end ? plan.at(plan.start) : undefined;
     return {
       ...plan,
+      ...(frame === undefined ? {} : { start: 0, end, instants: [], at: () => frame }),
       ...(result.success ? {} : { errors: result.errors.map((error) =>
         error.domain === "motion" ? error : motionFinding(error)) }),
       ...(result.warnings === undefined ? {} : { warnings: result.warnings.map((warning) =>
@@ -137,7 +136,7 @@ export function playgroundEntityLaw(
       }, prepared, rest);
     }
     case "AutoMovieMotionRotorcraft.autorotate":
-      return draw(model, unwrap(AutoMovieMotionRotorcraft.autorotate({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionRotorcraft.autorotate({ ...law.params, entity: shape() }));
     case "AutoMovieMotionFish.bodyTailPose": {
       const { tailAmplitude, frequency, start, end } = law.params;
       const entity: IAutoMovieEntity = shape();
@@ -187,56 +186,53 @@ export function playgroundEntityLaw(
       return drawResult(AutoMovieMotionMachine.stroke({ ...law.params, entity: shape(), placement: placed() }));
     case "AutoMovieMotionRail.tram": {
       const { path, run, length } = law.params;
-      const prepared = PlaygroundConstraintRefusal.read(
-        AutoMovieEngineMotionPath.prepare(path),
-        object.subject,
-      );
-      return drawResult(AutoMovieMotionRail.tram({
-        path: prepared,
+      const prepared = AutoMovieEngineMotionPath.prepare(path);
+      if (!prepared.success) return drawResult(prepared);
+      const tram = AutoMovieMotionRail.tram({
+        path: prepared.value,
         run,
         car: { entity: shape(), length, mount: { ...ORIGIN, position: { x: 0, y: 0, z: -length / 2 } } },
-      }));
+      });
+      return drawResult({ ...tram, warnings: [...(prepared.warnings ?? []), ...(tram.warnings ?? [])] });
     }
     case "AutoMovieMotionSail.steady":
     case "AutoMovieMotionSail.turn":
     case "AutoMovieMotionSail.plane":
-      return draw(model, playgroundSail(law, model, placed(), end));
+      return drawResult(playgroundSail(law, model, placed(), end));
     case "AutoMovieMotionSpacecraft.launch":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.launch({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.launch({ ...law.params, entity: shape() }));
     case "AutoMovieMotionSpacecraft.land":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.land({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.land({ ...law.params, entity: shape() }));
     case "AutoMovieMotionSpacecraft.slew":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.slew({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.slew({ ...law.params, entity: shape() }));
     case "AutoMovieMotionSpacecraft.dock":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.dock({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.dock({ ...law.params, entity: shape() }));
     case "AutoMovieMotionSpacecraft.orbit":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.orbit({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.orbit({ ...law.params, entity: shape() }));
     case "AutoMovieMotionSpacecraft.orbitFromState":
-      return draw(model, unwrap(AutoMovieMotionSpacecraft.orbitFromState({ ...law.params, entity: shape() })));
+      return drawResult(AutoMovieMotionSpacecraft.orbitFromState({ ...law.params, entity: shape() }));
     case "AutoMovieMotionVehicle.drift":
     case "AutoMovieMotionVehicle.skid":
     case "AutoMovieMotionVehicle.handbrakeTurn": {
       if (object.producer !== "createCar") throw new Error(`${law.name} needs a car`);
       const car = model as Parameters<typeof AutoMovieArchetypeCar.vehicle>[0];
       const vehicle = AutoMovieArchetypeCar.vehicle(car);
-      const trajectory = PlaygroundConstraintRefusal.read(
-        AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory),
-        object.subject,
-      );
-      const props = { entity: shape(), vehicle, trajectory };
+      const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory);
+      if (!trajectory.success) return drawResult(trajectory);
+      const props = { entity: shape(), vehicle, trajectory: trajectory.value };
       const result = law.name === "AutoMovieMotionVehicle.drift"
         ? AutoMovieMotionVehicle.drift({ ...props, slide: law.params.slide })
         : law.name === "AutoMovieMotionVehicle.skid"
           ? AutoMovieMotionVehicle.skid({ ...props, slide: law.params.slide })
           : AutoMovieMotionVehicle.handbrakeTurn({ ...props, slide: law.params.slide });
-      return draw(model, PlaygroundConstraintRefusal.read(result, object.subject));
+      return drawResult({ ...result, warnings: [...(trajectory.warnings ?? []), ...(result.warnings ?? [])] });
     }
     case "AutoMovieMotionInvertebrate.insectWings": {
       const { wings, end } = law.params;
       const result = AutoMovieMotionInvertebrate.insectWings(wings);
       if (!result.success) return drawResult(result);
       const root: IAutoMovieRigidTransform = placed();
-      return draw(model, {
+      return drawResult({ ...result, value: {
         entity: shape(), start: 0, end, cycles: [], instants: [],
         pose: (seconds: number): IAutoMovieMotionPose => {
           // Both stock hinges have positive rearward travel, while the stroke
@@ -245,26 +241,26 @@ export function playgroundEntityLaw(
           return { root, links: {}, travels: { leftWing: -sweep, rightWing: -sweep } };
         },
         rate: () => null,
-      });
+      } });
     }
     case "AutoMovieMotionLegged.pose":
-      return quadruped(model, object.subject, (input) =>
+      return quadruped(model, object.subject, drawResult, (input) =>
         AutoMovieMotionLegged.pose({ ...input, ...law.params }),
       );
     case "AutoMovieMotionQuadruped.sit":
-      return quadruped(model, object.subject, (input) =>
+      return quadruped(model, object.subject, drawResult, (input) =>
         AutoMovieMotionQuadruped.sit({ ...input, ...law.params }),
       );
     case "AutoMovieMotionQuadruped.stand":
-      return quadruped(model, object.subject, (input) =>
+      return quadruped(model, object.subject, drawResult, (input) =>
         AutoMovieMotionQuadruped.stand({ ...input, ...law.params }),
       );
     case "AutoMovieMotionQuadruped.attend":
-      return quadruped(model, object.subject, (input) =>
+      return quadruped(model, object.subject, drawResult, (input) =>
         AutoMovieMotionQuadruped.attend({ ...input, ...law.params }),
       );
     case "AutoMovieMotionQuadruped.shake":
-      return quadruped(model, object.subject, (input) =>
+      return quadruped(model, object.subject, drawResult, (input) =>
         AutoMovieMotionQuadruped.shake({ ...input, ...law.params }),
       );
     default:
@@ -356,27 +352,6 @@ function draw<Link extends string>(
   };
 }
 
-type IPlanResult<Link extends string> =
-  | { success: true; plan: IAutoMovieMotionEntityPlan<Link> }
-  | { success: true; value: IAutoMovieMotionEntityPlan<Link> }
-  | IRefusal;
-
-interface IRefusal {
-  success: false;
-  axis: string;
-  reason?: string;
-  fix: string;
-}
-
-function unwrap<Link extends string>(result: IPlanResult<Link>): IAutoMovieMotionEntityPlan<Link> {
-  if (!result.success) throw refusal(result);
-  return "plan" in result ? result.plan : result.value;
-}
-
-function refusal(result: IRefusal): Error {
-  return new Error([result.axis, result.reason, result.fix].filter(Boolean).join(": "));
-}
-
 function chain(model: SceneArchetype.Model, prepared: IAutoMovieEntity.IPrepared, count: number): {
   length: number;
   hinges: string[];
@@ -398,6 +373,11 @@ type IQuadrupedInput = Pick<
 function quadruped(
   model: SceneArchetype.Model,
   subject: string,
+  display: (
+    result: IAutoMovieResult<IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError>,
+    prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink>,
+    rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
+  ) => playgroundEntityLaw.IPlan,
   plan: (input: IQuadrupedInput) => IAutoMovieResult<
     IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>, IAutoMovieMotionError
   >,
@@ -418,5 +398,5 @@ function quadruped(
       mass: animal.properties.mass,
     },
   });
-  return draw(model, PlaygroundMotionRefusal.read(result), prepared, rest);
+  return display(result, prepared, rest);
 }

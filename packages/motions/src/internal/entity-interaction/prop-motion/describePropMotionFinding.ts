@@ -17,9 +17,7 @@ export function describePropMotionFinding<Cause extends string>(
     severity, performer: subject, act, instance: 0, cause,
     axis, path: path ?? (axis.startsWith("$") ? axis : `$input.${axis}`), value,
     expected: expected ?? fix, reason: reason ?? `${axis} violates the ${cause} constraint.`, fix,
-    feasible: feasible !== null && "type" in feasible
-      ? { kind: "range", minimum: feasible.minimum, maximum: feasible.maximum, unit: feasible.unit }
-      : feasible,
+    feasible,
     location: { ...(subject === "" ? {} : { subject }), ...location, ...finding.location },
   };
 }

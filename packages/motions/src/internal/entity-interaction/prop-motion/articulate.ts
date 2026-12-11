@@ -20,7 +20,7 @@ import type { IPlanned } from "./articulate-operations/IPlanned";
 import { JOIN } from "./articulate-operations/JOIN";
 import { launch } from "./articulate-operations/launch";
 import { settled } from "./articulate-operations/settled";
-import { holdPropMotion } from "./holdPropMotion";
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import type { IPropMotionFinding } from "./IPropMotionFinding";
 import { refusePropMotion } from "./refusePropMotion";
 
@@ -37,14 +37,14 @@ export function articulate<Link extends string>(
     finding: IPropMotionFinding,
     filmTime: number = props.tracks[0]?.profile.start ?? 0,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionProp.IError<"track">> {
-    return refusePropMotion(props.entity.id, "articulate", holdPropMotion(props.entity, props.placement, filmTime),
+    return refusePropMotion(props.entity.id, "articulate", holdEntityPlan(props.entity, props.placement, filmTime),
       "track", finding, { filmTime, point: props.placement.position });
   }
   if (props.tracks.length === 0)
     return refuseTrack({
       axis: "tracks",
       value: 0,
-      feasible: { type: "range", minimum: 1, maximum: null, unit: "" },
+      feasible: { kind: "range", minimum: 1, maximum: null, unit: "" },
       reason: "no joint is moved",
       fix: "give at least one track",
     });
@@ -91,7 +91,7 @@ export function articulate<Link extends string>(
           axis: `tracks[${i}].profile.start`,
           value: plan.start,
           feasible: {
-            type: "range",
+            kind: "range",
             minimum: previous.plan.end,
             maximum: null,
             unit: "s",
@@ -104,7 +104,7 @@ export function articulate<Link extends string>(
         return refuseTrack({
           axis: `tracks[${i}].profile`,
           value: first,
-          feasible: { type: "range", minimum: last, maximum: last, unit: "" },
+          feasible: { kind: "range", minimum: last, maximum: last, unit: "" },
           reason: `the track begins at ${first}, not where ${track.link}'s track before it ends, ${last}`,
           fix: "begin each track at the value the one before it ends at",
         }, plan.start);
@@ -219,7 +219,7 @@ export function articulate<Link extends string>(
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         const value: IAutoMovieMotionEntityPlan<Link> = acceptedUntil === undefined
-          ? holdPropMotion(props.entity, props.placement, startTime)
+          ? holdEntityPlan(props.entity, props.placement, startTime)
           : entityPlan(acceptedUntil, true);
         return refusePropMotion(props.entity.id, "articulate", value, "pose", {
           axis: "tracks",

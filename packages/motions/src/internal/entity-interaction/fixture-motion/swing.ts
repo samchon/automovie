@@ -1,3 +1,5 @@
+import { refuseFixture } from "../fixtureAdmission-operations/refuseFixture";
+import type { IFixtureFinding } from "../fixtureAdmission-operations/IFixtureFinding";
 import {
   AutoMovieEngineGravity,
   AutoMovieEngineMotionCycle,
@@ -15,9 +17,9 @@ import { admitFixtureRevoluteJoint } from "../fixtureAdmission-operations/admitF
 /** Swing a pumped playground swing. */
 export function swing<Link extends string>(
   props: IAutoMovieMotionFixture.ISwingProps<Link>,
-): IAutoMovieMotionFixture.ISuccess<Link> | IAutoMovieMotionFixture.IFailure {
+): IAutoMovieMotionFixture.IResult<Link> {
   const root: IAutoMovieRigidTransform = props.placement;
-  const refused: IAutoMovieMotionFixture.IFailure | null =
+  const refused: IFixtureFinding | null =
     admitFixtureRevoluteJoint(props.entity, props.hanger, "hanger") ??
     admitFixtureRange(
       "length",
@@ -51,7 +53,7 @@ export function swing<Link extends string>(
       "",
       props.pumps >= 0 && props.pumps <= props.halves,
     );
-  if (refused !== null) return refused;
+  if (refused !== null) return refuseFixture(props, "swing", props.epoch, refused);
   const omega: number = Math.sqrt(
     AutoMovieEngineGravity.STANDARD / props.length,
   );
@@ -79,7 +81,7 @@ export function swing<Link extends string>(
   const end: number = props.epoch + props.halves * half;
   return {
     success: true,
-    plan: {
+    value: {
       entity: props.entity,
       start: props.epoch,
       end: end,

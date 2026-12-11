@@ -1,7 +1,7 @@
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** Hold the available world entry pose when there is no admitted displacement. */
-export function holdPropMotion<Link extends string>(
+export function holdEntityPlan<Link extends string>(
   entity: IAutoMovieEntity<Link>,
   placement: IAutoMovieRigidTransform,
   time: number,

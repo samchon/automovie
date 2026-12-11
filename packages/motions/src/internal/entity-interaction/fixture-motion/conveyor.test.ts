@@ -54,8 +54,10 @@ describe("conveyor", () => {
       const refused = conveyor({ ...props(), kind, incline, speed });
       assert.equal(refused.success, false, `${kind} ${incline}째 ${speed} m/s`);
       if (refused.success) continue;
-      assert.equal(refused.axis, axis);
-      assert.equal(refused.feasible?.maximum, bound);
+      const issue = refused.errors[0];
+      assert.ok(issue?.domain === "motion" && issue.feasible?.kind === "range");
+      assert.equal(issue.path, `$input.${axis}`);
+      assert.equal(issue.feasible.maximum, bound);
     }
   });
 });
@@ -90,6 +92,6 @@ function props(): IAutoMovieMotionFixture.IConveyorProps<Link> {
 /** The admitted conveyor. */
 function run(input: IAutoMovieMotionFixture.IConveyorProps<Link>): IAutoMovieMotionFixture.IConveyor<Link> {
   const result = conveyor(input);
-  if (!result.success) throw new Error(`${result.axis}: ${result.reason}`);
-  return result;
+  if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
+  return result.value;
 }

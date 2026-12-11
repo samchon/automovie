@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionProp } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
-import { holdPropMotion } from "../prop-motion/holdPropMotion";
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { refusePropMotion } from "../prop-motion/refusePropMotion";
 import { announceStroke } from "./announceStroke";
 
@@ -34,7 +34,7 @@ describe("announceStroke", () => {
   });
 
   test("passes a refusal through unchanged", () => {
-    const value = holdPropMotion(fixtureEntities.door(), fixtureEntities.ORIGIN, 2);
+    const value = holdEntityPlan(fixtureEntities.door(), fixtureEntities.ORIGIN, 2);
     const refused = refusePropMotion("door", "stroke", value, "pose", {
       axis: "tracks",
       value: 110.01,

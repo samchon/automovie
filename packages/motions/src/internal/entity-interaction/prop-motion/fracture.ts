@@ -37,7 +37,7 @@ export function fracture<Link extends string>(
       axis: "time",
       value: time,
       feasible: {
-        type: "range",
+        kind: "range",
         minimum: source.start,
         maximum: source.end === Infinity ? null : source.end,
         unit: "s",
@@ -61,7 +61,7 @@ export function fracture<Link extends string>(
     return refuse("geometry", {
       axis: "geometry.sites",
       value: geometry.sites.length,
-      feasible: { type: "range", minimum: 2, maximum: null, unit: "" },
+      feasible: { kind: "range", minimum: 2, maximum: null, unit: "" },
       fix: "Give at least two distinct sites on or inside the hull.",
     });
   let shards: readonly AutoMovieEngineConvexFracture.IShard[];

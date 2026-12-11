@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionAttitude } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,7 +17,7 @@ import { bindEntityRootMotion } from "../bindEntityRootMotion";
  */
 export function slew<Link extends string>(
   props: AutoMovieMotionSpacecraft.ISlew<Link>,
-): IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>> {
+): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
   const position: IAutoMovieVector3 = { ...props.position };
   const { start, end, at }: AutoMovieEngineMotionAttitude.ISlewPlan =
     AutoMovieEngineMotionAttitude.prepareSlew(props.turn);

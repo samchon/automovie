@@ -11,7 +11,7 @@ import type {
 
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 import { articulate } from "../prop-motion/articulate";
-import { holdPropMotion } from "../prop-motion/holdPropMotion";
+import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 
 /** Place the authored drives and bind the load to the displayed holder. */
 export function moveLoad<Machine extends string, Load extends string>(
@@ -44,7 +44,7 @@ export function moveLoad<Machine extends string, Load extends string>(
       ),
     });
   function heldLoad(): IAutoMovieMotionEntityPlan<Load> {
-    return holdPropMotion(props.load, props.loadPlacement, start);
+    return holdEntityPlan(props.load, props.loadPlacement, start);
   }
   if (!result.success)
     return {

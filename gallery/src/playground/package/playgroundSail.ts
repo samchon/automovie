@@ -5,8 +5,10 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -14,7 +16,6 @@ import { AutoMovieMotionSail } from "@automovie/motions";
 
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
-import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 type Sailing = Extract<IPlaygroundEntityLaw, {
   name: "AutoMovieMotionSail.steady" | "AutoMovieMotionSail.turn" | "AutoMovieMotionSail.plane";
@@ -26,7 +27,7 @@ export function playgroundSail(
   model: SceneArchetype.Model,
   placement: IAutoMovieRigidTransform,
   displayEnd: number,
-): IAutoMovieMotionEntityPlan {
+): IAutoMovieResult<IAutoMovieMotionEntityPlan, IAutoMovieConstraintError> {
   const hull = SceneArchetype.physical(model);
   const { beam, length } = hull.dimensions;
   if (beam === undefined || length === undefined)
@@ -47,6 +48,9 @@ export function playgroundSail(
       pose: (time: number): IAutoMovieMotionPose => pose(Math.max(0, Math.min(end, time))),
       rate: () => null,
     };
+  }
+  function hold(): IAutoMovieMotionEntityPlan {
+    return plan(displayEnd, () => ({ root: placement, links: {}, travels: {} }));
   }
   function pose(
     position: IAutoMovieVector3,
@@ -79,31 +83,34 @@ export function playgroundSail(
   switch (law.name) {
     case "AutoMovieMotionSail.steady": {
       const { end, ...input } = law.params;
-      const steady = PlaygroundConstraintRefusal.read(
-        AutoMovieMotionSail.steady(sailing(input)),
-        law.subject,
-      );
+      const result = AutoMovieMotionSail.steady(sailing(input));
+      if (!result.success) return { ...result, value: hold() };
+      const steady = result.value;
       const { heel, boom } = steady;
       const { x, z } = velocity(steady, input.heading);
-      return plan(end, (seconds) =>
-        pose({ x: x * seconds, y: 0, z: z * seconds }, input.heading, heel, 0, { boom: -boom }),
-      );
+      return {
+        ...result,
+        value: plan(end, (seconds) =>
+          pose({ x: x * seconds, y: 0, z: z * seconds }, input.heading, heel, 0, { boom: -boom }),
+        ),
+      };
     }
     case "AutoMovieMotionSail.plane": {
       const { end, payload, ...input } = law.params;
-      const { rise, trim } = PlaygroundConstraintRefusal.read(
-        AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload }),
-        law.subject,
-      );
-      return plan(end, (seconds) =>
-        pose({ x: 0, y: rise, z: seconds * input.speed }, 0, 0, trim, {}),
-      );
+      const result = AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload });
+      if (!result.success) return { ...result, value: hold() };
+      const { rise, trim } = result.value;
+      return {
+        ...result,
+        value: plan(end, (seconds) =>
+          pose({ x: 0, y: rise, z: seconds * input.speed }, 0, 0, trim, {}),
+        ),
+      };
     }
     case "AutoMovieMotionSail.turn": {
-      const turn = PlaygroundConstraintRefusal.read(
-        AutoMovieMotionSail.turn({ ...law.params, before: sailing(law.params.before) }),
-        law.subject,
-      );
+      const result = AutoMovieMotionSail.turn({ ...law.params, before: sailing(law.params.before) });
+      if (!result.success) return { ...result, value: hold() };
+      const turn = result.value;
       const { crossing, at } = turn;
       const end: number = Math.min(displayEnd, turn.end);
       // Integrate the turning velocity once. Seeking reads the prefix and at
@@ -113,7 +120,7 @@ export function playgroundSail(
       const positions: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
       for (let step: number = 0; step < steps; step++)
         positions.push(advance(positions[step]!, step * width, width));
-      return plan(end, (seconds) => {
+      const playback = plan(end, (seconds) => {
         const index: number = Math.min(steps, Math.floor(seconds / width));
         const state = at(seconds);
         return pose(
@@ -121,6 +128,7 @@ export function playgroundSail(
           state.heading, state.heel, 0, { boom: -state.boom },
         );
       }, [{ name: "boom crosses", time: crossing }]);
+      return { ...result, value: playback };
 
       function advance(from: IAutoMovieVector3, start: number, duration: number): IAutoMovieVector3 {
         const state = at(start + duration / 2);

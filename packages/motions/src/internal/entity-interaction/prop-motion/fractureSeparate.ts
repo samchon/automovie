@@ -2,6 +2,7 @@ import type { AutoMovieEngineMotionBallistic } from "@automovie/engine";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
+import type { IFractureCapture } from "./IFractureCapture";
 import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";
 import { describePropMotionFinding } from "./describePropMotionFinding";
@@ -21,20 +22,33 @@ export function fractureSeparate(
   const prepared: ReturnType<typeof prepareFractureSupport> =
     prepareFractureSupport(props);
   if (!prepared.success)
-    return refusePropMotion("", "fractureSeparate", null, prepared.type, prepared, { filmTime: props.source.instant.time });
+    return {
+      ...prepared, value: prepared.value === null ? null : held(prepared.value),
+      errors: prepared.errors.map((error) => ({
+        ...error, act: "fractureSeparate",
+        location: {
+          filmTime: props.source.instant.time,
+          ...(prepared.value === null ? {} : { point: prepared.value.frame.position }),
+          ...error.location,
+        },
+      })),
+    };
   const { instant, scope, shards, floor, frame }: IFractureSupport = prepared.value;
   const { start, end }: typeof scope = scope;
-  const held: AutoMovieMotionProp.IFractureSeparationPlan = {
-    instant, end: start,
-    at: (t: number) => t < start ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
-  };
+  function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureSeparationPlan {
+    const { instant, frame, shards } = capture;
+    return {
+      instant, end: instant.time,
+      at: (t: number) => t < instant.time ? null : shards.map((shard) => ({ shard, frame, velocity: ZERO })),
+    };
+  }
   const { velocities }: AutoMovieMotionProp.IFractureSeparation = props;
   if (velocities.length !== shards.length)
-    return refusePropMotion("", "fractureSeparate", held, "velocity-count", {
+    return refusePropMotion("", "fractureSeparate", held(prepared.value), "velocity-count", {
       axis: "velocities.length",
       value: velocities.length,
       feasible: {
-        type: "range",
+        kind: "range",
         minimum: shards.length,
         maximum: shards.length,
         unit: "",
@@ -49,7 +63,7 @@ export function fractureSeparate(
       { x, y: 0, z },
     );
     if (!flight.success)
-      return { success: false, value: held, errors: flight.errors.map((error) =>
+      return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
         describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
     flights.push(flight.value);
   }
@@ -58,7 +72,7 @@ export function fractureSeparate(
     floor,
   );
   if (!clear.success)
-    return { success: false, value: held, errors: clear.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: clear.errors.map((error) =>
       describePropMotionFinding("", "fractureSeparate", error.cause, error, { filmTime: start, point: frame.position })) };
   const stop: number = clear.value === null ? end : start + clear.value.time;
   const elapsedLimit: number = clear.value?.time ?? flights[0]!.interval.end;

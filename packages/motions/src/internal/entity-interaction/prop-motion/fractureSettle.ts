@@ -19,7 +19,6 @@ import type { IFractureLanding } from "./fractureSettle-operations/IFractureLand
 import { prepareFractureCapture } from "./prepareFractureCapture";
 import { prepareFractureFloor } from "./prepareFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
-import { refusePropMotion } from "./refusePropMotion";
 
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.
@@ -33,7 +32,7 @@ export function fractureSettle(
   const prepared: ReturnType<typeof prepareFractureCapture> =
     prepareFractureCapture(props);
   if (!prepared.success)
-    return refusePropMotion("", "fractureSettle", null, prepared.type, prepared, { filmTime: props.source.instant.time });
+    return { ...prepared, value: null, errors: prepared.errors.map((error) => ({ ...error, act: "fractureSettle" })) };
   const { instant, scope, shards, frame }: IFractureCapture = prepared.value;
   const { start, end }: IAutoMovieMotionInterval = scope;
   const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
@@ -64,7 +63,9 @@ export function fractureSettle(
       props.floor,
     );
     if (!floor.success) {
-      errors.push(describePropMotionFinding("", "fractureSettle", floor.type, floor, { filmTime: start, point: frame.position }));
+      errors.push(...floor.errors.map((error) => ({
+        ...error, act: "fractureSettle", location: { ...error.location, filmTime: start, point: frame.position },
+      })));
       landings.push({ shard, time: start, height: frame.position.y });
       continue;
     }
