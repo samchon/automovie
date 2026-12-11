@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeFrame, AutoMovieArchetypeGlove } from "@automovie/archetypes";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExerciseKey,
@@ -5,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { CATCHER_GLOVE } from "./CATCHER_GLOVE";
 import { FIST_PUMP } from "./FIST_PUMP";
@@ -27,6 +30,27 @@ import {
 import { floorTumble } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+/** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
+function fielderGlove(): ReturnType<typeof object> {
+  const result = AutoMovieArchetypeGlove.create({ kind: "fielder" });
+  if (!result.success) throw new ArchetypeRegistry.ConstructionRefusal(result.errors);
+  const opening = result.value.affordance("hand").frame.translation;
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  // The canonical left hand has its fingers along +X and its palm toward -Y.
+  const { rotation } = AutoMovieArchetypeFrame.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  return {
+    ...object("fielder-glove", "createGlove", "fielder", 0, 0),
+    worn: {
+      subject: "fie",
+      bone: "leftHand",
+      offset: {
+        position: AutoMovieEngineVector3.scale(AutoMovieEngineQuaternion.rotateVector(rotation, opening), -1),
+        rotation,
+      },
+    },
+  };
+}
 
 /**
  * Metres per second each ball-yard kick launches its ball, level: the scene's
@@ -345,7 +369,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
-          { hold: 1.8, grounder: { ball: "baseball", partner: "hit" } },
+          { hold: 1.8, grounder: { ball: "baseball", partner: "hit", glove: "fielder-glove" } },
           {
             sync: { of: "hit", event: "impact", align: "ready", offset: 0.47 },
             catching: { prop: "baseball", hands: ["left"] },
@@ -357,6 +381,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
       object("bat", "createBaseballBat", undefined, 1.2, 0.95),
+      fielderGlove(),
     ],
   ),
   scene(

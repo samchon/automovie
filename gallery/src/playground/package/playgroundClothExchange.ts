@@ -16,6 +16,7 @@ import { AutoMovieMotionCloth } from "@automovie/motions";
 
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 
 /** Stage the stock fabric panel against the exact stock pike's rounded tip. */
@@ -92,12 +93,13 @@ export function playgroundClothExchange(
       particle,
       position: { x: rest[particle * 3]!, y: rest[particle * 3 + 1]!, z: rest[particle * 3 + 2]! },
     }));
-  const coupled = AutoMovieMotionCloth.capsuleExchange({
-    domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
-    pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
-  });
-  if (!coupled.success) throw new Error(JSON.stringify(coupled.errors));
-  const exchange = coupled.value;
+  const exchange = PlaygroundConstraintRefusal.read(
+    AutoMovieMotionCloth.capsuleExchange({
+      domain, start: 0, prop, velocity, from: playgroundEntityLaw.placement(capsule),
+      pins: new Array<typeof pinned>(maxSteps + 1).fill(pinned),
+    }),
+    cloth.subject,
+  );
   const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
   return {
     prop: playgroundEntityLaw.bind(model, exchange.prop),

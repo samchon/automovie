@@ -16,7 +16,7 @@ function press({ performance }: checkSceneTakes.IPlayed): void {
   const sled = performance.prop("sled");
   const standing = performance.bones("ath");
   const start = sled(0);
-  for (const [index, id] of ["push-light", "push-firm", "pull-firm"].entries()) {
+  for (const [index, id] of ["push-light", "push-firm", "pull-light"].entries()) {
     const contact = performance.time({ of: id, event: "press" });
     const release = performance.time({ of: id, event: "release" });
     assert(release > contact, `${id} bears before releasing`);

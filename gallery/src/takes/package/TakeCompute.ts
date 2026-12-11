@@ -459,7 +459,7 @@ export namespace TakeCompute {
         instance: first.location?.instance ?? 0,
         axis: first.path,
         value: first.value,
-        feasible: first.feasible === null ? null : AutoMovieMotionHumanRefusal.describe(first.feasible),
+        feasible: first.feasible ? AutoMovieMotionHumanRefusal.describe(first.feasible) : null,
         alternatives: [],
         fix: first.fix,
         errors: error.errors,

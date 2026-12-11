@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
+import { ARCHETYPE_FAMILY_EXPORTS, ARCHETYPE_VALIDATING_FACTORIES } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
 const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
@@ -627,8 +627,8 @@ export namespace ArchetypeRegistry {
     seed?: number,
   ): Model {
     const { key, values } = producer.variant;
-    if (producer.validates && key !== "") {
-      const variant: unknown = params[key];
+    const variant: unknown = params[key];
+    if (producer.validates && key !== "" && variant !== undefined) {
       if (typeof variant !== "string" || !values.includes(variant))
         throw new ConstructionRefusal([{
           domain: "archetype",
@@ -729,53 +729,12 @@ export namespace ArchetypeRegistry {
   );
 
   /** Installed factories that expose typed admission instead of a bare model. */
-  const VALIDATING: ReadonlySet<unknown> = new Set([
-    archetypes.AutoMovieArchetypeArmour.create,
-    archetypes.AutoMovieArchetypeBird.create,
-    archetypes.AutoMovieArchetypeBoat.create,
-    archetypes.AutoMovieArchetypeCamel.create,
-    archetypes.AutoMovieArchetypeCanoe.create,
-    archetypes.AutoMovieArchetypeCanoePaddle.create,
-    archetypes.AutoMovieArchetypeCar.create,
-    archetypes.AutoMovieArchetypeCarriage.create,
-    archetypes.AutoMovieArchetypeCart.create,
-    archetypes.AutoMovieArchetypeCat.create,
-    archetypes.AutoMovieArchetypeChariot.create,
-    archetypes.AutoMovieArchetypeCostumeCuirass.create,
-    archetypes.AutoMovieArchetypeCostumeGauntlet.create,
-    archetypes.AutoMovieArchetypeCostumeGreave.create,
-    archetypes.AutoMovieArchetypeCostumeHelmet.create,
-    archetypes.AutoMovieArchetypeCostumeMail.create,
-    archetypes.AutoMovieArchetypeCostumeVambrace.create,
-    archetypes.AutoMovieArchetypeDeer.create,
-    archetypes.AutoMovieArchetypeDinghy.create,
-    archetypes.AutoMovieArchetypeDog.create,
-    archetypes.AutoMovieArchetypeDonkey.create,
-    archetypes.AutoMovieArchetypeDoubleScull.create,
-    archetypes.AutoMovieArchetypeFish.create,
-    archetypes.AutoMovieArchetypeFlower.create,
-    archetypes.AutoMovieArchetypeFoal.create,
-    archetypes.AutoMovieArchetypeGrass.create,
-    archetypes.AutoMovieArchetypeHorse.create,
-    archetypes.AutoMovieArchetypeHorseCart.create,
-    archetypes.AutoMovieArchetypeInsect.create,
-    archetypes.AutoMovieArchetypeKayak.create,
-    archetypes.AutoMovieArchetypeKayakPaddle.create,
-    archetypes.AutoMovieArchetypeLimber.create,
-    archetypes.AutoMovieArchetypeMule.create,
-    archetypes.AutoMovieArchetypeOx.create,
-    archetypes.AutoMovieArchetypePony.create,
-    archetypes.AutoMovieArchetypePullingBoat.create,
-    archetypes.AutoMovieArchetypeQuadruped.create,
-    archetypes.AutoMovieArchetypeRickshaw.create,
-    archetypes.AutoMovieArchetypeRowboat.create,
-    archetypes.AutoMovieArchetypeScenicShip.create,
-    archetypes.AutoMovieArchetypeShoppingTrolley.create,
-    archetypes.AutoMovieArchetypeShrub.create,
-    archetypes.AutoMovieArchetypeSnake.create,
-    archetypes.AutoMovieArchetypeWagon.create,
-    archetypes.AutoMovieArchetypeWheelbarrow.create,
-  ]);
+  const VALIDATING: ReadonlySet<unknown> = new Set(
+    Object.entries(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
+      const namespace: object = Reflect.get(archetypes, owner);
+      return methods.map((name: string): unknown => Reflect.get(namespace, name));
+    }),
+  );
 
   /** Reads exact producer metadata and child factory references. */
   function record(

@@ -31,6 +31,12 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   contact(played, hit, "bat", "strike");
   assert(pitch.published.velocity.z < 0 && hit.published.velocity.z > 0, "the bat sends the ball back into the field");
   assert(hit.capturedAt !== undefined && hit.capturedAt > hit.launch, "the fielder takes the ball out of play");
+  const glove = site(played, "fielder-glove", "pocket", hit.capturedAt).pose;
+  const caught = site(played, "baseball", "grip", hit.capturedAt);
+  const diameter = caught.site.aperture;
+  assert(diameter !== undefined && diameter > 0, "the caught ball declares its diameter");
+  const gap = AutoMovieEngineVector3.distance(glove.translation, caught.pose.translation);
+  assert(gap <= diameter / 2 + CONTACT_POINT, `the live ball misses the glove's pocket by ${gap} m`);
 }
 
 function golf(played: checkSceneTakes.IPlayed): void {

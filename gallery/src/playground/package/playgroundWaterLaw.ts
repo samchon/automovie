@@ -11,6 +11,7 @@ import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../../takes/structures/ITake";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "../structures/IPlaygroundWaterLaw";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 /** Prepare a fixed footprint once, then read the law's visible surface by time. */
 export function playgroundWaterLaw(
@@ -63,8 +64,7 @@ export function playgroundWaterLaw(
       ...law.params, column: Math.floor(columns / 2), row: Math.floor(rows / 2),
     }] : [],
   };
-  const valid = AutoMovieEngineFluid.validateFluidDomain({ domain });
-  if (!valid.success) throw new Error(JSON.stringify(valid));
+  PlaygroundConstraintRefusal.read(AutoMovieEngineFluid.validateFluidDomain({ domain }), object.subject);
   const initial: IAutoMovieFluidState = AutoMovieEngineFluid.simulateFluidDomain(domain, 0);
 
   if (law.name === "AutoMovieMotionWave.spray") {
@@ -74,9 +74,10 @@ export function playgroundWaterLaw(
       { length: domain.solver.maxSteps + 1 },
       (_, step) => ({ ...initial, step, time: step * dt }),
     );
-    const spray = AutoMovieMotionWave.spray({ domain, states, start: 0 });
-    if (!spray.success) throw new Error(JSON.stringify(spray.errors));
-    const prepared: AutoMovieMotionWave.IPreparedSpray = spray.value;
+    const prepared: AutoMovieMotionWave.IPreparedSpray = PlaygroundConstraintRefusal.read(
+      AutoMovieMotionWave.spray({ domain, states, start: 0 }),
+      object.subject,
+    );
     const surface: IAutoMovieFluidSurface | null = prepared.surface(0);
     if (surface === null) throw new Error("The stock spray has no water surface at its cue");
     const { mesh, ...shape } = surface;

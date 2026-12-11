@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-/** Retain the SDK's trajectory or vehicle findings at the gallery boundary. */
+/** Retain SDK constraints at the gallery boundary. */
 export class PlaygroundConstraintRefusal extends Error {
   public constructor(
     public readonly subject: string,
@@ -31,6 +31,6 @@ export class PlaygroundConstraintRefusal extends Error {
 export namespace PlaygroundConstraintRefusal {
   /** An SDK constraint and the range it may provide. */
   export interface IFinding extends IAutoMovieConstraintError {
-    readonly feasible: IAutoMovieErrorRange | null;
+    readonly feasible?: IAutoMovieErrorRange | null;
   }
 }
