@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -7,7 +8,7 @@ import type {
 export function solidIntersectionTraceBeyond(
   surface: IAutoMovieSolidSurface,
   u: number,
-): IAutoMovieGeometryError.IResult<null> {
+): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
   /*
    * Current borrowed surface interval, without a cached copy.
    */

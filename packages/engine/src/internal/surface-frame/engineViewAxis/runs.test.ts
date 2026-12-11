@@ -1,7 +1,7 @@
 import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewAxis, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieViewAxis, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 
 import { runs } from "./runs";
@@ -27,7 +27,7 @@ void test("dates each straight segment of an unturned path", (): void => {
 });
 
 void test("splits a turned corner's setback between its two segments", (): void => {
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IRun[]> = runs(
+  const result: IAutoMovieResult<IAutoMovieViewAxis.IRun[], IAutoMovieGeometryError, null> = runs(
     [
       [0, 0, 0],
       [10, 0, 0],

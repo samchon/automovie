@@ -2,6 +2,7 @@ import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailu
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
@@ -22,7 +23,7 @@ export function create(
   origin: IAutoMovieViewParallelAxis.IOrigin,
   u: AutoMovieVector3Tuple,
   v: AutoMovieVector3Tuple,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
   const U: AutoMovieVector3Tuple = [...u];
   const V: AutoMovieVector3Tuple = [...v];
   const tolerance: number = 64 * Number.EPSILON;
@@ -43,7 +44,7 @@ export function create(
   function at(station: number): IAutoMovieLoftSectionFrame {
     const point: AutoMovieVector3Tuple = [0, 0, 0];
     for (let c: number = 0; c < 3; c++) {
-      const value: IAutoMovieGeometryError.IResult<number> =
+      const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> =
         AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
       if (!value.success)
         throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);
@@ -61,10 +62,10 @@ export function create(
       const first: AutoMovieVector3Tuple = [0, 0, 0];
       const second: AutoMovieVector3Tuple = [0, 0, 0];
       for (let c: number = 0; c < 3; c++) {
-        const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+        const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
           AutoMovieEngineViewOutlineRead.at(curves[c]!, station);
         if (!result.success) {
-          const value: IAutoMovieGeometryError.IResult<number> =
+          const value: IAutoMovieResult<number, IAutoMovieGeometryError, null> =
             AutoMovieEngineViewOutlineRead.value(curves[c]!, station);
           if (!value.success)
             throw new Error(`parallel origin ${c}: ${readGeometryFailureReason(value)}`);

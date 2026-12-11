@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionBandEdge,
@@ -151,7 +152,7 @@ export function constructionPortRealize(
     function near(
       k: number,
       L: number,
-    ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
+    ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
       const [du, dv]: [number, number] = inward[k]!;
       const speed: number = AutoMovieEngineSolidVector.norm(

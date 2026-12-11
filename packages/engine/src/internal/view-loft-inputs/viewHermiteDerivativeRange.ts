@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieViewHermite,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -14,7 +15,7 @@ import { pointOutwardInterval } from "../outward-interval/pointOutwardInterval";
 
 export function viewHermiteDerivativeRange(
   curve: IAutoMovieViewHermite.ICurve,
-): IAutoMovieGeometryError.IResult<readonly [number, number]> {
+): IAutoMovieResult<readonly [number, number], IAutoMovieGeometryError, null> {
   let stage: string = "input";
   try {
     const n: number = curve.xs.length;

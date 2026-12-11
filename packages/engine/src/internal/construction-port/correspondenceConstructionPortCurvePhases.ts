@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
@@ -18,7 +19,7 @@ import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespon
 export function correspondenceConstructionPortCurvePhases(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
   function at(psi: number): AutoMovieVector3Tuple {
@@ -89,7 +90,7 @@ export function correspondenceConstructionPortCurvePhases(
   function unwrap(
     values: number[],
     what: string,
-  ): IAutoMovieGeometryError.IResult<ICorrespondenceConstructionPortCurveUnwrapped> {
+  ): IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> {
     const angles: number[] = [values[0]!];
     for (let j: number = 1; j <= values.length; ++j)
       angles.push(
@@ -104,12 +105,12 @@ export function correspondenceConstructionPortCurvePhases(
         return refuseGeometry("construction", `the ${what}'s angle round the child's rail centroid is not monotone at ${j - 1}`);
     return { success: true, value: { angles, sense } };
   }
-  const rimResult: IAutoMovieGeometryError.IResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const rimResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> = unwrap(
     ring.map(angle),
     "child's rail ring",
   );
   if (!rimResult.success) return rimResult;
-  const lapResult: IAutoMovieGeometryError.IResult<ICorrespondenceConstructionPortCurveUnwrapped> = unwrap(
+  const lapResult: IAutoMovieResult<ICorrespondenceConstructionPortCurveUnwrapped, IAutoMovieGeometryError, null> = unwrap(
     loop.map(angle),
     "loop",
   );

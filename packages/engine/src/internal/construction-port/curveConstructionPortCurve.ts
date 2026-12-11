@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
@@ -18,7 +19,7 @@ export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,
   count: number,
   period: number | undefined,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionPortCurve.ICurve> {
+): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> {
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,

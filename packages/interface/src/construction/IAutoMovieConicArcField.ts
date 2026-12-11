@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 import type { IAutoMoviePolarSector } from "./IAutoMoviePolarSector";
@@ -35,5 +36,5 @@ export namespace IAutoMovieConicArcField {
   }
 
   /** Source derivatives or the numerical premise that prevented the reading. */
-  export type IRead = IAutoMovieGeometryError.IResult<IReading>;
+  export type IRead = IAutoMovieResult<IReading, IAutoMovieGeometryError, null>;
 }

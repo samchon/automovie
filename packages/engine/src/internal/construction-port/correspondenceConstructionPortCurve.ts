@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
@@ -11,7 +12,7 @@ export function correspondenceConstructionPortCurve(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
   kind: "angle" | "length",
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   return kind === "length"
     ? correspondenceConstructionPortCurveLengths(child, loop)
     : correspondenceConstructionPortCurvePhases(child, loop);

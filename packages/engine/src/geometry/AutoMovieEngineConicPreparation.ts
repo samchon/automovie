@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
   IAutoMovieViewConic,
@@ -51,7 +52,7 @@ export namespace AutoMovieEngineConicPreparation {
     r: T,
     shared: T,
     own: T,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieConicHermite.IPatch<T> | null> {
+  ): IAutoMovieResult<IAutoMovieConicHermite.IPatch<T> | null, IAutoMovieGeometryError, null> {
     return implementation.end<T>(ops, a, b, r, shared, own);
   }
 }

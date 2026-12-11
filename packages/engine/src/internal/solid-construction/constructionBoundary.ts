@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   IAutoMovieFamily,
   IAutoMovieLoftChain,
   IAutoMovieGeometryError,
@@ -35,9 +36,9 @@ export function constructionBoundary(
     return "The native ends have different phase or outward-orientation conventions.";
   const a: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(host, hostEnd);
   const b: IAutoMovieLoftChain.ILayer = constructionBoundaryEnd(part, partEnd);
-  const firstResult: IAutoMovieGeometryError.IResult<IAutoMovieFamily> =
+  const firstResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
     AutoMovieEngineLoftSectionConnect.capture(host, a.y, sign);
-  const lastResult: IAutoMovieGeometryError.IResult<IAutoMovieFamily> =
+  const lastResult: IAutoMovieResult<IAutoMovieFamily, IAutoMovieGeometryError, null> =
     AutoMovieEngineLoftSectionConnect.capture(part, b.y);
   if (!firstResult.success) return readGeometryFailureReason(firstResult);
   if (!lastResult.success) return readGeometryFailureReason(lastResult);

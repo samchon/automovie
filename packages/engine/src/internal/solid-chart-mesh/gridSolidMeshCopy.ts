@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -13,7 +14,7 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
  */
 export function gridSolidMeshCopy(
   jet: IAutoMovieSolidSurface.IJet,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> {
+): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> {
   const vectors: AutoMovieVector3Tuple[] = [
     jet.p,
     jet.u,

@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieSolidSurface,
@@ -16,7 +17,7 @@ import { endpointCorrection } from "./endpointCorrection";
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
   matchCurvature: boolean = false,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> {
+): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
   const first: IAutoMovieSolidSurface.IJet = input.host.jet(
     input.station,
     input.seam.startPhaseRad,

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
@@ -25,7 +26,7 @@ export namespace AutoMovieEngineSolidMeshIncidence {
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     period?: number,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshIncidence.IWalk[]> {
+  ): IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError, null> {
     return solidMeshIncidenceWalks(vertices, segments, period);
   }
 }

@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -15,7 +16,7 @@ export function solidMeshConstraintsSplit(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   period?: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.IEdge[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "constraint period must be positive");
   for (const entry of vertices) {

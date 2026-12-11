@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
@@ -18,7 +19,7 @@ import { sectionConstructionComposedEnd } from "./sectionConstructionComposedEnd
 
 export function deriveConstructionSplitCompose(
   input: IAutoMovieConstructionSplitCompose.IDeriveInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitCompose.IDerived> {
+): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived, IAutoMovieGeometryError, null> {
   const { compose, host, children, count }: typeof input = input;
   const turn: number = 2 * Math.PI;
   const declared: IAutoMovieConstructionSkinCut.IPlane | null = planeConstructionSplitCompose(
@@ -223,7 +224,7 @@ export function deriveConstructionSplitCompose(
     function depth(
       i: number,
       which: 0 | 1,
-    ): IAutoMovieGeometryError.IResult<(along: number) => number> {
+    ): IAutoMovieResult<(along: number) => number, IAutoMovieGeometryError, null> {
       const child: IAutoMovieConstructionSplitCompose.IChild = children[i]!;
       const [pa, pb]: [number, number] = [
         seam.forks[0].phases[which],

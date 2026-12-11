@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieConstructionSkinCut,
@@ -16,7 +17,7 @@ export function sectionConstructionComposedEnd(
   cut: IAutoMovieConstructionSkinCut.ICut,
   into: 1 | -1,
   samples: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.ISection> {
+): IAutoMovieResult<IAutoMovieConstructionComposedEnd.ISection, IAutoMovieGeometryError, null> {
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;

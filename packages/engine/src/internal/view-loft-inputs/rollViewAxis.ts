@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftSectionFrame,
@@ -20,7 +21,7 @@ export function rollViewAxis(
   from: number,
   to: number,
   up: AutoMovieVector3Tuple,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
   // The separation `to - from` overflows binary64 where the stations straddle
   // zero farther apart than the largest double.
   if (to <= from || (from < 0 && to > Number.MAX_VALUE + from))
@@ -83,7 +84,7 @@ export function rollViewAxis(
     if (station <= from) return frame;
     let rotation: number = angle;
     if (station < to) {
-      const result: IAutoMovieGeometryError.IResult<number> = AutoMovieEngineViewOutlineRead.value(
+      const result: IAutoMovieResult<number, IAutoMovieGeometryError, null> = AutoMovieEngineViewOutlineRead.value(
         source,
         station,
       );
@@ -117,7 +118,7 @@ export function rollViewAxis(
               parameter,
             );
             if (frame === null) return null;
-            const result: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> =
+            const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> =
               AutoMovieEngineViewOutlineRead.at(
                 source,
                 Math.min(to, Math.max(from, station)),

@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortField,
@@ -20,7 +21,7 @@ export function carriedConstructionSplitEdge(
   rail: (psi: number) => [number, number, number],
   childPhases: readonly number[],
   start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionBandEdge> {
+): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError, null> {
   const n: number = childPhases.length;
   const turn: number = 2 * Math.PI;
   const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);

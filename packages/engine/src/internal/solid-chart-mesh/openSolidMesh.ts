@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieOpenSolidMeshResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
@@ -21,7 +22,7 @@ export function openSolidMesh(
   first: number,
   last: number,
   period?: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieOpenSolidMeshResult> {
+): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> {
   const provenance: Map<string, IAutoMovieSolidMeshConstraints.IEdge> = new Map(
     constraints.map(
       (
@@ -78,7 +79,7 @@ export function openSolidMesh(
     edge.domain = domain && !trim;
   }
   const edges: IOpenSolidMeshEdge[] = [...uses.values()];
-  const walks: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshIncidence.IWalk[]> =
+  const walks: IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError, null> =
     AutoMovieEngineSolidMeshIncidence.walks(chart, edges, period);
   if (!walks.success) return walks;
   const claimed: Set<string> = new Set();

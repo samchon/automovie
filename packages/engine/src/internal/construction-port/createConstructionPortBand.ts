@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortBand,
@@ -27,7 +28,7 @@ import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
 export function createConstructionPortBand(
   input: IAutoMovieConstructionPortBand.IInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionBandEdge> {
+): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError, null> {
   const {
     host,
     curve,

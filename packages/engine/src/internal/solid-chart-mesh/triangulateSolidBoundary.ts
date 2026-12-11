@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
@@ -18,7 +19,7 @@ export function triangulateSolidBoundary(
   period?: number,
   indexed: boolean = false,
   occupied?: ReadonlySet<string>,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
   if (
     walk.winding !== 0 ||
     walk.vertices.length < 3 ||

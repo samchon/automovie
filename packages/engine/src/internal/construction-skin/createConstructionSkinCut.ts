@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
   IAutoMovieSolidSurface,
@@ -13,7 +14,7 @@ import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkin
 
 export function createConstructionSkinCut(
   input: IAutoMovieConstructionSkinCut.IInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSkinCut.ICut> {
+): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
   const { surface, planes, into }: IAutoMovieConstructionSkinCut.IInput =
     input;
   const turn: number = 2 * Math.PI;
@@ -112,7 +113,7 @@ export function createConstructionSkinCut(
   }
 
   /** Find the first root from the facing end by bracket and bisection. */
-  function bracketed(psi: number): IAutoMovieGeometryError.IResult<number> {
+  function bracketed(psi: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     let before: number = ordered[0]!;
     if (residual(before, psi) >= 0)
       return refuseGeometry("construction", `at phase ${psi} rad the skin is already inside the cut at the end that faces the band`);
@@ -137,7 +138,7 @@ export function createConstructionSkinCut(
   const table: number[] = [];
   for (let k: number = 0; k < m; ++k) {
     const psi: number = (turn * k) / m;
-    const root: IAutoMovieGeometryError.IResult<number> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(psi);
     if (!root.success) return root;
     if (into * sample(root.value, psi).Fu <= 0)
       return refuseGeometry("construction", `at phase ${psi} rad the skin is tangent to the cut`);
@@ -160,7 +161,7 @@ export function createConstructionSkinCut(
         return Object.is(next, u) ? read : sample(next, psi);
       u = next;
     }
-    const root: IAutoMovieGeometryError.IResult<number> = bracketed(psi);
+    const root: IAutoMovieResult<number, IAutoMovieGeometryError, null> = bracketed(psi);
     if (!root.success)
       throw new AutoMovieEngineLoftAdmissionError(
         `${surface.name}'s cut: ${readGeometryFailureReason(root)}`,

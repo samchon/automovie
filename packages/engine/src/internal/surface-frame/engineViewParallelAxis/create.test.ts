@@ -2,7 +2,7 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewParallelAxis, IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewParallelAxis, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 
 import { create } from "./create";
@@ -19,7 +19,7 @@ const line = (from: number, to: number) => ({
 const origin = (): IAutoMovieViewParallelAxis.IOrigin => ({ x: line(0, 10), y: line(2, 2), z: line(3, 3) });
 
 void test("reads fixed planes whose origin follows the coordinate curves", (): void => {
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> = create(origin(), [1, 0, 0], [0, 0, 1]);
+  const result: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> = create(origin(), [1, 0, 0], [0, 0, 1]);
   assert.ok(result.success);
   const frame = result.value.at(5);
   assert.ok(near(frame.origin, [5, 2, 3]));
@@ -28,7 +28,7 @@ void test("reads fixed planes whose origin follows the coordinate curves", (): v
 });
 
 void test("differentiates only the origin", (): void => {
-  const result: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> = create(origin(), [1, 0, 0], [0, 0, 1]);
+  const result: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> = create(origin(), [1, 0, 0], [0, 0, 1]);
   assert.ok(result.success);
   const jet: IAutoMovieViewAxisJet.IJet | null = result.value.jet!(5);
   assert.ok(near(jet!.first.origin, [1, 0, 0]));

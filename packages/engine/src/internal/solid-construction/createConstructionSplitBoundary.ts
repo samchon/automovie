@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
@@ -33,7 +34,7 @@ export function createConstructionSplitBoundary(
   basis: IAutoMovieConstructionSplitCompose.IBasis | null,
   out: 1 | -1,
   count: number,
-): IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> {
+): IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError, null> {
   const host: IAutoMovieSolidSurface = face.surface;
   const stations: number[] = chain.layers
     .map((layer: IAutoMovieLoftChain.ILayer): number => layer.y)
@@ -58,7 +59,7 @@ export function createConstructionSplitBoundary(
       declared.frame === "tree" ? null : basis,
     );
     if (plane === null) return refuseGeometry("construction", "the host cut has no plane normal");
-    const cut: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSkinCut.ICut> = createConstructionSkinCut(
+    const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> = createConstructionSkinCut(
       {
         surface: host,
         stations,

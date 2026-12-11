@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
@@ -27,7 +28,7 @@ export function constructionSplitRealizeAdmit(
   state: IAutoMovieConstructionState.IState,
   snapshot: IAutoMovieConstructionState.ISnapshot,
   walk: (node: IAutoMovieConstructionNode) => void,
-): IAutoMovieGeometryError.IResult<IConstructionSplitRealizeFace[]> {
+): IAutoMovieResult<IConstructionSplitRealizeFace[], IAutoMovieGeometryError, null> {
   for (const child of node.children) walk(child.part);
   const out: IConstructionSplitRealizeFace[] = [];
   for (const child of node.children) {

@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
@@ -136,7 +137,7 @@ export function constructionSplitRealizeFan(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> | undefined =
+    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError, null> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(

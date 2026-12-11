@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieViewAxis,
   IAutoMovieViewJointedPath,
@@ -16,8 +17,8 @@ import { AutoMovieEngineViewJointedPath } from "../../../geometry/AutoMovieEngin
 export function runs(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],
-): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IRun[]> {
-  const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+): IAutoMovieResult<IAutoMovieViewAxis.IRun[], IAutoMovieGeometryError, null> {
+  const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
     AutoMovieEngineViewJointedPath.prepare(centres, halves);
   if (!path.success) return path;
   const { lengths, turns }: IAutoMovieViewJointedPath.IPath = path.value;

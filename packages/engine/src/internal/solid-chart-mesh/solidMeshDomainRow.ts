@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -21,7 +22,7 @@ export function solidMeshDomainRow(
   axis: 0 | 1,
   index: number,
   period: number | undefined,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> {
   const variable: 0 | 1 = axis === 0 ? 1 : 0;
   const fixed: number = axis === 0 ? stations[index]! : phases[index]!;
   const first: number = axis === 0 ? phases[0]! : stations[0]!;
@@ -55,7 +56,7 @@ export function solidMeshDomainRow(
       )
     )
       continue;
-    const covered: IAutoMovieGeometryError.IResult<boolean> =
+    const covered: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
       AutoMovieEngineSolidMeshConstraints.contains(
         vertices,
         trim,

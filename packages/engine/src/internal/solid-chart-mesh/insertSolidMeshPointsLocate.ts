@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
@@ -21,7 +22,7 @@ export function insertSolidMeshPointsLocate(
   triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
-): IAutoMovieGeometryError.IResult<IInsertSolidMeshPointsHit[]> {
+): IAutoMovieResult<IInsertSolidMeshPointsHit[], IAutoMovieGeometryError, null> {
   const hits: IInsertSolidMeshPointsHit[] = [];
   for (let index: number = 0; index < triangles.length; index++) {
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;

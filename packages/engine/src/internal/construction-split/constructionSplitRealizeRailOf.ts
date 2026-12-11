@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
@@ -22,7 +23,7 @@ export function constructionSplitRealizeRailOf(
   derived: IAutoMovieConstructionSkinCut.ICut | undefined,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
-): IAutoMovieGeometryError.IResult<IConstructionSplitRealizeRail> {
+): IAutoMovieResult<IConstructionSplitRealizeRail, IAutoMovieGeometryError, null> {
   const [first, last]: [number, number] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =

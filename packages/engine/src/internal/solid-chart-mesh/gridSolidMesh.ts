@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieGridSolidMeshGrid,
@@ -32,7 +33,7 @@ import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
 export function gridSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
-): IAutoMovieGeometryError.IResult<IAutoMovieGridSolidMeshGrid | null> {
+): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> {
   const { surface, stations, phases, loops }: IAutoMovieSolidMesh.IFace = input;
   const period: number | undefined = surface.period;
   if (
@@ -63,11 +64,11 @@ export function gridSolidMesh(
     return refuseGeometry("mesh", "periodic face needs at least three phases inside one unrepeated period");
   const base: number = mesh.positions.length / 3;
   const chart: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
-  const collected: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+  const collected: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> =
     AutoMovieEngineSolidMeshAuthorities.collect(mesh, loops, chart, period);
   if (!collected.success) return collected;
   const trim: IAutoMovieSolidMeshConstraints.ISegment[] = collected.value;
-  const authorityResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> = AutoMovieEngineSolidMeshAuthorities.domainSegments(
+  const authorityResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> = AutoMovieEngineSolidMeshAuthorities.domainSegments(
     mesh,
     input,
     chart,
@@ -90,7 +91,7 @@ export function gridSolidMesh(
           return refuseGeometry("mesh", `face grid has unavailable source physical2: ${error.message}`);
         throw error;
       }
-      const copied: IAutoMovieGeometryError.IResult<IAutoMovieSolidSurface.IJet> = gridSolidMeshCopy(
+      const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> = gridSolidMeshCopy(
         read,
       );
       if (!copied.success) return copied;
@@ -435,7 +436,7 @@ export function gridSolidMesh(
       return false;
     return source(u, v);
   }
-  const domain: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+  const domain: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> =
     domainSolidMesh(chart, barriers, stations, phases, at, period);
   if (!domain.success) return domain;
   const interior: number[] = [];
@@ -447,7 +448,7 @@ export function gridSolidMesh(
         !residual(stations[i]!, phases[j]!)
       )
         continue;
-      const contact: IAutoMovieGeometryError.IResult<boolean> =
+      const contact: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
         AutoMovieEngineSolidMeshConstraints.contains(
           chart,
           barriers,

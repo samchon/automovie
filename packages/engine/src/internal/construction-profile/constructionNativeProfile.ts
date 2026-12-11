@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionNativeProfile,
   IAutoMovieConstructionProfile,
   IAutoMovieConstructionProfileGuide,
@@ -93,7 +94,7 @@ export function constructionNativeProfile(
         "Native profile query is outside its actual source domain.",
       );
     if (latest?.at === station) return latest;
-    const reading: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IValues> =
+    const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
       AutoMovieEngineLoftViewRead.values(source, station);
     if (!reading.success)
       throw new AutoMovieEngineLoftAdmissionError(readGeometryFailureReason(reading));
@@ -132,7 +133,7 @@ export function constructionNativeProfile(
       const current: IConstructionNativeProfileStation = at(station);
       if (current.point === null) return null;
       if (current.jet === undefined) {
-        const inputs: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets> =
+        const inputs: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> =
           AutoMovieEngineLoftViewRead.jets(source, station);
         if (!inputs.success) return null;
         current.jet = AutoMovieEngineLoftSectionNative.jet(inputs.value);

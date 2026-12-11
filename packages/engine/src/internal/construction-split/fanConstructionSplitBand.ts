@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionSplitBand,
@@ -18,7 +19,7 @@ export function fanConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IFanInput,
   count: number,
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IFan> {
+): IAutoMovieResult<IAutoMovieConstructionSplitBand.IFan, IAutoMovieGeometryError, null> {
   const stretches: IAutoMovieConstructionSplitBand.IStretch[] =
     input.stretches;
   if (stretches[0]?.kind !== "arc")
@@ -128,8 +129,8 @@ export function fanConstructionSplitBand(
   function near(
     k: number,
     L: number,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
-    const made: IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> = turned(k, L);
+  ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
+    const made: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = turned(k, L);
     if (!made.success || reach === 1) return made;
     const lambda: number =
       reach +
@@ -155,7 +156,7 @@ export function fanConstructionSplitBand(
   function turned(
     k: number,
     L: number,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> {
+  ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
     const i: number = owner[k]!;
     const s: IAutoMovieConstructionSplitBand.IStretch = stretches[i]!;
     const fromStart: number = within[k]! * step;
@@ -274,7 +275,7 @@ export function fanConstructionSplitBand(
   );
   if (outward === null)
     return refuseGeometry("construction", "the host's tangent plane at the loop's start is degenerate");
-  const made: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> =
+  const made: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null> =
     stripConstructionSplitBand(
       input.name,
       loop,

@@ -2,6 +2,7 @@ import { readGeometryFailureReason } from "../internal/geometry-result/readGeome
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -81,7 +82,7 @@ describe("AutoMovieEngineConstructionComposedEnd.create", (): void => {
     }
     function compose(
       sections: IAutoMovieConstructionComposedEnd.ISection[],
-    ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.IComposition> {
+    ): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError, null> {
       return AutoMovieEngineConstructionComposedEnd.create({
         point: [0, 0, 0],
         normal: [0, 0, 1],

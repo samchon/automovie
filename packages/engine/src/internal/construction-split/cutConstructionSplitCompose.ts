@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
@@ -17,7 +18,7 @@ export function cutConstructionSplitCompose(
   host: IAutoMovieConstructionSplitCompose.IBasis,
   child: IAutoMovieConstructionSplitCompose.IChild,
   samples: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSkinCut.ICut> {
+): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
   const frame: IAutoMovieConstructionSplitCompose.IBasis | null =
     declared.frame === "tree"
       ? null

@@ -1,5 +1,6 @@
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshIncidence,
@@ -21,8 +22,8 @@ export function solidMeshPlanComponents(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   keeps: (u: number, v: number) => boolean,
   period: number | undefined,
-): IAutoMovieGeometryError.IResult<ISolidMeshPlanComponent[]> {
-  const walks: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshIncidence.IWalk[]> =
+): IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError, null> {
+  const walks: IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError, null> =
     solidMeshIncidenceWalks(vertices, edges, period);
   if (!walks.success) return walks;
   const result: ISolidMeshPlanComponent[] = [];
@@ -39,14 +40,14 @@ export function solidMeshPlanComponents(
       new Set(walk.vertices).size === 3 &&
       AutoMovieEngineConstruction.orientSolidChart(points[0]!, points[1]!, points[2]!) > 0
     ) {
-      const strict: IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> =
+      const strict: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
         solidMeshPlanCentroid(points);
       if (!strict.success)
         return mapGeometryFailureReason(strict, (reason) =>
           `arrangement face: ${reason}; original vertices ${walk.vertices.join("/")}; cover ${JSON.stringify(points)}`,
         );
     }
-    const probed: IAutoMovieGeometryError.IResult<Readonly<AutoMovieVector2Tuple>> =
+    const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
       AutoMovieEngineConstruction.probeSolidMesh(vertices, edges, walk, period);
     if (!probed.success) return probed;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;

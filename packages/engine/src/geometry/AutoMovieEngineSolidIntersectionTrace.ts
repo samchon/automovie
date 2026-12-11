@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidHost,
   IAutoMovieSolidIntersection,
@@ -52,7 +53,7 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   export function beyond(
     surface: IAutoMovieSolidSurface,
     u: number,
-  ): IAutoMovieGeometryError.IResult<null> {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     return solidIntersectionTraceBeyond(surface, u);
   }
 

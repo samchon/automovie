@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionSplitBand,
   IAutoMovieSolidSurface,
@@ -15,7 +16,7 @@ export function profiledConstructionSplitBand(
   plain: IAutoMovieConstructionSplitBand.IStrip,
   profiles: readonly IAutoMovieConstructionBandProfile64[],
   normals: IAutoMovieSolidSurface,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IProfiled> {
+): IAutoMovieResult<IAutoMovieConstructionSplitBand.IProfiled, IAutoMovieGeometryError, null> {
   const made: IProfiledConstructionSplitBandMade | null = AutoMovieEngineSolidBlendChain.strip(
     plain.chain.name,
     plain.columns,

@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendCrossJet,
   IAutoMovieLoftContract,
@@ -55,7 +56,7 @@ export function solidTrimCreate(
         "landmark foot",
         `no foot for landmark ${m} at ${landmarks[m]!.join(", ")}`,
       );
-    const placement: IAutoMovieGeometryError.IResult<null> =
+    const placement: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
       solidIntersectionTraceBeyond(surface, foot.u);
     if (!placement.success)
       return fail(

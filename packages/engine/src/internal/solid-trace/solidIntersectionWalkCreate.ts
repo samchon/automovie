@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieSolidChartVector4,
   AutoMovieVector3Tuple,
   IAutoMovieSolidAtlas,
@@ -31,7 +32,7 @@ export function solidIntersectionWalkCreate(
   walkSteps: number,
   walkPoints: number,
   _closingSteps: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidIntersectionWalk.IWalk> {
+): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
   /*
    * Read the two original surface jets and consistently orient their
    * cross-normal tangent.
@@ -282,7 +283,7 @@ export function solidIntersectionWalkCreate(
    * its twin passes, the twin walking it the other way round.
    */
   const directions: AutoMovieEngineSolidTraceSolve.IDirection[] = [];
-  function around(sense: 1 | -1): IAutoMovieGeometryError.IResult<ISolidIntersectionWalkAdaptiveWalk> {
+  function around(sense: 1 | -1): IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> {
     let h: number = stride;
     const points: AutoMovieVector3Tuple[] = [start.point];
     const distances: number[] = [0];
@@ -406,10 +407,10 @@ export function solidIntersectionWalkCreate(
    * walk along it was lost and the other way round closes.
    */
   let sense: 1 | -1 = 1;
-  const forth: IAutoMovieGeometryError.IResult<ISolidIntersectionWalkAdaptiveWalk> = around(1);
+  const forth: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> = around(1);
   let adaptive: ISolidIntersectionWalkAdaptiveWalk;
   if (!forth.success) {
-    const back: IAutoMovieGeometryError.IResult<ISolidIntersectionWalkAdaptiveWalk> = around(
+    const back: IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> = around(
       -1,
     );
     if (!back.success)

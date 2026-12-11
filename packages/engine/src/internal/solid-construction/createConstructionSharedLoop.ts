@@ -37,7 +37,7 @@ export function createConstructionSharedLoop(
     return refuse("shared loop", `the loop needs a centre, positive semi-axes with the phase one under pi and, when shaped, ${node.count} shares`, "$input.loop", loop);
   if (node.count < 8 || node.count % 4 !== 0)
     return refuse("shared loop", `the count ${node.count} is not a multiple of 4 of at least 8`, "$input.count", node.count);
-  const curve: IAutoMovieGeometryError.IResult<IAutoMovieConstructionPortCurve.ICurve> =
+  const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> =
     curveConstructionPortCurve(loop, node.count, host.faces[face]!.period);
   if (!curve.success)
     return annotate(curve, "shared loop");
@@ -73,7 +73,7 @@ export function createConstructionSharedLoop(
   const shared: IAutoMovieSolidSharedCurve.IShared = made.shared;
 
   // The widths, read on the contact: its clock is not the part's phase, so both rails offset square to it.
-  const width: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
+  const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError, null> =
     createConstructionWidths(node.partWidth, node.hostWidth, false, {
       curve: shared.curve,
       part,

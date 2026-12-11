@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieLoftChain,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -59,7 +60,7 @@ export namespace AutoMovieEngineConstructionContinuation {
     hostEnd: "bottom" | "top",
     part: IAutoMovieLoftChain,
     partEnd: "bottom" | "top",
-  ): IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> {
+  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
     return applyConstructionContinuation(host, hostEnd, part, partEnd);
   }
 }

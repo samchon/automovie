@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshPlan,
   IAutoMovieGeometryError,
@@ -26,7 +27,7 @@ export function insertSolidMeshPointsCavity(
   point: Readonly<AutoMovieVector2Tuple>,
   period: number | undefined,
   indexed: boolean,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[] | null> {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[] | null, IAutoMovieGeometryError, null> {
   const adjacency: Map<string, number[]> = new Map();
   for (let index: number = 0; index < triangles.length; index++)
     for (let k: number = 0; k < 3; k++) {
@@ -40,7 +41,7 @@ export function insertSolidMeshPointsCavity(
   const selected: Map<number, Pick<IInsertSolidMeshPointsHit, "index" | "lift">> = new Map();
   const boundary: Map<string, IInsertSolidMeshPointsBoundary> = new Map();
   const pending: IInsertSolidMeshPointsBoundary[] = [];
-  function add(hit: Pick<IInsertSolidMeshPointsHit, "index" | "lift">): IAutoMovieGeometryError.IResult<null> {
+  function add(hit: Pick<IInsertSolidMeshPointsHit, "index" | "lift">): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     const previousHit: Pick<IInsertSolidMeshPointsHit, "index" | "lift"> | undefined = selected.get(
       hit.index,
     );
@@ -85,7 +86,7 @@ export function insertSolidMeshPointsCavity(
     return { success: true, value: null };
   }
   for (const hit of hits) {
-    const added: IAutoMovieGeometryError.IResult<null> = add(hit);
+    const added: IAutoMovieResult<null, IAutoMovieGeometryError, null> = add(hit);
     if (!added.success) return added;
   }
   for (let cursor: number = 0; cursor < pending.length; cursor++) {
@@ -134,7 +135,7 @@ export function insertSolidMeshPointsCavity(
       )
         continue;
     }
-    const added: IAutoMovieGeometryError.IResult<null> = add({
+    const added: IAutoMovieResult<null, IAutoMovieGeometryError, null> = add({
       index: next,
       lift,
     });

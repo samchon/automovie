@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -13,7 +14,7 @@ export function solidMeshConstraintsContains(
   segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   point: Readonly<AutoMovieVector2Tuple>,
   period?: number,
-): IAutoMovieGeometryError.IResult<boolean> {
+): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   if (point.length !== 2 || (period !== undefined && period <= 0))
     return refuseGeometry("mesh", "constraint membership needs coordinates and a positive period");
   for (const segment of segments) {

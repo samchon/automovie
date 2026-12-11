@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
   IAutoMovieGeometryError,
@@ -29,7 +30,7 @@ function section(
 
 function compose(
   sections: IAutoMovieConstructionComposedEnd.ISection[],
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionComposedEnd.IComposition> {
+): IAutoMovieResult<IAutoMovieConstructionComposedEnd.IComposition, IAutoMovieGeometryError, null> {
   return createConstructionComposedEnd({
     point: [0, 0, 0],
     normal: [0, 0, 1],

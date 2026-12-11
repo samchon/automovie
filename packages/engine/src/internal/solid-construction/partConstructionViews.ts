@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionSource,
   IAutoMovieConstructionView,
   IAutoMovieViewAxis,
@@ -15,7 +16,7 @@ import { partConstructionViewsPair } from "./partConstructionViewsPair";
 export function partConstructionViews(
   view: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   sources?: ReadonlyMap<string, IAutoMovieViewPart>,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewPart> {
+): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> {
   if (view.type === "source") {
     if (view.source.length === 0)
       return refuseGeometry("construction", "an evaluated source needs a nonempty invocation key");
@@ -26,7 +27,7 @@ export function partConstructionViews(
       return refuseGeometry("construction", `evaluated source ${view.source} does not name ${view.name}`);
     return { success: true, value: source };
   }
-  const axis: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> = frameConstructionViews(
+  const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> = frameConstructionViews(
     view.axis,
   );
   if (!axis.success) return axis;

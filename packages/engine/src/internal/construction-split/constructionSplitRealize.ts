@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
@@ -125,7 +126,7 @@ export function constructionSplitRealize(
     );
     const hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null =
       basisConstructionSplitCompose(frame, hostInto);
-    const cutResult: IAutoMovieGeometryError.IResult<IConstructionSplitBoundary> | undefined =
+    const cutResult: IAutoMovieResult<IConstructionSplitBoundary, IAutoMovieGeometryError, null> | undefined =
       node.hostCut === undefined
         ? undefined
         : createConstructionSplitBoundary(
@@ -221,7 +222,7 @@ export function constructionSplitRealize(
     let exactSeam: IAutoMovieConstructionSplitSeam.ISeam | undefined =
       seam?.curve;
     if (cut !== undefined && exactSeam === undefined) {
-      const straight: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> =
+      const straight: IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> =
         straightConstructionSplitSeam({
           host,
           station: hostStation,

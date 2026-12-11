@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionSplit,
   IAutoMovieConstructionSplitCompose,
   IAutoMovieSolidSurface,
@@ -20,7 +21,7 @@ export function constructionSplitRealizeCompose(
   hostStation: number,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   faces: readonly IConstructionSplitRealizeFace[],
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitCompose.IDerived> {
+): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived, IAutoMovieGeometryError, null> {
   if (hostBasis === null)
     return refuseGeometry("construction", "the host's end section has no frame");
   const children: IAutoMovieConstructionSplitCompose.IChild[] = [];

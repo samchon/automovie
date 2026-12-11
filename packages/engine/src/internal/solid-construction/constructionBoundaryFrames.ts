@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieLoftChain,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -12,7 +13,7 @@ import { constructionBoundaryClose } from "./constructionBoundaryClose";
  * Read complete numeric frame2 and verify any retained callable against its
  * snapshot.
  */
-export function constructionBoundaryFrames(layer: IAutoMovieLoftChain.ILayer): IAutoMovieGeometryError.IResult<ConstructionBoundaryFrameJets> {
+export function constructionBoundaryFrames(layer: IAutoMovieLoftChain.ILayer): IAutoMovieResult<ConstructionBoundaryFrameJets, IAutoMovieGeometryError, null> {
   AutoMovieEngineLoftFrameSource.validate(layer);
   if (
     layer.frame === undefined ||

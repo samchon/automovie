@@ -1,5 +1,5 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import { rootsViewPolynomial } from "./rootsViewPolynomial";
 
@@ -14,7 +14,7 @@ export function rootsViewSinPolynomial(
   span: number,
   amplitude: number,
   interval: readonly [number, number] = [0, 1],
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (
     coefficients.length < 1 ||
     coefficients.length > 5 ||

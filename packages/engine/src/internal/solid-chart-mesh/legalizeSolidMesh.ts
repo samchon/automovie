@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidMeshPlan,
@@ -23,7 +24,7 @@ export function legalizeSolidMesh(
     ids: readonly number[],
     charts: readonly [number, number][],
   ) => [number, number],
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
   if (scale <= 0)
     return refuseGeometry("mesh", "legalization metric scale must be positive");
   if (period !== undefined && period <= 0)
@@ -59,7 +60,7 @@ export function legalizeSolidMesh(
     count(segment.a, segment.b, 1);
   }
   const sides: Map<string, ILegalizeSolidMeshSide[]> = new Map();
-  function attach(triangle: number): IAutoMovieGeometryError.IResult<null> {
+  function attach(triangle: number): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     for (let corner: number = 0; corner < 3; corner++) {
       const name: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
       const owners: ILegalizeSolidMeshSide[] = sides.get(name) ?? [];
@@ -90,7 +91,7 @@ export function legalizeSolidMesh(
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieGeometryError.IResult<null> = attach(triangle);
+    const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(triangle);
     if (!attached.success) return attached;
   }
 
@@ -144,7 +145,7 @@ export function legalizeSolidMesh(
     result[first] = made[0];
     result[second] = made[1];
     for (const triangle of [first, second]) {
-      const attached: IAutoMovieGeometryError.IResult<null> = attach(triangle);
+      const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(triangle);
       if (!attached.success) return attached;
     }
     for (const triangle of [first, second])

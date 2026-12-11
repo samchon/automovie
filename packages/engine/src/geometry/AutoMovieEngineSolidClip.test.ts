@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
@@ -152,7 +153,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
    */
   test("`AutoMovieEngineSolidClip.rail` lists the host rail of a join and `trim` cuts the host faces along it", (): void => {
     const fixture: Fixture.IFixture = Fixture.create();
-    const readRail: IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> =
+    const readRail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> =
       AutoMovieEngineSolidClip.rail(
         fixture.body,
         fixture.join,
@@ -211,7 +212,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
     assert.equal(fixture.body.faces[2]!.cycles.length, 0, "blend cycles");
     // 5. A rail across two faces.
     const across: Fixture.IFixture = Fixture.create(true);
-    const readCrossing: IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> =
+    const readCrossing: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> =
       AutoMovieEngineSolidClip.rail(
         across.body,
         across.join,
@@ -381,7 +382,7 @@ describe("AutoMovieEngineSolidClip", (): void => {
           [1, 0],
         ],
       };
-      const rail: IAutoMovieGeometryError.IResult<IAutoMovieSolidClip.IRailPoint[]> =
+      const rail: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> =
         AutoMovieEngineSolidClip.rail(body(shared), join, columns, [0, 1], 2);
       if (!accepted) {
         assert.ok(!rail.success && readGeometryFailureReason(rail).includes("no rail at t"), name);

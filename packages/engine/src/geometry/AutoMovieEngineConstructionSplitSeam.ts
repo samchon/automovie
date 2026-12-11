@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -40,7 +41,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
   export function create(
     input: IAutoMovieConstructionSplitSeam.ICreateInput,
     matchCurvature?: boolean,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
     return createConstructionSplitSeam(input, matchCurvature);
   }
 
@@ -60,7 +61,7 @@ export namespace AutoMovieEngineConstructionSplitSeam {
    */
   export function straight(
     input: IAutoMovieConstructionSplitSeam.IStraightInput,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitSeam.ISeam> {
+  ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
     return straightConstructionSplitSeam(input);
   }
 }

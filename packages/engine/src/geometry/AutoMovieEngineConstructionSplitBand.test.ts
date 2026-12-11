@@ -3,6 +3,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieResult,
   IAutoMovieBlendColumn,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionSplitBandTrace,
@@ -128,14 +129,14 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
       name: string,
       host: Near,
     ): {
-      result: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip>;
+      result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null>;
       prepared: Prepared;
       passes: Pass[];
       certificates: Minorant[];
       refusals: number;
     } {
       const events: Event[] = [];
-      const result: IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> =
+      const result: IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null> =
         Band.strip(
           name,
           loop,

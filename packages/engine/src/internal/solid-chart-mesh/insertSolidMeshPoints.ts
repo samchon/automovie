@@ -24,7 +24,7 @@ export function insertSolidMeshPoints(
   keeps: (u: number, v: number) => boolean,
   period?: number,
   indexed: boolean = false,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "interior insertion needs a positive period");
   const constrained: Set<number> = new Set(
@@ -58,7 +58,7 @@ export function insertSolidMeshPoints(
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (present.has(id) || constrained.has(id) || !keeps(point[0], point[1]))
       continue;
-    const located: IAutoMovieGeometryError.IResult<IInsertSolidMeshPointsHit[]> = insertSolidMeshPointsLocate(
+    const located: IAutoMovieResult<IInsertSolidMeshPointsHit[], IAutoMovieGeometryError, null> = insertSolidMeshPointsLocate(
       vertices,
       result,
       point,
@@ -135,7 +135,7 @@ export function insertSolidMeshPoints(
     for (let h: number = 0; h < hits.length; h++)
       for (let k: number = 0; k < 3; k++) {
         if (k === onEdges[h]) continue;
-        const triangle: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle> =
+        const triangle: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle, IAutoMovieGeometryError, null> =
           insertSolidMeshPointsSide(
             result[hits[h]!.index]!,
             hits[h]!,
@@ -166,7 +166,7 @@ export function insertSolidMeshPoints(
           indexed,
         ),
     );
-    const expanded: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshPlan.ITriangle[] | null> = insertSolidMeshPointsCavity(
+    const expanded: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[] | null, IAutoMovieGeometryError, null> = insertSolidMeshPointsCavity(
       vertices,
       result,
       hits,

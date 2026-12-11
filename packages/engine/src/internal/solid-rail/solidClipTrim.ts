@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
@@ -16,7 +17,7 @@ export function solidClipTrim(
   blend: number,
   kind: IAutoMovieSolidCycle.ICycle["kind"],
   exact?: IAutoMovieSolidCycle.IExact,
-): IAutoMovieGeometryError.IResult<null> {
+): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
   const n: number = rail.length;
   /** Build the blend-side neighbour record from rail point `a` to `b`. */
   function along(
@@ -92,7 +93,7 @@ export function solidClipTrim(
     );
     if (face === undefined)
       return refuseGeometry("construction", `the rail's run from phase ${entry.phase} to ${exit.phase} lies on no one face`);
-    const clipped: IAutoMovieGeometryError.IResult<SolidClipDisposition> = solidClipClip(
+    const clipped: IAutoMovieResult<SolidClipDisposition, IAutoMovieGeometryError, null> = solidClipClip(
       body,
       face,
       run,
@@ -105,7 +106,7 @@ export function solidClipTrim(
       if (first === undefined) pending.set(face, run);
       else {
         pending.delete(face);
-        const paired: IAutoMovieGeometryError.IResult<null> = solidClipClipPair(
+        const paired: IAutoMovieResult<null, IAutoMovieGeometryError, null> = solidClipClipPair(
           body,
           face,
           first,

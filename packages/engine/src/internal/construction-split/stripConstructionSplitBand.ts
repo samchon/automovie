@@ -1,6 +1,7 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieBlendCrossJet,
@@ -32,7 +33,7 @@ import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
 export function stripConstructionSplitBand(
   name: string,
   loop: readonly AutoMovieVector3Tuple[],
-  near: (k: number, L: number) => IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet>,
+  near: (k: number, L: number) => IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null>,
   outward: AutoMovieVector3Tuple,
   child: IAutoMovieConstructionSplitBand.ISide,
   crease?: IAutoMovieConstructionSplit.ICrease,
@@ -40,7 +41,7 @@ export function stripConstructionSplitBand(
   ribbons: "common" | "column" = "common",
   profiles: readonly IAutoMovieConstructionBandProfile64[] = [],
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieGeometryError.IResult<IAutoMovieConstructionSplitBand.IStrip> {
+): IAutoMovieResult<IAutoMovieConstructionSplitBand.IStrip, IAutoMovieGeometryError, null> {
   const n: number = loop.length;
   const correspondenceResult: ReturnType<typeof AutoMovieEngineConstructionPortCurve.correspondence> =
     correspondenceConstructionPortCurve(child, loop, correspondence);
@@ -79,7 +80,7 @@ export function stripConstructionSplitBand(
         });
       return refuseGeometry("construction", reason);
     }
-    const start: IAutoMovieGeometryError.IResult<IAutoMovieBlendCrossJet> = near(k, L);
+    const start: IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> = near(k, L);
     if (!start.success) {
       if (trace !== undefined)
         emitConstructionSplitBandTrace(trace, {

@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieAxisDirection,
   IAutoMovieViewAxis,
@@ -19,8 +20,8 @@ export function jointed(
   centres: readonly AutoMovieVector3Tuple[],
   halves: readonly number[],
   up: AutoMovieVector3Tuple,
-): IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> {
-  const path: IAutoMovieGeometryError.IResult<IAutoMovieViewJointedPath.IPath> =
+): IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> {
+  const path: IAutoMovieResult<IAutoMovieViewJointedPath.IPath, IAutoMovieGeometryError, null> =
     AutoMovieEngineViewJointedPath.prepare(centres, halves);
   if (!path.success) return path;
   const { directions, turns }: IAutoMovieViewJointedPath.IPath = path.value;

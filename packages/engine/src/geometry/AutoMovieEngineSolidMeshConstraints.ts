@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -98,7 +99,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     point: Readonly<AutoMovieVector2Tuple>,
     period?: number,
-  ): IAutoMovieGeometryError.IResult<boolean> {
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
     return solidMeshConstraintsContains(vertices, segments, point, period);
   }
 
@@ -112,7 +113,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
     vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
     segments: readonly IAutoMovieSolidMeshConstraints.ISegment[],
     period?: number,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.IEdge[]> {
+  ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> {
     return solidMeshConstraintsSplit(vertices, segments, period);
   }
 }

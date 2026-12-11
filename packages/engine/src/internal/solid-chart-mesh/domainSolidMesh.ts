@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector2Tuple,
   IAutoMovieSolidMeshConstraints,
   IAutoMovieGeometryError,
@@ -15,7 +16,7 @@ export function domainSolidMesh(
   phases: readonly number[],
   at: (i: number, j: number) => number,
   period?: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> {
+): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "domain period must be positive");
   if (
@@ -37,7 +38,7 @@ export function domainSolidMesh(
     sides.push({ axis: 1, index: 0 }, { axis: 1, index: phases.length - 1 });
   const result: IAutoMovieSolidMeshConstraints.ISegment[] = [];
   for (const side of sides) {
-    const made: IAutoMovieGeometryError.IResult<IAutoMovieSolidMeshConstraints.ISegment[]> =
+    const made: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment[], IAutoMovieGeometryError, null> =
       solidMeshDomainRow(
         vertices,
         trim,

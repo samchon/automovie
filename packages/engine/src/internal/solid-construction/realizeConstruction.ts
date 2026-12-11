@@ -1,5 +1,6 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieConstruction,
   IAutoMovieConstructionChartPoint,
@@ -170,7 +171,7 @@ export function realizeConstruction(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
   ): void {
     try {
-      const part: IAutoMovieGeometryError.IResult<IAutoMovieViewPart> =
+      const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> =
         partConstructionViews(node, props.sources);
       if (!part.success)
         return report(
@@ -187,7 +188,7 @@ export function realizeConstruction(
       const override: IAutoMovieConstructionState.IOverride | undefined =
         state.overrides.get(node.name);
       if (override !== undefined) {
-        const replaced: IAutoMovieGeometryError.IResult<IAutoMovieLoftChain> =
+        const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
           override.apply(chain);
         if (!replaced.success) override.error = readGeometryFailureReason(replaced);
         else {
@@ -295,7 +296,7 @@ export function realizeConstruction(
       const layers: number[] = state.chains
         .get(node.seed.partFace)!
         .layers.map((l: IAutoMovieLoftChain.ILayer): number => l.y);
-      const seedResult: IAutoMovieGeometryError.IResult<IAutoMovieSolidIntersection.IInput["seed"]> = createConstructionSeeds(
+      const seedResult: IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> = createConstructionSeeds(
         node.seed,
         partSurface,
         layers,
@@ -337,7 +338,7 @@ export function realizeConstruction(
           diff: node.kind === "diff",
         };
       }
-      const width: IAutoMovieGeometryError.IResult<IAutoMovieSolidJoin.IInput["width"]> =
+      const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError, null> =
         createConstructionWidths(
           node.partWidth,
           node.hostWidth,

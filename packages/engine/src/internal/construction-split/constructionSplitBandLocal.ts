@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
   IAutoMovieConstructionLocalScaleMinorant,
@@ -40,7 +41,7 @@ export function constructionSplitBandLocal(
   factors: readonly number[],
   forward: readonly IAutoMovieBlendColumn[],
   trace?: IAutoMovieConstructionSplitBandTrace.Sink,
-): IAutoMovieGeometryError.IResult<number[]> {
+): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const n: number = columns.length;
   if (forward.length === 0)
     return { success: true, value: columns.map((): number => 1) };

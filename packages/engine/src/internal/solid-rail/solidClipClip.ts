@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
@@ -24,7 +25,7 @@ export function solidClipClip(
     a: IAutoMovieSolidClip.IRailPoint,
     b: IAutoMovieSolidClip.IRailPoint,
   ) => IAutoMovieSolidCycle.INeighbour,
-): IAutoMovieGeometryError.IResult<SolidClipDisposition> {
+): IAutoMovieResult<SolidClipDisposition, IAutoMovieGeometryError, null> {
   const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
   const period: number | undefined = f.surface.period;
   const entry: IAutoMovieSolidClip.IRailPoint = run[0]!;
