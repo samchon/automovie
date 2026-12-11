@@ -145,7 +145,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
           : project(person.standing);
       const { composed } = segment;
       const idle = person.idle;
-      const volume: number = idle?.at(segment.end, requested) ?? 0;
+      const quiet = idle?.at(segment.end, requested);
       const binding: IDisplayBinding<Sample> | undefined =
         person.ready === undefined && person.entered === settled
           ? bindings !== undefined
@@ -158,13 +158,13 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
         binding?.read === composed.read &&
         binding.representative === composed.representative;
       const cached: IHeldDisplay<Sample> | undefined = current &&
-        (held || volume !== 0)
+        (held || quiet !== undefined)
         ? binding!.held.find((sample): boolean => Object.is(sample.time, time))
         : undefined;
-      if (volume !== 0) {
+      if (quiet !== undefined) {
         const posture: IAutoMovieMotionHumanPosture =
           cached?.posture ?? composed.read(time).posture;
-        return project(posed(idle!.add(posture, volume)));
+        return project(posed(idle!.add(posture, quiet)));
       }
       if (
         !current

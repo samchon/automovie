@@ -54,6 +54,7 @@ import {
   samplePoseVelocityRotationVector as samplePoseVelocityRotationVectorImplementation,
   samplePoseVelocityTolerance as samplePoseVelocityToleranceImplementation,
 } from "../internal/keyframes/motionSampling";
+import { prepareQuietMotionNoise as prepareQuietMotionNoiseImplementation } from "../internal/keyframes/prepareQuietMotionNoise";
 import {
   prepareSeededSmoothNoise as prepareSeededSmoothNoiseImplementation,
 } from "../internal/keyframes/prepareSeededSmoothNoise";
@@ -203,6 +204,19 @@ export namespace AutoMovieEngineMotionSampling {
       maxFrequency,
       terms,
     );
+  }
+
+  /**
+   * Bind the quiet-motion spectrum on elapsed seconds. The result is the
+   * sum of unit oscillations, normalized by their square-root count.
+   * Apply the owning action's contact envelope to limit an open-ended hold.
+   */
+  export function prepareQuietMotionNoise(
+    random: IAutoMovieRandom,
+    maxFrequency: number,
+    terms: number = 4,
+  ): (time: number) => number {
+    return prepareQuietMotionNoiseImplementation(random, maxFrequency, terms);
   }
 
   /**

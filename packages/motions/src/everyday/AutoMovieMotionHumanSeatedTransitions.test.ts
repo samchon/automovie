@@ -23,6 +23,7 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSeatedTransitions,
+  AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -146,6 +147,70 @@ describe("everyday seated transitions plan", () => {
         const active = display.data(time + offset).people[0]!.contacts!.active;
         assert.ok(active.some(({ window }) => window.contact.part === bearing));
       }
+      assert.deepEqual(result.data.errors, []);
+      const verdicts = AutoMovieMotionHumanVerdicts.read(result.data).findings;
+      assert.deepEqual(verdicts.filter(({ check }) =>
+        check === "floor" || check === "balance" || check === "skate",
+      ), []);
+    }
+  });
+
+  /**
+   * @evidence contracts/development/testing.md#behavioral-verification Cut the actual seated and reseated events into the public look and gesture laws.
+   * @evidence contracts/development/testing.md#independent-expectations The cut's cue fixes the successor's entry. The seat and both floor plants retain their bearing through the successor and the existing floor, balance and skate verdicts stay clear.
+   */
+  test("grounded seated cuts carry both feet and the seat into expressive successors", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const subject: string = "actor";
+    const performer: IAutoMovieMotionHumanPerformer = {
+      subject,
+      body,
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    };
+    const sitting = AutoMovieMotionHumanChain.subject(subject).play({
+      name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit,
+      params: { seat: ordinarySeat(body), hold: 1 }, anchor: "sit",
+    });
+    const shifting = sitting.play({
+      name: "shift", template: AutoMovieMotionHumanSeatedTransitions.shift,
+      params: { by: 0.05, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 },
+      anchor: "shift",
+    });
+    const cut = [
+      ["sit", "seated", sitting.until({ type: "event", event: "seated" }).play({
+        name: "look", anchor: "look", template: AutoMovieMotionHumanEveryday.look,
+        params: { target: { kind: "point", frame: "world", at: { x: 2, y: 1.4, z: 3 } }, duration: 0.8 },
+      })],
+      ["shift", "seatContact", shifting.until({ type: "event", event: "seatContact" }).play({
+        name: "gesture", anchor: "gesture", template: AutoMovieMotionHumanEveryday.gesture,
+        params: { kind: "shrug", count: 1 },
+      })],
+    ] as const;
+    for (const [anchor, event, chain] of cut) {
+      const staged = AutoMovieMotionHumanPerformance.prepare({
+        seed: "grounded seated expressive cuts",
+        performers: [performer],
+        composition: chain.node,
+      });
+      if (!staged.success) assert.fail(JSON.stringify(staged.errors));
+      const take: AutoMovieMotionHumanPerformance = staged.data;
+      const cutAt: number = take.time({ of: anchor, event });
+      const last = take.segments(subject).at(-1)!;
+      assert.equal(last.entryTime, cutAt);
+      assert.equal(last.context.entry.base.kind, "seated");
+      const result = take.frame({ people: [{ subject, contacts: true }] });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      for (const time of [cutAt, (cutAt + last.end) / 2, last.end]) {
+        const contacts = result.data(time).people[0]!.contacts!.active;
+        for (const part of ["seat", "leftFoot", "rightFoot"] as const)
+          assert.ok(contacts.some(({ window }) => window.contact.part === part), part);
+      }
+      const verdicts = AutoMovieMotionHumanVerdicts.read(take).findings;
+      assert.deepEqual(verdicts.filter(({ check }) =>
+        check === "floor" || check === "balance" || check === "skate",
+      ), []);
     }
   });
 

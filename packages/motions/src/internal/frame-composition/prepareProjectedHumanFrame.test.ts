@@ -201,6 +201,12 @@ test("reuses the held walking base under living idle and isolates returned value
     "bone", "localRotation", "worldRotation", "worldPosition",
   ];
   const expectedBones = bones(late);
+  const atRest: IAutoMovieResolvedBones = full(performance.end);
+  const swayed: IAutoMovieResolvedBones = full(performance.end + 2);
+  const movingSideways: number = Math.abs(swayed[head]!.worldPosition.x - atRest[head]!.worldPosition.x);
+  assert.ok(0 < movingSideways && movingSideways < 0.01, `the held head sways ${movingSideways} m sideways`);
+  for (const foot of ["leftFoot", "rightFoot"] as const)
+    assert.deepEqual(swayed[AutoMovieEngineBoneIndex[foot]], atRest[AutoMovieEngineBoneIndex[foot]]);
   for (const read of [bones, full]) {
     const endpoint = read(performance.end);
     assert.deepEqual(Object.keys(endpoint[head]!), keys);

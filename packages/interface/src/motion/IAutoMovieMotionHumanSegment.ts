@@ -187,14 +187,26 @@ export namespace IAutoMovieMotionHumanSegment {
 
   /** The finished person's quiet post-action movement. */
   export interface IIdle {
-    /** The resting breath volume at a film second following the action's end. */
-    at(actionEnd: number, time: number): number;
+    /** Quiet movement at a film second following the action's end. */
+    at(actionEnd: number, time: number): IIdleSample | undefined;
 
-    /** Whether an interval overlaps any of the prepared breathing spans. */
+    /** Whether an interval overlaps any of the prepared living holds. */
     moves(start: number, end: number): boolean;
 
-    /** Apply a nonzero resting breath volume to the pose's trunk angles. */
-    add(posture: IAutoMovieMotionHumanPosture, amount: number): IAutoMovieMotionHumanPosture;
+    /** Apply the sample while retaining the posture's support frame. */
+    add(posture: IAutoMovieMotionHumanPosture, sample: IIdleSample): IAutoMovieMotionHumanPosture;
+  }
+
+  /** Sampled contribution to the held trunk. */
+  export interface IIdleSample {
+    /** Unitless tidal volume. */
+    breath: number;
+
+    /** Sagittal sway, degrees. */
+    along: number;
+
+    /** Lateral sway, degrees. */
+    across: number;
   }
 
   /** A layer and the film seconds it runs in. */
