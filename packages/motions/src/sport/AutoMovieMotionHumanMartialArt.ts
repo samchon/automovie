@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMartialArt,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { template as prepareMartialArt } from "../internal/martial-forms/martial-art/template";
@@ -47,17 +46,15 @@ export namespace AutoMovieMotionHumanMartialArt {
    * starts). A stand or another martialArt may cut in from `relax`.
    *
    * @param context The occurrence, with the kind, count, hold and lead bound.
-   * @returns The prepared technique.
-   * @throws {Error} `parameter` on a count that is not
-   *   a positive whole number or a negative hold; `reach` as
-   *   `AutoMovieMotionHumanReach.arm` refuses a place beyond the arm.
+   * @returns The prepared technique, count or hold findings, and any
+   *   reach findings from placing the arms over the stance.
    * @mechanics local the forms' keyed timing and size draws, their authored
    *   pelvis paths and the arm places the keyed reaches take
    *   (`martial-art/plan`, `MartialArtStancePhrase`)
    */
   export function martialArt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareMartialArt> {
     return prepareMartialArt(context);
   }
 }

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -81,7 +83,7 @@ export function MartialArtStancePhrase(
   kind: Kind,
   hold: number,
   manner: IAutoMovieMotionManner.IModifiers,
-): IMartialArtPlan {
+): IAutoMovieResult<IMartialArtPlan, IAutoMovieMotionError, IMartialArtPlan | null> {
   const { body, entry, params } = context;
   const m: typeof body.measure = body.measure;
   // The form's blocking, as deep and as quick as this practitioner takes it
@@ -259,13 +261,24 @@ export function MartialArtStancePhrase(
       });
     },
   };
-  const composed: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
+  const composition: ReturnType<typeof composeMotionHumanAction> =
+    composeMotionHumanAction({
       base: humanBaseStill(clock.end, start, contact),
       clock,
       primitives: [legs],
-    }),
-    variations: [depthQ.use, tempoQ.use],
+    });
+  const variations: readonly IAutoMovieMotionHumanVariation.IUse[] = [
+    depthQ.use,
+    tempoQ.use,
+  ];
+  if (!composition.success)
+    return {
+      ...composition,
+      value: composition.value === null ? null : { plan: { ...composition.value, variations } },
+    };
+  const composed: IAutoMovieMotionHumanActionPlan = {
+    ...composition.value,
+    variations,
   };
   const guard: IGuard | undefined =
     form.arms === "highGuard" ||
@@ -361,11 +374,14 @@ export function MartialArtStancePhrase(
     ];
   }
   return {
-    plan: composed,
-    arms: {
-      keys: { left: keys("left"), right: keys("right") },
-      shape: fist ? "fist" : "flat",
-      elbow: fist ? "tucked" : "front",
+    ...composition,
+    value: {
+      plan: composed,
+      arms: {
+        keys: { left: keys("left"), right: keys("right") },
+        shape: fist ? "fist" : "flat",
+        elbow: fist ? "tucked" : "front",
+      },
     },
   };
 }

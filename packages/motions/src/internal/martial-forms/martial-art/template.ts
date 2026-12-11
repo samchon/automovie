@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanMartialArt,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -15,7 +15,6 @@ import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { SIDES } from "../../reference-frames/SIDES";
 import type { IMartialArtArmKey } from "../IMartialArtArmKey";
 import type { IMartialArtArms } from "../IMartialArtArms";
-import type { IMartialArtPlan } from "../IMartialArtPlan";
 import { interrupts as martialArtInterrupts } from "./interrupts";
 import { plan as martialArtPlan } from "./plan";
 
@@ -55,16 +54,25 @@ import { plan as martialArtPlan } from "./plan";
 /**
  * Plan a martial-art technique.
  * Parameter context: The action's context.
- * Returns: The plan.
- * When the count is not a positive whole number or the
- * hold is negative.
+ * Returns the prepared form and any count, hold, or placement findings.
  */
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const planned: IMartialArtPlan = martialArtPlan(context);
-  const end: number = planned.plan.end;
-  const arms: IMartialArtArms | undefined = planned.arms;
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const planned: ReturnType<typeof martialArtPlan> = martialArtPlan(context);
+  if (!planned.success && planned.value === null) return { ...planned, value: null };
+  const end: number = planned.value.plan.end;
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
+    planHumanAction(planned.value.plan, context),
+  );
+  if (!planned.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: { end, events: () => [] },
+      base: { ...planned, value: base },
+      parts: [],
+      family: "martialArt",
+    });
+  const arms: IMartialArtArms | undefined = planned.value.arms;
   // The form's key seconds as instants: each phase opens at one.
   const times: number[] =
     arms === undefined
@@ -79,9 +87,8 @@ export function template(
           ),
         ].sort((a: number, b: number): number => a - b);
   const instant = (time: number): `key${number}` => `key${times.indexOf(time)}`;
-  const phases: IAutoMovieMotionHumanPhases<
-    "form" | `key${number}` | "start" | "end"
-  > = AutoMovieMotionHumanPhases.sequence<"form" | `key${number}`>(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"form" | `key${number}`>> =
+    AutoMovieMotionHumanPhases.sequenceResult<"form" | `key${number}`>(context, {
     phases: [
       { name: "form", length: times[0] ?? end, fixed: true, event: false },
       ...times.map((time: number, i: number) => ({
@@ -92,16 +99,22 @@ export function template(
       })),
     ],
   });
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(
-    planHumanAction(planned.plan, context),
-  );
+  if (!clock.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: { end, events: () => [] },
+      base: { ...planned, value: base },
+      parts: [clock],
+      family: "martialArt",
+    });
+  const phases: IAutoMovieMotionHumanPhases<"form" | `key${number}` | "start" | "end"> =
+    clock.value;
   const stance: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const parts: IAutoMovieMotionHumanPreparedPart[] =
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
     arms === undefined
       ? []
       : SIDES.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
+          (side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanReach.arm> =>
             AutoMovieMotionHumanReach.arm(stance, {
               phases,
               side,
@@ -131,9 +144,13 @@ export function template(
               recourse: [],
             }),
         );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { ...phases, events: () => [] },
-    base,
+    base: {
+      ...planned,
+      value: base,
+      warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])],
+    },
     parts,
     interrupts: martialArtInterrupts,
     family: "martialArt",

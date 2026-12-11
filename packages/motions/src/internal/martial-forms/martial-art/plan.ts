@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -16,6 +17,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,7 +32,7 @@ import { prepareRangeSteppingFoot } from "../../locomotion/prepareRangeSteppingF
 import { prepareRangeSteppingFootPitch } from "../../locomotion/prepareRangeSteppingFootPitch";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../../phase-clock/motionClock";
-import { motionManner } from "../../phase-clock/motionManner";
+import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { prepareLiveHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
@@ -47,7 +49,10 @@ import { MartialArtStancePhrase } from "../MartialArtStancePhrase";
 import { prepareMartialArtShoulderFrame } from "../prepareMartialArtShoulderFrame";
 import { readMartialArtQuantity } from "../readMartialArtQuantity";
 import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Plan a martial-art form's support and trunk, and the places its arms reach
@@ -61,17 +66,34 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  */
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-): IMartialArtPlan {
+): IAutoMovieResult<IMartialArtPlan, IAutoMovieMotionError, IMartialArtPlan | null> {
   const p: IAutoMovieMotionHumanMartialArt.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const count: number = HumanMotionBound.whole(
-    "count",
-    p.count ?? 4,
-  );
+  const requested: number = p.count ?? 4;
+  const count: number = Math.round(requested);
+  if (!(count >= 1))
+    return humanValidationFailure(context, [
+      createHumanRangeRefusal("count", requested, {
+        kind: "range",
+        minimum: 1,
+        maximum: null,
+        unit: "",
+        whole: true,
+      }, (finding: IHumanMotionAbortProps): IHumanMotionAbortProps => finding),
+    ]);
   const hold: number = p.hold ?? 1;
-  HumanMotionBound.least("hold", hold, 0, "s");
+  const duration: ReturnType<typeof admitHumanNumericRange> =
+    admitHumanNumericRange("hold", hold, {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "s",
+    });
+  if (!duration.success) return humanValidationFailure(context, duration.errors);
+  const manner: ReturnType<typeof readMotionManner> = readMotionManner(context, p.manner);
+  if (!manner.success) return humanValidationFailure(context, manner.errors);
   if (
     p.kind === "karateStanceTransfer" ||
     p.kind === "taiChiTransfer" ||
@@ -85,13 +107,10 @@ export function plan(
       context,
       p.kind,
       hold,
-      motionManner(context, p.manner),
+      manner.value,
     );
 
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
+  const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const axes: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame({
@@ -401,12 +420,19 @@ export function plan(
       },
     );
   }
-  const composed: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
+  const composition: ReturnType<typeof composeMotionHumanAction> =
+    composeMotionHumanAction({
       base: humanBaseStill(clock.end, entry, contacts),
       clock,
       primitives,
-    }),
+    });
+  if (!composition.success)
+    return {
+      ...composition,
+      value: composition.value === null ? null : { plan: { ...composition.value, variations: uses } },
+    };
+  const composed: IAutoMovieMotionHumanActionPlan = {
+    ...composition.value,
     variations: uses,
   };
   const shoulder: ReturnType<typeof prepareMartialArtShoulderFrame> =
@@ -451,14 +477,17 @@ export function plan(
     const ready: number = clock.time("ready");
     const relax: number = clock.time("relax");
     return {
-      plan: composed,
-      arms: {
-        keys: {
-          left: [chambered("left", ready, relax)],
-          right: [chambered("right", ready, relax)],
+      ...composition,
+      value: {
+        plan: composed,
+        arms: {
+          keys: {
+            left: [chambered("left", ready, relax)],
+            right: [chambered("right", ready, relax)],
+          },
+          shape: "fist",
+          elbow: "tucked",
         },
-        shape: "fist",
-        elbow: "tucked",
       },
     };
   }
@@ -522,11 +551,14 @@ export function plan(
       return out;
     };
     return {
-      plan: composed,
-      arms: {
-        keys: { left: keys("left"), right: keys("right") },
-        shape: "fist",
-        elbow: "tucked",
+      ...composition,
+      value: {
+        plan: composed,
+        arms: {
+          keys: { left: keys("left"), right: keys("right") },
+          shape: "fist",
+          elbow: "tucked",
+        },
       },
     };
   }
@@ -568,13 +600,16 @@ export function plan(
       palm(side, clock.time("strokeEnd"), clock.time("relax"), false),
     ];
     return {
-      plan: composed,
-      arms: {
-        keys: { left: keys("left"), right: keys("right") },
-        shape: "flat",
-        elbow: "front",
+      ...composition,
+      value: {
+        plan: composed,
+        arms: {
+          keys: { left: keys("left"), right: keys("right") },
+          shape: "flat",
+          elbow: "front",
+        },
       },
     };
   }
-  return { plan: composed };
+  return { ...composition, value: { plan: composed } };
 }

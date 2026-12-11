@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMartialArt,
   IAutoMovieMotionHumanPrepared,
@@ -10,8 +11,9 @@ import type {
 import { AutoMovieMotionHumanMartialArt } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { variationBand } from "../internal/test/motions/variationBand";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanMartialArt", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -22,9 +24,9 @@ describe("AutoMovieMotionHumanMartialArt", () => {
     performer: IAutoMovieMotionHumanBody,
     params: IAutoMovieMotionHumanMartialArt.IParams,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanMartialArt.martialArt(
+    return requireMotionValue(AutoMovieMotionHumanMartialArt.martialArt(
       motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(performer, params),
-    );
+    ));
   }
   function at(motion: IAutoMovieMotionHumanPrepared, name: string): number {
     const event = motion.events.find((e): boolean => e.name === name);
@@ -79,7 +81,7 @@ describe("AutoMovieMotionHumanMartialArt", () => {
       count: 2,
     });
     const prepared: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanMartialArt.martialArt(context);
+      requireMotionValue(AutoMovieMotionHumanMartialArt.martialArt(context));
     const use = prepared.variations?.find((u) => u.key === "martialArt.punch");
     assert.ok(use !== undefined, "the punch time is drawn and reported");
     // The draw lies within the cited punch, 0.24 s at novice to 0.2 s at
@@ -95,20 +97,14 @@ describe("AutoMovieMotionHumanMartialArt", () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     assert.ok(play(performer, { kind: "chokuZuki", count: 1 }).end > 0);
     assert.ok(play(performer, { kind: "horseStance", hold: 0 }).end > 0);
-    assert.throws(
-      () => play(performer, { kind: "chokuZuki", count: 0.4 }),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === "count",
-    );
-    assert.throws(
-      () => play(performer, { kind: "horseStance", hold: -0.2 }),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === "hold",
-    );
+    const count: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanMartialArt.martialArt(
+      motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(performer, { kind: "chokuZuki", count: 0.4 }),
+    ));
+    const hold: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanMartialArt.martialArt(
+      motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(performer, { kind: "horseStance", hold: -0.2 }),
+    ));
+    assert.deepEqual([count.kind, count.axis], ["parameter", "count"]);
+    assert.deepEqual([hold.kind, hold.axis], ["parameter", "hold"]);
   });
 });
 
@@ -136,14 +132,14 @@ describe("martialArt variation", async () => {
   /** The drawn horse-stance sink, a share of the thigh. */
   function sink(seed: string, p: number): number {
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanMartialArt.martialArt({
+      requireMotionValue(AutoMovieMotionHumanMartialArt.martialArt({
         ...motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(
           body,
           { kind: "horseStance", hold: 1 },
           { seed },
         ),
         skill: motionActionContext.skill(p, seed),
-      });
+      }));
     const use = motion.variations?.find((u) => u.key === "martialArt.horse.sink");
     assert.ok(use !== undefined, "the horse-stance sink is drawn and reported");
     return use.value;
