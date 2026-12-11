@@ -14,6 +14,7 @@ export type * from "./IAutoMovieBone";
 export type * from "./IAutoMovieFlexedAbduction";
 export type * from "./IAutoMovieHandAnthropometry";
 export type * from "./IAutoMovieHelperBone";
+export type * from "./IAutoMovieHelperClosure";
 export type * from "./IAutoMovieHelperDriver";
 export type * from "./IAutoMovieHelperDriverPose";
 export type * from "./IAutoMovieHelperFollow";

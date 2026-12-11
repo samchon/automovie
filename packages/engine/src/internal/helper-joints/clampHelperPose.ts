@@ -1,9 +1,11 @@
 import type {
-  IAutoMovieAngleRange,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { clampHelperAngle } from "./clampHelperAngle";
+import { clampHelperSlide } from "./clampHelperSlide";
 
 /**
  * Clamp a helper's pose to the helper's constraint and slide range, axis by
@@ -21,16 +23,19 @@ export function clampHelperPose(
   helper: Pick<IAutoMovieHelperBone, "constraint" | "slide">,
   pose: IAutoMovieHelperPose,
 ): IAutoMovieHelperPose {
-  const flexion: number | null = clampAngle(
+  const flexion: number | null = clampHelperAngle(
     pose.flexion,
     helper.constraint.flexion,
   );
-  const abduction: number | null = clampAngle(
+  const abduction: number | null = clampHelperAngle(
     pose.abduction,
     helper.constraint.abduction,
   );
-  const twist: number | null = clampAngle(pose.twist, helper.constraint.twist);
-  const translation: IAutoMovieVector3 | null | undefined = clampSlide(
+  const twist: number | null = clampHelperAngle(
+    pose.twist,
+    helper.constraint.twist,
+  );
+  const translation: IAutoMovieVector3 | null | undefined = clampHelperSlide(
     pose.translation,
     helper.slide ?? null,
   );
@@ -47,30 +52,4 @@ export function clampHelperPose(
         ...(translation === undefined ? {} : { translation }),
         ...(pose.scale === undefined ? {} : { scale: pose.scale }),
       };
-}
-
-function clampAngle(
-  angle: number | null,
-  range: IAutoMovieAngleRange | null,
-): number | null {
-  if (angle === null) return null;
-  if (range === null) return angle === 0 ? angle : 0;
-  return Math.min(range.max, Math.max(range.min, angle));
-}
-
-function clampSlide(
-  translation: IAutoMovieVector3 | null | undefined,
-  slide: { min: IAutoMovieVector3; max: IAutoMovieVector3 } | null,
-): IAutoMovieVector3 | null | undefined {
-  if (translation === undefined || translation === null) return translation;
-  if (slide === null)
-    return translation.x === 0 && translation.y === 0 && translation.z === 0
-      ? translation
-      : null;
-  const x: number = Math.min(slide.max.x, Math.max(slide.min.x, translation.x));
-  const y: number = Math.min(slide.max.y, Math.max(slide.min.y, translation.y));
-  const z: number = Math.min(slide.max.z, Math.max(slide.min.z, translation.z));
-  return x === translation.x && y === translation.y && z === translation.z
-    ? translation
-    : { x, y, z };
 }

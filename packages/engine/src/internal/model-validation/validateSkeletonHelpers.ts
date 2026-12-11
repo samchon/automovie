@@ -10,6 +10,7 @@ import type {
 
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateAngleRange } from "./validateAngleRange";
+import { validateHelperClosures } from "./validateHelperClosures";
 import { validateHelperDrivers } from "./validateHelperDrivers";
 import { validateTransformScalars } from "./validateTransformScalars";
 
@@ -20,8 +21,9 @@ import { validateTransformScalars } from "./validateTransformScalars";
  * bones or the helpers before it, finite rest scalars, ordered ranges, a slide
  * range holding the rest on each axis, a clinical axis basis where it declares
  * one, a follow source among the bones with finite shares, and a twist-swing
- * source among the bones with shares in `[-1, 1]`. The skeleton's drivers
- * are admitted by `validateHelperDrivers`.
+ * source among the bones with shares in `[-1, 1]`. Closures are admitted by
+ * `validateHelperClosures` and the skeleton's drivers by
+ * `validateHelperDrivers`.
  *
  * @param skeleton The skeleton declaring the helpers.
  * @param path Diagnostic path of `skeleton`.
@@ -146,6 +148,7 @@ export function validateSkeletonHelpers(
       );
     },
   );
+  validateHelperClosures(skeleton, path, collector);
   if (skeleton.drivers !== undefined)
     validateHelperDrivers(skeleton, path, collector);
 }

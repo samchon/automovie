@@ -4,7 +4,6 @@ import type {
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieHelperDriver,
-  IAutoMovieHelperFollowTerm,
   IAutoMovieHelperPose,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -19,7 +18,11 @@ import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES"
 import type { IHelperAddition } from "./IHelperAddition";
 import type { IPreparedHelperDriver } from "./IPreparedHelperDriver";
 import { clampHelperPose } from "./clampHelperPose";
+import { findLastHelperPose } from "./findLastHelperPose";
+import { findLastJointPose } from "./findLastJointPose";
+import { prepareCloseHelpers } from "./prepareCloseHelpers";
 import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
+import { shareOfFollowTerm } from "./shareOfFollowTerm";
 
 /**
  * Prepare what following helpers and pose-space drivers add to a pose's
@@ -32,16 +35,17 @@ import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
  * (`prepareHelperDriverWeights`) and adds each example's helper articulation
  * in proportion to its weight: angles and slides add, and a scale adds its
  * departure from one. The sum with the helper's own pose is clamped to its
- * constraint and slide range once. Read it on the pose about to be placed,
- * after gaze and expression joints are resolved, so a lid follows its eye
- * whether a pose or a channel turned it; a frame's helpers depend on that
- * frame's pose alone.
+ * constraint and slide range once, then helpers closing a fissure in pairs
+ * stop where their margins meet (`prepareCloseHelpers`). Read it on the pose
+ * about to be placed, after gaze and expression joints are resolved, so a lid
+ * follows its eye whether a pose or a channel turned it; a frame's helpers
+ * depend on that frame's pose alone.
  *
  * @param skeleton The skeleton declaring the helpers and drivers.
  * @param jointAxes Clinical axes for the source bones that declare none.
  * @param restFrames Clinical rest frames of the source bones, where given.
- * @returns The reader of a pose; the pose itself when nothing follows or
- *   drives a helper, or nothing moves one.
+ * @returns The reader of a pose; the pose itself when nothing follows, drives
+ *   or closes a helper, or nothing moves or stops one.
  */
 export function prepareResolveHelperFollow(
   skeleton: Pick<IAutoMovieSkeleton, "bones" | "helpers" | "drivers">,
@@ -74,7 +78,10 @@ export function prepareResolveHelperFollow(
       return { driver, weights };
     },
   );
-  if (followers.length === 0 && drivers.length === 0)
+  const close:
+    | ((placed: IAutoMovieHelperPose[]) => IAutoMovieHelperPose[])
+    | null = prepareCloseHelpers(helpers);
+  if (followers.length === 0 && drivers.length === 0 && close === null)
     return (pose: IAutoMoviePose): IAutoMoviePose => pose;
   const slots: Map<AutoMovieSkinHelperBone, number> = new Map(
     helpers.map((helper: IAutoMovieHelperBone, index: number): [
@@ -110,13 +117,13 @@ export function prepareResolveHelperFollow(
     }
     let moved: boolean = false;
     for (const helper of followers) {
-      const source: IAutoMovieJointPose | undefined = findLast(
+      const source: IAutoMovieJointPose | undefined = findLastJointPose(
         pose.joints,
         helper.follow!.source,
       );
       const sum: IHelperAddition = sums[slots.get(helper.bone)!]!;
       for (const term of helper.follow!.terms) {
-        const share: number = shareOf(term, source);
+        const share: number = shareOfFollowTerm(term, source);
         if (share === 0) continue;
         sum.angles[term.to] += share;
         sum.turned = true;
@@ -124,7 +131,9 @@ export function prepareResolveHelperFollow(
       }
     }
     for (const { driver, weights } of drivers) {
-      const read: Float64Array = weights(findLast(pose.joints, driver.source));
+      const read: Float64Array = weights(
+        findLastJointPose(pose.joints, driver.source),
+      );
       for (let k: number = 0; k < read.length; ++k) {
         const weight: number = read[k]!;
         if (weight === 0) continue;
@@ -159,13 +168,16 @@ export function prepareResolveHelperFollow(
         }
       }
     }
-    if (!moved) return pose;
+    if (!moved) {
+      if (close === null || pose.helpers === undefined) return pose;
+      const closed: IAutoMovieHelperPose[] = close(pose.helpers);
+      return closed === pose.helpers ? pose : { ...pose, helpers: closed };
+    }
     const placed: IAutoMovieHelperPose[] = [...(pose.helpers ?? [])];
     helpers.forEach((helper: IAutoMovieHelperBone, index: number): void => {
       const sum: IHelperAddition = sums[index]!;
       if (!sum.turned && !sum.slid && !sum.scaled) return;
-      let place: number = placed.length - 1;
-      while (place >= 0 && placed[place]!.bone !== helper.bone) --place;
+      const place: number = findLastHelperPose(placed, helper.bone);
       const own: IAutoMovieHelperPose | undefined =
         place < 0 ? undefined : placed[place];
       const translation: IAutoMovieVector3 | null | undefined = sum.slid
@@ -193,23 +205,6 @@ export function prepareResolveHelperFollow(
       if (place < 0) placed.push(result);
       else placed[place] = result;
     });
-    return { ...pose, helpers: placed };
+    return { ...pose, helpers: close === null ? placed : close(placed) };
   };
-}
-
-function shareOf(
-  term: IAutoMovieHelperFollowTerm,
-  source: IAutoMovieJointPose | undefined,
-): number {
-  const angle: number = source?.[term.from] ?? 0;
-  return angle === 0 ? 0 : angle * (angle > 0 ? term.positive : term.negative);
-}
-
-function findLast(
-  joints: readonly IAutoMovieJointPose[],
-  bone: IAutoMovieJointPose["bone"],
-): IAutoMovieJointPose | undefined {
-  for (let i: number = joints.length - 1; i >= 0; --i)
-    if (joints[i]!.bone === bone) return joints[i];
-  return undefined;
 }

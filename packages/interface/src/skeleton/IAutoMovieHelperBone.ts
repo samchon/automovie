@@ -1,6 +1,7 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
 import type { AutoMovieSkinJoint } from "./AutoMovieSkinJoint";
+import type { IAutoMovieHelperClosure } from "./IAutoMovieHelperClosure";
 import type { IAutoMovieHelperFollow } from "./IAutoMovieHelperFollow";
 import type { IAutoMovieHelperSlide } from "./IAutoMovieHelperSlide";
 import type { IAutoMovieHelperTwistSwing } from "./IAutoMovieHelperTwistSwing";
@@ -18,7 +19,8 @@ import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";
  * `IAutoMovieModel.expressionJoints` add to that pose, `follow` adds a
  * share of a humanoid bone's angles where the pose is placed, and the
  * skeleton's `drivers` add their interpolated articulations. Each angle is
- * clamped to `constraint` and each slide axis to `slide`. A helper with
+ * clamped to `constraint` and each slide axis to `slide`, then a `closure`
+ * stops two helpers where their margins meet. A helper with
  * `twistSwing` turns by its shares of a bone's twist and swing instead.
  *
  * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
@@ -75,4 +77,11 @@ export interface IAutoMovieHelperBone {
    * or `null`, none.
    */
   twistSwing?: IAutoMovieHelperTwistSwing | null;
+
+  /**
+   * Where this helper meets the helper closing a fissure with it, as the
+   * upper lid meets the lower lid. Applied after the clamp to `constraint`.
+   * Omitted or `null`, nothing stops it short of its range.
+   */
+  closure?: IAutoMovieHelperClosure | null;
 }

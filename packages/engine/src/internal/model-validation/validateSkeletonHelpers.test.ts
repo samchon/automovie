@@ -47,6 +47,17 @@ describe("validateSkeletonHelpers", (): void => {
     assert.deepEqual(paths(edit(1, { slide: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: Number.NaN } } })), ["$skeleton.helpers[1].slide.max.z"]);
     assert.deepEqual(paths(edit(0, { follow: { source: "rightEye", terms: [] } })), ["$skeleton.helpers[0].follow.source"]);
   });
+
+  test("admits a closure against another helper and refuses one against itself, a closing opposite or a non-positive contact", (): void => {
+    assert.deepEqual(paths(edit(0, { closure: { opposite: "tongueTip", axis: "flexion", contact: 40 } })), []);
+    assert.deepEqual(paths(edit(0, { closure: { opposite: "leftUpperLid", axis: "flexion", contact: 40 } })), ["$skeleton.helpers[0].closure.opposite"]);
+    assert.deepEqual(paths(edit(0, { closure: { opposite: "leftLowerLid", axis: "flexion", contact: 40 } })), ["$skeleton.helpers[0].closure.opposite"]);
+    assert.deepEqual(paths(edit(0, { closure: { opposite: "tongueTip", axis: "flexion", contact: 0 } })), ["$skeleton.helpers[0].closure.contact"]);
+    const both: IAutoMovieHelperBone[] = edit(0, { closure: { opposite: "tongueTip", axis: "flexion", contact: 40 } }).map((helper) =>
+      helper.bone === "tongueTip" ? { ...helper, closure: { opposite: "leftUpperLid", axis: "flexion", contact: 40 } } : helper,
+    );
+    assert.deepEqual(paths(both), ["$skeleton.helpers[0].closure.opposite", "$skeleton.helpers[2].closure.opposite"]);
+  });
 });
 
 describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): void => {
