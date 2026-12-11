@@ -767,13 +767,13 @@ describe("handling pick up round rail reach", () => {
    */
   test("A pick up of a round rail whose untilted grasp the arm can only take with its wrist clamped off the asked attitude takes a grasp the arm meets", () => {
     const { body } = FamilyCaseKit.body("m-average");
-    const model: ReturnType<typeof AutoMovieArchetypeBox.create> =
-      AutoMovieArchetypeBox.create({
+    const model =
+      requireArchetypeFixture(AutoMovieArchetypeBox.create({
         width: 0.43,
         height: 0.33,
         depth: 0.36,
         sideHandles: true,
-      });
+      }));
     const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "carton",
       model,
@@ -1134,12 +1134,12 @@ describe("handling put down plan", () => {
           {
             ...AutoMovieMotionHumanObject.prop(
               "carton",
-              AutoMovieArchetypeBox.create({
+              requireArchetypeFixture(AutoMovieArchetypeBox.create({
                 width: 0.43,
                 height: 0.33,
                 depth: 0.36,
                 sideHandles: true,
-              }),
+              })),
               { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
             ),
             held: { subject: "mover", side: "left", site: "left" },
@@ -1725,12 +1725,12 @@ describe("handling take from carrier plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "carton",
-      AutoMovieArchetypeBox.create({
+      requireArchetypeFixture(AutoMovieArchetypeBox.create({
         width: 0.43,
         height: 0.33,
         depth: 0.36,
         sideHandles: true,
-      }),
+      })),
       { at: { x: 0, y: 0.8, z: 0.37 }, yaw: 0 },
     );
     const params: IAutoMovieMotionHumanPickUp.IParams = {
@@ -1771,12 +1771,12 @@ describe("handling take from carrier plan", () => {
 describe("handling side handle rails", () => {
   test("closes the pads onto either carton rail without entering it on the way in", () => {
     const { body } = FamilyCaseKit.body("m-average");
-    const model = AutoMovieArchetypeBox.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeBox.create({
       width: 0.43,
       height: 0.33,
       depth: 0.36,
       sideHandles: true,
-    });
+    }));
     const rails = model
       .shapes()
       .filter(({ id }) => id === "left-handle" || id === "right-handle");

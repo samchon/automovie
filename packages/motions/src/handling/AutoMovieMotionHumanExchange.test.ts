@@ -26,6 +26,7 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
@@ -700,7 +701,7 @@ describe("handling receive kept offer", () => {
     const mug: ReturnType<typeof AutoMovieMotionHumanObject.prop> =
       AutoMovieMotionHumanObject.prop(
         "mug",
-        AutoMovieArchetypeDrinkware.create({ id: "mug", kind: "mug" }),
+        requireArchetypeFixture(AutoMovieArchetypeDrinkware.create({ id: "mug", kind: "mug" })),
         { at: contact, yaw: 0 },
       );
     const site = { prop: "mug", handle: "handle" };
