@@ -102,7 +102,12 @@ export namespace IAutoMovieEditPlan {
    * a playback entry, within a tolerance.
    */
   export interface IPropContinuity {
-    /** Zero-based index of the incoming play, at least 1. */
+    /**
+     * Zero-based index of the incoming play, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     entry: number;
 
     /** Exact staged prop node id, including an articulation joint id. */

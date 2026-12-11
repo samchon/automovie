@@ -412,7 +412,12 @@ export namespace IAutoMovieMotionHumanFoot {
     /** Ramp end in action seconds. Defaults to the next `attack`, the gap midpoint, or the action end. */
     released?: number;
 
-    /** The share of the pedal's travel, 0 to 1; 1 when absent. */
+    /**
+     * The share of the pedal's travel, 0 to 1; 1 when absent.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share?: number;
   }
 

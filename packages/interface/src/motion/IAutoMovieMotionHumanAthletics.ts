@@ -47,7 +47,11 @@ export namespace IAutoMovieMotionHumanAthletics {
      */
     on?: string;
 
-    /** Seconds held in the set, at least 0; 1.5 when absent. */
+    /**
+     * Seconds held in the set, at least 0; 1.5 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /**

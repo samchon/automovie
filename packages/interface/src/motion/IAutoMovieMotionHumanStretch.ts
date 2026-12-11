@@ -75,6 +75,8 @@ export namespace IAutoMovieMotionHumanStretch {
      * Seconds held at the end of the range, at least 0, after 1.5 s to enter
      * and before 1.5 s to release; `HOLD` when absent (`stretch.HOLD`, 30 s,
      * Bandy et al. 1997).
+     *
+     * @minimum 0
      */
     hold?: number;
 

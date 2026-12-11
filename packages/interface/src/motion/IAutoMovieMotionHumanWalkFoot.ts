@@ -43,6 +43,9 @@ export namespace IAutoMovieMotionHumanWalkFoot {
     /**
      * Progress through this foot's swing, from 0 at toe-off to 1 at heel
      * strike.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     u: number;
     /** Toe-off instant in action-local seconds. */

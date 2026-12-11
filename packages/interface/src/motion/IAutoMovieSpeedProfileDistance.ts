@@ -10,7 +10,11 @@ export interface IAutoMovieSpeedProfileDistance {
    */
   length: number;
 
-  /** The speed at its end, metres per second, at least 0: 0 for a stop. */
+  /**
+   * The speed at its end, metres per second, at least 0: 0 for a stop.
+   *
+   * @minimum 0
+   */
   speed: number;
 
   /**

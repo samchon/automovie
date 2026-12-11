@@ -137,12 +137,16 @@ export namespace IAutoMovieMotionTrajectory {
     /**
      * The speed at the start, metres per second, at least 0: above 0 for an
      * entity already moving when the scene begins. Absent, 0.
+     *
+     * @minimum 0
      */
     startSpeed?: number;
 
     /**
      * The speed at the end of a trajectory without speed marks, metres per second,
      * at least 0. Absent, 0.
+     *
+     * @minimum 0
      */
     endSpeed?: number;
 

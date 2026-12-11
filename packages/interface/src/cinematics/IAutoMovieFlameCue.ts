@@ -119,7 +119,11 @@ export namespace IAutoMovieFlameCue {
      */
     heatRelease: number;
 
-    /** Fuel bed diameter, metres, at least 0.04. */
+    /**
+     * Fuel bed diameter, metres, at least 0.04.
+     *
+     * @minimum 0.04
+     */
     diameter: number;
   }
 

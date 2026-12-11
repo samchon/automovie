@@ -34,7 +34,11 @@ export namespace IAutoMovieMotionHumanRacket {
     /** The racket or lead hand; the performer's dominant hand when absent. */
     hand?: "left" | "right";
 
-    /** Seconds held at the final address, at least 0; none when absent. */
+    /**
+     * Seconds held at the final address, at least 0; none when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /**

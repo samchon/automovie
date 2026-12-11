@@ -19,6 +19,8 @@ export namespace IAutoMovieSpeedProfile {
     /**
      * The speed at the start, metres per second, at least 0: above 0 for a
      * flying start.
+     *
+     * @minimum 0
      */
     speed: number;
 

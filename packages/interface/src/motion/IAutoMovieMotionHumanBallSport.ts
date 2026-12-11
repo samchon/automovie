@@ -163,6 +163,8 @@ export namespace IAutoMovieMotionHumanBallSport {
      * Seconds the hand rides the ball from taking it to letting it go,
      * between 0 and `period` exclusive; the rest of `period` is the ball's
      * bounce.
+     *
+     * @exclusiveMinimum 0
      */
     contact: number;
 
@@ -176,7 +178,11 @@ export namespace IAutoMovieMotionHumanBallSport {
      */
     palm: IAutoMovieVector3;
 
-    /** Metres the hand rides the ball down before letting it go, at least 0. */
+    /**
+     * Metres the hand rides the ball down before letting it go, at least 0.
+     *
+     * @minimum 0
+     */
     stroke: number;
   }
 

@@ -34,7 +34,11 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 export namespace IAutoMovieMotionHumanGymnastics {
   /** Parameters. */
   export interface IParams {
-    /** Seconds held inverted, at least 0: the author's, since no source times a held handstand. */
+    /**
+     * Seconds held inverted, at least 0: the author's, since no source times a held handstand.
+     *
+     * @minimum 0
+     */
     hold: number;
 
     /** How it is performed. */
@@ -131,7 +135,12 @@ export namespace IAutoMovieMotionHumanGymnastics {
 
   /** A controlled draw followed by measured swings on the entered bar. */
   export interface IBarSwing extends Pick<IAutoMovieMotionHumanBase.IMeasureSwing, "holds"> {
-    /** Degrees from hanging to a turning point, strictly between 0 and 180. */
+    /**
+     * Degrees from hanging to a turning point, strictly between 0 and 180.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 180
+     */
     amplitude: number;
 
     /**

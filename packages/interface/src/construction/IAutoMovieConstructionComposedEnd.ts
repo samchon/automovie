@@ -97,7 +97,12 @@ export namespace IAutoMovieConstructionComposedEnd {
      */
     sections: readonly ISection[];
 
-    /** Phases round each section at which crossings are searched, at least 8. */
+    /**
+     * Phases round each section at which crossings are searched, at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 1
+     */
     samples: number;
   }
 

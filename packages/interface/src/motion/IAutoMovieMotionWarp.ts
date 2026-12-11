@@ -40,6 +40,8 @@ export namespace IAutoMovieMotionWarp {
     /**
      * How much faster than the translation the turn completes, at least 1: a
      * rate of 2 finishes the turn halfway through the window. 1 when absent.
+     *
+     * @minimum 1
      */
     rotationRate?: number;
   }

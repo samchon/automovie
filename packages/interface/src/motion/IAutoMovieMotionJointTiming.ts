@@ -58,6 +58,8 @@ export namespace IAutoMovieMotionJointTiming {
      * The least length the role's own law needs for the phase, seconds; at
      * least 0. For the first phase it is counted from the role's own set-out
      * second.
+     *
+     * @minimum 0
      */
     least: number;
   }

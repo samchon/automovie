@@ -71,6 +71,9 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * keys the group's handover with its arms, so two groups of one action that
      * move the same arms (two strokes) do not read each other's solutions.
      * Absent for a group made outside an action's plan.
+     *
+     * @minimum 0
+     * @multipleOf 1
      */
     ordinal?: number;
 

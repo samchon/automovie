@@ -39,6 +39,8 @@ export namespace IAutoMovieSolveSunPosition {
     /**
      * Mean annual local air temperature in degrees Celsius; finite and above
      * -273.15. Defaults to 10.
+     *
+     * @exclusiveMinimum -273.15
      */
     temperature?: number;
   }
@@ -48,19 +50,42 @@ export namespace IAutoMovieSolveSunPosition {
    * is an integer except `second`.
    */
   export interface IUtc {
-    /** Astronomical year: 0 is 1 BC; an integer at or above -4712. */
+    /**
+     * Astronomical year: 0 is 1 BC; an integer at or above -4712.
+     *
+     * @minimum -4712
+     * @multipleOf 1
+     */
     year: number;
 
-    /** Month of the year, 1 to 12. */
+    /**
+     * Month of the year, 1 to 12.
+     *
+     * @minimum 1
+     * @maximum 12
+     * @multipleOf 1
+     */
     month: number;
 
     /** Day of the month, 1 to the month's length in that year. */
     day: number;
 
-    /** Hour of the day, 0 to 23. */
+    /**
+     * Hour of the day, 0 to 23.
+     *
+     * @minimum 0
+     * @maximum 23
+     * @multipleOf 1
+     */
     hour: number;
 
-    /** Minute of the hour, 0 to 59. */
+    /**
+     * Minute of the hour, 0 to 59.
+     *
+     * @minimum 0
+     * @maximum 59
+     * @multipleOf 1
+     */
     minute: number;
 
     /**

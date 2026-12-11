@@ -182,7 +182,11 @@ export namespace IAutoMovieMotionCycle {
 
   /** One row of a stride table: a speed and the stride length there. */
   export interface IStride {
-    /** Speed along the path, metres per second, at least 0. */
+    /**
+     * Speed along the path, metres per second, at least 0.
+     *
+     * @minimum 0
+     */
     speed: number;
 
     /**

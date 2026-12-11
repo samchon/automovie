@@ -10,10 +10,18 @@ export interface IAutoMovieDeliveryCropNdc {
   /** Left crop edge in NDC, from −1 at the uncropped gate's left edge. */
   left: number;
 
-  /** Right crop edge in NDC, up to +1 at the uncropped gate's right edge. */
+  /**
+   * Right crop edge in NDC, up to +1 at the uncropped gate's right edge.
+   *
+   * @maximum 1
+   */
   right: number;
 
-  /** Top crop edge in NDC, up to +1 at the uncropped gate's top edge. */
+  /**
+   * Top crop edge in NDC, up to +1 at the uncropped gate's top edge.
+   *
+   * @maximum 1
+   */
   top: number;
 
   /** Bottom crop edge in NDC, from −1 at the uncropped gate's bottom edge. */

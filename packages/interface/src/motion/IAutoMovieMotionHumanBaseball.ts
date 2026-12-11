@@ -38,6 +38,8 @@ export namespace IAutoMovieMotionHumanBaseball {
     /**
      * Seconds the position is held, at least 0: the author's, since no source
      * times a fielder's wait for the pitch or the ball.
+     *
+     * @minimum 0
      */
     hold: number;
 

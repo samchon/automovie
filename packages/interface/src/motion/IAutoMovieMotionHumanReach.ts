@@ -897,7 +897,12 @@ export namespace IAutoMovieMotionHumanReach {
 
   /** A vertical pump of a clasped hand about its target. */
   export interface IOpenPalmPump {
-    /** Whole cycles over the hold, at least 1. */
+    /**
+     * Whole cycles over the hold, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /**

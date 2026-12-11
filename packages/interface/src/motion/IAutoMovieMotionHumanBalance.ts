@@ -32,6 +32,9 @@ export interface IAutoMovieMotionHumanBalance {
   /**
    * The share of the needed shift applied, from 0 to 1. Defaults to 1 after the
    * law's recommendation.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   weight?: number;
 

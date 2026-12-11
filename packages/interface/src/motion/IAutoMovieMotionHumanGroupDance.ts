@@ -74,6 +74,8 @@ export namespace IAutoMovieMotionHumanGroupDance {
     /**
      * The most a member's timing strays from the beat, seconds, at least 0,
      * drawn from its seed; 0.02 when absent.
+     *
+     * @minimum 0
      */
     vary?: number;
 

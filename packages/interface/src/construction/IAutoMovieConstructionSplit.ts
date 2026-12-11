@@ -75,10 +75,18 @@ export interface IAutoMovieConstructionSplit {
   /**
    * Columns of each band round its loop, a multiple of 4 of at least 8: half on
    * the arc, half on the chord (a quarter per seam with `outer`).
+   *
+   * @minimum 8
+   * @multipleOf 4
    */
   count: number;
 
-  /** Grid stations of each band face across its span, at least 1. */
+  /**
+   * Grid stations of each band face across its span, at least 1.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   rows: number;
 
   /** The children in the seams' order, one more than the seams. */

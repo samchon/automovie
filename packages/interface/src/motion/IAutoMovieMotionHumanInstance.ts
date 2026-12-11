@@ -36,7 +36,12 @@ export namespace IAutoMovieMotionHumanInstance {
      */
     duration: number;
 
-    /** Whole film frames it lags the template by, at least 0; 0 when absent. */
+    /**
+     * Whole film frames it lags the template by, at least 0; 0 when absent.
+     *
+     * @multipleOf 1
+     * @minimum 0
+     */
     shift?: number;
   }
 }

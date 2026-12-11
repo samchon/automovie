@@ -26,6 +26,8 @@ export namespace IAutoMoviePlanLocalHermite64Leaf {
     /**
      * Upper normalized longitudinal coordinate, strictly greater than t0 and at
      * most 1.
+     *
+     * @maximum 1
      */
     t1: number;
 

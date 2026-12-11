@@ -3,7 +3,12 @@ import type { IAutoMoviePlantingChild } from "./IAutoMoviePlantingChild";
 
 /** Recursive branching parameters in the recipe frame. */
 export interface IAutoMoviePlantingStructure {
-  /** Recursion depth; an integer of at least 1. Level `0` is the trunk. */
+  /**
+   * Recursion depth; an integer of at least 1. Level `0` is the trunk.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   levels: number;
 
   /** Trunk direction in the recipe frame; non-zero and need not be unit. */

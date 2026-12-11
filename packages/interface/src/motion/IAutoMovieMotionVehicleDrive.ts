@@ -65,6 +65,8 @@ export namespace IAutoMovieMotionVehicleDrive {
      * choose, against above 90 for professionals (Mater, Clos and Lepers,
      * Effect of Cycling Cadence on Neuromuscular Function: A Systematic Review,
      * 2021, https://pmc.ncbi.nlm.nih.gov/articles/PMC8345521/).
+     *
+     * @exclusiveMinimum 0
      */
     cadence?: number;
   }

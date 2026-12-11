@@ -29,6 +29,9 @@ export interface IAutoMovieSoftSolver {
    * repeats the simultaneous weighted distance correction at linear cost; a
    * larger count does not establish monotonic strain reduction or exact
    * inextensibility.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
   iterations: number;
 

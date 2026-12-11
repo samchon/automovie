@@ -56,6 +56,8 @@ export interface IAutoMovieMaterialSubstance {
   /**
    * Dimensionless water-vapour resistance factor (µ), at least `1`, or `null`.
    * `1` is still air; a vapour barrier is in the tens of thousands.
+   *
+   * @minimum 1
    */
   vapourResistance: number | null;
 

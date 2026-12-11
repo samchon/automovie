@@ -58,7 +58,12 @@ export namespace IAutoMovieMotionHumanFormation {
     /** The formation. */
     formation: IAutoMovieMotionHumanFormation;
 
-    /** The slot kept, from 0. */
+    /**
+     * The slot kept, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     slot: number;
 
     /** The film second the station ends; the frame's own end when absent. */
@@ -150,7 +155,11 @@ export namespace IAutoMovieMotionHumanFormation {
     /** The film second the speed starts changing. */
     time: number;
 
-    /** The speed it changes to, metres per second, at least 0. */
+    /**
+     * The speed it changes to, metres per second, at least 0.
+     *
+     * @minimum 0
+     */
     speed: number;
   }
 
@@ -191,10 +200,20 @@ export namespace IAutoMovieMotionHumanFormation {
     /** Its block's index. */
     block: number;
 
-    /** Its rank within the block, from 0 at the front. */
+    /**
+     * Its rank within the block, from 0 at the front.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     rank: number;
 
-    /** Its file within the block, from 0. */
+    /**
+     * Its file within the block, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     file: number;
   }
 
@@ -212,10 +231,20 @@ export namespace IAutoMovieMotionHumanFormation {
     /** Its block. */
     block: number;
 
-    /** Its rank, from 0 at the front. */
+    /**
+     * Its rank, from 0 at the front.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     rank: number;
 
-    /** Its file, from 0. */
+    /**
+     * Its file, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     file: number;
   }
 

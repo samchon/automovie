@@ -104,6 +104,9 @@ export namespace IAutoMovieControlRecord {
     /**
      * Output frame index from 0, shared with the film's frame at the same
      * index.
+     *
+     * @minimum 0
+     * @multipleOf 1
      */
     index: number;
 

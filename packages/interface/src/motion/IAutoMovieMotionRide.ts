@@ -50,7 +50,11 @@ export namespace IAutoMovieMotionRide {
      */
     lean: IAutoMovieQuaternion;
 
-    /** The lean's angle, degrees, at least 0. */
+    /**
+     * The lean's angle, degrees, at least 0.
+     *
+     * @minimum 0
+     */
     angle: number;
   }
 }

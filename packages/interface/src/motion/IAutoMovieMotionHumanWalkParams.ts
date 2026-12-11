@@ -104,6 +104,8 @@ export interface IAutoMovieMotionHumanWalkParams {
    * The step width, the feet's side-to-side distance, in hip heights, at
    * least 0 (0 walks the feet on one line); the gait's own 0.1 when absent. An
    * unsteady walker, such as a drunk one, walks wider.
+   *
+   * @minimum 0
    */
   width?: number;
 

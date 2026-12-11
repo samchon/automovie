@@ -18,10 +18,20 @@ export interface IAutoMovieWaterSurfaceSea {
    */
   shortest: number;
 
-  /** How many waves are drawn, at least 1; 64 when absent. */
+  /**
+   * How many waves are drawn, at least 1; 64 when absent.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   count?: number;
 
-  /** How pointed the crests are, 0 to 1; 0.5 when absent. */
+  /**
+   * How pointed the crests are, 0 to 1; 0.5 when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   choppiness?: number;
 
   /** The seed; equal seeds give equal seas. */

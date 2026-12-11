@@ -749,7 +749,12 @@ export namespace IAutoMovieMotionHumanHand {
     /** The second the digits start opening, since the action's start. */
     start: number;
 
-    /** The share of the way from `from` to the closure at which they peak, 0 to 1. */
+    /**
+     * The share of the way from `from` to the closure at which they peak, 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     peakRatio: number;
 
     /** The open digits' angles, clinical degrees by bone. */
@@ -935,7 +940,13 @@ export namespace IAutoMovieMotionHumanHand {
 
   /** One note of a voiced passage. */
   export interface IVoiceNote {
-    /** Its MIDI note number, 0 to 127; 60 is middle C. */
+    /**
+     * Its MIDI note number, 0 to 127; 60 is middle C.
+     *
+     * @minimum 0
+     * @maximum 127
+     * @multipleOf 1
+     */
     pitch: number;
 
     /** Its onset, seconds since the passage starts, 0 or more. */

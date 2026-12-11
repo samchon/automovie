@@ -173,7 +173,12 @@ export namespace IAutoMovieMotionLegged {
     Gait extends string = string,
     Effector extends string = string,
   > {
-    /** Its index along the plan, from 0. */
+    /**
+     * Its index along the plan, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     index: number;
 
     /** The film second it starts: its reference foot's previous touchdown. */
@@ -206,6 +211,9 @@ export namespace IAutoMovieMotionLegged {
     /**
      * How far a change of gait has passed at this stride, 0 to 1; 1 for a
      * stride of a settled gait.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     settled: number;
 
@@ -237,7 +245,12 @@ export namespace IAutoMovieMotionLegged {
     /** The planting effector. */
     effector: Effector;
 
-    /** Its count among this effector's stances, from 1. */
+    /**
+     * Its count among this effector's stances, from 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /** The stride its touchdown belongs to. */

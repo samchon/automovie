@@ -137,7 +137,12 @@ export namespace IAutoMovieMotionHumanTrunk {
      * @exclusiveMinimum 0
      */
     newtons: number;
-    /** The share of it this body bears, 0 to 1. */
+    /**
+     * The share of it this body bears, 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     share: number;
   }
 

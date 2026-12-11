@@ -231,7 +231,12 @@ export namespace IAutoMovieSolidMesh {
     /** The part's rail at the same columns. */
     partLoop: IAutoMovieSolidMesh.ILoopChart;
 
-    /** Rows of the blend between its rails, at least 1. */
+    /**
+     * Rows of the blend between its rails, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     rows: number;
   }
 }

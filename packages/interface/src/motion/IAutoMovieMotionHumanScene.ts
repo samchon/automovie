@@ -141,6 +141,9 @@ export namespace IAutoMovieMotionHumanScene {
      * Share of the first reach at which the target changes, from 0 to 1: an
      * early correction near 0.2, a late one near 0.6. It must fall before the
      * first reach's grip closes.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     change: number;
 

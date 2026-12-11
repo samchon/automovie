@@ -71,6 +71,8 @@ export interface IAutoMovieJointConstraint {
    * declared quaternion-derived metric, not proof of reachable anatomy. The
    * formula stays within 0 to 360 degrees, and at most 180 when both magnitudes
    * are at most 180.
+   *
+   * @exclusiveMinimum 0
    */
   swingDeg?: number | null;
 

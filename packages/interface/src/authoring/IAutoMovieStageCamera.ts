@@ -26,7 +26,12 @@ export interface IAutoMovieStageCamera {
    */
   lookAt: IAutoMovieNodeTarget | IAutoMoviePointTarget;
 
-  /** Vertical field of view in degrees, strictly between `0` and `180`. */
+  /**
+   * Vertical field of view in degrees, strictly between `0` and `180`.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 180
+   */
   fovDeg: number;
 
   /**

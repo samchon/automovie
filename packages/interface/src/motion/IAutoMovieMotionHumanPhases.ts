@@ -181,13 +181,23 @@ export namespace IAutoMovieMotionHumanPhases {
     /** Where the beats come from. */
     source: IBeatSource;
 
-    /** Beats in a bar, at least 1; 4 when absent. */
+    /**
+     * Beats in a bar, at least 1; 4 when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     meter?: number;
 
     /** The accented beats of a bar, from 1; the first when absent. */
     accents?: readonly number[];
 
-    /** How many beats are read, at least 1. */
+    /**
+     * How many beats are read, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
   }
 

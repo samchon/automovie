@@ -117,7 +117,12 @@ export namespace IAutoMovieMotionHumanEnsemble {
 
   /** One resolved member of an ensemble. */
   export interface IMember {
-    /** Its index, from 0. */
+    /**
+     * Its index, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     index: number;
 
     /** Its subject id, `${ensemble}.${index}`. */
@@ -175,7 +180,12 @@ export namespace IAutoMovieMotionHumanEnsemble {
 
   /** A sub-ensemble that walks together. */
   export interface IGroup {
-    /** Its index, from 0. */
+    /**
+     * Its index, from 0.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     index: number;
 
     /** Its members' indices, consecutive. */
@@ -224,7 +234,12 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /** Its block in the formation, or null without one. */
     block: number | null;
 
-    /** Its rank in its block, from 0 at the front, or null without a formation. */
+    /**
+     * Its rank in its block, from 0 at the front, or null without a formation.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
     rank: number | null;
   }
 

@@ -57,7 +57,12 @@ export namespace IAutoMovieConstructionSplitBand {
     /** The child side: its surface, its rail station, `into` into its kept side. */
     child: IAutoMovieConstructionSplitBand.ISide;
 
-    /** Columns, a multiple of 4 of at least 8. */
+    /**
+     * Columns, a multiple of 4 of at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 4
+     */
     count: number;
 
     /** The declared crease window, or absent. */

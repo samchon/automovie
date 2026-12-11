@@ -61,6 +61,9 @@ export namespace IAutoMovieConstructionSkinCut {
     /**
      * Phases round the face at which the curve is bracketed and admitted when
      * it is built, at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 1
      */
     samples: number;
   }

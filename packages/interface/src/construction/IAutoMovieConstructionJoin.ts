@@ -110,6 +110,9 @@ export interface IAutoMovieConstructionJoin {
    * curve parameters, a positive multiple of 4 of at least 8; between columns
    * the blend leaves the surfaces' tangent planes by about `(spacing / R)^2 /
    * 8`, `R` the smaller radius of curvature.
+   *
+   * @minimum 8
+   * @multipleOf 4
    */
   count: number;
 

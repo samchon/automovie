@@ -246,9 +246,19 @@ export namespace IAutoMovieMotionHumanGrip {
     IOn<Instant>,
     "phases" | "target" | "grip" | "start" | "time" | "back"
   > {
-    /** The left hand's share along the handle, 0 to 1 from -X to +X. */
+    /**
+     * The left hand's share along the handle, 0 to 1 from -X to +X.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     left: number;
-    /** The right hand's share along the handle, 0 to 1 from -X to +X. */
+    /**
+     * The right hand's share along the handle, 0 to 1 from -X to +X.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     right: number;
     /** The instant both hands open and leave the handle. */
     release: Instant;

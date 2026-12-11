@@ -46,6 +46,8 @@ export interface IAutoMovieServicePort {
   /**
    * Internal cross-section in square metres a joining segment must match; a
    * finite number greater than `0`, or `null` when the port imposes none.
+   *
+   * @exclusiveMinimum 0
    */
   section: number | null;
 

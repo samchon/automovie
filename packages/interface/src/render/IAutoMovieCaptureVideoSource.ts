@@ -75,7 +75,12 @@ export namespace IAutoMovieCaptureVideoSource {
   export interface ICut {
     /** Video-local second of the first frame after the detected cut. */
     seconds: number;
-    /** FFmpeg scdet change score on its 0 to 100 scale. */
+    /**
+     * FFmpeg scdet change score on its 0 to 100 scale.
+     *
+     * @minimum 0
+     * @maximum 100
+     */
     score: number;
   }
 }

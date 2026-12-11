@@ -145,6 +145,10 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * Maximum collider and point relationships together per sampled target,
      * integer 1..256; defaults to 16. Admission also counts contact,
      * point-bound sides, self-contact, floor and endpoint residual rows.
+     *
+     * @minimum 1
+     * @maximum 256
+     * @multipleOf 1
      */
     maximumBindings?: number;
 

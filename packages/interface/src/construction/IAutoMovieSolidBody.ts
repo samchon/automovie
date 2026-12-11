@@ -125,6 +125,9 @@ export namespace IAutoMovieSolidBody {
     /**
      * Uniform columns of the published blend, an integer at least 8 divisible
      * by 4; BlendChain.of rejects other counts.
+     *
+     * @minimum 8
+     * @multipleOf 4
      */
     count: number;
 

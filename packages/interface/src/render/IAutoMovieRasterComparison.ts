@@ -20,7 +20,13 @@ export interface IAutoMovieRasterComparison {
    */
   ratio: number;
 
-  /** Largest channel difference found anywhere, 0 to 255, tolerance not applied. */
+  /**
+   * Largest channel difference found anywhere, 0 to 255, tolerance not applied.
+   *
+   * @minimum 0
+   * @maximum 255
+   * @multipleOf 1
+   */
   maximum: number;
 
   /**

@@ -45,6 +45,8 @@ export namespace IAutoMovieMotionHumanStreetDance {
      * seconds. The nonnegative value defaults to 0.02. A novice can use the
      * full bound, an elite one quarter. Anticipation ends at the action's
      * start. An exact lock keeps every cue even when `vary` is positive.
+     *
+     * @minimum 0
      */
     vary?: number;
 

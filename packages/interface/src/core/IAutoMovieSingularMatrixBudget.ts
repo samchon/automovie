@@ -21,6 +21,9 @@ export interface IAutoMovieSingularMatrixBudget {
   /**
    * Relative active-column correlation threshold, from 64 machine epsilons
    * through .01.
+   *
+   * @minimum 1.4210854715202004e-14
+   * @maximum 0.01
    */
   orthogonalityTolerance: number;
 }

@@ -1019,7 +1019,12 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     speed: number;
 
-    /** The ground's grade, percent, 0 to 25; 0 when absent. */
+    /**
+     * The ground's grade, percent, 0 to 25; 0 when absent.
+     *
+     * @minimum 0
+     * @maximum 25
+     */
     grade?: number;
   }
 }

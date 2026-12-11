@@ -18,6 +18,8 @@ export interface IAutoMovieMotionHumanHeadTilt {
    * Seconds for tilt, hold and return combined. Finite and at least 0.6,
    * divided into equal thirds. When omitted, each part takes 0.3 seconds before
    * variation.
+   *
+   * @minimum 0.6
    */
   duration?: number;
 

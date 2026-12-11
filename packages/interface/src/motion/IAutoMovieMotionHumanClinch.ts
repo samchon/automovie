@@ -70,6 +70,8 @@ export namespace IAutoMovieMotionHumanClinch {
      * (McIntosh et al. 2018), so the whole action is that time, `hold` and the
      * release. 0 closes and lets go at once; a few seconds fits a held neck tie
      * or a grip taken before a throw.
+     *
+     * @minimum 0
      */
     hold?: number;
 

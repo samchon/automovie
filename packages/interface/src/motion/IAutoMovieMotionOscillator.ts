@@ -30,6 +30,8 @@ export namespace IAutoMovieMotionOscillator {
      * The damping ratio, dimensionless and non-negative: below 1 it overshoots
      * rest and rings down, 1 is critical and above 1 creeps back without
      * overshoot.
+     *
+     * @minimum 0
      */
     damping: number;
   }

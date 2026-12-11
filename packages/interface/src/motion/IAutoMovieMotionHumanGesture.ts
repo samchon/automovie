@@ -271,6 +271,8 @@ export namespace IAutoMovieMotionHumanGesture {
     /**
      * Post-stroke hold in seconds, at least 0. It begins at `strokeEnd` and
      * ends at `retract`. At the default of 0 the hand retracts at once.
+     *
+     * @minimum 0
      */
     hold?: number;
 
@@ -278,6 +280,9 @@ export namespace IAutoMovieMotionHumanGesture {
      * A bow's forward pitch in degrees, greater than 0 and at most 82.2
      * (Kawabata et al. 2009). Set it inside that range to resolve a `depth`
      * refusal. For `bow` only, with a default of 30 degrees.
+     *
+     * @maximum 82.2
+     * @exclusiveMinimum 0
      */
     depth?: number;
 
@@ -337,6 +342,8 @@ export namespace IAutoMovieMotionHumanGesture {
     /**
      * How far the fist drops below `place` on each pump, in arm lengths
      * (upper arm plus forearm), above 0. The Effort extent scales it.
+     *
+     * @exclusiveMinimum 0
      */
     drop: number;
   }

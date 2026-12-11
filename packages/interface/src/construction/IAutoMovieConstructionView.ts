@@ -68,6 +68,9 @@ export interface IAutoMovieConstructionView {
   /**
    * Control points of every section's periodic cubic B-spline, a positive
    * multiple of 4 of at least 8, so each touch is a knot.
+   *
+   * @minimum 8
+   * @multipleOf 4
    */
   order: number;
 

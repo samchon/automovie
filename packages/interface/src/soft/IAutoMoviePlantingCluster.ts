@@ -19,7 +19,12 @@ export interface IAutoMoviePlantingCluster {
   /** Id of the planting recipe every member grows from. */
   domain: string;
 
-  /** Members to place; an integer of at least 1. */
+  /**
+   * Members to place; an integer of at least 1.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   count: number;
 
   /** World centre of the placement rectangle. */
@@ -45,7 +50,12 @@ export interface IAutoMoviePlantingCluster {
    */
   minSpacing: number;
 
-  /** Seeded placement attempts per member; an integer of at least 1. */
+  /**
+   * Seeded placement attempts per member; an integer of at least 1.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   attempts: number;
 
   /** Per-axis scale range every member is drawn from. */

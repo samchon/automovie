@@ -36,6 +36,8 @@ export namespace IAutoMovieMotionHumanSecondary {
     /**
      * The damping ratio, 0 or more: 1 settles without overshoot, below 1
      * overshoots and rings. The defaults key `secondary.damping` when absent.
+     *
+     * @minimum 0
      */
     damping?: number;
 

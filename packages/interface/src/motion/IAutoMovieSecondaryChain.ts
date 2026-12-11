@@ -31,6 +31,8 @@ export namespace IAutoMovieSecondaryChain {
     /**
      * The segment's damping ratio; nonnegative. 1 settles without overshoot,
      * below 1 overshoots and rings, 0 never settles.
+     *
+     * @minimum 0
      */
     damping: number;
 

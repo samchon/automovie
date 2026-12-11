@@ -37,6 +37,9 @@ export namespace IAutoMovieMotionHumanSwim {
      * Heading change over the full dog-paddle trajectory, in degrees relative to
      * the entry heading, from -90 to 90. Positive values turn toward the left.
      * Omit for a straight trajectory. The other actions accept only zero.
+     *
+     * @minimum -90
+     * @maximum 90
      */
     turn?: number;
   }

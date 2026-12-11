@@ -52,7 +52,11 @@ export namespace IAutoMovieMotionHumanMartialArt {
      */
     count?: number;
 
-    /** Seconds the stance is held, at least 0; 1 when absent. */
+    /**
+     * Seconds the stance is held, at least 0; 1 when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /**

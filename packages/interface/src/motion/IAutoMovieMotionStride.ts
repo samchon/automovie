@@ -167,6 +167,8 @@ export namespace IAutoMovieMotionStride {
      * distance of at least 0.001 m, the default. The grid divides the radius
      * into as many whole intervals of at least this length as fit, with one
      * interval when the radius is shorter. This controls site sampling.
+     *
+     * @minimum 0.001
      */
     spacing?: number;
 

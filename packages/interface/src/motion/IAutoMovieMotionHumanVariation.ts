@@ -443,7 +443,12 @@ export namespace IAutoMovieMotionHumanVariation {
 
   /** A multi-segment movement to coordinate, proximal to distal. */
   export interface ICoordination {
-    /** How many segments move, from the proximal one; at least 1. */
+    /**
+     * How many segments move, from the proximal one; at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     segments: number;
 
     /**

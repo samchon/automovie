@@ -31,7 +31,11 @@ export namespace IAutoMovieMotionHumanAttribute {
      */
     mean: number;
 
-    /** The standard deviation, at least 0; 0 gives every member the mean. */
+    /**
+     * The standard deviation, at least 0; 0 gives every member the mean.
+     *
+     * @minimum 0
+     */
     spread: number;
 
     /**

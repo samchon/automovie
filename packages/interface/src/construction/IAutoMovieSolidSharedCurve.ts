@@ -60,7 +60,12 @@ export namespace IAutoMovieSolidSharedCurve {
     /** The loop on that face's chart. */
     loop: Loop;
 
-    /** Points over one turn at the clocks `2 pi i / count`, at least 8. */
+    /**
+     * Points over one turn at the clocks `2 pi i / count`, at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 1
+     */
     count: number;
 
     /**
