@@ -154,13 +154,9 @@ export function prepareContinuousContact(
                   end: interval.end,
                 });
               if (maximumBracket !== undefined && maximumBracket <= 0)
-                return {
-                  ...invalidContinuousContactTime(maximumBracket),
-                  axis: "maximumBracket",
-                  fix: "Supply a positive width in seconds.",
-                };
+                return invalidContinuousContactTime(maximumBracket, "maximumBracket");
               if (interval.start === interval.end)
-                return { success: true, type: "clear" };
+                return { success: true, value: { type: "clear" } };
               return readContinuousContactPairs(
                 activity,
                 bound,

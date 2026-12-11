@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolveContactEventsContinuousInvalidTime,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,7 +37,7 @@ import { dot } from "./dot";
 import { encloseContact } from "./encloseContact";
 import { firstEndingAfter } from "./firstEndingAfter";
 import { gap } from "./gap";
-import { invalidTime } from "./invalidTime";
+import { invalidContinuousContactTime } from "../continuous-contact/invalidContinuousContactTime";
 import { pathRefusal } from "./pathRefusal";
 import { prepareAffineEntry } from "./prepareAffineEntry";
 import { prepareAxis } from "./prepareAxis";
@@ -212,9 +211,11 @@ export function bindRoundShapes(
       ): Result {
         return {
           success: true,
-          type: "hits",
-          time: t,
-          hits: [{ ...sampleAt(t, state), pair: 0, contact, bracket }],
+          value: {
+            type: "hits",
+            time: t,
+            hits: [{ ...sampleAt(t, state), pair: 0, contact, bracket }],
+          },
         };
       }
 
@@ -228,14 +229,14 @@ export function bindRoundShapes(
           },
           terminal(
             t: number,
-          ): Result | IAutoMovieResolveContactEventsContinuousInvalidTime {
+          ): Result {
             // Exact rational arithmetic reads only finite seconds.
-            if (Math.abs(t) === Infinity) return invalidTime(t);
+            if (Math.abs(t) === Infinity) return invalidContinuousContactTime(t);
             const window: IAutoMovieMotionInterval = { start: t, end: t };
             if (t < start || t > end) return unresolved(window, "coverage");
             const state: IRoundState | undefined = read(t);
             if (state === undefined) return unresolved(window, "resolution");
-            if (state.sign > 0) return { success: true, type: "clear" };
+            if (state.sign > 0) return { success: true, value: { type: "clear" } };
             return hit(
               t,
               state,
@@ -246,20 +247,16 @@ export function bindRoundShapes(
           first(
             window: IAutoMovieMotionInterval,
             maximumBracket?: number,
-          ): Result | IAutoMovieResolveContactEventsContinuousInvalidTime {
+          ): Result {
             const { start: from, end: to }: IAutoMovieMotionInterval = window;
             if (Math.abs(from) === Infinity || Math.abs(to) === Infinity || to < from)
-              return invalidTime(window);
+              return invalidContinuousContactTime(window);
             if (
               maximumBracket !== undefined &&
               (maximumBracket <= 0 || maximumBracket === Infinity)
             )
-              return {
-                ...invalidTime(maximumBracket),
-                axis: "maximumBracket",
-                fix: "Supply a positive finite width in seconds.",
-              };
-            if (from === to) return { success: true, type: "clear" };
+              return invalidContinuousContactTime(maximumBracket, "maximumBracket");
+            if (from === to) return { success: true, value: { type: "clear" } };
             if (from < start) return unresolved(window, "coverage");
             if (from > end) return unresolved(window, "coverage");
             const initial: IRoundState | undefined = read(from);
@@ -314,7 +311,7 @@ export function bindRoundShapes(
                 );
               }
               return to <= end
-                ? { success: true, type: "clear" }
+                ? { success: true, value: { type: "clear" } }
                 : unresolved({ start: end, end: to }, "coverage");
             }
             const until: number = Math.min(to, end);
@@ -340,7 +337,7 @@ export function bindRoundShapes(
                     { start: from, end: until },
                     maximumBracket,
                   );
-            return result.type === "clear" && until < to
+            return result.value.type === "clear" && until < to
               ? unresolved({ start: until, end: to }, "coverage")
               : result;
           },
