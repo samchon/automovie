@@ -650,7 +650,7 @@ export namespace AutoMovieEngineSchedule {
     return (
       progress: IAutoMovieScheduleProgress,
       until?: (references: readonly string[]) => boolean,
-    ): IAutoMovieResult<void, PlacementError, null> => {
+    ): IAutoMovieResult<undefined, PlacementError, null> => {
       for (; progress.next < links.length; ++progress.next) {
         const { part, place, leading, references }: ISequenceLink =
           links[progress.next]!;
@@ -684,7 +684,7 @@ export namespace AutoMovieEngineSchedule {
   type IAdvance = (
     progress: IAutoMovieScheduleProgress,
     until?: (references: readonly string[]) => boolean,
-  ) => IAutoMovieResult<void, PlacementError, null>;
+  ) => IAutoMovieResult<undefined, PlacementError, null>;
 
   /*
    * One part of a sequence, its placement, the intent it begins with and the
