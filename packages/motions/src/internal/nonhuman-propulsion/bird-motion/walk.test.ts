@@ -109,8 +109,8 @@ describe("entity bird walk", () => {
       startSpeed: speed,
       endSpeed: speed,
     });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   function birdRig(): IAutoMovieEntity<Link> {

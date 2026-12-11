@@ -32,7 +32,7 @@ const result = move({
   body: { withers: horse.dimensions.withersHeight!, hip: 0.98, mass: 500 },
   entity,
   ground,
-  trajectory: trajectory.plan,
+  trajectory: trajectory.data,
 });
 assert.ok(result.success);
 /** The movement admitted above. */
@@ -100,11 +100,11 @@ describe("prepareLeggedImprint", () => {
     });
     assert.ok(result.success);
     // 120 N over 0.125 m by 0.1875 m is 5120 Pa, so 5 mm at 1/1,024,000 m/Pa.
-    const print = result.value.prints[0]!;
-    assert.equal(result.value.prints.length, 1);
+    const print = result.data.prints[0]!;
+    assert.equal(result.data.prints.length, 1);
     assert.equal(print.time, footfalls.stances[stance]!.start);
     assert.ok(Math.abs(print.depth - 0.005) <= 1e-12);
-    assert.ok(Math.abs(result.value.sunk(0)(footfalls.stances[stance]!.end)) <= 1e-12);
+    assert.ok(Math.abs(result.data.sunk(0)(footfalls.stances[stance]!.end)) <= 1e-12);
   });
 
   test("prepares the entity once and poses each loaded touchdown once", () => {
@@ -140,7 +140,7 @@ describe("prepareLeggedImprint", () => {
       });
       assert.ok(result.success);
       assert.deepEqual(counts, { entity: 0, poses: [] });
-      assert.equal(result.value.prints.length, 0);
+      assert.equal(result.data.prints.length, 0);
     }
   });
 
@@ -165,8 +165,9 @@ describe("prepareLeggedImprint", () => {
         })),
       });
       assert.ok(!result.success);
-      assert.equal(result.axis, axis);
-      assert.equal(result.type, "contact");
+      assert.deepEqual(result.errors.map((error) => [error.domain, error.path]), [
+        ["constraint", `$input.${axis}`],
+      ]);
     }
   });
 });

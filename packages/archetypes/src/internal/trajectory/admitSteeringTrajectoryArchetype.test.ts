@@ -56,6 +56,6 @@ function plan(transition?: number): IAutoMovieMotionTrajectory.IPlan {
     AutoMovieEngineMotionTrajectoryPlanner.plan(
       transition === undefined ? TRAJECTORY : { ...TRAJECTORY, transition },
     );
-  if (!result.success) throw new Error(result.reason);
-  return result.plan;
+  if (!result.success) throw new Error(result.errors[0]!.reason);
+  return result.data;
 }

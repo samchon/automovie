@@ -112,7 +112,7 @@ function planned(radius: number, angle: number = 40): IAutoMovieMotionTrajectory
     endSpeed: 2,
   });
   assert.ok(result.success);
-  return result.plan;
+  return result.data;
 }
 
 /** A trajectory state's placement as a rigid frame. */

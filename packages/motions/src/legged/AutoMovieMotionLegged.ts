@@ -164,7 +164,7 @@ export namespace AutoMovieMotionLegged {
    *     acceleration: 1,
    *     deceleration: 1,
    *   });
-   *   if (!trajectory.success) throw new Error(trajectory.reason);
+   *   if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
    *   const moved = AutoMovieMotionLegged.move({
    *     table: AutoMovieArchetypeQuadruped.species(horse).table,
    *     body: {
@@ -173,7 +173,7 @@ export namespace AutoMovieMotionLegged {
    *       mass: 500,
    *     },
    *     seed: "rowan",
-   *     trajectory: trajectory.plan,
+   *     trajectory: trajectory.data,
    *     entity: AutoMovieArchetypeQuadrupedEntity.of(horse),
    *     neck: "neck",
    *     tail: "tail",

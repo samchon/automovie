@@ -101,7 +101,7 @@ describe("prepareVehicleImprint", () => {
   test("presses each pair at its start and keeps each load's depth after release", () => {
     const result = prepareVehicleImprint(PROPS);
     assert.ok(result.success);
-    const { at, prints, sunk } = result.value;
+    const { at, prints, sunk } = result.data;
     assert.deepEqual(
       prints.map(({ time }) => time),
       [2, 2, 3, 3],
@@ -126,8 +126,8 @@ describe("prepareVehicleImprint", () => {
   test("keeps a rigid road as it is and records no press", () => {
     const rigid = prepareVehicleImprint({ ...PROPS, material: { ...MATERIAL, compliance: 0 } });
     assert.ok(rigid.success);
-    assert.equal(rigid.value.at(5), ROAD);
-    assert.equal(rigid.value.prints.length, 0);
+    assert.equal(rigid.data.at(5), ROAD);
+    assert.equal(rigid.data.prints.length, 0);
   });
 
   describe("a later car on a released rut", () => {
@@ -178,7 +178,7 @@ describe("prepareVehicleImprint", () => {
       assert.ok(rut.success);
       const rigid = prepareVehicleImprint({ ...props, material: { ...MATERIAL, compliance: 0 } });
       assert.ok(rigid.success);
-      return { reads, rut: rut.value, rigid: rigid.value };
+      return { reads, rut: rut.data, rigid: rigid.data };
     }
 
     /** A sprung car following at 2 m/s from 10 s on a surface. */
@@ -259,8 +259,9 @@ describe("prepareVehicleImprint", () => {
     ] as const satisfies readonly (readonly [string, AutoMovieMotionVehicle.IImprint<Link>])[]) {
       const refused = prepareVehicleImprint(props);
       assert.ok(!refused.success);
-      assert.equal(refused.type, "contact");
-      assert.equal(refused.axis, `contacts[0].${field}`);
+      assert.deepEqual(refused.errors.map((error) => [error.domain, error.path]), [
+        ["constraint", `$input.contacts[0].${field}`],
+      ]);
     }
   });
 });

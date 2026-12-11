@@ -33,12 +33,12 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
       { time: 2, x: 0.6, z: 2 },
       { time: 3, x: 1.35, z: 3 },
     ]);
-  if (!planned.success) throw new Error(planned.reason);
+  if (!planned.success) throw new Error(planned.errors[0]!.reason);
   const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.drive({
       entity: AutoMovieEngineEntity.fromModel(chair),
       vehicle: AutoMovieArchetypeWheelchair.vehicle(chair),
-      trajectory: planned.plan,
+      trajectory: planned.data,
     });
   if (!driven.success) throw new Error(driven.reason);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {

@@ -203,8 +203,8 @@ describe("AutoMovieMotionLegged.plan pair stances", () => {
       startSpeed: 3,
       endSpeed: 3,
     });
-    if (!route.success) throw new Error(route.reason);
-    return { body: { withers: 1, hip: 0.8 }, trajectory: route.plan };
+    if (!route.success) throw new Error(route.errors[0]!.reason);
+    return { body: { withers: 1, hip: 0.8 }, trajectory: route.data };
   }
 
   test("interpolates each pair's own stance and keeps the omitted pair's row stance", () => {

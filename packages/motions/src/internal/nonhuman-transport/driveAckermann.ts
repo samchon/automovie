@@ -174,12 +174,9 @@ export function driveAckermann<Link extends string>(
       for (const spin of wheels.spins(wheels.sample(t, state)))
         travels[spin.link] = spin.degrees;
       // The lock admitted every bend, so the geometry admits every state.
-      const steer: IAutoMovieMotionVehicle.ISteer = (
-        bicycle({
-          curvature: state.curvature,
-          reverse: state.reverse,
-        }) as IAutoMovieMotionVehicle.ISuccess
-      ).value;
+      const steering = bicycle(state);
+      if (!steering.success) throw new RangeError(steering.errors[0]!.reason);
+      const steer: IAutoMovieMotionVehicle.ISteer = steering.data;
       travels[vehicle.column] =
         vehicle.ratio * (steer.mean + (slide?.mean ?? 0));
       for (const axle of axles)

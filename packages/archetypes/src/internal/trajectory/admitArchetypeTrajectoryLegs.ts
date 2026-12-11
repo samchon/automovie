@@ -14,22 +14,23 @@ export function admitArchetypeTrajectoryLegs(
   archetype: string,
   result: IAutoMovieMotionTrajectory.IResult,
 ): IAutoMovieMotionTrajectory.IPlan {
-  if (result.success) return result.plan;
+  if (result.success) return result.data;
+  const error: IAutoMovieMotionTrajectory.IError = result.errors[0]!;
   throw new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype,
-    axis: result.axis,
-    value: result.value,
+    axis: error.path.slice("$input.".length),
+    value: error.value,
     feasible:
-      result.feasible === null
+      error.feasible === null
         ? null
         : {
             kind: "range",
-            minimum: result.feasible.minimum,
-            maximum: result.feasible.maximum,
-            unit: result.feasible.unit,
+            minimum: error.feasible.minimum,
+            maximum: error.feasible.maximum,
+            unit: error.feasible.unit,
           },
-    reason: result.reason,
-    fix: result.fix,
+    reason: error.reason,
+    fix: error.fix,
   });
 }

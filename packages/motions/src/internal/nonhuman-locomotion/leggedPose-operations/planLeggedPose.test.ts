@@ -306,7 +306,7 @@ function fixture(rig: IAutoMovieEntity<Link>): {
         mass: undefined,
       },
       footfalls,
-      trajectory: trajectory.plan,
+      trajectory: trajectory.data,
       entity: rig,
       prepared,
       neck: undefined,

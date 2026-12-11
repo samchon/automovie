@@ -50,8 +50,8 @@ function footfalls(props: Props): ReturnType<typeof planFootfalls<Gait, "foot">>
 function prepared(
   result: IAutoMovieMotionTrajectory.IResult,
 ): IAutoMovieMotionTrajectory.IPlan {
-  assert.ok(result.success, !result.success ? result.reason : undefined);
-  return result.plan;
+  assert.ok(result.success, !result.success ? result.errors[0]!.reason : undefined);
+  return result.data;
 }
 
 describe("planFootfalls", () => {

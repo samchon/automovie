@@ -73,12 +73,23 @@ export function prepareVehicleSlides<Link extends string>(
               (slip.to - station) / ramp,
             );
       const result = read({ ...state, angle, handbrake: false });
-      if (!result.success)
+      if (!result.success) {
+        const error: AutoMovieEngineMotionVehicle.ISlipError = result.errors[0]!;
         return {
-          ...result,
-          reason: `slide ${index} at ${station} m exceeds its ${result.type} limit`,
+          success: false,
+          axis: error.path.slice("$input.".length),
+          value: error.value,
+          feasible: error.feasible === null ? null : {
+            type: "range",
+            minimum: error.feasible.minimum,
+            maximum: error.feasible.maximum,
+            unit: error.feasible.unit,
+          },
+          reason: `slide ${index} at ${station} m exceeds its ${error.cause} limit`,
+          fix: error.fix,
         };
-      const steer = result.value.steer;
+      }
+      const steer = result.data.steer;
       if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock)
         return {
           success: false,
@@ -88,16 +99,16 @@ export function prepareVehicleSlides<Link extends string>(
           reason: "the countersteer exceeds the steering column lock",
           fix: "reduce the angle or widen the bend",
         } satisfies IAutoMovieMotionVehicleDriveFailure;
-      const baseline = ideal(state) as IAutoMovieMotionVehicle.ISuccess;
+      const baseline = steering(state);
       samples.push({
         angle,
-        mean: steer.mean - baseline.value.mean,
-        left: steer.left - baseline.value.left,
-        right: steer.right - baseline.value.right,
+        mean: steer.mean - baseline.mean,
+        left: steer.left - baseline.left,
+        right: steer.right - baseline.right,
         rolling:
           state.speed === 0
             ? Math.cos((angle * Math.PI) / 180)
-            : Math.abs(result.value.wheel) / state.speed,
+            : Math.abs(result.data.wheel) / state.speed,
       });
     }
     const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -136,6 +147,11 @@ export function prepareVehicleSlides<Link extends string>(
     const found = windows[after(s) - 1];
     return found && s < found.to ? found : undefined;
   }
+  function steering(state: Parameters<typeof ideal>[0]): IAutoMovieMotionVehicle.ISteer {
+    const baseline = ideal(state);
+    if (!baseline.success) throw new RangeError(baseline.errors[0]!.reason);
+    return baseline.data;
+  }
   return {
     knots: knots
       .sort((a, b) => a - b)
@@ -156,11 +172,11 @@ export function prepareVehicleSlides<Link extends string>(
         const longitudinal = frame.rolling - centre.x * turn;
         let rate = Math.abs(longitudinal);
         if (!rear) {
-          const base = ideal(s) as IAutoMovieMotionVehicle.ISuccess;
+          const base = steering(s);
           const steer =
             centre.x > 0
-              ? base.value.left + frame.left
-              : base.value.right + frame.right;
+              ? base.left + frame.left
+              : base.right + frame.right;
           rate = Math.abs(longitudinal / Math.cos((steer * Math.PI) / 180));
         }
         return Math.hypot(rate, s.grade) / Math.hypot(1, s.grade);

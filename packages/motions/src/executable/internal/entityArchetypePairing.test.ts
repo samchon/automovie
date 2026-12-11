@@ -125,10 +125,10 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     startSpeed: speed,
     endSpeed: speed,
   });
-  if (!course.success) assert.fail(course.reason);
+  if (!course.success) assert.fail(course.errors[0]!.reason);
   const walk = AutoMovieMotionBird.walk({
     entity,
-    trajectory: course.plan,
+    trajectory: course.data,
     body: { withers: knee, hip: knee },
     reference: knee,
     gait: {

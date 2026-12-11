@@ -143,13 +143,13 @@ describe("legged footfalls", () => {
         startSpeed: speed,
         endSpeed: speed,
       });
-    if (!result.success) throw new Error(result.reason);
+    if (!result.success) throw new Error(result.errors[0]!.reason);
     const planned:
       | ILeggedPlanAdmitted
       | ILeggedRefusal = leggedPlan({
         table: AutoMovieArchetypeEquineGait.TABLE,
         body: BODY,
-        trajectory: result.plan,
+        trajectory: result.data,
         cues: [{ start: -1, end: 1_000, gait }],
       });
     if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
@@ -400,8 +400,8 @@ describe("legged metamorphic", () => {
         deceleration: props.rate,
         ...(props.time === undefined ? {} : { time: props.time }),
       });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /* A constant 5 m/s run: a straight, a half circle of 15 m and a straight. */
@@ -418,8 +418,8 @@ describe("legged metamorphic", () => {
         startSpeed: 5,
         endSpeed: 5,
       });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /* The horse at a multiple of its table's reference height. */
@@ -502,7 +502,7 @@ describe("legged named pairs", () => {
       startSpeed: 0.25,
       endSpeed: 0.25,
     });
-    if (!path.success) throw new Error(path.reason);
+    if (!path.success) throw new Error(path.errors[0]!.reason);
 
     const gait: IAutoMovieGaitTable.IGait<Foot, Pair> = {
       rows: [{ speed: 0.25, stride: 1, deviation: 0, stance: 0.5 }],
@@ -531,7 +531,7 @@ describe("legged named pairs", () => {
     const props: IAutoMovieMotionLegged.IMove<"tripod", Foot, Link, Pair> = {
       table,
       body: { withers: 0.46, hip: 0.46 },
-      trajectory: path.plan,
+      trajectory: path.data,
       entity: fixture(),
     };
     const moved = leggedMove(props);
@@ -730,7 +730,7 @@ describe("legged rein back", () => {
         deceleration: 0.5,
         speeds: [0, 0],
       });
-    if (!trajectory.success) throw new Error(trajectory.reason);
+    if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
     const planned:
       | ILeggedPlanAdmitted
       | ILeggedRefusal = leggedPlan({
@@ -740,13 +740,13 @@ describe("legged rein back", () => {
           hip: 0.85,
           mass: 400,
         },
-        trajectory: trajectory.plan,
+        trajectory: trajectory.data,
       });
     if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
     const plan: IAutoMovieMotionLegged.IPlan = planned.value;
     const backing: IAutoMovieMotionLegged.IStride[] = plan.strides.filter(
       (s: IAutoMovieMotionLegged.IStride): boolean =>
-        trajectory.plan.at(s.start).reverse,
+        trajectory.data.at(s.start).reverse,
     );
     predicate(
       "the backed leg takes the rein-back",
@@ -788,7 +788,7 @@ describe("legged rein back", () => {
     const from: number = backing[0]!.start;
     const to: number = Math.min(
       backing[backing.length - 1]!.end,
-      trajectory.plan.end,
+      trajectory.data.end,
     );
     let grounded: boolean = true;
     for (let t: number = from; t < to; t += 0.002) {
@@ -991,8 +991,8 @@ describe("legged rider cues", () => {
   ): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
       AutoMovieEngineMotionTrajectoryPlanner.plan(props);
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /* A long straight at a constant speed. */
@@ -1174,8 +1174,8 @@ describe("legged transitions", () => {
         acceleration: props.rate,
         deceleration: props.rate,
       });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   /* A left circle of 8 m, a 12 m straight and a right circle, at 5 m/s. */
@@ -1192,8 +1192,8 @@ describe("legged transitions", () => {
         startSpeed: 5,
         endSpeed: 5,
       });
-    if (!result.success) throw new Error(result.reason);
-    return result.plan;
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.data;
   }
 
   function plan(

@@ -29,7 +29,7 @@ const FOLLOWER: AutoMovieEngineMotionTraffic.IVehicle = { ...LEADER, id: "follow
 function props(): AutoMovieMotionTraffic.IStreet {
   assert.ok(ROUTE.success);
   return {
-    lanes: [{ id: "main", trajectory: ROUTE.plan, width: 3.5, limit: 10 }],
+    lanes: [{ id: "main", trajectory: ROUTE.data, width: 3.5, limit: 10 }],
     vehicles: [FOLLOWER, LEADER],
     start: 8,
     end: 10,
