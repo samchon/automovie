@@ -12,6 +12,7 @@ import type {
 
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
+import { requireStockArchetype } from "../internal/seeded-parameters/requireStockArchetype";
 import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
@@ -272,12 +273,12 @@ export class AutoMovieArchetypeBuilder<
       length: length ?? null,
     };
     const endpoints: AutoMovieArchetypeSpan.IState =
-      stateSpanArchetype(
+      requireStockArchetype(stateSpanArchetype(
         this.#props.draw.archetype,
         span,
         this.#inventory.parts,
         this.#affordances,
-      );
+      ));
     this.rod(id, radius, endpoints.from, endpoints.to, {
       ...options,
       round: false,

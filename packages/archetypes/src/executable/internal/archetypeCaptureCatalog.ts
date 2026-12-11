@@ -331,61 +331,61 @@ export function archetypeCaptureCatalog(): Readonly<
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
         bird: requireArchetypeFixture(AutoMovieArchetypeBird.create()),
-        "bird-raised": requireArchetypeFixture(AutoMovieArchetypeBird.create()).articulate({
+        "bird-raised": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeBird.create()).articulate({
           leftShoulder: 40,
           rightShoulder: 40,
           leftWrist: 60,
           rightWrist: 60,
-        }),
+        })),
       }),
     // The snake straight, and bent 30 degrees at every third joint.
     snake: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         snake: requireArchetypeFixture(AutoMovieArchetypeSnake.create()),
-        "snake-bent": requireArchetypeFixture(AutoMovieArchetypeSnake.create()).articulate({
+        "snake-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeSnake.create()).articulate({
           segment3: 30,
           segment6: -30,
           segment9: 30,
-        }),
+        })),
       }),
     // The fish straight, and curled toward a C-start.
     fish: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         fish: requireArchetypeFixture(AutoMovieArchetypeFish.create()),
-        "fish-curled": requireArchetypeFixture(AutoMovieArchetypeFish.create()).articulate({
+        "fish-curled": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeFish.create()).articulate({
           segment2: 20,
           segment3: 30,
           segment4: 30,
           segment5: 20,
-        }),
+        })),
       }),
     // The daisy upright, and its stem bent 30 degrees toward +Z.
     flower: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         flower: requireArchetypeFixture(AutoMovieArchetypeFlower.create()),
-        "flower-bent": requireArchetypeFixture(AutoMovieArchetypeFlower.create()).articulate({ stem: 30 }),
+        "flower-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeFlower.create()).articulate({ stem: 30 })),
       }),
     // The bluestem clump, and its culms bent 30 degrees toward +Z.
     grass: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         grass: requireArchetypeFixture(AutoMovieArchetypeGrass.create()),
-        "grass-bent": requireArchetypeFixture(AutoMovieArchetypeGrass.create()).articulate({
+        "grass-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeGrass.create()).articulate({
           culm0: 30,
           culm1: 30,
           culm2: 30,
           culm3: 30,
           culm4: 30,
-        }),
+        })),
       }),
     // The boxwood, and its stems bent 10 degrees toward +Z.
     shrub: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         shrub: requireArchetypeFixture(AutoMovieArchetypeShrub.create()),
-        "shrub-bent": requireArchetypeFixture(AutoMovieArchetypeShrub.create()).articulate({
+        "shrub-bent": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeShrub.create()).articulate({
           stem0: 10,
           stem1: 10,
           stem2: 10,
-        }),
+        })),
       }),
     // The towel, the sheet and the flag on its staff, and the rope and the lace, each at rest.
     textiles: (): IArchetypeCaptureSubject =>
@@ -407,27 +407,27 @@ export function archetypeCaptureCatalog(): Readonly<
     insect: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         insect: requireArchetypeFixture(AutoMovieArchetypeInsect.create()),
-        "insect-folded": requireArchetypeFixture(AutoMovieArchetypeInsect.create()).articulate({
+        "insect-folded": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeInsect.create()).articulate({
           leftWing: 90,
           rightWing: 90,
-        }),
+        })),
       }),
     // The aircraft at rest, and its propeller a quarter turn round.
     aircraft: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         aircraft: requireArchetypeFixture(AutoMovieArchetypeAircraft.create()),
-        "aircraft-turned": requireArchetypeFixture(AutoMovieArchetypeAircraft.create()).articulate({
+        "aircraft-turned": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeAircraft.create()).articulate({
           propeller: 90,
-        }),
+        })),
       }),
     // The helicopter at rest, and both rotors turned 45 degrees.
     helicopter: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
         helicopter: requireArchetypeFixture(AutoMovieArchetypeHelicopter.create()),
-        "helicopter-turned": requireArchetypeFixture(AutoMovieArchetypeHelicopter.create()).articulate({
+        "helicopter-turned": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeHelicopter.create()).articulate({
           mainRotor: 45,
           tailRotor: 45,
-        }),
+        })),
       }),
     "balance-beam": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -436,7 +436,7 @@ export function archetypeCaptureCatalog(): Readonly<
     "still-rings": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({ rings: requireArchetypeFixture(AutoMovieArchetypeStillRings.create()) }),
       "still-rings-posed": (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        rings: requireArchetypeFixture(AutoMovieArchetypeStillRings.create()).articulate({ leftPivot: -15, rightPivot: 30 }),
+        rings: requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStillRings.create()).articulate({ leftPivot: -15, rightPivot: 30 })),
       }),
     "uneven-bars": (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
@@ -493,46 +493,46 @@ export function archetypeCaptureCatalog(): Readonly<
       const carbine: Extract<ReturnType<typeof AutoMovieArchetypeLongGun.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind: "carbine" }));
       return createStillArchetypeCaptureSubject({
-        "door-open": requireArchetypeFixture(AutoMovieArchetypeDoor.create({ hardware: "lever" })).articulate({ hinge: 70, latch: 45 }),
-        "door-sliding-open": requireArchetypeFixture(AutoMovieArchetypeDoor.create({
+        "door-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeDoor.create({ hardware: "lever" })).articulate({ hinge: 70, latch: 45 })),
+        "door-sliding-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeDoor.create({
           kind: "sliding",
         })).articulate({
           slide: 0.6,
-        }),
-        "chest-drawn": requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "chest" })).articulate({ drawer2: 0.3, drawer3: 0.15 }),
-        "wardrobe-open": requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" })).articulate({ leftDoor: 95, rightDoor: 45 }),
-        "suitcase-drawn": suitcase.articulate({
+        })),
+        "chest-drawn": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "chest" })).articulate({ drawer2: 0.3, drawer3: 0.15 })),
+        "wardrobe-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" })).articulate({ leftDoor: 95, rightDoor: 45 })),
+        "suitcase-drawn": requireArchetypeFixture(suitcase.articulate({
           telescope: suitcase.affordance("telescope").travel!,
-        }),
-        "window-open": requireArchetypeFixture(AutoMovieArchetypeWindow.create({
+        })),
+        "window-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeWindow.create({
           kind: "casement",
         })).articulate({
           sash: 60,
-        }),
-        "book-open": requireArchetypeFixture(AutoMovieArchetypeStationery.create({
+        })),
+        "book-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeStationery.create({
           kind: "book",
         })).articulate({
           hinge: 150,
-        }),
-        "car-doors-open": requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" })).articulate({
+        })),
+        "car-doors-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" })).articulate({
           driverDoor: 65,
           passengerDoor: 30,
           wheel: 90,
-        }),
-        "bicycle-quarter": requireArchetypeFixture(AutoMovieArchetypeBicycle.create()).articulate({ crank: 90 }),
-        "toilet-lid-down": requireArchetypeFixture(AutoMovieArchetypeSanitary.create({
+        })),
+        "bicycle-quarter": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeBicycle.create()).articulate({ crank: 90 })),
+        "toilet-lid-down": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeSanitary.create({
           kind: "toilet",
         })).articulate({
           lid: AutoMovieArchetypeSanitary.LIFT,
-        }),
-        "fridge-open": requireArchetypeFixture(AutoMovieArchetypeAppliance.create({
+        })),
+        "fridge-open": requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeAppliance.create({
           kind: "refrigerator",
         })).articulate({
           fridgeDoor: 90,
-        }),
-        "carbine-extended": carbine.articulate({
+        })),
+        "carbine-extended": requireArchetypeFixture(carbine.articulate({
           stock: carbine.affordance("stock").travel!,
-        }),
+        })),
       });
     },
     "sport-venues": (): IArchetypeCaptureSubject =>

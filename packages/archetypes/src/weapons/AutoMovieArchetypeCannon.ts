@@ -271,7 +271,7 @@ export namespace AutoMovieArchetypeCannon {
   export function launch(
     gun: AutoMovieArchetype<Affordance, Dimension>,
     state: Readonly<Partial<Record<Affordance, number>>> | undefined = undefined,
-  ): ILaunch {
+  ): AutoMovieArchetype.IAdmission<ILaunch> {
     return launchCannonArchetype(gun, state);
   }
 

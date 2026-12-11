@@ -142,7 +142,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       Math.abs(axis.y) > 64 * Number.EPSILON ||
       Math.abs(axis.z) > 64 * Number.EPSILON ||
       Math.abs(Math.abs(axis.x) - 1) > 64 * Number.EPSILON ||
-      trailer.travel(pitchId) !== 0
+      trailer.travel(pitchId).value !== 0
     )
       refuse(
         "support",

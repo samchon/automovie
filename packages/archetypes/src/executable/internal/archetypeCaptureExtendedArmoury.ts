@@ -100,10 +100,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           {
             name: `${kind}-arm`,
             at: (t: number): IArchetypeCaptureExtendedArmouryAtResult => ({
-              archetype: engine.articulate({
+              archetype: requireArchetypeFixture(engine.articulate({
                 arm: arm.at(t).value,
                 pin: pin.at(t).value,
-              }),
+              })),
             }),
           },
         ],
@@ -111,16 +111,16 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     };
   subjects["cannon-launch"] = (): IArchetypeCaptureSubject => {
     const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
-      requireArchetypeFixture(AutoMovieArchetypeCannon.create({
+      requireArchetypeFixture(requireArchetypeFixture(AutoMovieArchetypeCannon.create({
         kind: "fieldGun",
-      })).articulate({ elevation: 5 });
+      })).articulate({ elevation: 5 }));
     const shot: Extract<ReturnType<typeof AutoMovieArchetypeProjectile.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeProjectile.create({
         kind: "roundShot",
         model: "sixPounder",
       }));
     const launch: AutoMovieArchetypeCannon.ILaunch =
-      AutoMovieArchetypeCannon.launch(gun);
+      requireArchetypeFixture(AutoMovieArchetypeCannon.launch(gun));
     if (shot.dimensions.diameter !== launch.calibre)
       throw new RangeError(
         "The canonical shot must match the actual six-pounder muzzle launch calibre",

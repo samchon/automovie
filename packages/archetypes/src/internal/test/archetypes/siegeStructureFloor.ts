@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { archetypeSpanObservation } from "./archetypeSpanObservation";
+import { requireStockArchetype } from "../../seeded-parameters/requireStockArchetype";
 
 /**
  * Inspect every real siege solid at all dimension-derived support extrema.
@@ -114,7 +115,7 @@ export function siegeStructureFloor(
     } else throw new Error(`Unsupported actual siege support ${part.id}`);
   }
   for (const angle of angles) {
-    const posed: Engine = engine.articulate({ arm: angle });
+    const posed: Engine = requireStockArchetype(engine.articulate({ arm: angle }));
     for (const part of posed.parts) {
       let minimum: number;
       if (part.geometry.type !== "primitive")

@@ -137,7 +137,7 @@ describe("createHolsterArchetype", (): void => {
     const lid: IAutoMovieAffordance = box.affordance("lid");
     assert.equal(lid.kind, "hinge");
     assert.ok(lid.travel! > 0);
-    const open = box.articulate({ lid: lid.travel! });
+    const open = requireArchetypeFixture(box.articulate({ lid: lid.travel! }));
     for (const posed of [box, open]) assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success);
     assert.ok(archetypeExtent(open, "y", ["lid"]).high > archetypeExtent(box, "y", ["lid"]).high);
     for (const id of ["strap", "belt"] as const) assert.equal(box.affordance(id).kind, "hook");

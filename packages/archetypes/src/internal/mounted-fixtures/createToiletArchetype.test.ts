@@ -12,7 +12,7 @@ test("stands the lid open at rest and lays it on the seat ring at its full trave
   const toilet = requireArchetypeFixture(createToiletArchetype({}, 6));
   const seat: number = toilet.dimensions.seat ?? NaN;
   assert.ok(archetypeExtent(toilet, "y", ["lid"]).high > seat + 0.3);
-  const closed = toilet.articulate({ lid: toilet.affordance("lid").travel ?? NaN });
+  const closed = requireArchetypeFixture(toilet.articulate({ lid: toilet.affordance("lid").travel ?? NaN }));
   near(archetypeExtent(closed, "y", ["lid"]).low, seat);
   near(archetypeExtent(closed, "z", ["lid"]).high, toilet.dimensions.length ?? NaN);
 });

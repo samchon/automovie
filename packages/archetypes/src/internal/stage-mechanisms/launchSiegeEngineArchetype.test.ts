@@ -18,6 +18,6 @@ test("throws from the pouch at release with the long end's tangential speed ω·
     // Square to the arm's radius (0, sin a, cos a) and turning its long end up.
     assert.ok(Math.abs(y * Math.sin(angle) + z * Math.cos(angle)) <= 1e-9, kind);
     assert.ok(y * Math.cos(angle) - z * Math.sin(angle) > 0, kind);
-    assert.deepEqual(launch.origin, engine.articulate({ arm: release }).affordance("pouch").frame.translation);
+    assert.deepEqual(launch.origin, requireArchetypeFixture(engine.articulate({ arm: release })).affordance("pouch").frame.translation);
   }
 });

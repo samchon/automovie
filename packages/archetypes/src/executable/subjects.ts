@@ -23,6 +23,7 @@ import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The archetypes as the subjects a draw-only page offers, for `automovie
@@ -363,7 +364,7 @@ function build(
 function buildArticulatedMember(
   posed: ReturnType<IArchetypeCaptureMember["at"]>["archetype"],
 ): IAutoMovieRenderModelObject {
-  const neutral: typeof posed = posed.articulate({});
+  const neutral: typeof posed = requireArchetypeFixture(posed.articulate({}));
   if (
     posed.parts.length !== neutral.parts.length ||
     posed.parts.some(

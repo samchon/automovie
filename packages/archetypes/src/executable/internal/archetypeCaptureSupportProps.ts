@@ -119,7 +119,7 @@ function rolling(
     (360 * distance) / (Math.PI * cart.dimensions.wheelDiameter!),
     360,
   );
-  return cart.articulate({ leftSpin: angle, rightSpin: angle });
+  return requireArchetypeFixture(cart.articulate({ leftSpin: angle, rightSpin: angle }));
 }
 
 /*
@@ -148,7 +148,7 @@ function limberedGun(
         (-360 * state.progress) / (Math.PI * gun.dimensions.wheelDiameter!),
         360,
       );
-      return gun.articulate({ leftSpin: angle, rightSpin: angle });
+      return requireArchetypeFixture(gun.articulate({ leftSpin: angle, rightSpin: angle }));
     },
   }));
   return {
@@ -217,12 +217,12 @@ function limberedWagon(
         (360 * state.progress) / (Math.PI * wagon.dimensions.wheelDiameter!),
         360,
       );
-      return wagon.articulate({
+      return requireArchetypeFixture(wagon.articulate({
         frontLeftSpin: front,
         frontRightSpin: front,
         rearLeftSpin: rear,
         rearRightSpin: rear,
-      });
+      }));
     },
   }));
   return {

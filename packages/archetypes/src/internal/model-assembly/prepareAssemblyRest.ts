@@ -14,6 +14,7 @@ import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFr
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { meanArchetypeMassArithmetic } from "../physical-properties/meanArchetypeMassArithmetic";
 import { ownArchetypeRecordKeys } from "../seeded-parameters/ownArchetypeRecordKeys";
@@ -89,7 +90,7 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
       );
 
     // The member at rest, every id prefixed and every frame placed.
-    const rest: AutoMovieArchetype = member.archetype.articulate({});
+    const rest: AutoMovieArchetype = requireStockArchetype(member.archetype.articulate({}));
     const memberCells: AutoMovieArchetypeConvexCell.Table = rest.convexCells;
     function prefix<Own extends string>(own: Own): `${K}/${Own}` {
       return `${key}/${own}`;

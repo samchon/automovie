@@ -52,8 +52,8 @@ test("hangs each 40 in, 3/4 in leaf at half the opening on a 125 degree hinge ea
 test("swings each leaf a quarter turn out by its width from the mid-thickness axis, and back as far less its thickness", (): void => {
   const doors = requireArchetypeFixture(createSaloonDoorArchetype({}, 4));
   const opening: number = doors.affordance("passage").width ?? NaN;
-  const open = doors.articulate({ leftLeaf: 90, rightLeaf: 90 });
-  const back = doors.articulate({ leftLeaf: -90, rightLeaf: -90 });
+  const open = requireArchetypeFixture(doors.articulate({ leftLeaf: 90, rightLeaf: 90 }));
+  const back = requireArchetypeFixture(doors.articulate({ leftLeaf: -90, rightLeaf: -90 }));
   for (const part of ["leaf-left", "leaf-right"]) {
     near(archetypeExtent(open, "z", [part]).high, opening / 2 + THICK / 2);
     near(-archetypeExtent(back, "z", [part]).low, opening / 2 - THICK / 2);

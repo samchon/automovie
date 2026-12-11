@@ -86,10 +86,10 @@ test("slides each leaf by half the clear width from the middle", (): void => {
     const car = requireArchetypeFixture(createElevatorArchetype({}, seed));
     const half: number = stated(car.affordance("entrance").width, "entrance width") / 2;
     near(archetypeExtent(car, "x", ["leftDoor-leaf"]).low, archetypeExtent(car, "x", ["rightDoor-leaf"]).high);
-    const open = car.articulate({
+    const open = requireArchetypeFixture(car.articulate({
       leftDoor: stated(car.affordance("leftDoor").travel, "left travel"),
       rightDoor: stated(car.affordance("rightDoor").travel, "right travel"),
-    });
+    }));
     near(archetypeExtent(open, "x", ["leftDoor-leaf"]).low, half);
     near(archetypeExtent(open, "x", ["rightDoor-leaf"]).high, -half);
   }

@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
    *
    * @example
    *   const chest = AutoMovieArchetypeDrawerUnit.create({ kind: "chest" });
-   *   const open = chest.articulate({ drawer1: 0.15 });
+   *   const open = chest.articulate({ drawer1: 0.15 }).value;
    *
    * @param params Unit kind, optional scene ID and the applicable dimensions or
    *   chest slide model. Defaults to ID `storage`.

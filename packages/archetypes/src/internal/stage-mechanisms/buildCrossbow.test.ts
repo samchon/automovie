@@ -4,13 +4,13 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { createBowArchetype } from "../seeded-parameters/createBowArchetype";
 import { BOW_UNITS } from "../stage-prop-geometry/BOW_UNITS";
 import { buildCrossbow } from "./buildCrossbow";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 function crossbow(length: number, brace: number) {
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension> = new AutoMovieArchetypeBuilder({
@@ -75,8 +75,8 @@ describe("buildCrossbow cranequin", (): void => {
     const reach = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, hinge[half])]));
     for (let k: number = 0; k <= 10; ++k) {
       const turned: number = (k / 10) * FULL;
-      const spanned = bow.articulate({ crank: turned });
-      const travel: number = spanned.travel("string");
+      const spanned = requireArchetypeFixture(bow.articulate({ crank: turned }));
+      const travel: number = requireArchetypeFixture(spanned.travel("string"));
       assert.ok(Math.abs(travel - (turned * SPAN) / FULL) <= 1e-12, `string at ${turned} degrees`);
       const nock: IAutoMovieVector3 = spanned.affordance("nock").frame.translation;
       assert.ok(Math.hypot(nock.x - braced.x, nock.y - braced.y) <= 1e-4, `nock on the stock at ${turned} degrees`);
@@ -87,7 +87,7 @@ describe("buildCrossbow cranequin", (): void => {
         assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, hinge[half]) - reach[half]!) <= 1e-9, `${half} tip on its arc at ${turned} degrees`);
       }
     }
-    assert.ok(Math.abs(bow.articulate({ crank: FULL }).travel("string") - SPAN) <= 1e-12);
+    assert.ok(Math.abs(requireArchetypeFixture(requireArchetypeFixture(bow.articulate({ crank: FULL })).travel("string")) - SPAN) <= 1e-12);
     // The trigger's ⅛ in into the nut (p. 98).
     assert.ok(Math.abs(bow.affordance("trigger").travel! - 0.125 * AutoMovieArchetypeUnits.INCH) <= 1e-12);
   });
@@ -97,7 +97,7 @@ describe("buildCrossbow cranequin", (): void => {
     const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
     const length = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
     for (let k: number = 0; k <= 30; ++k) {
-      const spanned = bow.articulate({ crank: (k / 30) * FULL });
+      const spanned = requireArchetypeFixture(bow.articulate({ crank: (k / 30) * FULL }));
       for (const half of HALVES) {
         const line = spanned.span(half);
         // Within the string's radius, the tolerance the limbs' table is bisected to.
@@ -109,6 +109,6 @@ describe("buildCrossbow cranequin", (): void => {
   test("refuses the string named in a state and the crank turned past either end of its count", (): void => {
     const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     for (const state of [{ string: 0.01 }, { crank: -1 }, { crank: FULL + 1 }])
-      assert.throws(() => bow.articulate(state), isArchetypeError, JSON.stringify(state));
+      assertArchetypeRefused(bow.articulate(state), {}, JSON.stringify(state));
   });
 });

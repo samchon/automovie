@@ -36,7 +36,7 @@ test("lines the top chamber up with the barrel and indexes one chamber per full 
   const rest: IAutoMovieVector3[] = CHAMBERS.map((id) => SAA.affordance(id).frame.translation);
   const top: IAutoMovieVector3 = SAA.affordance("chamber1").frame.translation;
   assert.ok(Math.hypot(top.x, top.y - muzzle.y) <= 1e-12);
-  const cocked = SAA.articulate({ hammer: SAA.affordance("hammer").travel ?? Number.NaN });
+  const cocked = requireArchetypeFixture(SAA.articulate({ hammer: SAA.affordance("hammer").travel ?? Number.NaN }));
   // A sixth of a turn carries every chamber onto its neighbour's rest place, all the same way.
   const shifts: Set<number> = new Set();
   CHAMBERS.forEach((id, k): void => {

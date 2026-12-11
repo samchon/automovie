@@ -13,7 +13,7 @@ test("swings the fridge door the maker's 90 degrees out by its width from the +X
   const width: number = fridge.dimensions.width ?? NaN;
   const face: number = fridge.affordance("fridgeDoor").frame.translation.z;
   assert.equal(fridge.affordance("fridgeDoor").travel, 90);
-  const opened = fridge.articulate({ fridgeDoor: 90 });
+  const opened = requireArchetypeFixture(fridge.articulate({ fridgeDoor: 90 }));
   near(archetypeExtent(opened, "z", ["fridgeDoor-leaf"]).high, face + width);
   near(archetypeExtent(opened, "x", ["fridgeDoor-leaf"]).high, width / 2);
   assert.ok(opened.affordance("fridgeHandle").frame.translation.z > face + 0.5 * width);

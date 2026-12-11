@@ -29,7 +29,7 @@ describe("createDinghyArchetype", (): void => {
     const read = dinghy.prepareArticulateSite();
     assert.ok(read !== undefined);
     const steering = { rudder: 22, extensionSwing: -15, extensionLift: 25 };
-    const turned = dinghy.articulate(steering);
+    const turned = requireArchetypeFixture(dinghy.articulate(steering));
     for (const id of ["extensionSwing", "tiller"] as const) {
       const prepared = read(id, steering)?.frame;
       const full = turned.affordance(id).frame;
@@ -48,7 +48,7 @@ describe("createDinghyArchetype", (): void => {
     const sheet = { ...steering, boom: 31, sheetSwing: 18, sheetLift: 24 };
     assert.equal(read("extensionSwing", sheet), undefined);
     assert.equal(read("mainSheet", steering), undefined);
-    const trimmed = dinghy.articulate(sheet);
+    const trimmed = requireArchetypeFixture(dinghy.articulate(sheet));
     const grip = trimmed.affordance("mainSheet").frame;
     const block = trimmed.affordance("sheetBlock").frame.translation;
     const axis = AutoMovieEngineQuaternion.rotateVector(grip.rotation, { x: 1, y: 0, z: 0 });

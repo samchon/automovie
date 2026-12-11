@@ -36,6 +36,11 @@ export function alongRideArchetype<Id extends string, D extends string>(
       placement,
       trajectory: state,
     };
+    if (posed !== undefined && "articulation" in posed)
+      Object.defineProperty(sample, "articulation", {
+        enumerable: true,
+        get: () => posed.articulation,
+      });
     return { sample, frame };
 
     function frame(id: Id): IAutoMovieTransform {

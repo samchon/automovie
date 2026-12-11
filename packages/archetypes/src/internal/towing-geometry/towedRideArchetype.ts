@@ -158,10 +158,11 @@ export function towedRideArchetype<
       phi,
     );
     const placement: IAutoMovieTransform = solved.placement;
-    const steered: AutoMovieArchetype<Id, Dimension> =
+    const articulation =
       Object.keys(solved.travels).length === 0
-        ? posed
+        ? undefined
         : posed.articulate({ ...posed.state, ...solved.travels });
+    const steered: AutoMovieArchetype<Id, Dimension> = articulation?.value ?? posed;
     const local: IAutoMovieVector3 =
       steered.affordance(coupling).frame.translation;
     const achieved: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(
@@ -218,6 +219,7 @@ export function towedRideArchetype<
         archetype: steered,
         placement,
         trajectory: { ...sample.trajectory, placement },
+        ...(articulation === undefined ? {} : { articulation }),
         ...(options.lines === undefined
           ? {}
           : {

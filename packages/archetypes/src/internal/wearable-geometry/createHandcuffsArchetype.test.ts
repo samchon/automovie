@@ -97,9 +97,9 @@ describe("createHandcuffsArchetype", (): void => {
       assert.deepEqual(swing.parts, single);
       // A quarter turn stands the strand on its pivot, its toothed end a
       // diameter out toward +Z and every piece beyond the pivot, off the ring.
-      const opened: Extract<ReturnType<typeof createHandcuffsArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = cuffs.articulate({
+      const opened: Extract<ReturnType<typeof createHandcuffsArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(cuffs.articulate({
         [id]: 90,
-      });
+      }));
       const z: ReturnType<typeof archetypeExtent> = archetypeExtent(opened, "z", single);
       assert.ok(nclose(z.high, 2 * centreline + STRAND), `${id} opens toward +Z`);
       const x: ReturnType<typeof archetypeExtent> = archetypeExtent(opened, "x", single);

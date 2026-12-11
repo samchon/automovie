@@ -27,7 +27,7 @@ describe("createStorageArchetype", (): void => {
       const drawer = cabinet.affordance(`drawer${k}`);
       near(drawer.frame.translation.y, (height * (k - 0.5)) / drawers, `drawer ${k} height`);
       near(drawer.travel!, travel, `drawer ${k} travel`);
-      const drawn = cabinet.articulate({ [`drawer${k}`]: travel });
+      const drawn = requireArchetypeFixture(cabinet.articulate({ [`drawer${k}`]: travel }));
       for (const part of [`front-${k}`, `box-${k}`])
         near(archetypeExtent(drawn, "z", [part]).high - archetypeExtent(cabinet, "z", [part]).high, travel, `${part} drawn`);
     }
@@ -64,7 +64,7 @@ describe("createStorageArchetype", (): void => {
     near(archetypeExtent(locker, "y", ["door"]).low, legs, "door bottom");
     near(locker.affordance("shelf1").frame.translation.y, legs + 48 * INCH, "hat shelf");
     assert.equal(locker.affordance("door").travel, undefined);
-    assert.throws(() => locker.articulate({ door: 30 }));
+    assertArchetypeRefused(locker.articulate({ door: 30 }), {});
     assert.deepEqual(
       locker.affordances.map(({ id }) => id).filter((id) => id.endsWith("Pull") || id.startsWith("pull")),
       [],

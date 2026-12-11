@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -132,6 +134,9 @@ export namespace AutoMovieArchetypeRide {
   export interface IPose<Id extends string, Dimension extends string> {
     /** The archetype in its state at that point of the trajectory. */
     archetype: AutoMovieArchetype<Id, Dimension>;
+
+    /** The sampled expression of a requested articulation, with its playable model. */
+    readonly articulation?: IAutoMovieResult<AutoMovieArchetype<Id, Dimension>, IAutoMovieArchetypeError> | undefined;
 
     /**
      * The placement of the archetype's root in the world, which may differ from

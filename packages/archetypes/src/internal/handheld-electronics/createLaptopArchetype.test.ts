@@ -7,6 +7,7 @@ import { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboa
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createLaptopArchetype } from "./createLaptopArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** Roundoff of the lid's rigid rotation over sub-metre distances. */
 const POSITION: number = 1e-9;
@@ -22,14 +23,14 @@ describe("createLaptopArchetype", (): void => {
     const hinge: IAutoMovieAffordance = open.affordance("hinge");
     assert.equal(hinge.travel, 110);
     assert.deepEqual(hinge.parts, ["lid"]);
-    const closed = open.articulate({ hinge: hinge.travel! });
+    const closed = requireArchetypeFixture(open.articulate({ hinge: hinge.travel! }));
     // The air13 model fixes every laptop dimension.
     const height: number = open.dimensions.height!;
     assert.ok(vclose(closed.affordance("screen").frame.translation, { x: 0, y: height, z: 0 }, POSITION), "screen on the deck");
     assert.ok(Math.abs(closed.affordance("lid").frame.translation.z - open.dimensions.depth! / 2) <= POSITION, "grasp at the front edge");
     assert.deepEqual(closed.affordance("homeRow").frame, open.affordance("homeRow").frame);
     assert.ok(open.affordance("screen").frame.translation.y > height, "open at zero travel");
-    assert.throws(() => open.articulate({ hinge: 111 }));
+    assertArchetypeRefused(open.articulate({ hinge: 111 }), {});
   });
 
   test("keeps a saved laptop keyboard's fixed contacts at the named model's open screen", (): void => {

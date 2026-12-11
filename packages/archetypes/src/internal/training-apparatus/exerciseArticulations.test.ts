@@ -18,14 +18,14 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
  */
 test("The rower sliders and rope axle move only their real descendant sites", () => {
   const rowing = requireArchetypeFixture(AutoMovieArchetypeRowingMachine.create({ legs: "standard" }));
-  const shifted = rowing.articulate({ seatTravel: 0.3, handleTravel: 0.55 });
+  const shifted = requireArchetypeFixture(rowing.articulate({ seatTravel: 0.3, handleTravel: 0.55 }));
   for (const [site, travel] of [["seat", 0.3], ["leftGrip", 0.55], ["rightGrip", 0.55], ["leftFoot", 0], ["rightFoot", 0]] as const) {
     const from = rowing.affordance(site).frame.translation;
     const to = shifted.affordance(site).frame.translation;
     assert.ok(Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z + travel) < 1e-9);
   }
   const rope = requireArchetypeFixture(AutoMovieArchetypeJumpRope.create({ swing: { separation: 0.48, reach: 0.93 } }));
-  const turned = rope.articulate({ ropeTurn: 180 });
+  const turned = requireArchetypeFixture(rope.articulate({ ropeTurn: 180 }));
   const crown = rope.affordance("cordTop").frame.translation;
   const inverted = turned.affordance("cordTop").frame.translation;
   assert.ok(Math.hypot(inverted.x - crown.x, inverted.y + crown.y, inverted.z - crown.z) < 1e-9);

@@ -15,6 +15,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
+import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 /** Unit-scale transform roundoff allowance, metres or axis components. */
 const EPSILON: number = 1e-12;
@@ -93,8 +94,8 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.deepEqual(drive.frame.rotation, socket.frame.rotation);
     near(socket.radius! - drive.radius!, 0.001);
     for (const direction of [-1, 1]) {
-      const posed: typeof fastener = fastener.articulate({ turn: direction * 90 });
-      assert.equal(posed.travel("turn"), direction * 90);
+      const posed: typeof fastener = requireArchetypeFixture(fastener.articulate({ turn: direction * 90 }));
+      assert.equal(requireArchetypeFixture(posed.travel("turn")), direction * 90);
       assert.deepEqual(posed.affordance("mount"), fastener.affordance("mount"));
       vector(posed.affordance("drive").frame.translation, drive.frame.translation);
       vector(AutoMovieArchetypeFrame.axis(posed.affordance("drive").frame, "x"), { x: 0, y: 0, z: direction });
@@ -131,8 +132,8 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     for (const [angle, rise, x, y] of [
       [90, 0.02, 0, 0.266], [360, 0.08, 0.112, 0.154], [270, 0.06, 0, 0.042], [0, 0, 0.112, 0.154],
     ] as const) {
-      const posed: typeof jack = jack.articulate({ turn: angle });
-      near(posed.travel("lift"), rise);
+      const posed: typeof jack = requireArchetypeFixture(jack.articulate({ turn: angle }));
+      near(requireArchetypeFixture(posed.travel("lift")), rise);
       assert.deepEqual(part(posed, "base"), part(jack, "base"));
       near(part(posed, "rack").transform!.translation.y - part(jack, "rack").transform!.translation.y, rise);
       vector(posed.affordance("saddle").frame.translation, { x: 0, y: 0.22 + rise, z: 0 });

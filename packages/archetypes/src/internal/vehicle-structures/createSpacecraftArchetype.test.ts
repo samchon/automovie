@@ -98,7 +98,7 @@ describe("createSpacecraftArchetype staging", (): void => {
     const set = requireArchetypeFixture(createSpacecraftArchetype(PARAMS, 18));
     const pivot: IAutoMovieVector3 = set.affordance("boardingHatch").frame.translation;
     const shut: IAutoMovieVector3 = set.affordance("boardingHandle").frame.translation;
-    const open = set.articulate({ boardingHatch: 90 });
+    const open = requireArchetypeFixture(set.articulate({ boardingHatch: 90 }));
     const handle: IAutoMovieVector3 = open.affordance("boardingHandle").frame.translation;
     close(archetypeExtent(set, "x", ["hatch-leaf"]).size, 1.4, "shut leaf spans the aperture");
     close(archetypeExtent(open, "x", ["hatch-leaf"]).high, -0.7, "open leaf outside the clear width");
@@ -113,7 +113,7 @@ describe("createSpacecraftArchetype staging", (): void => {
 
   test("fixes two cabin handrails along the wall, clear of it, that stay as the hatch opens", (): void => {
     const set = requireArchetypeFixture(createSpacecraftArchetype(PARAMS, 18));
-    const open = set.articulate({ boardingHatch: 90 });
+    const open = requireArchetypeFixture(set.articulate({ boardingHatch: 90 }));
     const wall: number = archetypeExtent(set, "x", ["cabin-starboard"]).high;
     for (const [id, station] of [
       ["aftHandrail", -2.8],

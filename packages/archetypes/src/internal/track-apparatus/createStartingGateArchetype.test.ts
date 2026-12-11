@@ -92,7 +92,7 @@ describe("createStartingGateArchetype doors", (): void => {
   test("swings every front leaf out along its partition on one travel of door0, the rear doors shut", (): void => {
     const gate = requireArchetypeFixture(createStartingGateArchetype({}, 1012));
     const clear: number = gate.affordance("stall0").width!;
-    const open = gate.articulate({ door0: AutoMovieArchetypeStartingGate.SWING });
+    const open = requireArchetypeFixture(gate.articulate({ door0: AutoMovieArchetypeStartingGate.SWING }));
     for (const index of [0, 1, 27]) {
       const closed: IAutoMovieVector3 = centre(gate, `leaf${index}`);
       const middle: number = (Math.floor(index / 2) + 0.5 - 7) * PITCH;
@@ -105,7 +105,7 @@ describe("createStartingGateArchetype doors", (): void => {
   test("swings one rear door back to load its stall while the front stays shut", (): void => {
     const gate = requireArchetypeFixture(createStartingGateArchetype({}, 1012));
     const clear: number = gate.affordance("stall0").width!;
-    const loading = gate.articulate({ rear5: AutoMovieArchetypeStartingGate.SWING });
+    const loading = requireArchetypeFixture(gate.articulate({ rear5: AutoMovieArchetypeStartingGate.SWING }));
     assert.ok(centre(loading, "rear-leaf5").z < centre(gate, "rear-leaf5").z - clear / 4);
     near(centre(loading, "leaf0"), centre(gate, "leaf0"), "front leaf shut");
   });

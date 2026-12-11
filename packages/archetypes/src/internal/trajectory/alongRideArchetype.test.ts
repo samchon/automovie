@@ -115,7 +115,7 @@ test("poses the supplied full model only for a frame its narrow callback does no
   const ride = requireArchetypeFixture(AutoMovieArchetypeRide.along(car, TURN, (state) => ({
     get archetype(): typeof car {
       ++full;
-      return car.articulate({ wheel: 45 });
+      return requireArchetypeFixture(car.articulate({ wheel: 45 }));
     },
     placement: state.placement,
     frame: (id: AutoMovieArchetypeCar.Affordance): IAutoMovieTransform | undefined => (id === "wheel" ? car.affordance("wheel").frame : undefined),

@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeHingedCabinet {
    *     kind: "wardrobe",
    *     model: "CLIP top 110",
    *   });
-   *   const open = wardrobe.articulate({ leftDoor: 90 });
+   *   const open = wardrobe.articulate({ leftDoor: 90 }).value;
    *
    * @param params Cabinet kind, optional scene ID, fixed dimensions and
    *   optional hinge or body-size choice. Defaults to ID `storage`.

@@ -6,7 +6,6 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { buildFieldGun } from "./buildFieldGun";
 import { CANNON_UNITS } from "./CANNON_UNITS";
@@ -14,6 +13,7 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createCannonArchetype } from "./createCannonArchetype";
 import { launchCannonArchetype } from "./launchCannonArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const INCH: number = 0.0254;
 const FOOT: number = 12 * INCH;
@@ -104,15 +104,15 @@ describe("buildFieldGun", (): void => {
           : degrees === 12
             ? gun.affordance("screw").travel!
             : (sinking(degrees) / PITCH) * 360;
-      const posed: Gun = gun.articulate({ screw });
-      const byElevation: Gun = gun.articulate({ elevation: degrees });
-      if (!(Math.abs(posed.travel("elevation") - degrees) <= 1e-9 && Math.abs(byElevation.travel("screw") - screw) <= 1e-6))
+      const posed: Gun = requireArchetypeFixture(gun.articulate({ screw }));
+      const byElevation: Gun = requireArchetypeFixture(gun.articulate({ elevation: degrees }));
+      if (!(Math.abs(requireArchetypeFixture(posed.travel("elevation")) - degrees) <= 1e-9 && Math.abs(requireArchetypeFixture(byElevation.travel("screw")) - screw) <= 1e-6))
         findings.push(`at ${degrees} the two inputs do not describe one coupling`);
-      const launch: AutoMovieArchetypeCannon.ILaunch = launchCannonArchetype(gun, { screw });
+      const launch: AutoMovieArchetypeCannon.ILaunch = requireArchetypeFixture(launchCannonArchetype(gun, { screw }));
       if (!(Math.abs(launch.direction.y - Math.sin((degrees * Math.PI) / 180)) <= 1e-9))
         findings.push(`at ${degrees} the screw-driven launch has the wrong direction`);
-      const sunk: number = posed.travel("screwRise");
-      const turned: number = posed.travel("screw");
+      const sunk: number = requireArchetypeFixture(posed.travel("screwRise"));
+      const turned: number = requireArchetypeFixture(posed.travel("screw"));
       if (!(Math.abs(sunk - sinking(degrees)) <= 1e-9))
         findings.push(`at ${degrees} the screw sinks ${sunk}, not ${sinking(degrees)}`);
       // A tenth of an inch of fall turns the handle a whole turn.
@@ -145,7 +145,7 @@ describe("buildFieldGun", (): void => {
 
   test("refuses driving the screw and the elevation together", (): void => {
     const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
-    assert.throws((): unknown => gun.articulate({ screw: 0, elevation: 1 }), isArchetypeError);
+    assertArchetypeRefused(gun.articulate({ screw: 0, elevation: 1 }), {});
   });
 });
 
@@ -190,8 +190,8 @@ describe("buildFieldGun against the 1862 Ordnance Manual", (): void => {
   test("raises the muzzle about the trunnions from 8 degrees down to 12 up, and no further (p. 74)", (): void => {
     const gun: Gun = requireArchetypeFixture(createCannonArchetype({ kind: "fieldGun" }));
     const level: number = gun.affordance("muzzle").frame.translation.y;
-    near(gun.articulate({ elevation: 12 }).affordance("muzzle").frame.translation.y - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
-    near(level - gun.articulate({ elevation: -8 }).affordance("muzzle").frame.translation.y, TUBE * Math.sin((8 * Math.PI) / 180), "lowered");
-    for (const beyond of [13, -9]) assert.throws(() => gun.articulate({ elevation: beyond }), `${beyond}`);
+    near(requireArchetypeFixture(gun.articulate({ elevation: 12 })).affordance("muzzle").frame.translation.y - level, TUBE * Math.sin((12 * Math.PI) / 180), "raised");
+    near(level - requireArchetypeFixture(gun.articulate({ elevation: -8 })).affordance("muzzle").frame.translation.y, TUBE * Math.sin((8 * Math.PI) / 180), "lowered");
+    for (const beyond of [13, -9]) assertArchetypeRefused(gun.articulate({ elevation: beyond }), {}, `${beyond}`);
   });
 });

@@ -38,10 +38,9 @@ export function preparePoseArchetype<Id extends string>(
     const result = articulate(travels);
     if (!result.success) return result;
     const posed: AutoMovieArchetypeArticulation.IResult = result.value;
-    const spans: AutoMovieArchetypeSpan.IPose = poseSpans(
-      posed.parts,
-      posed.affordances,
-    );
+    const spanResult = poseSpans(posed.parts, posed.affordances);
+    if (!spanResult.success) return spanResult;
+    const spans: AutoMovieArchetypeSpan.IPose = spanResult.value;
     // The poses keep the affordances' order, so each posed contact takes back the
     // id its rest declaration carried.
     const value: IArchetypePose<Id> = {

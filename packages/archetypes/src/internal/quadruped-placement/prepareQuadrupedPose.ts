@@ -127,10 +127,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     ),
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
-  const lay: ReturnType<typeof prepareResolveArchetypeSpanParts> | undefined =
+  const lay =
     spans.length === 0
       ? undefined
-      : prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts);
+      : readArchetypeOperation(prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts));
   const selected: readonly IPrepareQuadrupedPoseBinding[] =
     spans.length === 0
       ? bindings.filter(
@@ -247,14 +247,13 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           ),
         }),
       );
-      current = lay(
+      current = readArchetypeOperation(lay(
         current,
         (
           span: AutoMovieArchetypeSpan.ISpan,
           parts: readonly IAutoMovieModelPart[],
-        ): AutoMovieArchetypeSpan.IState =>
-          readArchetypeOperation(AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances)),
-      ).parts;
+        ) => AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances),
+      )).parts;
     }
     let lowest: number = Infinity;
     for (const [index, place] of body.entries()) {

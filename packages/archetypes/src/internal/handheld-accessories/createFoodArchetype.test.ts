@@ -142,7 +142,7 @@ describe("createFoodArchetype", (): void => {
       const travel: number = tear.travel!;
       assert.ok(travel > 0);
       near(AutoMovieArchetypeFrame.axis(tear.frame, "x").x, 1, `${seed} tear along +X`, 1e-12);
-      const opened = loaf.articulate({ tear: travel });
+      const opened = requireArchetypeFixture(loaf.articulate({ tear: travel }));
       near(archetypeExtent(opened, "x", ["torn"]).low, travel, `${seed} torn away`);
       near(archetypeExtent(opened, "x", ["half"]).low, half.low, `${seed} kept low`);
       near(archetypeExtent(opened, "x", ["half"]).high, half.high, `${seed} kept high`);

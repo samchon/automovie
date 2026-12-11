@@ -246,7 +246,7 @@ describe("createTransitBusArchetype passenger routes", (): void => {
       const z: number = bus.affordance(`${door}Doorway`).frame.translation.z;
       const parked: number = bus.affordance(`${other}Doorway`).frame.translation.z;
       for (const travel of [0, 0.225, 0.45]) {
-        const posed = bus.articulate(door === "front" ? { frontDoor: travel } : { rearDoor: travel });
+        const posed = requireArchetypeFixture(bus.articulate(door === "front" ? { frontDoor: travel } : { rearDoor: travel }));
         const label: string = `${door} at ${travel}`;
         assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success, label);
         near(box(posed, `${door}Door-panel`).z - box(posed, `${door}Door-panel`).depth / 2, z + travel, `${label} leader`);
@@ -274,7 +274,7 @@ describe("createTransitBusArchetype passenger routes", (): void => {
       near(width, bus.dimensions.aisleWidth!, "dimension");
       near(width, bus.affordance("aisle").width!, "aisle");
       near(bus.affordance("seat").frame.translation.x, box(bus, "street-0.98-cushion--1").x, "seat on the street cushion");
-      const opened = bus.articulate({ frontDoor: 0.45, rearDoor: 0.45 });
+      const opened = requireArchetypeFixture(bus.articulate({ frontDoor: 0.45, rearDoor: 0.45 }));
       assert.ok(AutoMovieEngineModelValidation.validateModel({ model: opened }).success);
       near(aisleClearance(opened), width, "opened clearance");
       for (const door of DOORS)

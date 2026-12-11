@@ -4,7 +4,6 @@ import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion, AutoMovieEng
 import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { archetypeSpanObservation } from "../test/archetypes/archetypeSpanObservation";
 import { siegeStructureControls } from "../test/archetypes/siegeStructureControls";
 import { siegeStructureFloor } from "../test/archetypes/siegeStructureFloor";
@@ -116,7 +115,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const r: number = section(kind);
       const d = engine.dimensions;
       for (const angle of [-d.cocked!, 0, 90, d.release!, d.reach!]) {
-        const posed = engine.articulate({ arm: angle });
+        const posed = requireArchetypeFixture(engine.articulate({ arm: angle }));
         const at: string = `${label}/${angle}`;
         assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success, `${at} admitted`);
         const turn: number = (angle * Math.PI) / 180;
@@ -166,7 +165,7 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const { short, height } = figures(kind);
       const d = engine.dimensions;
       for (const angle of [-d.cocked!, 0, 90, d.release!, d.reach!]) {
-        const posed = engine.articulate({ arm: angle });
+        const posed = requireArchetypeFixture(engine.articulate({ arm: angle }));
         const at: string = `${label}/${angle}`;
         if (kind === "trebuchet") {
           const turn: number = (angle * Math.PI) / 180;
@@ -190,17 +189,17 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const original: string = JSON.stringify(engine);
       const d = engine.dimensions;
       const angles: number[] = [-d.cocked!, 0, 90, d.release!, d.reach!];
-      const snapshots: string[] = angles.map((angle) => JSON.stringify(engine.articulate({ arm: angle })));
-      [...angles].reverse().forEach((angle, k) => assert.equal(JSON.stringify(engine.articulate({ arm: angle })), snapshots[angles.length - 1 - k], `${label}/${angle}`));
+      const snapshots: string[] = angles.map((angle) => JSON.stringify(requireArchetypeFixture(engine.articulate({ arm: angle }))));
+      [...angles].reverse().forEach((angle, k) => assert.equal(JSON.stringify(requireArchetypeFixture(engine.articulate({ arm: angle }))), snapshots[angles.length - 1 - k], `${label}/${angle}`));
       const state = engine.span("sling-left");
       const bytes: string = JSON.stringify(state);
       state.from.x += 100;
       state.length += 100;
       assert.equal(JSON.stringify(engine.span("sling-left")), bytes, `${label} span state`);
-      const mutable = engine.articulate({ arm: 30 });
+      const mutable = requireArchetypeFixture(engine.articulate({ arm: 30 }));
       const replay: string = JSON.stringify(mutable);
       part(mutable, "pouch").transform!.translation.y += 100;
-      assert.equal(JSON.stringify(engine.articulate({ arm: 30 })), replay, `${label} posed output`);
+      assert.equal(JSON.stringify(requireArchetypeFixture(engine.articulate({ arm: 30 }))), replay, `${label} posed output`);
       assert.equal(JSON.stringify(engine), original, `${label} source`);
     }
   });
@@ -214,9 +213,9 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const rate: number = ((120 * Math.PI) / 180) * figures(kind).long;
       const turn: number = (release * Math.PI) / 180;
       point(shot.velocity, { x: 0, y: rate * Math.cos(turn), z: -rate * Math.sin(turn) }, `${label} velocity`);
-      point(shot.origin, engine.articulate({ arm: release }).affordance("pouch").frame.translation, `${label} origin`);
-      assert.throws(() => engine.articulate({ pin: 0.3 + 1e-6 }), isArchetypeError, `${label} pin`);
-      assert.throws(() => engine.articulate({ arm: engine.dimensions.reach! + 1e-6 }), isArchetypeError, `${label} arm`);
+      point(shot.origin, requireArchetypeFixture(engine.articulate({ arm: release })).affordance("pouch").frame.translation, `${label} origin`);
+      assertArchetypeRefused(engine.articulate({ pin: 0.3 + 1e-6 }), {}, `${label} pin`);
+      assertArchetypeRefused(engine.articulate({ arm: engine.dimensions.reach! + 1e-6 }), {}, `${label} arm`);
     }
   });
 });

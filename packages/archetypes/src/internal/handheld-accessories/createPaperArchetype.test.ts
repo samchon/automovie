@@ -25,7 +25,7 @@ describe("AutoMovieArchetypePaper.create", (): void => {
     assert.equal(map.affordance("face").rides, "fold");
     /** The face's frame in the panel's own frame. */
     function onPanel(degrees: number): { translation: IAutoMovieVector3; rotation: IAutoMovieQuaternion } {
-      const posed = map.articulate({ fold: degrees });
+      const posed = requireArchetypeFixture(map.articulate({ fold: degrees }));
       const panel: IAutoMovieTransform | null | undefined = posed.parts.find(({ id }) => id === "panel")?.transform;
       assert.ok(panel, "the panel is placed");
       const face = posed.affordance("face").frame;
@@ -41,6 +41,6 @@ describe("AutoMovieArchetypePaper.create", (): void => {
       assert.ok(vclose(posed.translation, rest.translation, 1e-9), `${degrees} position`);
       assert.ok(qclose(posed.rotation, rest.rotation, 1e-9), `${degrees} reading frame`);
     }
-    assert.ok(!vclose(map.articulate({ fold: 90 }).affordance("face").frame.translation, map.affordance("face").frame.translation, 1e-6), "the fold moves the face");
+    assert.ok(!vclose(requireArchetypeFixture(map.articulate({ fold: 90 })).affordance("face").frame.translation, map.affordance("face").frame.translation, 1e-6), "the fold moves the face");
   });
 });

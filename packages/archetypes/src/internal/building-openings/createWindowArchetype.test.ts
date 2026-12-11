@@ -71,8 +71,8 @@ test("opens the sash with its pane and handle, and the remaining frame by the sa
       assert.ok(shards);
       const travel: number = kind === "casement" ? 90 : defined(window.dimensions.travel, "travel");
       const middle: number = defined(window.dimensions.sillHeight, "sillHeight") + height / 2;
-      const opened = window.articulate({ sash: travel });
-      const frame = remainder.articulate({ sash: travel });
+      const opened = requireArchetypeFixture(window.articulate({ sash: travel }));
+      const frame = requireArchetypeFixture(remainder.articulate({ sash: travel }));
       // A quarter-turn casement swings its centre to (width / 2, y, -width / 2); a slider runs -X, a hung sash +Y.
       near(
         placed(opened.parts, "pane"),

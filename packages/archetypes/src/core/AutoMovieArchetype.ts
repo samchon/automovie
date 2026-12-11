@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
+import type { IArchetypePose } from "../internal/articulated-placement/IArchetypePose";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
 import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
@@ -147,6 +148,13 @@ export class AutoMovieArchetype<
     return this.#pose;
   }
 
+  /** Admits a requested pose against the existing model's rest geometry. */
+  protected admitArticulation(
+    state: Partial<Record<Id, number>>,
+  ): AutoMovieArchetype.IAdmission<IArchetypePose<Id>> {
+    return this.#pose(travelsArticulationArchetype(state));
+  }
+
   /** The travel of each articulation that is away from rest. */
   readonly #state: Partial<Record<Id, number>>;
 
@@ -161,6 +169,7 @@ export class AutoMovieArchetype<
    * @param state The travel of each articulation; at rest when absent.
    * @param readShapes The shape reader from the model's earlier pose.
    * @param pose The pose reader for the same rest model.
+   * @param admission An already admitted pose of the same model and state.
    * @throws {IAutoMovieArchetypeError} Through the articulation and
    *   {@link AutoMovieArchetypeSpan.pose} owners for unsupported travels,
    *   invalid line geometry or incompatible held contacts.
@@ -170,9 +179,11 @@ export class AutoMovieArchetype<
     state: Partial<Record<Id, number>> = {},
     readShapes?: ArchetypeShapesReader,
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
+    admission?: IArchetypePose<Id>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
-    const posed = readArchetypeOperation(this.#pose(travelsArticulationArchetype(state)));
+    const posed: IArchetypePose<Id> =
+      admission ?? readArchetypeOperation(this.#pose(travelsArticulationArchetype(state)));
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;
@@ -280,10 +291,9 @@ export class AutoMovieArchetype<
    * @param id The articulation's id.
    * @returns The travel, degrees for the turning kinds and metres for the
    *   others.
-   * @throws {IAutoMovieArchetypeError} When the id is no articulation of the
-   *   archetype, listing those it has.
+   * For an unknown articulation, returns the model's available choices.
    */
-  public travel(id: Id): number {
+  public travel(id: Id): AutoMovieArchetype.IAdmission<number> {
     return readModelArticulationTravel(this.#rest.archetype, this.#travels, id);
   }
 
@@ -364,19 +374,25 @@ export class AutoMovieArchetype<
    *   translating kinds. An independent articulation not listed is at rest,
    *   whatever this archetype's own state.
    * @returns A new archetype; this one is unchanged.
-   * @throws {IAutoMovieArchetypeError} For an unknown articulation, a travel
-   *   outside its range or its reversible coupling's image, an unmarked
-   *   follower, or duplicate inputs for one coupled degree of freedom.
+   * If a travel or coupled input is refused, the original model is the
+   * usable pose returned with those findings.
    */
   public articulate(
     state: Partial<Record<Id, number>>,
-  ): AutoMovieArchetype<Id, Dimension, Physical> {
-    return new AutoMovieArchetype<Id, Dimension, Physical>(
-      this.#rest,
-      state,
-      this.#readShapes,
-      this.#pose,
-    );
+  ): IAutoMovieResult<AutoMovieArchetype<Id, Dimension, Physical>, IAutoMovieArchetypeError> {
+    const admission = this.admitArticulation(state);
+    return admission.success
+      ? {
+          success: true,
+          value: new AutoMovieArchetype<Id, Dimension, Physical>(
+            this.#rest,
+            state,
+            this.#readShapes,
+            this.#pose,
+            admission.value,
+          ),
+        }
+      : { ...admission, value: this };
   }
 
   /**

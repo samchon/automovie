@@ -22,12 +22,12 @@ test("raises the lever's 45 mm front when lifted and swings it toward +X, or -X 
   const basin = requireArchetypeFixture(createWashbasinArchetype({}, 6));
   const rest = archetypeExtent(basin, "y", ["tap-lever"]);
   near(
-    archetypeExtent(basin.articulate({ lift: 39 }), "y", ["tap-lever"]).high - rest.high,
+    archetypeExtent(requireArchetypeFixture(basin.articulate({ lift: 39 })), "y", ["tap-lever"]).high - rest.high,
     0.045 * Math.sin(39 * DEGREE) + 0.012 * (Math.cos(39 * DEGREE) - 1),
   );
   const reach: number = 0.045 * Math.sin(50 * DEGREE) + 0.0075 * Math.cos(50 * DEGREE);
-  near(archetypeExtent(basin.articulate({ tap: 50 }), "x", ["tap-lever"]).high, reach);
-  near(-archetypeExtent(basin.articulate({ tap: -50 }), "x", ["tap-lever"]).low, reach);
+  near(archetypeExtent(requireArchetypeFixture(basin.articulate({ tap: 50 })), "x", ["tap-lever"]).high, reach);
+  near(-archetypeExtent(requireArchetypeFixture(basin.articulate({ tap: -50 })), "x", ["tap-lever"]).low, reach);
 });
 
 function near(got: number, wanted: number): void {

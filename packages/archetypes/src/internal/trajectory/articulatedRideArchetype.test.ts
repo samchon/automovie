@@ -49,7 +49,7 @@ test("poses the model by the reading at each time, the same as articulating it t
   const ride = articulatedRideArchetype(CAR, PLAN, counter.read);
   for (const t of [0, 2, 4]) {
     const posed = ride.at(t).archetype;
-    const expected = CAR.articulate({ leftDoor: (TRAVEL * t) / 4 });
+    const expected = requireArchetypeFixture(CAR.articulate({ leftDoor: (TRAVEL * t) / 4 }));
     assert.deepEqual(posed.affordance("leftDoor").frame, expected.affordance("leftDoor").frame, `${t}`);
   }
   assert.ok(counter.calls >= 3);

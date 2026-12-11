@@ -39,7 +39,7 @@ test("runs the whole carriage and tube back by the gun's recoil at the track's e
     const track = cannonRecoil(gun, 2);
     assert.ok(track.profile.type === "braked");
     assert.equal(track.profile.to, run);
-    const back = gun.articulate({ recoil: run });
+    const back = requireArchetypeFixture(gun.articulate({ recoil: run }));
     for (const part of ["trail", "chase"]) {
       const moved: number = archetypeExtent(gun, "z", [part]).low - archetypeExtent(back, "z", [part]).low;
       assert.ok(Math.abs(moved - run) <= 1e-6, `@${seed}: the ${part} runs back ${moved} m, not ${run}`);

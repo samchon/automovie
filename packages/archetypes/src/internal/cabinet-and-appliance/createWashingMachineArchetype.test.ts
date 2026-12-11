@@ -14,7 +14,7 @@ test("opens the door the maker's 160 degrees, square to the front by its own wid
   const at = washer.affordance("door").frame.translation;
   const shut = archetypeExtent(washer, "x", ["door-ring"]);
   near(shut.low, at.x);
-  near(archetypeExtent(washer.articulate({ door: 90 }), "z", ["door-ring"]).high, at.z + shut.size);
+  near(archetypeExtent(requireArchetypeFixture(washer.articulate({ door: 90 })), "z", ["door-ring"]).high, at.z + shut.size);
 });
 
 function near(got: number, wanted: number): void {

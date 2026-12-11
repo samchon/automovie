@@ -3,11 +3,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { isArchetypeError } from "./isArchetypeError";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import { createBowArchetype } from "./createBowArchetype";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 /** Every read model of every hand-drawn kind; a crossbow's string follows its crank, which buildCrossbow turns. */
 const BOWS: readonly AutoMovieArchetypeBow.IParams[] = AutoMovieArchetypeBow.KINDS.filter((kind) => kind !== "crossbow").flatMap((kind) =>
@@ -34,7 +34,7 @@ describe("createBowArchetype", (): void => {
       const length = Object.fromEntries(halves.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
       for (let k: number = 0; k <= 10; ++k) {
         const travel: number = (k / 10) * stroke;
-        const drawn = bow.articulate({ string: travel });
+        const drawn = requireArchetypeFixture(bow.articulate({ string: travel }));
         const nock: IAutoMovieVector3 = drawn.affordance("nock").frame.translation;
         for (const half of halves) {
           const line = drawn.span(half);
@@ -52,6 +52,6 @@ describe("createBowArchetype", (): void => {
 
   test("refuses a limb named in a state, its leader being the string", (): void => {
     for (const params of BOWS)
-      assert.throws(() => requireArchetypeFixture(createBowArchetype(params)).articulate({ upperLimb: 10 }), isArchetypeError);
+      assertArchetypeRefused(requireArchetypeFixture(createBowArchetype(params)).articulate({ upperLimb: 10 }), {});
   });
 });

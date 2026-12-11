@@ -9,7 +9,6 @@ import { locateSpanArchetype } from "../internal/articulated-placement/locateSpa
 import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a
@@ -130,7 +129,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: readonly IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
-    return prepareArchetypeOperation(() => locateSpanArchetype(archetype, end, parts, affordances));
+    return locateSpanArchetype(archetype, end, parts, affordances);
   }
 
   /**
@@ -151,7 +150,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: readonly IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): AutoMovieArchetype.IAdmission<IState> {
-    return prepareArchetypeOperation(() => stateSpanArchetype(archetype, span, parts, affordances));
+    return stateSpanArchetype(archetype, span, parts, affordances);
   }
 
   /**
@@ -172,7 +171,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): AutoMovieArchetype.IAdmission<IAutoMovieModelPart[]> {
-    return prepareArchetypeOperation(() => laySpanArchetype(archetype, spans, parts, affordances));
+    return laySpanArchetype(archetype, spans, parts, affordances);
   }
 
   /**
@@ -193,15 +192,21 @@ export namespace AutoMovieArchetypeSpan {
     parts: IAutoMovieModelPart[],
     affordances: IAutoMovieAffordance[],
   ): AutoMovieArchetype.IAdmission<IPose> {
-    return prepareArchetypeOperation(() => preparePose(archetype, spans, parts)(parts, affordances));
+    return preparePose(archetype, spans, parts)(parts, affordances);
   }
+
+  /** Resolves the line geometry and held frames for one posed model. */
+  export type Pose = (
+    parts: IAutoMovieModelPart[],
+    affordances: IAutoMovieAffordance[],
+  ) => AutoMovieArchetype.IAdmission<IPose>;
 
   /** Prepare the fixed line attachment order for the same model's poses. */
   export function preparePose(
     archetype: string,
     spans: readonly ISpan[],
     rest: readonly IAutoMovieModelPart[],
-  ): (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]) => IPose {
+  ): Pose {
     return preparePoseSpanArchetype(archetype, spans, rest);
   }
 }
