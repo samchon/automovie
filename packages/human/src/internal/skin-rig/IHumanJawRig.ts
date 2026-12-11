@@ -14,6 +14,12 @@ export interface IHumanJawRig {
   /** MetaHuman's `FACIAL_C_Jaw` carried onto this head, metres. */
   facialJaw: AutoMovieVector3Tuple;
 
+  /**
+   * The turn about +Z of the similarity carrying MetaHuman's head onto this
+   * one, degrees.
+   */
+  headTurn: number;
+
   /** The incisors' edge's distance from the pivot, metres. */
   reach: number;
 

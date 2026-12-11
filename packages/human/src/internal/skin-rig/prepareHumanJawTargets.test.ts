@@ -82,6 +82,7 @@ const JAW: IHumanJawRig = {
   pivot: PIVOT,
   incisor: [0.1, 1.49, 0],
   facialJaw: [0.02, 1.5, 0],
+  headTurn: 0,
   reach: 0.095,
   flexionLimit: 32,
   channels: [

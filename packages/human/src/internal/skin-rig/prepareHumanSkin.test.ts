@@ -188,23 +188,50 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         ["mouth.tongue", "jaw", "human.tongue"],
       ],
     );
-    // Each part keeps its rest place, skinned wholly to its bone; a lower
-    // part slides by each jaw channel's target beyond the joint's turn.
+    // Each part keeps its rest place, skinned wholly to its bone, but the
+    // tongue, which its helpers under the jaw share; a lower part slides by
+    // each jaw channel's target beyond the joint's turn.
+    const tongueHelpers = new Set<string>(
+      (prepared.skeleton.helpers ?? [])
+        .filter((h) => h.bone.toLowerCase().includes("tongue"))
+        .map((h) => h.bone),
+    );
+    assert.equal(tongueHelpers.size, 11);
+    assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
       assert.equal(part.mesh.positions[0], 0.09);
-      assert.deepEqual(part.mesh.skin!.joints, [part.bone]);
-      assert.ok(part.mesh.skin!.weights.every((w, k) => w === (k % 4 === 0 ? 1 : 0)));
+      const skin = part.mesh.skin!;
+      assert.equal(skin.joints[0], part.bone);
+      for (let v: number = 0; v < skin.weights.length / 4; ++v)
+        assert.ok(
+          Math.abs(skin.weights.slice(4 * v, 4 * v + 4).reduce((a, b) => a + b) - 1) < 1e-12,
+        );
+      if (part.name === "mouth.tongue")
+        assert.ok(skin.joints.slice(1).every((j) => tongueHelpers.has(j)));
+      else {
+        assert.deepEqual(skin.joints, [part.bone]);
+        assert.ok(skin.weights.every((w, k) => w === (k % 4 === 0 ? 1 : 0)));
+      }
       assert.equal((part.mesh.targets?.length ?? 0) > 0, part.bone === "jaw");
     }
-    // Every ARKit jaw channel turns the jaw joint.
+    // Every ARKit jaw channel turns the jaw joint; tongueOut moves the tongue
+    // helpers.
     assert.deepEqual(
-      prepared.model.expressionJoints!.map((j) => [j.channel, j.joint]).sort(),
+      prepared.model.expressionJoints!
+        .filter((j) => j.channel !== "tongueOut")
+        .map((j) => [j.channel, j.joint])
+        .sort(),
       [
         ["jawForward", "jaw"],
         ["jawLeft", "jaw"],
         ["jawOpen", "jaw"],
         ["jawRight", "jaw"],
       ],
+    );
+    assert.ok(
+      prepared.model.expressionJoints!
+        .filter((j) => j.channel === "tongueOut")
+        .every((j) => tongueHelpers.has(j.joint)),
     );
     assert.ok(prepared.jaw.reach > 0 && prepared.jaw.protrusion > 0 && prepared.jaw.lateral > 0);
 
@@ -401,11 +428,18 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const unknownWeight = a.patch({ expressionWeights: { blink: 1 } });
     assert.equal(unknownWeight.success, false);
     assert.equal(a.poseRevision, revBefore);
-    const undeclaredHelper = a.patch({
-      helpers: [{ bone: "tongueTip", flexion: 10, abduction: null, twist: null }],
-    });
-    assert.equal(undeclaredHelper.success, false);
-    assert.equal(a.poseRevision, revBefore);
+    const declared = new Set((prepared.skeleton.helpers ?? []).map((h) => h.bone));
+    assert.ok(declared.has("tongueTip"));
+    const undeclared = (
+      ["leftUpperLid", "rightUpperLid", "leftLowerLid", "rightLowerLid"] as const
+    ).find((bone) => !declared.has(bone));
+    if (undeclared !== undefined) {
+      const undeclaredHelper = a.patch({
+        helpers: [{ bone: undeclared, flexion: 10, abduction: null, twist: null }],
+      });
+      assert.equal(undeclaredHelper.success, false);
+      assert.equal(a.poseRevision, revBefore);
+    }
 
     // Zero warm anatomy generations or bind preparations across all updates.
     assert.equal(a.stats.anatomyGenerations, 0);

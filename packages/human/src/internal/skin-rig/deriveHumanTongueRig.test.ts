@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineSkinning } from "@automovie/engine";
+import type {
+  AutoMovieQuaternionTuple,
+  AutoMovieSkinJoint,
+  AutoMovieVector3Tuple,
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
+  IAutoMovieHumanTonguePose,
+  IAutoMovieHumanTongueRest,
+} from "@automovie/interface";
+
+import { humanTonguePosePrepare } from "../head/tongue-pose/humanTonguePosePrepare";
+import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
+import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
+import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
+import type { IHumanTongueRig } from "./IHumanTongueRig";
+import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+
+/** A tongue 50 mm long and 22 mm high inside a lower arch, scaled by `k`. */
+function rest(k: number = 1): IAutoMovieHumanTongueRest {
+  return {
+    tip: 60 * k,
+    back: 10 * k,
+    tipTop: 8 * k,
+    dorsum: 22 * k,
+    floor: 0,
+    margin: [
+      [15 * k, 18 * k],
+      [30 * k, 17 * k],
+      [45 * k, 13 * k],
+      [58 * k, 6 * k],
+    ],
+    molars: 30 * k,
+  };
+}
+
+interface IFrame {
+  position: AutoMovieVector3Tuple;
+  rotation: AutoMovieQuaternionTuple;
+}
+
+const JAW: IFrame = {
+  position: [-0.03, 0.02, 0],
+  rotation: [0, 0, 0, 1],
+};
+
+/** Each helper's world frame under a jaw frame, posed by `helpers`. */
+function place(
+  rig: IHumanTongueRig,
+  jaw: IFrame,
+  helpers: readonly IAutoMovieHelperPose[] = [],
+): Map<AutoMovieSkinJoint, IFrame> {
+  const locals = AutoMovieEngineSkinning.prepareHelperLocals(rig.helpers)({
+    helpers,
+  });
+  const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([["jaw", jaw]]);
+  rig.helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {
+    const parent: IFrame = frames.get(helper.parent)!;
+    const { translation: t, rotation: r } = locals[i]!;
+    const offset: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+      parent.rotation,
+      [t.x, t.y, t.z],
+    );
+    frames.set(helper.bone, {
+      position: [
+        parent.position[0] + offset[0],
+        parent.position[1] + offset[1],
+        parent.position[2] + offset[2],
+      ],
+      rotation: humanSkeletonMathMultiply(parent.rotation, [r.x, r.y, r.z, r.w]),
+    });
+  });
+  return frames;
+}
+
+/** The tip's world place under a tongue pose, mm. */
+function tipAt(
+  rig: IHumanTongueRig,
+  tongue: IAutoMovieHumanTonguePose,
+): AutoMovieVector3Tuple {
+  const read = humanTonguePosePrepare({
+    skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
+    tongueMotions: rig.motions,
+  });
+  const p = place(rig, JAW, read(tongue)).get("tongueTip")!.position;
+  return [p[0] * 1000, p[1] * 1000, p[2] * 1000];
+}
+
+describe("deriveHumanTongueRig", (): void => {
+  const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
+
+  test("hangs eleven bilateral helpers under the jaw, each after its parent, inside the tongue", (): void => {
+    assert.equal(rig.helpers.length, 11);
+    const seen: Set<AutoMovieSkinJoint> = new Set(["jaw"]);
+    for (const helper of rig.helpers) {
+      assert.ok(seen.has(helper.parent), `${helper.bone} before ${helper.parent}`);
+      seen.add(helper.bone);
+    }
+    const frames = place(rig, JAW);
+    for (const [left, right] of [
+      ["leftTongueBodyMargin", "rightTongueBodyMargin"],
+      ["leftTongueBladeMargin", "rightTongueBladeMargin"],
+    ] as const) {
+      const l = frames.get(left)!.position;
+      const r = frames.get(right)!.position;
+      assert.ok(l[2] < 0, `${left} lies on the person's left`);
+      assert.ok(Math.abs(l[0] - r[0]) < 1e-12 && Math.abs(l[1] - r[1]) < 1e-12);
+      assert.ok(Math.abs(l[2] + r[2]) < 1e-12);
+    }
+    const { tip, back, floor, dorsum } = rest();
+    for (const [bone, frame] of frames) {
+      if (bone === "jaw") continue;
+      const [x, y] = [frame.position[0] * 1000, frame.position[1] * 1000];
+      assert.ok(x > back && x < tip, `${bone} along the tongue at ${x}`);
+      assert.ok(y >= floor && y <= dorsum + 1e-9, `${bone} within its height at ${y}`);
+    }
+    // The chain runs from the root back to the tip forward.
+    const chain = ["tongueRoot", "tongueBody", "tongueBlade", "tongueTip"].map(
+      (bone: string): number => frames.get(bone as AutoMovieSkinJoint)!.position[0],
+    );
+    assert.ok(chain.every((x: number, i: number): boolean => i === 0 || x > chain[i - 1]!));
+  });
+
+  test("rests where its tongue does whatever the jaw's frame and the head's turn", (): void => {
+    const turned: IFrame = {
+      position: [0.01, -0.04, 0],
+      rotation: humanSkeletonMathFromAxisAngle([0, 0, 1], 12),
+    };
+    const a = place(rig, JAW);
+    const b = place(deriveHumanTongueRig(rest(), 7, turned), turned);
+    for (const [bone, frame] of a) {
+      if (bone === "jaw") continue;
+      const other = b.get(bone)!;
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Math.abs(frame.position[k]! - other.position[k]!) < 1e-12, `${bone} place`);
+    }
+  });
+
+  test("moves the tip as each MetaHuman tongue control does", (): void => {
+    const still = tipAt(rig, {});
+    const shift = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple => {
+      const p = tipAt(rig, tongue);
+      return [p[0] - still[0], p[1] - still[1], p[2] - still[2]];
+    };
+    assert.ok(shift({ protrusion: 1 })[0] > 10, "tongueOut slides the tip forward");
+    assert.ok(shift({ protrusion: -1 })[0] < 0, "tongueIn draws it back");
+    assert.ok(shift({ height: 1 })[1] > 5, "tongueUp raises it");
+    assert.ok(shift({ tipElevation: 1 })[1] > 3, "tongueTipUp raises it");
+    assert.ok(shift({ tipElevation: -1 })[1] < -3, "tongueTipDown lowers it");
+    assert.ok(shift({ curl: 1 })[1] > 3, "tongueBendUp curls it up");
+    assert.ok(shift({ press: 1 })[1] > 3, "tonguePress raises it");
+    for (const field of ["lateral", "tipLateral"] as const) {
+      const left = shift({ [field]: 1 });
+      const right = shift({ [field]: -1 });
+      assert.ok(left[2] < -3, `${field} 1 turns it to the person's left`);
+      assert.ok(Math.abs(left[2] + right[2]) < 1e-9, `${field} mirrors`);
+      assert.ok(Math.abs(left[0] - right[0]) < 1e-9 && Math.abs(left[1] - right[1]) < 1e-9);
+    }
+  });
+
+  test("rolls the dorsum toward the person's left at roll 1", (): void => {
+    const read = humanTonguePosePrepare({
+      skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
+      tongueMotions: rig.motions,
+    });
+    const up = (tongue: IAutoMovieHumanTonguePose): AutoMovieVector3Tuple =>
+      humanSkeletonMathRotate(
+        place(rig, JAW, read(tongue)).get("tongueBlade")!.rotation,
+        [0, 1, 0],
+      );
+    assert.ok(up({ roll: 1 })[2] < -0.3);
+    assert.ok(Math.abs(up({ roll: 1 })[2] + up({ roll: -1 })[2]) < 1e-9);
+  });
+
+  test("scales slides with the tongue's length and keeps the angles", (): void => {
+    const long: IHumanTongueRig = deriveHumanTongueRig(rest(2), 0, JAW);
+    assert.equal(long.motions.length, rig.motions.length);
+    rig.motions.forEach((m, i: number): void => {
+      const n = long.motions[i]!;
+      assert.equal(n.joint, m.joint);
+      assert.equal(n.flexion, m.flexion);
+      for (const key of ["x", "y", "z"] as const)
+        assert.ok(Math.abs(n.translation![key] - 2 * m.translation![key]) < 1e-15);
+    });
+  });
+
+  test("ranges each helper over every field's full motion", (): void => {
+    for (const m of rig.motions) {
+      const helper = rig.helpers.find((h: IAutoMovieHelperBone): boolean => h.bone === m.joint)!;
+      for (const key of ["flexion", "abduction", "twist"] as const) {
+        const range = helper.constraint[key];
+        if (m[key] === 0) continue;
+        assert.ok(range !== null && m[key] >= range.min && m[key] <= range.max, `${m.joint} ${key}`);
+      }
+      for (const key of ["x", "y", "z"] as const) {
+        const v: number = m.translation![key];
+        assert.ok(v >= helper.slide!.min[key] && v <= helper.slide!.max[key], `${m.joint} slide ${key}`);
+      }
+    }
+  });
+
+  test("binds ARKit tongueOut to the tongue helpers, sliding the tip out", (): void => {
+    assert.ok(rig.expressionJoints.length > 0);
+    assert.ok(rig.expressionJoints.every((j) => j.channel === "tongueOut"));
+    const helpers = rig.expressionJoints.map((j) => ({
+      bone: j.joint as IAutoMovieHelperPose["bone"],
+      flexion: j.flexion,
+      abduction: j.abduction,
+      twist: j.twist,
+      translation: j.translation ?? null,
+    }));
+    const tip = place(rig, JAW, helpers).get("tongueTip")!.position;
+    const still = place(rig, JAW).get("tongueTip")!.position;
+    assert.ok(tip[0] - still[0] > 0.01);
+    assert.ok(Math.abs(tip[2] - still[2]) < 1e-12, "tongueOut stays on the midline");
+  });
+
+  test("weighs every tongue point bilaterally, the tip to the tip and the root to the root", (): void => {
+    const { back, tip, dorsum } = rest();
+    const sample = (share: number, y: number, z: number): Map<AutoMovieSkinJoint, number> =>
+      rig.weigh([(back + share * (tip - back)) / 1000, y / 1000, z / 1000]);
+    const top = (weights: Map<AutoMovieSkinJoint, number>): AutoMovieSkinJoint =>
+      [...weights].sort((a, b) => b[1] - a[1])[0]![0];
+    for (const share of [0.05, 0.3, 0.5, 0.7, 0.95])
+      for (const [y, z] of [
+        [dorsum * 0.5, 4],
+        [dorsum * 0.8, 1],
+        [dorsum * 0.3, 7],
+      ] as const) {
+        const left = sample(share, y, -z);
+        const right = sample(share, y, z);
+        assert.ok([...left.values()].some((w: number): boolean => w > 0));
+        for (const [joint, w] of left) {
+          const mirror = joint.startsWith("left")
+            ? (joint.replace(/^left/, "right") as AutoMovieSkinJoint)
+            : joint.startsWith("right")
+              ? (joint.replace(/^right/, "left") as AutoMovieSkinJoint)
+              : joint;
+          assert.ok(Math.abs((right.get(mirror) ?? 0) - w) < 1e-12, `${joint} mirrors at ${share}`);
+        }
+      }
+    assert.equal(top(sample(0.97, dorsum * 0.3, 0.5)), "tongueTip");
+    assert.ok(["jaw", "tongueRoot"].includes(top(sample(0.02, dorsum * 0.4, 1))));
+  });
+});

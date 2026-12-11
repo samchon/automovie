@@ -20,6 +20,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
@@ -33,12 +34,14 @@ import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -97,6 +100,32 @@ export function prepareHumanSkin(
     root: null,
     joints: [],
   });
+  // The tongue's helpers ride the jaw, as MetaHuman's tongue joints ride
+  // FACIAL_C_TeethLower.
+  const jawRest: IAutoMovieResolvedBone = restBones.find(
+    (b: IAutoMovieResolvedBone): boolean => b.bone === "jaw",
+  )!;
+  const tongue: IHumanTongueRig = deriveHumanTongueRig(
+    mouth.tongue,
+    jaw.headTurn,
+    {
+      position: [
+        jawRest.worldPosition.x,
+        jawRest.worldPosition.y,
+        jawRest.worldPosition.z,
+      ],
+      rotation: [
+        jawRest.worldRotation.x,
+        jawRest.worldRotation.y,
+        jawRest.worldRotation.z,
+        jawRest.worldRotation.w,
+      ],
+    },
+  );
+  const skeleton: IAutoMovieSkeleton = {
+    ...rig.skeleton,
+    helpers: [...(rig.skeleton.helpers ?? []), ...tongue.helpers],
+  };
   lap("skeleton");
 
   const vertexCount: number = mesh.positions.length / 3;
@@ -403,6 +432,7 @@ export function prepareHumanSkin(
       twist: channel.twist,
     }),
   );
+  expressionJoints.push(...tongue.expressionJoints);
   lap("faceUnits");
 
   // Independent eye globe meshes attached rigidly to leftEye / rightEye.
@@ -452,7 +482,13 @@ export function prepareHumanSkin(
         : piece.name.startsWith("mouth.gum.")
           ? "human.gingiva"
           : "human.tongue",
-      mesh: skinnedMesh(piece, bone, method, bone === "jaw" ? slides : []),
+      mesh: skinnedMesh(
+        piece,
+        bone,
+        method,
+        bone === "jaw" ? slides : [],
+        piece.name === "mouth.tongue" ? tongue.weigh : null,
+      ),
     };
   });
   // The lining, the band behind the rim and the oral sac, is mucosa: its
@@ -532,7 +568,7 @@ export function prepareHumanSkin(
     origin: "generated",
     asset: null,
     parts,
-    skeleton: rig.skeleton,
+    skeleton,
     expressionJoints,
     body: null,
     materials: [
@@ -650,7 +686,7 @@ export function prepareHumanSkin(
   const prepared: IAutoMovieHumanPreparedSkin = {
     revision,
     stages,
-    skeleton: rig.skeleton,
+    skeleton,
     jointAxes: rig.jointAxes,
     restFrames: rig.restFrames,
     restBones,
@@ -667,7 +703,7 @@ export function prepareHumanSkin(
         ((incisorShift("jawRight", 2) - incisorShift("jawLeft", 2)) / 2) *
         1000,
     },
-    tongueMotions: [],
+    tongueMotions: tongue.motions,
     discardedWeightStats,
     coordinate(vertex: number): IAutoMovieHumanMaterialCoordinate {
       return {
@@ -753,8 +789,9 @@ interface IMouthSlide {
 const SIGNIFICANT_SHIFT_METRES: number = 1e-5;
 
 /**
- * A mouth piece's rest mesh skinned wholly to its bone, with smooth normals and
- * a target per slide that shifts every vertex alike.
+ * A mouth piece's rest mesh skinned to its bone, or to the joints `weigh`
+ * gives each vertex, with smooth normals and a target per slide that shifts
+ * every vertex alike.
  */
 function skinnedMesh(
   piece: {
@@ -764,19 +801,37 @@ function skinnedMesh(
   bone: "head" | "jaw",
   method: "linear" | "dual-quaternion",
   slides: readonly IMouthSlide[],
+  weigh: ((point: readonly number[]) => Map<AutoMovieSkinJoint, number>) | null,
 ): IAutoMovieMesh {
   const positions: number[] = Array.from(piece.positions);
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
+  const joints: AutoMovieSkinJoint[] = [bone];
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
-  for (let v: number = 0; v < count; ++v) weights[4 * v] = 1;
+  for (let v: number = 0; v < count; ++v) {
+    if (weigh === null) {
+      weights[4 * v] = 1;
+      continue;
+    }
+    const binding: IAutoMovieHumanSkinWeightBinding =
+      truncateAndNormalizeWeights(
+        weigh(positions.slice(3 * v, 3 * v + 3)),
+        bone,
+      );
+    for (let k: number = 0; k < 4; ++k) {
+      let index: number = joints.indexOf(binding.joints[k]);
+      if (index === -1) index = joints.push(binding.joints[k]) - 1;
+      boneIndices[4 * v + k] = index;
+      weights[4 * v + k] = binding.weights[k];
+    }
+  }
   return {
     positions,
     normals: computeSmoothNormals(positions, indices),
     uvs: null,
     indices,
-    skin: { joints: [bone], boneIndices, weights, method },
+    skin: { joints, boneIndices, weights, method },
     ...(slides.length === 0
       ? {}
       : {

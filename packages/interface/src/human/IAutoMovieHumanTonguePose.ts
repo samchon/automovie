@@ -7,7 +7,9 @@
  * so 0 is the resting tongue and 1 the control's full motion.
  *
  * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1), the
- * `CTRL_expressions.tongue*` raw controls of `data/dna_files/Ada.dna`.
+ * `CTRL_expressions.tongue*` raw controls of `data/dna_files/Ada.dna`; the
+ * MetaHuman archetype face (`SKM_Face.dna`), whose controls the curl and roll
+ * names follow.
  */
 export interface IAutoMovieHumanTonguePose {
   /**
@@ -51,8 +53,8 @@ export interface IAutoMovieHumanTonguePose {
   tipLateral?: number;
 
   /**
-   * The blade curled up and back, `tongueRollUp` at 1, or down and under,
-   * `tongueRollDown` at -1.
+   * The blade curled up and back, `tongueBendUp` at 1 (Ada's `tongueRollUp`),
+   * or down and under, `tongueBendDown` at -1.
    *
    * Accepted range [-1, 1].
    */
@@ -60,7 +62,8 @@ export interface IAutoMovieHumanTonguePose {
 
   /**
    * The tongue rolled about its long axis until the dorsum faces the person's
-   * left, `tongueRollLeft` at 1, or right, `tongueRollRight` at -1.
+   * left, `tongueTwistLeft` at 1 (Ada's `tongueRollLeft`), or right,
+   * `tongueTwistRight` at -1.
    *
    * Accepted range [-1, 1].
    */

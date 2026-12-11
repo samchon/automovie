@@ -17,11 +17,28 @@ A MetaHuman value only parameterizes a logic an open source states. The logic co
 | Law | Logic | MetaHuman values |
 | --- | --- | --- |
 | `HUMAN_JAW_METAHUMAN` | MPFB2's `jaw` bone is one hinge under `head`. `faceunits01`'s `jawOpen` turns HM08's lower teeth 20.7 degrees about one centre, 19 mm below and 10 mm in front of the `jaw` bone's head, the condyle. Its `jawForward`, `jawLeft` and `jawRight` slide them 8.4, 7.9 and 7.9 mm (Horn's fit of the lower teeth, [horn-1987-absolute-orientation.md](horn-1987-absolute-orientation.md)). Mehl 2025 places the centre of rotation of an opening below the condyle ([mehl-2025-jaw-centre-of-rotation.md](mehl-2025-jaw-centre-of-rotation.md)). | `FACIAL_C_Jaw` from the eyes and the lower incisors' edge (`pt_tooth_lower`); its turn and slide under `jawOpen` (22.2 degrees, 4.0 mm forward and 2.7 mm down), `jawLeft` and `jawFwd`. The hinge's centre is the fixed point of `jawOpen`'s turn and slide; each channel's turn about it and the slide it leaves come from the same values. |
+| `HUMAN_TONGUE_METAHUMAN` | RigLogic moves each joint by the sum of its controls' joint rows at their weights (DNA Calibration `BehaviorReader.h`, the joint groups), and linear blend skinning weighs each vertex on the joints its weights name. | The eleven tongue joints under `FACIAL_C_TeethLower`: their places in tongue coordinates (station along the tip's 51.1 mm to the furthest-back skinned point, lateral and vertical shares of the section), their rest turns about +Z (30, 0, -15 and -20 degrees down the chain), the separable means of the tongue's weights by tenth of station and eighth of phase, and the rows of the seventeen `CTRL_expressions.tongue*` controls. ARKit `TongueOut` sets `tongueOut` 0.769, `tongueDown` 0.826 and `tongueWide` 0.628. |
 
 ## Use
 
 `deriveHumanJawRig` carries MetaHuman's head onto a Human's by the similarity of the eyes' midpoint and the lower incisors' edge, then places the jaw joint and the channels' motions as the table states. On F1 the joint stands 14.2 mm below the condyle, which MPFB2's `jaw` head carries through the face's thin-plate spline. `faceunits01`'s own centre stands 18.8 mm below it, and Mehl's adults stand 19.8 to 44.8 mm below theirs at full opening. MetaHuman's `jawOpen` opens 22 degrees, about half of a full opening. The joint's turn carries the lower teeth, and the targets carry the slides and the skin's shape beyond the turn.
 
+`deriveHumanTongueRig` places a helper per tongue joint in the Human's resting tongue sections at the joint's tongue coordinates, turns its rest frame by the joint's and the head's turn, and moves it by the joint's rows, each slide scaled by the tongue's length over MetaHuman's 45.05 mm in `HUMAN_MOUTH_PRIOR_TONGUE`'s definition. The tongue pose fields answer the archetype's controls:
+
+| Field | 1 | -1 |
+| --- | --- | --- |
+| `protrusion` | `tongueOut` | `tongueIn` |
+| `height` | `tongueUp` | `tongueDown` |
+| `lateral` | `tongueLeft` | `tongueRight` |
+| `tipElevation` | `tongueTipUp` | `tongueTipDown` |
+| `tipLateral` | `tongueTipLeft` | `tongueTipRight` |
+| `curl` | `tongueBendUp` (Ada's `tongueRollUp`) | `tongueBendDown` |
+| `roll` | `tongueTwistLeft` (Ada's `tongueRollLeft`) | `tongueTwistRight` |
+| `width` | `tongueWide` | `tongueNarrow` |
+| `press` | `tonguePress` | none |
+
+`tongueRoll`, `tongueThick` and `tongueThin` have no field.
+
 ## Limits
 
-One rig, the archetype: the identity of any one MetaHuman, Ada's included, is not measured. The archetype's two sides differ by 0.56 mm in `jawOpen`'s slide. The law drops that difference, because a Human's sides are mirror images.
+One rig, the archetype: the identity of any one MetaHuman, Ada's included, is not measured. The archetype's two sides differ by 0.56 mm in `jawOpen`'s slide. The law drops that difference, because a Human's sides are mirror images. The tongue's laws are the mean of its left and mirrored right joints and rows, and ARKit `TongueOut`'s `tongueRight` 0.07 is dropped for the same reason.

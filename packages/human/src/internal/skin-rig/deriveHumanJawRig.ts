@@ -178,6 +178,7 @@ export function deriveHumanJawRig(
     pivot: [pivot[0] / 1000, pivot[1] / 1000, 0],
     incisor: [incisor[0] / 1000, incisor[1] / 1000, 0],
     facialJaw: [facial[0] / 1000, facial[1] / 1000, facial[2] / 1000],
+    headTurn: Math.atan2(kb, ka) * DEGREES,
     reach: reach / 1000,
     flexionLimit: 2 * Math.asin(OPENING / (2 * reach)) * DEGREES,
     channels,
