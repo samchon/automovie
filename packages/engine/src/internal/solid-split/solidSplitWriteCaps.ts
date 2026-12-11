@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMoviePlanarPoint,
   IAutoMovieRegionTriangulation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { AutoMovieEnginePlanarArea } from "../../geometry/AutoMovieEnginePlanarArea";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
@@ -14,6 +17,26 @@ import type { ISolidSplitMeshWriter } from "./ISolidSplitMeshWriter";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 import { solidSplitPrepareProjection } from "./solidSplitPrepareProjection";
 
+/** Two orientations of a prepared cap and their shared triangulation. */
+interface ICap {
+  front: ISolidSplitVertex[];
+  back: ISolidSplitVertex[];
+  triangles: readonly number[];
+}
+
+function capPlan(
+  outer: readonly IAutoMoviePlanarPoint[],
+  holes: readonly (readonly IAutoMoviePlanarPoint[])[],
+): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
+  try {
+    return { success: true, value: triangulateRegion(outer, holes, "solid split cap") };
+  } catch (error: unknown) {
+    return refuseGeometry("mesh", error instanceof Error ? error.message : String(error), {
+      path: "$output.cap",
+    });
+  }
+}
+
 /** Walk directed rims, group holes and share one cap plan across the outputs. */
 export function solidSplitWriteCaps(
   boundary: ReadonlyMap<string, ISolidSplitBoundaryEdge>,
@@ -21,7 +44,7 @@ export function solidSplitWriteCaps(
   origin: IAutoMovieVector3,
   negative: ISolidSplitMeshWriter,
   positive: ISolidSplitMeshWriter,
-): void {
+): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
   const project: (point: IAutoMovieVector3) => IAutoMoviePlanarPoint =
     solidSplitPrepareProjection(normal, origin);
   const white: IAutoMovieVector3 | undefined =
@@ -39,7 +62,10 @@ export function solidSplitWriteCaps(
     do {
       const edge: ISolidSplitBoundaryEdge | undefined = boundary.get(current);
       if (edge === undefined || seen.has(current))
-        throw new Error("A solid split section does not form disjoint closed rims.");
+        return refuseGeometry("mesh", "A solid split section does not form disjoint closed rims.", {
+          path: "$output.rim",
+          value: current,
+        });
       vertices.push(edge.from);
       seen.add(current);
       current = edge.end;
@@ -68,23 +94,23 @@ export function solidSplitWriteCaps(
         contour.parent = candidate;
     const outer: boolean = contour.parent === undefined || contour.parent.area < 0;
     if (contour.area === 0 || (contour.area > 0) !== outer)
-      throw new Error("A solid split section has inconsistent rim winding.");
+      return refuseGeometry("mesh", "A solid split section has inconsistent rim winding.", {
+        path: "$output.rim",
+        value: contour.area,
+      });
   }
   const reverse: IAutoMovieVector3 | null =
     capNormal === null ? null : { x: -normal.x, y: -normal.y, z: -normal.z };
+  const caps: ICap[] = [];
   for (const outer of contours) {
     if (outer.area < 0) continue;
     const holes: ISolidSplitContour[] = contours.filter(
       (candidate: ISolidSplitContour): boolean => candidate.parent === outer,
     );
-    const plan: IAutoMovieRegionTriangulation =
-      triangulateRegion(
-        outer.points,
-        holes.map(
-          (hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points,
-        ),
-        "solid split cap",
-      );
+    const loops = holes.map((hole: ISolidSplitContour): readonly IAutoMoviePlanarPoint[] => hole.points);
+    const prepared = capPlan(outer.points, loops);
+    if (!prepared.success) return prepared;
+    const plan = prepared.value;
     const source: ISolidSplitVertex[] = [
       ...outer.vertices,
       ...holes.flatMap((hole: ISolidSplitContour): readonly ISolidSplitVertex[] => hole.vertices),
@@ -105,12 +131,15 @@ export function solidSplitWriteCaps(
         normal: reverse,
       }),
     );
-    for (let i: number = 0; i < plan.triangles.length; i += 3) {
-      const a: number = plan.triangles[i]!;
-      const b: number = plan.triangles[i + 1]!;
-      const c: number = plan.triangles[i + 2]!;
+    caps.push({ front, back, triangles: plan.triangles });
+  }
+  for (const { front, back, triangles } of caps)
+    for (let i: number = 0; i < triangles.length; i += 3) {
+      const a: number = triangles[i]!;
+      const b: number = triangles[i + 1]!;
+      const c: number = triangles[i + 2]!;
       negative.triangle(front[a]!, front[b]!, front[c]!);
       positive.triangle(back[a]!, back[c]!, back[b]!);
     }
-  }
+  return { success: true, value: null };
 }
