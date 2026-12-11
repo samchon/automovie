@@ -52,8 +52,7 @@ export function prepareArmWrestleRole(
     });
   for (const [phase, time] of Object.entries(timing))
     AutoMovieMotionHumanRefusal.Bound.above(`timing.${phase}`, time, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.above("pin", pin, 0, "deg");
-  AutoMovieMotionHumanRefusal.Bound.within("pin", pin, 0, 90, "deg");
+  AutoMovieMotionHumanRefusal.Bound.within("pin", pin, 0, 90, "deg", "minimum");
   AutoMovieMotionHumanRefusal.Bound.within("sway", sway, 0, pin, "deg");
   const pads: Readonly<Record<IAutoMovieMotionHumanArmWrestle.Role, IAutoMovieMotionHumanArmWrestle.IParamsPad>> = role === "winner"
     ? { winner: params.pad ?? params.surface, loser: params.partnerPad ?? params.surface }
@@ -241,7 +240,9 @@ export function prepareArmWrestleRole(
     end,
     events: [],
     contacts: [
-      ...context.entry.supports.map((each) => ({ ...each, start: 0, end: 1 })),
+      ...context.entry.supports
+        .filter(({ part }) => part !== "rightHand" && part !== "rightLowerArm" && part !== "rightUpperArm")
+        .map((each) => ({ ...each, start: 0, end: 1 })),
       { kind: "bear", part: "rightLowerArm", support: bearing.support, material: bearing.material,
         start: atSet / end, end: release / end },
       { kind: "grip", part: "rightHand", support: { kind: "person", type: "bone", bone: "rightHand", subject: partner },
