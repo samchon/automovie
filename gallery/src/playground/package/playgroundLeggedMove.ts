@@ -17,6 +17,7 @@ import type {
 import { AutoMovieMotionLegged } from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 
 /**
@@ -103,10 +104,11 @@ export namespace playgroundLeggedMove {
     prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   } {
-    const planned: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-    if (!planned.success)
-      throw new Error(`${subject}: ${planned.axis} ${planned.reason}; ${planned.fix}`);
+    const planned: IAutoMovieMotionTrajectory.IPlan =
+      PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+        subject,
+      );
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = {
       ...archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal),
       id: subject,
@@ -128,7 +130,7 @@ export namespace playgroundLeggedMove {
         mass: animal.properties.mass,
         ...(dimensions.tempo === undefined ? {} : { tempo: dimensions.tempo }),
       },
-      trajectory: planned.plan,
+      trajectory: planned,
       entity,
       neck: "neck",
     });

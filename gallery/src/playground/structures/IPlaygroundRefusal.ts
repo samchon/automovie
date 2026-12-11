@@ -1,8 +1,11 @@
-import type { IAutoMovieArchetypeError, IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieConstraintError,
+  IAutoMovieMotionError,
+} from "@automovie/interface";
 
 /**
- * Why the packages refused a take, including any located motion or archetype
- * findings they supplied.
+ * Why the packages refused a take, including any located SDK findings.
  *
  * Package refusals retain their original text. A missing prepared action has
  * kind `dependency` and names the action. Other runtime errors have kind
@@ -40,7 +43,7 @@ export interface IPlaygroundRefusal {
   fix: string;
 
   /** The SDK's located findings when preparation returned a failed result. */
-  errors?: readonly (IAutoMovieArchetypeError | IAutoMovieMotionError)[];
+  errors?: readonly (IAutoMovieArchetypeError | IAutoMovieConstraintError | IAutoMovieMotionError)[];
 
   /**
    * Where a runtime error of kind `error` was thrown, as its stack reads, for

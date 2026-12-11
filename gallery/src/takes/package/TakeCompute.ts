@@ -20,6 +20,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
 import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
+import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundObjects } from "../../playground/package/PlaygroundObjects";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -432,6 +433,22 @@ export namespace TakeCompute {
       return motionRefusal(error);
     if (error instanceof PlaygroundMotionRefusal)
       return motionRefusals(error.errors, error.message);
+    if (error instanceof PlaygroundConstraintRefusal) {
+      const first = error.errors[0]!;
+      return {
+        kind: first.kind,
+        message: error.message,
+        performer: first.location?.subject ?? error.subject,
+        act: first.location?.act ?? "",
+        instance: first.location?.instance ?? 0,
+        axis: first.path,
+        value: first.value,
+        feasible: first.feasible === null ? null : AutoMovieMotionHumanRefusal.describe(first.feasible),
+        alternatives: [],
+        fix: first.fix,
+        errors: error.errors,
+      };
+    }
     if (error instanceof ArchetypeRegistry.ConstructionRefusal) {
       const first = error.errors[0]!;
       return {

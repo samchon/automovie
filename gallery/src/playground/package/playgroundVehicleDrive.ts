@@ -8,12 +8,11 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
-  IAutoMovieMotionTrajectoryFailure,
-  IAutoMovieMotionVehicleDrive,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 import { AutoMovieMotionVehicle } from "@automovie/motions";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 /**
  * Drive a vehicle archetype along a trajectory by the vehicle law
@@ -31,6 +30,7 @@ import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
  * @param model The vehicle archetype at rest.
  * @param vehicle Its vehicle sheet, such as `AutoMovieArchetypeCar.vehicle`'s.
  * @param trajectory The trajectory its root follows.
+ * @param subject The placed subject named in a refusal.
  * @returns The ride reader.
  * @throws {Error} With the refusal's reason and fix when the trajectory or the
  *   vehicle law refuses it.
@@ -39,15 +39,18 @@ export function playgroundVehicleDrive(
   model: IAutoMovieModel,
   vehicle: IAutoMovieVehicle,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+  subject: string,
 ): ArchetypeRegistry.IRide {
-  const planned: IAutoMovieMotionTrajectory.IResult =
-    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-  if (!planned.success) throw refusal(model, planned);
+  const planned: IAutoMovieMotionTrajectory.IPlan =
+    PlaygroundConstraintRefusal.read(
+      AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+      subject,
+    );
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
-  const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
-    AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: planned.plan });
-  if (!driven.success) throw refusal(model, driven);
-  const plan: IAutoMovieMotionEntityPlan<string> = driven.plan;
+  const plan: IAutoMovieMotionEntityPlan<string> = PlaygroundConstraintRefusal.read(
+    AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: planned }),
+    subject,
+  );
   return {
     at: (seconds: number): ArchetypeRegistry.ISample => {
       const pose: IAutoMovieMotionPose<string> = plan.pose(seconds);
@@ -69,16 +72,4 @@ export function playgroundVehicleDrive(
       }),
     ),
   };
-}
-
-/*
- * A refusal as the error the playground reports, naming the vehicle.
- */
-function refusal(
-  model: IAutoMovieModel,
-  failure: IAutoMovieMotionTrajectoryFailure,
-): Error {
-  return new Error(
-    `${model.id}: ${failure.axis} ${failure.reason}; ${failure.fix}`,
-  );
 }

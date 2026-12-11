@@ -11,6 +11,7 @@ import type { IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/
 import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
 
@@ -36,10 +37,9 @@ export function playgroundEntityGroupLaw(
         start: plan.start,
         end: plan.end,
       });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
       return [
         playgroundEntityLaw.bind(horse, plan, prepared, restLinks),
-        playgroundEntityLaw.bind(cart, result.plan),
+        playgroundEntityLaw.bind(cart, PlaygroundConstraintRefusal.read(result, law.subjects[1]!)),
       ];
     }
     case "AutoMovieMotionFlock.plan": {
@@ -112,11 +112,13 @@ export function playgroundEntityGroupLaw(
       const result = AutoMovieMotionTraffic.street({
         ...rest,
         vehicles,
-        lanes: lanes.map(({ trajectory, ...lane }) => {
-          const timed = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-          if (!timed.success) throw new Error(`${timed.axis}: ${timed.fix}`);
-          return { ...lane, trajectory: timed.plan };
-        }),
+        lanes: lanes.map(({ trajectory, ...lane }, index) => ({
+          ...lane,
+          trajectory: PlaygroundConstraintRefusal.read(
+            AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+            `lanes[${index}]`,
+          ),
+        })),
       });
       if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
       return result.value.map((plan, index) => fromFrame(plan, {

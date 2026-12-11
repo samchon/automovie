@@ -44,6 +44,7 @@ import {
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 import { playgroundSail } from "./playgroundSail";
 
@@ -61,9 +62,11 @@ export function playgroundEntityLaw(
       return draw(model, unwrap(AutoMovieMotionAircraft.flight({ ...law.params, entity: shape() })));
     case "AutoMovieMotionAircraft.along": {
       const { trajectory, ...input } = law.params;
-      const result = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-      if (!result.success) throw refusal(result);
-      return draw(model, unwrap(AutoMovieMotionAircraft.along({ ...input, entity: shape(), plan: result.plan })));
+      const plan = PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+        object.subject,
+      );
+      return draw(model, unwrap(AutoMovieMotionAircraft.along({ ...input, entity: shape(), plan })));
     }
     case "AutoMovieMotionBird.flight":
       return draw(model, unwrap(AutoMovieMotionBird.flight({ ...law.params, entity: shape() })));
@@ -75,8 +78,10 @@ export function playgroundEntityLaw(
     }
     case "AutoMovieMotionBird.walk": {
       const { trajectory, ...input } = law.params;
-      const road = AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory);
-      if (!road.success) throw refusal(road);
+      const road = PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+        object.subject,
+      );
       const bird = model as ReturnType<typeof AutoMovieArchetypeBird.create>;
       const entity: IAutoMovieEntity = {
         ...AutoMovieArchetypeBird.entity(bird),
@@ -86,7 +91,7 @@ export function playgroundEntityLaw(
       const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
       const knee: number = rest.leftKnee!.position.y;
       const result = AutoMovieMotionBird.walk({
-        ...input, entity, trajectory: road.plan,
+        ...input, entity, trajectory: road,
         body: { withers: knee, hip: knee }, reference: knee,
       });
       return draw(model, PlaygroundMotionRefusal.read(result).plan, prepared, rest);
@@ -172,15 +177,17 @@ export function playgroundEntityLaw(
       if (object.producer !== "createCar") throw new Error(`${law.name} needs a car`);
       const car = model as ReturnType<typeof AutoMovieArchetypeCar.create>;
       const vehicle = AutoMovieArchetypeCar.vehicle(car);
-      const route = AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory);
-      if (!route.success) throw refusal(route);
-      const props = { entity: shape(), vehicle, trajectory: route.plan };
+      const trajectory = PlaygroundConstraintRefusal.read(
+        AutoMovieEngineMotionTrajectoryPlanner.plan(law.params.trajectory),
+        object.subject,
+      );
+      const props = { entity: shape(), vehicle, trajectory };
       const result = law.name === "AutoMovieMotionVehicle.drift"
         ? AutoMovieMotionVehicle.drift({ ...props, slide: law.params.slide })
         : law.name === "AutoMovieMotionVehicle.skid"
           ? AutoMovieMotionVehicle.skid({ ...props, slide: law.params.slide })
           : AutoMovieMotionVehicle.handbrakeTurn({ ...props, slide: law.params.slide });
-      return draw(model, unwrap(result));
+      return draw(model, PlaygroundConstraintRefusal.read(result, object.subject));
     }
     case "AutoMovieMotionInvertebrate.insectWings": {
       const { wings, end } = law.params;

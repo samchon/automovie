@@ -289,7 +289,7 @@ const RIDE_BUILDERS: Readonly<
     ) => ArchetypeRegistry.IRide
   >
 > = {
-  createCar: (model, trajectory) => {
+  createCar: (model, trajectory, subject) => {
     const car = model as Parameters<
       typeof archetypes.AutoMovieArchetypeCar.vehicle
     >[0];
@@ -297,9 +297,10 @@ const RIDE_BUILDERS: Readonly<
       car,
       archetypes.AutoMovieArchetypeCar.vehicle(car),
       trajectory,
+      subject,
     );
   },
-  createBicycle: (model, trajectory) => {
+  createBicycle: (model, trajectory, subject) => {
     const bicycle = model as Parameters<
       typeof archetypes.AutoMovieArchetypeBicycle.vehicle
     >[0];
@@ -307,9 +308,10 @@ const RIDE_BUILDERS: Readonly<
       bicycle,
       archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
       trajectory,
+      subject,
     );
   },
-  createMotorcycle: (model, trajectory) => {
+  createMotorcycle: (model, trajectory, subject) => {
     const machine = model as Parameters<
       typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
     >[0];
@@ -317,6 +319,7 @@ const RIDE_BUILDERS: Readonly<
       machine,
       archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
       trajectory,
+      subject,
     );
   },
   createHorse: (model, trajectory, subject) =>

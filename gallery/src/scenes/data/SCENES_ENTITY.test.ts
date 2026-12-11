@@ -95,6 +95,43 @@ test("a refused stock pose names the placed animal and authored key", (): void =
   }]);
 });
 
+/** Preserve independent route constraints through the take worker. */
+test("a malformed road names its car and both authored constraints", (): void => {
+  const scene = SCENES_ENTITY.find(({ id }) => id === "entity-vehicle-drift");
+  const composition = scene?.composition;
+  const motion = composition?.entityMotion;
+  const law = motion?.laws[0];
+  assert.ok(composition && motion && law?.name === "AutoMovieMotionVehicle.drift");
+  const { response } = TakeCompute.answer({
+    kind: "take",
+    id: 38,
+    fps: 12,
+    composition: {
+      ...composition,
+      entityMotion: {
+        ...motion,
+        laws: [{
+          ...law,
+          params: {
+            ...law.params,
+            trajectory: { ...law.params.trajectory, legs: [], cruise: 0 },
+          },
+        }],
+      },
+    },
+  });
+  assert.ok(response.kind === "refusal");
+  assert.equal(response.refusal.performer, law.subject);
+  assert.equal(response.refusal.axis, "$input.trajectory.legs");
+  assert.deepEqual(
+    response.refusal.errors?.map(({ domain, path, value }) => [domain, path, value]),
+    [
+      ["constraint", "$input.trajectory.legs", 0],
+      ["constraint", "$input.trajectory.cruise", 0],
+    ],
+  );
+});
+
 /** Each prepared composition can be sampled through the actual take entry point. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];
