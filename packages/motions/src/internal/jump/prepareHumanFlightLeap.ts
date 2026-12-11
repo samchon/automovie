@@ -24,6 +24,7 @@ import {
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import type { ISeatedLeap } from "./ISeatedLeap";
@@ -106,14 +107,21 @@ export function prepareHumanFlightLeap<Instant extends string>(
     feet.right,
     true,
   );
-  const fitted: IAutoMoviePose = prepareResolveHumanPosture(body)({
-    ...posture,
-    limbs: { leftLeg: left(posture), rightLeg: right(posture) },
-  }).pose;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const fitted: IAutoMovieResult<IAutoMoviePose, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMoviePose =>
+      resolve({
+        ...posture,
+        limbs: { leftLeg: left(posture), rightLeg: right(posture) },
+      }).pose,
+      time,
+    );
+  if (!fitted.success) return fitted;
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
-  for (const joint of fitted.joints)
+  for (const joint of fitted.value.joints)
     joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   const landing = prepareFlightLandingPart(
     context,

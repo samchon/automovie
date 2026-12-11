@@ -33,6 +33,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
@@ -221,8 +222,14 @@ export function prepareHumanFlightOneFootSupport(
   let terminal: IAutoMoviePose | undefined;
   let compressed: IAutoMovieResolvedBones | undefined;
   for (const time of [start, course.bottom, end]) {
-    // The ordinary limb fit already admits its exact reach before solving.
-    terminal = resolve(read(time)).pose;
+    const fitted: IAutoMovieResult<IAutoMoviePose, IAutoMovieMotionError, null> =
+      readHumanValidation(
+        context,
+        (): IAutoMoviePose => resolve(read(time)).pose,
+        time,
+      );
+    if (!fitted.success) return fitted;
+    terminal = fitted.value;
     const displayed: IAutoMovieResolvedBones = bonesAt(terminal);
     if (time === course.bottom) compressed = displayed;
     const pivot: boolean = !landing && time >= course.bottom;
