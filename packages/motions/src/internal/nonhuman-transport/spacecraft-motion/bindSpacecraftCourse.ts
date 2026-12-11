@@ -1,5 +1,5 @@
 import type { IAutoMovieEngineKernelError, IAutoMovieEngineMotionPlan, AutoMovieEngineMotionOrbit } from "@automovie/engine";
-import type { IAutoMovieEntity, IAutoMovieErrorLocation, IAutoMovieMotionEntityPlan, IAutoMovieQuaternion } from "@automovie/interface";
+import type { IAutoMovieEntity, IAutoMovieErrorLocation, IAutoMovieMotionEntityPlan, IAutoMovieQuaternion, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
@@ -8,7 +8,11 @@ import { holdEntityPlan } from "../holdEntityPlan";
 /** Bind the original plan or retain the available entry without changing admission. */
 export function bindSpacecraftCourse<Link extends string>(
   entity: IAutoMovieEntity<Link>,
-  motion: IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionPlan, AutoMovieEngineMotionOrbit.RefusalKind>,
+  motion: IAutoMovieResult<
+    IAutoMovieEngineMotionPlan,
+    IAutoMovieEngineKernelError<AutoMovieEngineMotionOrbit.RefusalKind>,
+    null
+  >,
   entry?: IAutoMovieErrorLocation,
   rotation?: () => IAutoMovieQuaternion,
 ): AutoMovieMotionSpacecraft.IResult<Link> {
