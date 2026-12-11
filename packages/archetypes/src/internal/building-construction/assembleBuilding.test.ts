@@ -7,7 +7,12 @@ import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovi
 
 import { assembleBuilding } from "./assembleBuilding";
 import { buildingFrame } from "./buildingFrame";
-import { buildingPlans } from "./buildingPlans";
+import { buildingPlans as prepareBuildingPlans } from "./buildingPlans";
+import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
+
+function buildingPlans(props: Parameters<typeof prepareBuildingPlans>[0]): IBuildingPlansPlan {
+  return requireArchetypeFixture(prepareBuildingPlans(props));
+}
 
 function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IContext {
   return {

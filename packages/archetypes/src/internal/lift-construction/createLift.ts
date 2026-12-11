@@ -51,7 +51,7 @@ export function createLift(
     );
     if (!placed.success) return { ...placed, warnings: [...(admitted.warnings ?? []), ...(placed.warnings ?? [])] };
     const stops: ILiftStopHeightsStop[] = placed.value;
-    const built: IBuildLiftEnvironmentResult = buildLiftEnvironment({
+    const built = buildLiftEnvironment({
       context,
       car,
       stops,
@@ -59,19 +59,22 @@ export function createLift(
       landingDepth: props.landingDepth,
       first: props.schedule[0]!,
     });
+    const warnings = [...(admitted.warnings ?? []), ...(placed.warnings ?? []), ...(built.warnings ?? [])];
+    if (!built.success) return { ...built, warnings };
+    const assembly: IBuildLiftEnvironmentResult = built.value;
     const lowered =
       AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
-        built.environment,
+        assembly.environment,
       );
-    const warnings = [...(admitted.warnings ?? []), ...(placed.warnings ?? []), ...(lowered.warnings ?? [])];
-    if (!lowered.success) return { ...lowered, warnings };
+    const findings = [...warnings, ...(lowered.warnings ?? [])];
+    if (!lowered.success) return { ...lowered, warnings: findings };
     const value: IAutoMovieEnvironmentContribution = {
       ...lowered.value,
-      anchors: built.anchors,
-      props: built.props,
+      anchors: assembly.anchors,
+      props: assembly.props,
       objectMotions: [
         liftObjectMotion(
-          built.environment,
+          assembly.environment,
           car,
           stops,
           props.schedule,
@@ -79,7 +82,7 @@ export function createLift(
         ),
       ],
     };
-    return { success: true, value, warnings };
+    return { success: true, value, warnings: findings };
   };
   function transfer(
     crossing: AutoMovieArchetypeEnvironment.ILiftCrossing,

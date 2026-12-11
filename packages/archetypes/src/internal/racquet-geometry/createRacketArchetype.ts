@@ -1,9 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieGeometryError } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
 import type { IRacketMaterial } from "./IRacketMaterial";
@@ -21,11 +20,9 @@ import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchet
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeRacket.Affordance,
-  AutoMovieArchetypeRacket.Dimension
-> {
+): AutoMovieArchetypeRacket.IResult {
   const errors: IAutoMovieArchetypeError[] = [];
+  const warnings: IAutoMovieGeometryError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension>(
       "racket",
@@ -100,14 +97,16 @@ export function createRacketArchetype(
         opacity: 0,
       },
     );
-    const { rim, strings, support } =
-      buildTennisRacketHead(
+    const shaped = buildTennisRacketHead(
         d.headWidth,
         d.headLength,
         thick,
         d.handleLength - head.y,
         d.gripDiameter / 2,
       );
+    if (!shaped.success) return shaped;
+    if (shaped.warnings !== undefined) warnings.push(...shaped.warnings);
+    const { rim, strings, support } = shaped.value;
     builder.visualMesh("head-rim", rim, head, { color: "#364451" });
     builder.visualMesh("head-strings", strings, head, {
       color: material.color,
@@ -174,5 +173,5 @@ export function createRacketArchetype(
     ),
     extent: null,
   });
-  return { success: true, value: builder.build(d.mass) };
+  return { success: true, value: builder.build(d.mass), warnings };
 }

@@ -1,5 +1,9 @@
 import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
-import type { IAutoMovieProfilePoint } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieProfilePoint,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ITennisRacketHeadResult } from "./ITennisRacketHeadResult";
 import type { ITennisRacketThroatSection } from "./ITennisRacketThroatSection";
@@ -26,7 +30,7 @@ export function buildTennisRacketHead(
   thickness: number,
   gripTop: number,
   gripRadius: number,
-): ITennisRacketHeadResult {
+): IAutoMovieResult<ITennisRacketHeadResult, IAutoMovieGeometryError, null> {
   const outer: IAutoMovieProfilePoint[] = [];
   const inner: IAutoMovieProfilePoint[] = [];
   const throat: IAutoMovieProfilePoint[] = [];
@@ -71,6 +75,12 @@ export function buildTennisRacketHead(
     neckInner,
   );
 
+  const rim = AutoMovieEnginePlanarRegion.extrude({
+    outer,
+    holes: [inner, throat],
+    depth: thickness,
+  });
+  if (!rim.success) return rim;
   const bed: ITennisStripMesh = createTennisStripMesh();
   const front: number = (thickness - TENNIS_RACKET_HEAD_STRING_GAUGE) / 2;
   for (let i: number = 1; i <= 16; ++i) {
@@ -112,15 +122,15 @@ export function buildTennisRacketHead(
         positions[vertex + 2] = positions[vertex + 2]! - TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH;
   }
   return {
-    rim: AutoMovieEnginePlanarRegion.extrude({
-      outer,
-      holes: [inner, throat],
-      depth: thickness,
-    }),
-    strings: bed,
-    support: shoulderInner && shoulderOuter
-      ? readSupport(shoulderInner, shoulderOuter)
-      : undefined,
+    success: true,
+    warnings: rim.warnings,
+    value: {
+      rim: rim.value,
+      strings: bed,
+      support: shoulderInner && shoulderOuter
+        ? readSupport(shoulderInner, shoulderOuter)
+        : undefined,
+    },
   };
 
   /** Read the centerline only where both straight edges bound the solid arm. */

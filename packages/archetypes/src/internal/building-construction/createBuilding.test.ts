@@ -58,18 +58,18 @@ test("admits an upright yawed unit-scale placement", (): void => {
 
 test("refuses a tilted or scaled placement", (): void => {
   const module = createBuilding(FACADE);
-  assert.throws(
-    () => module(context(buildingFrame({ x: 0, y: 0, z: 0 }, about([1, 0, 0], 5)))),
-    /^Error: building "house" requires an upright unit-scale placement$/,
-  );
-  assert.throws(
-    () => module(context({ ...buildingFrame({ x: 0, y: 0, z: 0 }), scale: { x: 1, y: 2, z: 1 } })),
-    /requires an upright unit-scale placement/,
-  );
+  const tilted = module(context(buildingFrame({ x: 0, y: 0, z: 0 }, about([1, 0, 0], 5))));
+  assert.ok(!tilted.success && tilted.value === null);
+  assert.match(tilted.errors[0]!.reason, /^building "house" requires an upright unit-scale placement$/);
+  const scaled = module(context({ ...buildingFrame({ x: 0, y: 0, z: 0 }), scale: { x: 1, y: 2, z: 1 } }));
+  assert.ok(!scaled.success && scaled.value === null);
+  assert.match(scaled.errors[0]!.reason, /requires an upright unit-scale placement/);
 });
 
 test("refuses an invalid plan when the module is created, before placement", (): void => {
-  assert.throws(() => createBuilding({ type: "levels", levels: [] }), /^Error: building\.levels is empty$/);
+  const result = createBuilding({ type: "levels", levels: [] })(context(buildingFrame({ x: 0, y: 0, z: 0 })));
+  assert.ok(!result.success && result.value === null);
+  assert.match(result.errors[0]!.reason, /^building\.levels is empty$/);
 });
 
 test("plans once and places the same plan at each placement", (): void => {

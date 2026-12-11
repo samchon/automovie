@@ -5,25 +5,25 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieClip,
   IAutoMovieComputeModelRestExtent,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanObject,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
-import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import { refuseBuildingInput } from "./refuseBuildingInput";
 
 /**
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
@@ -44,12 +44,31 @@ export function buildingDoor(
   id: string,
   opening: AutoMovieArchetypeEnvironment.IBuildingDoorOpening,
   seed: number | undefined,
-): IBuildingDoorDoor {
-  const door: AutoMovieArchetype<
-    AutoMovieArchetypeDoor.Affordance,
-    AutoMovieArchetypeDoor.Dimension
-  > = requireStockArchetype(createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed));
+): IAutoMovieResult<IBuildingDoorDoor, IAutoMovieArchetypeError, null> {
+  const admitted = createDoorArchetype({ ...opening.door, kind: "hinged", id }, seed);
+  if (!admitted.success) return admitted;
+  const door = admitted.value;
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
+  const swing = opening.swing;
+  if (
+    swing !== undefined &&
+    (!Number.isFinite(swing.from) ||
+      !Number.isFinite(swing.to) ||
+      !Number.isFinite(swing.degrees) ||
+      swing.from < 0 ||
+      swing.to <= swing.from ||
+      swing.degrees <= 0 ||
+      swing.degrees >= 180 ||
+      swing.degrees > hinge.travel!)
+  ) {
+    const failure = refuseBuildingInput(
+      `${id}.swing`,
+      swing,
+      `door "${id}" needs increasing nonnegative shot seconds and a swing within hinge travel below 180 degrees`,
+      "Use increasing finite shot times and a positive swing within the hinge travel.",
+    );
+    return { ...failure, warnings: admitted.warnings };
+  }
   const hingeParts: string[] | undefined = hinge.parts;
   if (hingeParts === undefined)
     throw new Error(`door "${id}" has no hinge parts`);
@@ -147,7 +166,7 @@ export function buildingDoor(
   const aperture: IAutoMovieAffordance = door.affordance("aperture");
   const travel: number = hinge.travel! * AutoMovieEngineQuaternion.DEG2RAD;
 
-  return {
+  const value: IBuildingDoorDoor = {
     fixed,
     leaf,
     leafFrame,
@@ -168,25 +187,13 @@ export function buildingDoor(
         max: travel,
       },
       open:
-        opening.swing === undefined
+        swing === undefined
           ? travel
-          : opening.swing.degrees * AutoMovieEngineQuaternion.DEG2RAD,
+          : swing.degrees * AutoMovieEngineQuaternion.DEG2RAD,
     },
     clip: (rotation: IAutoMovieQuaternion): IAutoMovieClip | null => {
-      const swing: AutoMovieArchetypeEnvironment.IBuildingDoorOpening["swing"] =
-        opening.swing;
       if (swing === undefined) return null;
       const { from, to, degrees } = swing;
-      if (
-        from < 0 ||
-        to <= from ||
-        degrees <= 0 ||
-        degrees >= 180 ||
-        degrees > hinge.travel!
-      )
-        throw new Error(
-          `door "${id}" needs increasing nonnegative shot seconds and a swing within hinge travel below 180 degrees`,
-        );
       const last: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         rotation,
         AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees),
@@ -216,4 +223,5 @@ export function buildingDoor(
       };
     },
   };
+  return { success: true, value, warnings: admitted.warnings };
 }

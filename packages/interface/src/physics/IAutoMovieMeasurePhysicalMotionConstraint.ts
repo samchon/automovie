@@ -48,8 +48,9 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
     other: string;
 
     /**
-     * The share of the way from the anchor bone's origin to `other`'s, in [0,
-     * 1].
+     * The share of the way from the anchor bone's origin to `other`'s.
+     * @minimum 0
+     * @maximum 1
      */
     weight: number;
   }

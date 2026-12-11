@@ -1,4 +1,10 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { RACKET_BANDS } from "../internal/racquet-geometry/RACKET_BANDS";
@@ -63,6 +69,13 @@ export namespace AutoMovieArchetypeRacket {
     id?: string;
   }
 
+  /** A built racket, or a finding about its input or realized geometry. */
+  export type IResult = IAutoMovieResult<
+    AutoMovieArchetype<Affordance, Dimension>,
+    IAutoMovieArchetypeError | IAutoMovieGeometryError,
+    null
+  >;
+
   /**
    * A tennis, badminton, squash or padel racket, or a table tennis bat.
    *
@@ -77,16 +90,12 @@ export namespace AutoMovieArchetypeRacket {
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
-
+   * @returns The admitted model or the authored input or construction findings.
    */
   export function create(
     params: AutoMovieArchetypeRacket.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
-    AutoMovieArchetypeRacket.Affordance,
-    AutoMovieArchetypeRacket.Dimension
-  > {
+  ): IResult {
     return createRacketArchetype(params, seed);
   }
 
