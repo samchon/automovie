@@ -80,3 +80,24 @@ test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
   assert.ok(Math.abs(end - start - 240) <= 2);
   assert.equal(closed(peak), samples[peak]);
 });
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Separates interval and jaw preparation failures from invalid sample clock failures.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public preparation and sampling operations on in-memory cues and a fixed head transform.
+ * @evidence contracts/development/testing.md#independent-expectations A non-finite clock cannot define a blink phase, and an infinite cue end or jaw displacement cannot define a finite blend.
+ */
+test("refuses non-finite cue channels and sample clocks before blending", (): void => {
+  for (const cues of [
+    [{ at: Infinity }],
+    [{ at: 0, ease: Infinity }],
+    [{ at: Number.MAX_VALUE, hold: Number.MAX_VALUE }],
+  ])
+    assert.throws(() => AutoMovieRenderHumanCartoon.prepareDriver({ seed: "actor", cues }), /finite.*film interval/);
+  assert.throws(() => AutoMovieRenderHumanCartoon.prepareDriver({
+    seed: "actor", cues: [{ at: 2, ease: 1, jaw: { opening: Infinity } }],
+  }), /jaw displacements must be finite/);
+  const read: AutoMovieRenderHumanCartoon.FaceDriver =
+    AutoMovieRenderHumanCartoon.prepareDriver({ seed: "actor", blink: "rest" });
+  assert.throws(() => read(Infinity, HEAD), /finite film second/);
+  assert.throws(() => read(NaN, HEAD), /finite film second/);
+});

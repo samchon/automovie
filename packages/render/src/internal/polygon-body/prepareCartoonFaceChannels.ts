@@ -31,12 +31,12 @@ export function prepareCartoonFaceChannels(cue?: AutoMovieRenderHumanCartoon.IFa
   }
   const units: Map<AutoMovieRenderHumanCartoon.ActionUnit, readonly [number, number]> = new Map();
   for (const [unit, [left, right]] of values) units.set(unit, [left ?? 0, right ?? 0]);
-  return {
-    units,
-    jaw: {
-      opening: cue?.jaw?.opening ?? 0,
-      protrusion: cue?.jaw?.protrusion ?? 0,
-      lateralExcursion: cue?.jaw?.lateralExcursion ?? 0,
-    },
+  const jaw: ICartoonFaceChannels["jaw"] = {
+    opening: cue?.jaw?.opening ?? 0,
+    protrusion: cue?.jaw?.protrusion ?? 0,
+    lateralExcursion: cue?.jaw?.lateralExcursion ?? 0,
   };
+  if (!Object.values(jaw).every(Number.isFinite))
+    throw new RangeError("Cartoon jaw displacements must be finite");
+  return { units, jaw };
 }

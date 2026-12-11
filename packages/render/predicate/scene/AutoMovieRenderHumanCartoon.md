@@ -32,11 +32,39 @@ A scalar supplies the same intensity to each side or a pair sets them separately
 
 Layering familiar mouth actions uses the same channels as general FACS input. Explicit unsupported reporting lets a caller detect a request the cartoon cannot represent.
 
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.IFaceDriverProps
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The actor seed makes a blink track repeatable. The optional blink preset controls cadence, the target reader uses world metres at the film second and ordered cues set the expression and jaw.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The preset names each supported cadence. Preparation expands sided channels and rejects overlapping or non-finite cue intervals and non-finite jaw positions. The gaze reader may report that no target exists at a sample.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The inputs cover actor identity, blink context, a sampled target and cue values. Target placement and animation remain with their owner. The driver projects the result using the head pose supplied by its caller.
+
+# src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.FaceDriver
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Each call takes a finite film second and the actual world head transform at that second. Samples may arrive in any order.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The rigid transform carries the translation and orientation that convert the target from world space. The driver rejects a non-finite sample time before cue or blink evaluation.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The driver returns the existing head and expression ports through `IFaceSample`, so capture, preview and direct figure placement share the same sampled values.
+
 # src/scene/AutoMovieRenderHumanCartoon.ts#AutoMovieRenderHumanCartoon.prepareDriver
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The preparation inputs identify the actor seed, film clock, sampled world target and non-overlapping cues. Its result is a read-any-second face track using the caller's actual head transform.
+The preparation inputs identify the actor seed, film clock, sampled world target and finite non-overlapping cues. Preparation rejects infinite or indeterminate intervals and jaw values. The track rejects non-finite sample seconds and reads the caller's actual head transform at each accepted time.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
