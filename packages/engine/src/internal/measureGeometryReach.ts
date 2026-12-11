@@ -133,7 +133,7 @@ interface IArmReachMeasurement {
   /**
    * Positive rest-chain deficit in model metres, or zero within radial reach.
    *
-   * @exclusiveMinimum 0
+   * @minimum 0
    */
   gap: number;
 

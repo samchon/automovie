@@ -52,6 +52,8 @@ export namespace IAutoMovieCreateEllipticLoftAtlas {
      * producer does not tessellate or spend it.
      *
      * @exclusiveMinimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxCells: number;
 

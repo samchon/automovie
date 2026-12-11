@@ -18,6 +18,8 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
      * also requires at least three planes.
      *
      * @exclusiveMinimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxPlanes: number;
     /**
@@ -25,12 +27,16 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
      * stations. Zero is supported.
      *
      * @minimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxEvents: number;
     /**
      * Positive safe-integer cap on ruled-face planning cells.
      *
      * @exclusiveMinimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxCells: number;
     /**
@@ -38,6 +44,8 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
      * transferring the lateral mesh.
      *
      * @exclusiveMinimum 0
+     * @type int64
+     * @maximum 9007199254740991
      */
     maxVertices: number;
     /**
