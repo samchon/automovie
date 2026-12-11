@@ -37,6 +37,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { flinch } from "../internal/human-reaction/contact-response/flinch";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A right fingertip touch reaches its own shoulder's nearest named patch. */
 describe("touch self shoulder", () => {
@@ -471,7 +472,7 @@ describe("touch hold rail", () => {
    */
   test("A touch's hold of a rail takes it as a grip does: the hand closes its digits on the bar's surface instead of resting flat on it, and leaves the rail where it stands", async () => {
     const body = await humanFixtureBody("m-average");
-    const rail = AutoMovieArchetypeBar.create({ kind: "rail" });
+    const rail = requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind: "rail" }));
     const bar: IAutoMovieAffordance = rail.affordance("bar");
     const at: IAutoMovieVector3 = { x: 0, y: 0, z: 0.35 };
     const film: AutoMovieMotionHumanPerformance =

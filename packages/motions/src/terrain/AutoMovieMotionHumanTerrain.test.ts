@@ -44,6 +44,7 @@ import {
   AutoMovieMotionHumanTerrain,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { terrainTraverseFixture } from "../internal/test/motions/authoring/terrainTraverseFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -532,7 +533,7 @@ describe("terrain traverse and support rows", () => {
     );
     assert.deepStrictEqual([absent?.kind, absent?.axis], ["parameter", "stances"], "empty sequence refuses");
 
-    const coffee = AutoMovieArchetypeTable.create({ kind: "coffee" });
+    const coffee = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "coffee" }));
     const table: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "table",
       coffee,

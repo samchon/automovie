@@ -25,6 +25,7 @@ import {
 } from "../../../../index";
 
 import { motionActionContext } from "../motionActionContext";
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** A translated carrier and material sites for isolated riding actions. */
 export namespace vehicleRiderFixture {
@@ -96,7 +97,7 @@ export namespace vehicleRiderFixture {
         rightPedal: { point: point(sockets.ballRight), normal },
       },
     };
-    const rail = AutoMovieArchetypeBar.create({ kind: "rail" }, 1);
+    const rail = requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind: "rail" }, 1));
     const bar: IAutoMovieVector3 = rail.affordance("bar").frame.translation;
     function grip(side: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
       const shoulder: IAutoMovieVector3 =

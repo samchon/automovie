@@ -106,7 +106,7 @@ describe("custody bend", () => {
   test("A hinged pole bends without changing the length of its links", async () => {
     const body = await humanFixtureBody("m-average");
     const standing = motionActionContext(body, {});
-    const model = AutoMovieArchetypeVaultingPole.create();
+    const model = requireArchetypeFixture(AutoMovieArchetypeVaultingPole.create());
     const top = model.affordance("topGrip").frame.translation.y + 0.05;
     const wrist = body.poseResolution.resolveMap(
       standing.entry.pose,
@@ -1000,7 +1000,7 @@ describe("custody give receive", () => {
     };
     const handle: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "handle",
-      AutoMovieArchetypeBar.create({ kind: "rail" }),
+      requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind: "rail" })),
       { at: { x: 0, y: 0, z: 0.31 }, yaw: 0 },
     );
     const heldFrame: IAutoMovieRigidTransform = {

@@ -16,6 +16,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
 } from "../../../../index";
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** Shared rail, clock and playback inputs for the grip geometry tests. */
 export namespace GripGeometryFixture {
@@ -26,7 +27,7 @@ export namespace GripGeometryFixture {
   export function stockRail(): IAutoMovieMotionHumanProp {
     return AutoMovieMotionHumanObject.prop(
       "rail",
-      AutoMovieArchetypeBar.create({ kind: "rail" }),
+      requireArchetypeFixture(AutoMovieArchetypeBar.create({ kind: "rail" })),
       { at: { x: 0, y: 0, z: 0.31 }, yaw: 0 },
     );
   }

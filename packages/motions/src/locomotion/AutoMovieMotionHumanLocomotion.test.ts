@@ -53,6 +53,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /**
  * Prepare each public locomotion variant and read its authored timing.
@@ -398,7 +399,7 @@ describe("sport aquatic triathlon closeout", () => {
    *    The already-mounted athlete retains the same contact on the saddle on either course, including out-of-order reads.
    */
   function bicycleLeg(body: IAutoMovieMotionHumanBody): void {
-    const bicycle = AutoMovieArchetypeBicycle.create({}, 7);
+    const bicycle = requireArchetypeFixture(AutoMovieArchetypeBicycle.create({}, 7));
     const entity = {
       ...AutoMovieEngineEntity.fromModel(bicycle),
       id: "raceBike",
@@ -411,10 +412,10 @@ describe("sport aquatic triathlon closeout", () => {
       z: FIRST_RACK.z + saddleNose.z - SADDLE_SETBACK,
     };
     const saddleHeight: number = saddleNose.y;
-    const rack = AutoMovieArchetypeTransitionRack.create(
+    const rack = requireArchetypeFixture(AutoMovieArchetypeTransitionRack.create(
       { id: "finishRack", height: saddleHeight },
       7,
-    );
+    ));
     const build = (stopped: boolean): IPlan => {
       const trajectory = vehicleEntities.plan({
         start: { x: FIRST_RACK.x, z: FIRST_RACK.z, heading: 0 },
