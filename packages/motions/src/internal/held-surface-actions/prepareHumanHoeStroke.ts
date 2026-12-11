@@ -47,18 +47,25 @@ export function prepareHumanHoeStroke(
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
   if (!holder.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: hoe,
+    sides: [holder.value],
+    start: "start",
+    end: "end",
+  });
+  if (!held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held],
+    });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
       // The hand that holds the hoe keeps it through the draw.
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: hoe,
-        sides: [holder.value],
-        start: "start",
-        end: "end",
-      }),
+      held,
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "start",

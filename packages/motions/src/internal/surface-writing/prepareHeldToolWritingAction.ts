@@ -1,3 +1,4 @@
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -31,8 +32,14 @@ export function prepareHeldToolWritingAction(
     approach,
     lift,
   } = context.params;
-  HumanMotionBound.above("ready.y", ready.y, 0, "m");
-  HumanMotionBound.above("lifted.y", lifted.y, 0, "m");
+  const admitted = [
+    readHumanValidation(context, () => HumanMotionBound.above("ready.y", ready.y, 0, "m")),
+    readHumanValidation(context, () => HumanMotionBound.above("lifted.y", lifted.y, 0, "m")),
+    readHumanValidation(context, () => HumanMotionBound.above("approach", approach, 0, "s")),
+    readHumanValidation(context, () => HumanMotionBound.above("lift", lift, 0, "s")),
+  ];
+  const errors = admitted.flatMap((finding) => finding.success ? [] : finding.errors);
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const stroke: readonly IAutoMovieMotionHumanPhases.IPhase[] = segments.map(
     (
       { seconds }: AutoMovieMotionHumanHeldTool.IWriteSegment,
@@ -49,35 +56,38 @@ export function prepareHeldToolWritingAction(
       phases: [
         {
           name: "approach",
-          length: HumanMotionBound.above(
-            "approach",
-            approach,
-            0,
-            "s",
-          ),
+          length: approach,
           fixed: true,
           event: false,
         },
         ...stroke,
         {
           name: "strokeEnd",
-          length: HumanMotionBound.above("lift", lift, 0, "s"),
+          length: lift,
           fixed: true,
         },
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("start", "end");
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: tool,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  if (!held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held],
+    });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: tool,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
+      held,
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "start",

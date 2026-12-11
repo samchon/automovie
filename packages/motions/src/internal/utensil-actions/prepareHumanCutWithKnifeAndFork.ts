@@ -32,24 +32,33 @@ export function prepareHumanCutWithKnifeAndFork(
         { name: "cutEnd", length: 0, fixed: true },
       ],
     });
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const steady = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: fork,
+    sides: [forkSide],
+    start: "start",
+    end: "end",
+  });
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: knife,
+    sides: [knifeSide],
+    start: "start",
+    end: "end",
+  });
+  if (!steady.success || !held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [steady, held],
+    });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: fork,
-        sides: [forkSide],
-        start: "start",
-        end: "end",
-      }),
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: knife,
-        sides: [knifeSide],
-        start: "start",
-        end: "end",
-      }),
+      steady,
+      held,
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "cutStart",

@@ -41,18 +41,25 @@ export function prepareHumanBandageWrap(
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
   if (!holder.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: roll,
+    sides: [holder.value],
+    start: "start",
+    end: "end",
+  });
+  if (!held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held],
+    });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
       // The hand that holds the roll keeps it round the limb.
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: roll,
-        sides: [holder.value],
-        start: "start",
-        end: "end",
-      }),
+      held,
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "wrap",

@@ -37,6 +37,33 @@ export function prepareHumanKnitStitch(
         { name: "slipped", length: 0, fixed: true },
       ],
     });
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const working = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: needle,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [working];
+  if (restingNeedle.type === "held") {
+    const support = readHumanValidation(context, () => humanStrokeSideOf(context, restingNeedle));
+    carried.push(support.success
+      ? AutoMovieMotionHumanCustody.prepareCarry(context, {
+          phases,
+          prop: restingNeedle.prop,
+          sides: [support.value],
+          start: "start",
+          end: "end",
+        })
+      : support);
+  }
+  if (carried.some(({ success }) => !success))
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: carried,
+    });
   const ratio: (time: number) => number = phases.linear("start", "end");
   const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
@@ -57,25 +84,9 @@ export function prepareHumanKnitStitch(
         1,
       ],
     });
-  // The working hand keeps its needle through the stitch, and the hand that
-  // holds the resting needle keeps it there.
-  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.carry>[] = [
-    AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
-    ...(restingNeedle.type === "held"
-      ? [
-          AutoMovieMotionHumanCustody.carry(context, {
-            phases,
-            prop: restingNeedle.prop,
-            sides: [humanStrokeSideOf(context, { type: "held", prop: restingNeedle.prop, site: tip })],
-            start: "start",
-            end: "end",
-          }),
-        ]
-      : []),
-  ];
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       ...carried,
       trace,

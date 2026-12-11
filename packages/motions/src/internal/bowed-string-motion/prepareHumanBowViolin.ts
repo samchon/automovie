@@ -1,4 +1,5 @@
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -76,7 +77,7 @@ export function prepareHumanBowViolin(
     entity: violin,
     site: string,
   };
-  const { ready, contact, approach: travel, path }: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =
+  const course = readHumanValidation(context, () =>
     AutoMovieMotionHumanInstrumentStroke.bowHair(context, {
       bow,
       string: frame,
@@ -84,7 +85,11 @@ export function prepareHumanBowViolin(
       sounding: -0.4,
       travel: HUMAN_BOW_TRAVEL[direction ?? "down"],
       clearance: 0.035,
-    });
+    }),
+  );
+  if (!course.success) return course;
+  const { ready, contact, approach: travel, path }: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =
+    course.value;
   const phases: IAutoMovieMotionHumanPhases<HumanBowInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -112,7 +117,20 @@ export function prepareHumanBowViolin(
     context,
     { phases },
   );
-  const approach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: bow,
+    sides: ["right"],
+    start: "start",
+    end: "end",
+  });
+  if (!held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held],
+    });
+  const approaching = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases,
@@ -145,11 +163,20 @@ export function prepareHumanBowViolin(
       ],
     },
   );
+  if (!approaching.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held, approaching],
+    });
+  const approach: IAutoMovieMotionHumanPreparedPart =
+    joinHumanParts([...approaching.value.base, approaching.value.part]);
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
-      approach,
+      held,
+      { ...approaching, value: approach },
       AutoMovieMotionHumanTrace.along(
         AutoMovieMotionHumanAuthoring.over(context, [base, approach]),
         {
@@ -163,13 +190,6 @@ export function prepareHumanBowViolin(
           elbow,
         },
       ),
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: bow,
-        sides: ["right"],
-        start: "start",
-        end: "end",
-      }),
     ],
     family: "bowViolin",
     decisive: "contact",

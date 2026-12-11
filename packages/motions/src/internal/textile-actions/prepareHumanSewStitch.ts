@@ -36,6 +36,20 @@ export function prepareHumanSewStitch(
         { name: "drawn", length: 0, fixed: true },
       ],
     });
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const working = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: needle,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  if (!working.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [working],
+    });
   const ratio: (time: number) => number = phases.linear("start", "end");
   const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
     AutoMovieMotionHumanTrace.along(context, {
@@ -58,10 +72,9 @@ export function prepareHumanSewStitch(
     });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      // The needle hand keeps its needle through the stitch.
-      AutoMovieMotionHumanCustody.carry(context, { phases, prop: needle, sides: [side], start: "start", end: "end" }),
+      working,
       trace,
       // The fingers move on their own keys only when the author gives some;
       // without any, the grip holds as the carry set it.

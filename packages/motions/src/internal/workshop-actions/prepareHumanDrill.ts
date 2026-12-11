@@ -38,27 +38,42 @@ export function prepareHumanDrill(
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: tool,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  if (!held.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held],
+    });
+  const drive = AutoMovieMotionHumanHand.driveHeld(context, {
+    phases,
+    prop: tool,
+    side,
+    by: { digit: "index", site: trigger },
+    start: "start",
+    time: "feed",
+    holdEnd: "withdrawn",
+    end: "end",
+  });
+  if (!drive.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      parts: [held, drive],
+    });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: tool,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
-      AutoMovieMotionHumanHand.driveHeld(context, {
-        phases,
-        prop: tool,
-        side,
-        by: { digit: "index", site: trigger },
-        start: "start",
-        time: "feed",
-        holdEnd: "withdrawn",
-        end: "end",
-      }),
+      held,
+      drive,
       AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "feed",
