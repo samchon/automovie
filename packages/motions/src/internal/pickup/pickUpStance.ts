@@ -54,8 +54,9 @@ export function pickUpStance(
   );
   if (!searching.success) return searching;
   const seek: typeof searching.value = searching.value;
+  const warnings: IAutoMovieMotionError[] = [...(searching.warnings ?? [])];
   function accepted(value: IPickUpStanceChosen): IAutoMovieResult.ISuccess<IPickUpStanceChosen, IAutoMovieMotionError> {
-    return searching.warnings === undefined ? { success: true, value } : { success: true, value, warnings: searching.warnings };
+    return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
   }
   const reachesFrom: ReturnType<typeof pickUpPosturePrepareReaches> =
     pickUpPosturePrepareReaches(context, side);
@@ -73,7 +74,7 @@ export function pickUpStance(
     context.entry.posture,
   );
   const entered: IPickUpSearchSearched = seek(entry);
-  const chosen = humanReachStanceChoose<IPickUpSearchSearched>(context, side, {
+  const prepared: ReturnType<typeof humanReachStanceChoose<IPickUpSearchSearched>> = humanReachStanceChoose<IPickUpSearchSearched>(context, side, {
     lower: authored.point,
     nearer: [undefined],
     entry: { stance: entry, result: entered },
@@ -81,6 +82,9 @@ export function pickUpStance(
     toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
     reaches: (found): boolean => !missed(found),
   });
+  warnings.push(...(prepared.warnings ?? []));
+  if (!prepared.success) return warnings.length === 0 ? prepared : { ...prepared, warnings };
+  const chosen: typeof prepared.value = prepared.value;
   const lowered: IPickUpPostureStance | null = chosen.stance;
   const found: IPickUpSearchSearched = chosen.tested ?? seek(lowered!, chosen.before);
 

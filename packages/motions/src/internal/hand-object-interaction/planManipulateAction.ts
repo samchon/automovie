@@ -57,7 +57,7 @@ export function planManipulateAction(
 > {
   const span: number = readManipulateInterval(context);
   const presses: ReturnType<typeof readManipulatePresses> = readManipulatePresses(context, span);
-  if (presses.value === null) return { ...presses, value: null };
+  if (!presses.success && presses.value === null) return { ...presses, value: null };
   const value: IAutoMovieMotionHumanActionPlan = manipulatePlan(
     context.body,
     context.entry.posture,

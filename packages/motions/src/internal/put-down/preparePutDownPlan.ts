@@ -147,7 +147,7 @@ export function preparePutDownPlan(
   const warnings: IAutoMovieMotionError[] = [...(wrist.warnings ?? [])];
   const initial: IPutDownTravel | undefined =
     context.carrier === undefined ? travelOf(first) : undefined;
-  const stance: IPickUpPostureStance | null =
+  const based: ReturnType<typeof humanReachStance> | undefined =
     initial !== undefined
       ? humanReachStance(
           context,
@@ -155,7 +155,10 @@ export function preparePutDownPlan(
           first.chosen.rotation,
           putDownStops(first.chosen.point, initial),
         )
-      : null;
+      : undefined;
+  warnings.push(...(based?.warnings ?? []));
+  if (based?.success === false) return warnings.length === 0 ? based : { ...based, warnings };
+  const stance: IPickUpPostureStance | null = based?.value ?? null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
   const laid: IPutDownWrist =
     stance === null ? first : refit(bottom);

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeSphere,
@@ -30,7 +29,7 @@ import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValid
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IStrideSportBallThrow>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, ball, stride, target, speed }: IStrideSportBallThrow = context.params;
   if (context.carrier !== undefined)
     return refuseHumanMotion({

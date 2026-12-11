@@ -5,9 +5,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,7 +24,9 @@ import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchSt
 import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -64,21 +68,21 @@ export function lowered(
   side: AutoMovieHumanSide,
   grip: IAutoMovieVector3,
   reach?: number,
-): IPickUpPostureStance {
+): IAutoMovieResult<IPickUpPostureStance, IAutoMovieMotionError, null> {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (context.entry.base.kind === "seated")
     return pickUpPostureLeaned(context, side, grip, reach);
   const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, side);
   if (context.entry.base.kind !== "standing")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "prop",
       value: context.entry.base.kind,
       feasible: { kind: "alternatives", values: ["standing"] },
       reason: `${context.subject}: the grip at ${grip.y.toFixed(3)} m is beyond the ${side} arm from a ${context.entry.base.kind} body, which a pick up does not lower`,
       fix: "stand and step closer first, or bring the prop within the arm's reach",
-    });
+    }, context.entry.time, grip);
   // A grip level with or behind the reaching shoulder's frontal plane is
   // one a forward inclination only carries the shoulder away from, so the
   // trunk is directed toward it sideways, as the bend law aligns it with a
@@ -108,7 +112,7 @@ export function lowered(
   // spine onto the thighs (`bendLowerFold`; Kingma et al. 2010).
   function lowering(
     strategy: PickUpPostureLowering,
-  ): IAutoMovieMotionHumanBendLower.ISolved {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> {
     const candidate: IAutoMovieMotionHumanBendLower.ISolved =
       prepareLowering(
         context.body,
@@ -117,7 +121,7 @@ export function lowered(
       )(upright, grip, reach, undefined, undefined, lateral);
     const folded: number = fold(upright, lateral, candidate);
     if (folded > AutoMovieEngineFilmTolerance.SELF)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "prop",
         value: folded,
@@ -129,26 +133,30 @@ export function lowered(
         },
         reason: `the ${candidate.strategy} folds the trunk ${(folded * 1000).toFixed(1)} mm into the thighs`,
         fix: "step closer to the prop first",
-      });
-    return candidate;
+      }, context.entry.time, grip);
+    return { success: true, value: candidate };
   }
-  let solved: IAutoMovieMotionHumanBendLower.ISolved;
-  try {
-    solved = chooseHumanTouchStance<
-      PickUpPostureLowering,
-      IAutoMovieMotionHumanBendLower.ISolved
-    >({ candidates: ["auto", "squat"], reach: lowering });
-  } catch (error: unknown) {
-    if (!(isHumanMotionAbort(error))) throw error;
-    throw createHumanMotionAbort({
+  const selected: IAutoMovieResult<IAutoMovieMotionHumanBendLower.ISolved, IAutoMovieMotionError, null> = readHumanValidation(
+    context,
+    () => chooseHumanTouchStance<PickUpPostureLowering, IAutoMovieMotionHumanBendLower.ISolved>({
+      candidates: ["auto", "squat"],
+      reach: (strategy: PickUpPostureLowering): IAutoMovieMotionHumanBendLower.ISolved =>
+        requireHumanValidation(lowering(strategy)),
+    }),
+  );
+  if (!selected.success) {
+    const error: IAutoMovieMotionError = selected.errors[0]!;
+    return refuseHumanMotion({
       kind: "reach",
       axis: "prop",
       value: grip.y,
       feasible: error.feasible,
-      reason: `${context.subject}: no stoop or squat brings the ${side} hand to the grip at ${grip.y.toFixed(3)} m high, ${AutoMovieEngineVector3.length({ ...AutoMovieEngineVector3.subtract(grip, shoulder(entry)), y: 0 }).toFixed(3)} m from the shoulder across the floor (${error.message})`,
+      reason: `${context.subject}: no stoop or squat brings the ${side} hand to the grip at ${grip.y.toFixed(3)} m high, ${AutoMovieEngineVector3.length({ ...AutoMovieEngineVector3.subtract(grip, shoulder(entry)), y: 0 }).toFixed(3)} m from the shoulder across the floor (${error.reason})`,
       fix: "step closer to the prop first",
-    });
+      source: error,
+    }, context.entry.time, grip);
   }
+  const solved: IAutoMovieMotionHumanBendLower.ISolved = selected.value;
   const prepare: ReturnType<typeof prepareBendLowerLower> = prepareBendLowerLower(
     context.body,
     solved.strategy,
@@ -168,5 +176,5 @@ export function lowered(
         );
   const at: IPickUpPostureStance["at"] = (ratio: number): IAutoMovieMotionHumanPosture =>
     ratio === 0 ? entry : lower(upright, ratio);
-  return { posture: at(1), at, lower };
+  return { ...selected, value: { posture: at(1), at, lower } };
 }
