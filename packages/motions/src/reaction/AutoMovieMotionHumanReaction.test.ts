@@ -5,8 +5,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanImpulse,
+  IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
@@ -27,6 +29,41 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
+
+/**
+ * Place the knockdown's floor contact at the authored seating event.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The case relates the seat's first bearing and both feet's pivot windows to the named event.
+ * @evidence contracts/development/testing.md#behavioral-verification The test reads the contact and event records from the public reaction template on a standing entry.
+ * @evidence contracts/development/testing.md#independent-expectations The declared `seated` event ends the feet's pivots and starts the seat's instantaneous support. The final pose remains lying for the given hold.
+ */
+test("records both feet and the seat's witness at the knockdown landing", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanReaction.knockdown(
+    motionActionContext<IAutoMovieMotionHumanKnockdown.IParams>(body, { hold: 1 }),
+  );
+  const seated: number | undefined = plan.events.find(({ name }) => name === "seated")?.time;
+  const down: number | undefined = plan.events.find(({ name }) => name === "down")?.time;
+  assert.ok(seated !== undefined && down !== undefined);
+
+  const seat: IAutoMovieMotionHumanPreparedContact | undefined = plan.contacts.find(
+    ({ part, kind }): boolean => part === "seat" && kind === "seat",
+  );
+  assert.ok(seat?.material);
+  assert.equal(seat.support.kind, "ground");
+  assert.ok(nclose(seat.start * plan.end, seated, 1e-9));
+  assert.ok(nclose(seat.end * plan.end, seated, 1e-9));
+  for (const part of ["leftFoot", "rightFoot"] as const) {
+    const foot: IAutoMovieMotionHumanPreparedContact | undefined = plan.contacts.find(
+      (contact): boolean => contact.part === part && contact.kind === "pivot",
+    );
+    assert.ok(foot);
+    assert.equal(foot.start, 0);
+    assert.ok(nclose(foot.end * plan.end, seated, 1e-9));
+  }
+  assert.equal(plan.ends?.kind, "lying");
+  assert.ok(nclose(plan.end, down + 1, 1e-9));
+});
 
 /**
  * Start the capture response at the scheduled disturbance cue.

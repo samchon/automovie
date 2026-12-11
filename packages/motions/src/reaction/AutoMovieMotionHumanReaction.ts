@@ -108,9 +108,10 @@ export namespace AutoMovieMotionHumanReaction {
    * back about 0.65 s later, physical times the manner never stretches, each
    * scattered per fall (provisional, missing: a measured knockdown seat-contact
    * time and a measured time from a seated landing to lying). The way down is
-   * `AutoMovieMotionHumanBase.lieDown` through `sit` to `supine`, so the next
-   * action rises from the floor; the body then lies `hold` seconds (1 when
-   * absent).
+   * `AutoMovieMotionHumanBase.lieDown` through `sit` to `supine`. From a
+   * standing entry, the seat's floor witness is at `seated`, where both feet
+   * finish their pivot windows. The body then lies `hold` seconds (1 when
+   * absent) for the next action.
    *
    * Events: `seated` (also `stroke`), the decisive instant, and `down` (also
    * `relax`).
