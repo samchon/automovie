@@ -72,4 +72,14 @@ describe("prepareHumanPolygonPresentation", (): void => {
     assert.deepEqual(partial.errors[0]!.value, { cueSeconds: 1, observed: "head" });
     assert.deepEqual(partial.value(2).value, sampler([bend("neck", 0)])(2));
   });
+
+  test("stops on a cyclic registered skeleton branch", (): void => {
+    const cyclic: Map<string, IAutoMovieHumanBindBone> = new Map(bones);
+    cyclic.set("neck", { ...bones.get("neck")!, parent: "head" });
+    assert.throws(() => prepareHumanPolygonPresentation({
+      subject: "actor",
+      cues: [{ kind: "bend", subject: "actor", bone: "neck", at: 0, duration: 0, rotation: quarterZ }],
+      poseAt: (): typeof pose => pose,
+    }, cyclic, emitted), /Cyclic polygon skeleton branch: neck/u);
+  });
 });

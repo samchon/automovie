@@ -66,10 +66,15 @@ export function prepareHumanPolygonPresentation(
     }
 
     const subtree: string[] = [cue.bone];
+    const selected: Set<string> = new Set(subtree);
     let hasEmittedPart: boolean = false;
     for (const bone of subtree) {
       hasEmittedPart ||= emitted.has(bone);
-      for (const child of children.get(bone) ?? []) subtree.push(child);
+      for (const child of children.get(bone) ?? []) {
+        if (selected.has(child)) throw new Error(`Cyclic polygon skeleton branch: ${child}`);
+        selected.add(child);
+        subtree.push(child);
+      }
     }
     const overlap: string | undefined = subtree.find((bone: string): boolean => cuesByBone.has(bone));
     if (overlap !== undefined) {
@@ -119,7 +124,6 @@ export function prepareHumanPolygonPresentation(
         cue.translation.z,
       );
       const released: Map<string, IHumanPolygonActorFrame> = new Map();
-      const selected: Set<string> = new Set(subtree);
       const staged: ReturnType<typeof readPolygonActorFrame> = readPolygonActorFrame(
         actorFrameAt,
         cue.at,
