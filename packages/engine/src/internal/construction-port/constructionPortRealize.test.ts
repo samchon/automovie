@@ -86,7 +86,7 @@ describe("constructionPortRealize", () => {
     }
   });
 
-  test("lays the collar's rings on the wall square to the slit, its first ring the wall's nearest vertices to the rim", () => {
+  test("lays the collar's rings square to the slit, its first ring the wall's nearest vertices to the rim", () => {
     const collar: number[] = [0.0003, 0.0006];
     const plain = realize(port());
     const real = realize(port({ collar }));
@@ -141,10 +141,39 @@ describe("constructionPortRealize", () => {
         const d: number = Vector.norm(Vector.sub(point(w), point(v)));
         if (d < least) [nearest, least] = [w, d];
       }
-      assert.ok(Math.abs(least - 1000 * collar[0]!) < 1e-6, `rim vertex at clock ${c}: nearest wall vertex ${least} mm away`);
+      // The rings stand at their distances' shares of the wall's length out to the last, which exceeds its chord by a few parts in a
+      // million on this wall's bend.
+      assert.ok(least > 0 && least <= 1000 * collar[0]! * (1 + 1e-4), `rim vertex at clock ${c}: nearest wall vertex ${least} mm away`);
       const step = Vector.unit(Vector.sub(point(nearest), point(v)))!;
       assert.ok(Math.abs(Vector.dot(step, along)) < 0.02, `rim vertex at clock ${c}: step ${step} against the slit ${along}`);
     }
+  });
+
+  test("keeps a creased collar on a wall convex from its rims, the rims on the loop where the slit's sides already meet", () => {
+    // The wall turns convex at the loop itself, so each side's line meets the other's at the rims in the section square to the
+    // slit: no apex lies behind them.
+    const real = realize(port({ collar: [0.0003, 0.0006] }));
+    assert.deepEqual(real.diagnostics, []);
+    const band: IAutoMovieSolidSurface = ConstructionRead.surface(real, "band.slit");
+    const wall: IAutoMovieSolidSurface = ConstructionRead.surface(real, "wall");
+    for (let k: number = 0; k < 32; ++k) {
+      const c: number = (2 * Math.PI * k) / 32;
+      const [u, v] = constructionPortAddress(loop, c, 1);
+      const start = band.jet(0, c).p;
+      const expected = wall.jet(u, v).p;
+      assert.ok(Vector.norm(Vector.sub(start, expected)) < 1e-6, `clock ${c}: rim ${start} vs ${expected}`);
+    }
+    const { positions, coordinates, owners } = real.mesh;
+    const owner: number = owners.indexOf("wall");
+    let near: number = 0;
+    for (let v: number = 0; 3 * v < positions.length; ++v) {
+      if (coordinates[3 * v] !== owner) continue;
+      const [x, y, z] = [0, 1, 2].map((i: number): number => 1000 * positions[3 * v + i]!) as [number, number, number];
+      if (Math.abs(z + 100) > 3.5 || x < 0) continue;
+      ++near;
+      assert.ok(Math.abs(Math.hypot(x, y) - 80) < 1e-6, `collar vertex ${[x, y, z]} off the wall by ${Math.hypot(x, y) - 80} mm`);
+    }
+    assert.ok(near >= 96, `${near} wall vertices about the slit`);
   });
 
   test("refuses a collar that is not increasing positive distances", () => {

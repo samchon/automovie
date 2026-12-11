@@ -46,7 +46,7 @@ const PARAMS: IHumanMouthConstructionParams = {
     order: 16,
     samples: 64,
   },
-  port: { rails: 16, columns: 32, rows: 4, collarMm: [0.5] },
+  port: { rails: 16, columns: 32, collarMm: [0.5] },
   partStepMm: 0.5,
   partChordMm: 0.2,
 };

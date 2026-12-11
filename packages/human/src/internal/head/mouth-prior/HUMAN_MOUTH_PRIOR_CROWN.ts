@@ -4,7 +4,13 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * Crown sections by tooth kind, as shares of the crown's Wheeler width and
  * depth at shares of its height from the neck (0) to the edge (1).
  *
- * Basis: Derived. Observed on MetaHuman's teeth mesh (Ada, LOD 0, read locally
+ * The logic is VocalTractLab's teeth ribs (`VocalTract::initJaws`, read as an
+ * algorithm): the teeth's section across the arch narrows from their width at
+ * the base to their width at the edge over their height. Here each kind's
+ * section narrows so over four heights, its width and its labial and lingual
+ * reaches shares of Wheeler's crown dimensions.
+ *
+ * Basis: Derived, the shares only. Observed on MetaHuman's teeth mesh (Ada, LOD 0, read locally
  * under Epic's licence; no mesh data is kept): each visible crown cut by
  * horizontal planes 0.5 mm apart with the recovery package's section
  * observation, framed by the arch's tangent and outward normal, from its gum
@@ -41,9 +47,9 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   },
   premolar: {
     shares: [0.25, 0.5, 0.75, 0.9],
-    width: [0.985, 0.9, 0.76, 0.6],
-    labial: [0.38, 0.28, 0.2, 0.12],
-    lingual: [0.45, 0.35, 0.2, 0.12],
+    width: [0.986, 0.928, 0.756, 0.514],
+    labial: [0.408, 0.305, 0.199, 0.116],
+    lingual: [0.524, 0.408, 0.191, 0.11],
     shoulder: 0.45,
     lean: 0,
   },

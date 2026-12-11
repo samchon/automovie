@@ -10,10 +10,18 @@ import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGU
 import type { IHumanMouthTongueLaw } from "../mouth-prior/IHumanMouthTongueLaw";
 import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
 import { humanMouthOutline } from "./humanMouthOutline";
+import { humanMouthTaperedEnd } from "./humanMouthTaperedEnd";
+import { humanTongueOutline } from "./humanTongueOutline";
 
 /**
  * The tongue at rest: one closed loft along its length from its root to its
  * tip.
+ *
+ * Its form is VocalTractLab's tongue (read as an algorithm): the dorsum at the
+ * midline is its outline of the body's ellipse, the blade and the tip circle
+ * (`VocalTract::calcTongue`, `humanTongueOutline`), and its width reaches
+ * sideways only as far as it stays inside the teeth, as its ribs do
+ * (`VocalTract::calcTongueRibs`).
  *
  * The sections lie in parallel planes square to the length (+X), as the tongue
  * law (`HUMAN_MOUTH_PRIOR_TONGUE`) reads them, their chart `u` lateral (+Z)
@@ -22,14 +30,20 @@ import { humanMouthOutline } from "./humanMouthOutline";
  * widest while the planes never tilt with that level: a tangent-square axis
  * through levels that rise and fall turns sharper than the sections are deep
  * and folds them. The sections are the law on the rest's length and
- * floor-to-dorsum height, each quarter's conic shoulder the law's. Its half
+ * floor-to-dorsum height, each section's top on the law's dorsum
+ * (`humanTongueOutline`) and each quarter's conic shoulder the law's. Its half
  * widths are the law's on one scale, the least-squares one that rests the
- * margins of the law's sections beside the lower arch on the arch's lingual
- * faces (`IAutoMovieHumanTongueRest.margin`), as MetaHuman's rest on its arch
- * within about a millimetre. Each end closes to a point over the length share
- * before its nearest section as a rounded end (`HUMAN_MOUTH_ROUNDED_END`). The
- * station is the distance from the back along the length, which a material
- * frame along the tongue reads as a share of the length.
+ * margins of the law's sections beside the lower arch the law's clearance
+ * inside the arch's lingual faces (`IAutoMovieHumanTongueRest.margin`), as
+ * MetaHuman's stand inside its arch. Each end closes to a point over the
+ * length share before its nearest section. The root closes as a rounded end
+ * (`HUMAN_MOUTH_ROUNDED_END`), where the sections hardly change. The tip
+ * closes on the dorsum through its tip circle, and its half widths and depths
+ * below the centre on quadrants that continue the last two sections' taper
+ * (`humanMouthTaperedEnd`): there the sections still narrow and fall, and a
+ * rounded end joined level raised a rim round the tip. The station is the
+ * distance from the back along the length, which a material frame along the
+ * tongue reads as a share of the length.
  *
  * @param tongue The tongue's rest.
  * @param step Largest station step of the loft, mm.
@@ -57,7 +71,8 @@ export function humanTongue(
     );
 
   // The scale minimising the squared gaps between the law's half widths and
-  // the margin, linear between its points, at the sections beside it.
+  // the margin less the clearance, linear between its points, at the sections
+  // beside it.
   let along: number = 0;
   let square: number = 0;
   law.shares.forEach((share: number, i: number): void => {
@@ -67,7 +82,9 @@ export function humanTongue(
     while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
     const [x0, z0]: [number, number] = margin[k]!;
     const [x1, z1]: [number, number] = margin[k + 1]!;
-    along += law.width[i]! * (z0 + ((z1 - z0) * (x - x0)) / (x1 - x0));
+    along +=
+      law.width[i]! *
+      (z0 + ((z1 - z0) * (x - x0)) / (x1 - x0) - law.clearance);
     square += law.width[i]! * law.width[i]!;
   });
   if (!(square > 0))
@@ -77,12 +94,17 @@ export function humanTongue(
   // Rows `(share, centre, up, down, half width, upper shoulder, lower
   // shoulder)`, lengths in millimetres.
   type Row = [number, number, number, number, number, number, number];
+  const top: (along: number) => number = humanTongueOutline(
+    law.outline,
+    law.tip,
+    length / height,
+  );
   const held: Row[] = law.shares.map((share: number, i: number): Row => {
     const centre: number = tongue.floor + law.centre[i]! * height;
     return [
       share,
       centre,
-      tongue.floor + law.top[i]! * height - centre,
+      tongue.floor + top(share) * height - centre,
       centre - (tongue.floor + law.bottom[i]! * height),
       law.width[i]! * width,
       law.shoulderUp[i]!,
@@ -91,7 +113,12 @@ export function humanTongue(
   });
   const first: Row = held[0]!;
   const last: Row = held.at(-1)!;
+  const before: Row = held.at(-2)!;
   const tip: number = tongue.floor + law.tip * height;
+  const taper = (read: (row: Row) => number): ((share: number) => number) =>
+    humanMouthTaperedEnd([before[0], read(before)], [last[0], read(last)], 1);
+  const down: (share: number) => number = taper((row: Row): number => row[3]);
+  const half: (share: number) => number = taper((row: Row): number => row[4]);
   const rows: Row[] = [
     [0, first[1], 0, 0, 0, first[5], first[6]],
     ...HUMAN_MOUTH_ROUNDED_END.map(([s, reach]): Row => [
@@ -104,15 +131,19 @@ export function humanTongue(
       first[6],
     ]),
     ...held,
-    ...[...HUMAN_MOUTH_ROUNDED_END].reverse().map(([s, reach]): Row => [
-      1 - s * (1 - last[0]),
-      tip + s * (last[1] - tip),
-      last[2] * reach,
-      last[3] * reach,
-      last[4] * reach,
-      last[5],
-      last[6],
-    ]),
+    ...[...HUMAN_MOUTH_ROUNDED_END].reverse().map(([s]): Row => {
+      const share: number = 1 - s * (1 - last[0]);
+      const centre: number = tip + s * (last[1] - tip);
+      return [
+        share,
+        centre,
+        tongue.floor + top(share) * height - centre,
+        down(share),
+        half(share),
+        last[5],
+        last[6],
+      ];
+    }),
     [1, tip, 0, 0, 0, last[5], last[6]],
   ];
 
@@ -140,6 +171,22 @@ export function humanTongue(
   if (!axis.success) throw new Error(`tongue axis: ${axis.reason}`);
   const count: number = Math.max(2, Math.ceil(length / step));
   const lift = (row: Row): number => (row[5] - row[6]) / 2;
+  // The underside steps up where the free tip leaves the floor, and its
+  // shoulder fills out with it, which a natural cubic rings past as a ledge
+  // across the tip (`humanMouthOutline`): the measured rows hold their shape.
+  function stepped(
+    site: string,
+    read: (row: Row) => number,
+  ): IAutoMovieViewPart.IOutline {
+    return humanMouthOutline(
+      site,
+      rows.map((row: Row): [number, number] => [row[0] * length, read(row)]),
+      [
+        1 + HUMAN_MOUTH_ROUNDED_END.length,
+        HUMAN_MOUTH_ROUNDED_END.length + held.length,
+      ],
+    );
+  }
   return {
     name: "mouth.tongue",
     axis: axis.value,
@@ -154,25 +201,19 @@ export function humanTongue(
     },
     side: {
       positive: outline((row: Row): number => row[2]),
-      // The underside steps up where the free tip leaves the floor, which a
-      // natural cubic rings past (`humanMouthOutline`).
-      negative: humanMouthOutline(
-        "mouth.tongue.down",
-        rows.map((row: Row): [number, number] => [row[0] * length, -row[3]]),
-        [
-          1 + HUMAN_MOUTH_ROUNDED_END.length,
-          HUMAN_MOUTH_ROUNDED_END.length + held.length,
-        ],
-      ),
+      negative: stepped("mouth.tongue.down", (row: Row): number => -row[3]),
     },
     fullness: {
       kind: "shoulder",
-      shoulder: outline((row: Row): number => (row[5] + row[6]) / 2),
+      shoulder: stepped(
+        "mouth.tongue.shoulder",
+        (row: Row): number => (row[5] + row[6]) / 2,
+      ),
       departures: [
-        outline(lift),
-        outline(lift),
-        outline((row: Row): number => -lift(row)),
-        outline((row: Row): number => -lift(row)),
+        stepped("mouth.tongue.lift", lift),
+        stepped("mouth.tongue.lift", lift),
+        stepped("mouth.tongue.drop", (row: Row): number => -lift(row)),
+        stepped("mouth.tongue.drop", (row: Row): number => -lift(row)),
       ],
     },
     pole: "both",

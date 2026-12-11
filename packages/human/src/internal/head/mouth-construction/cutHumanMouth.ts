@@ -22,10 +22,16 @@ import { readHumanMouthInputs } from "./readHumanMouthInputs";
  * the host chart one closed rim's offset tall (`HUMAN_MOUTH_CLOSED` each side,
  * generalization.md, Mouth) and reaching the cheilia in phase, bent in station
  * along the valley so its rims lie on the line. The band leaves the rim as a
- * crease backward (`-X`), so the lips' two linings press together across the
- * slit at rest, and recesses into the oral sac (`humanOralSac`), meeting it
+ * crease straight back, so the lips' two linings press together across the
+ * slit at rest. The host's sections run across the contact line and fill the
+ * lips' groove with a rounded valley, so the collar (`params.port.collarMm`)
+ * runs each lip's skin straight from where the host turns convex to the apex
+ * where the two lips meet, and the rims recess there
+ * (`IAutoMovieConstructionPort.collar`). It recesses into the oral sac
+ * (`humanOralSac`), meeting it
  * where the sac reaches the vestibule's front wall (`humanOralSacRails`), its
- * columns paired by length.
+ * columns paired by length and its rows no farther apart than
+ * `params.partStepMm` from the lips' front to the vestibule's sides.
  *
  * @param placed The head's landmarks and host chart.
  * @param host The tree the fissure is cut into.
@@ -65,6 +71,13 @@ export function cutHumanMouth(
     sac.back,
     sac.front,
     params.port.rails,
+  );
+  // The band runs from the lips' front back to the vestibule wall's sides,
+  // where its deepest rail meets the sac (`humanOralSacRails`): its rows
+  // step that depth by the parts' step at most.
+  const vestibule = mouth.mouth.vestibule;
+  const rows: number = Math.ceil(
+    (mouth.mouth.front - (vestibule.x - vestibule.sweep)) / params.partStepMm,
   );
   sources.set(sac.part.name, sac.part);
 
@@ -112,7 +125,7 @@ export function cutHumanMouth(
       rails,
       correspondence: "length",
       count: params.port.columns,
-      rows: params.port.rows,
+      rows,
       collar: params.port.collarMm.map((x: number): number => x / 1000),
     },
     mouth,

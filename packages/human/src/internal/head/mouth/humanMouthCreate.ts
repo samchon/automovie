@@ -11,6 +11,7 @@ import type {
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
+import { humanToothLabialProfile } from "../mouth-construction/humanToothLabialProfile";
 import { HUMAN_MOUTH_PRIOR_CAVITY } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
@@ -38,10 +39,12 @@ export function humanMouthCreate(
     (_: unknown, i: number): number => inputs.contact(i / HUMAN_MOUTH_SAMPLES),
   );
   const front: number = inputs.front(inputs.stomion, 0);
-  const labrale: number = inputs.front(inputs.stomion + inputs.upper / 2, 0);
+  const labrale: number = inputs.front(inputs.stomion + inputs.upper, 0);
 
-  // The upper incisors' labial faces stand the lip's thickness behind its
-  // front, their edges the rest display below it.
+  // The upper central incisors' labial faces stand the lip's thickness behind
+  // the labrale, the vermilion border's front (Holdaway), read on their
+  // crowns as built (`humanToothLabialProfile`) at its height within them,
+  // and their edges the rest display below the stomion.
   const share: number = (1 + Math.max(-1, Math.min(1, inputs.sex))) / 2;
   const display: number =
     HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE +
@@ -50,13 +53,39 @@ export function humanMouthCreate(
     (HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT * Math.PI) / 180,
   );
   const labial: number = labrale - HUMAN_MOUTH_PRIOR_LIP_THICKNESS;
-  const edge: [number, number] = [labial, inputs.stomion - display];
+  const tip: number = inputs.stomion - display;
 
   // The cusp line runs a quarter of each crown's depth inside its labial or
-  // buccal face; the upper's passes through the central incisors' edges.
+  // buccal face, and the occlusal plane through the upper central incisors'
+  // edges. Placed with the cusp line's front at zero and the plane through
+  // their own edge, they give their edge's and face's places on it; the face
+  // at the labrale's height fixes the cusp line's front.
   const upperArch: IAutoMovieHumanMouthArch.IArch =
     humanMouthArch(HUMAN_MOUTH_PRIOR_UPPER);
-  const start: number = labial - HUMAN_MOUTH_PRIOR_UPPER[0]!.depth / 4;
+  function central(at: number): IAutoMovieHumanToothPlacement {
+    return humanMouthArchPlace(
+      HUMAN_MOUTH_PRIOR_UPPER.slice(0, 1),
+      upperArch,
+      0,
+      0,
+      [at, tip],
+      cant,
+      "upper",
+    )[0]!;
+  }
+  const probe: IAutoMovieHumanToothPlacement = central(0);
+  const offset: number = probe.neck[0] + probe.axis[0] * probe.crown.height;
+  const profile: [number, number][] = humanToothLabialProfile(central(offset));
+  const height: number = Math.max(
+    profile.at(-1)![1],
+    Math.min(profile[0]![1], inputs.stomion + inputs.upper),
+  );
+  let k: number = 0;
+  while (k + 2 < profile.length && profile[k + 1]![1] > height) ++k;
+  const [x0, y0]: [number, number] = profile[k]!;
+  const [x1, y1]: [number, number] = profile[k + 1]!;
+  const start: number = labial - (x0 + ((x1 - x0) * (height - y0)) / (y1 - y0));
+  const edge: [number, number] = [start + offset, tip];
   const teeth: IAutoMovieHumanToothPlacement[] = [
     ...humanMouthArchPlace(
       HUMAN_MOUTH_PRIOR_UPPER,
@@ -78,8 +107,9 @@ export function humanMouthCreate(
     ),
   ];
 
-  // The front wall wraps the canines' outer faces and the gums over the
-  // incisors' necks.
+  // The front wall stands a mucosa off the upper central incisors' labial
+  // faces at the labrale's height and wraps the canines' outer faces and the
+  // gums over the incisors' necks.
   function at(
     jaw: string,
     side: string,

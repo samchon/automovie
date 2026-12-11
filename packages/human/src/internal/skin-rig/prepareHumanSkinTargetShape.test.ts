@@ -34,4 +34,47 @@ describe("prepareHumanSkinTargetShape", (): void => {
     shift[3 * 4 + 1] = 1;
     assert.deepEqual(store(shift, [4]).indices, [4, 5, 6]);
   });
+
+  test("a target the skinning turns shades the posed surface, carried back by the skinning's inverse", (): void => {
+    const store = prepareHumanSkinTargetShape(MESH);
+    const shift: Float64Array = new Float64Array(MESH.positions.length);
+    shift[3 * 2 + 1] = 1;
+    // A quarter turn about +X, (x, y, z) -> (x, -z, y), on every vertex: the
+    // turned-back normals are the unposed target's.
+    const quarter = {
+      at: (v: number, out: number[]): void => {
+        const y: number = MESH.positions[3 * v + 1]! + shift[3 * v + 1]!;
+        const z: number = MESH.positions[3 * v + 2]! + shift[3 * v + 2]!;
+        out[0] = MESH.positions[3 * v]! + shift[3 * v]!;
+        out[1] = -z;
+        out[2] = y;
+      },
+      back: (_v: number, n: readonly number[], out: number[]): void => {
+        out[0] = n[0]!;
+        out[1] = n[2]!;
+        out[2] = -n[1]!;
+      },
+    };
+    const turned = store(shift, [2], quarter);
+    const plain = store(shift, [2]);
+    assert.deepEqual(turned.indices, plain.indices);
+    assert.deepEqual(turned.positions, plain.positions);
+    turned.normals.forEach((x: number, i: number): void =>
+      assert.ok(Math.abs(x - plain.normals[i]!) < 1e-12, `normal ${i}`),
+    );
+    // A shift that undoes the skinning's bend poses a flat surface: no
+    // normal delta, whatever the rest-frame shape.
+    const flat = store(shift, [2], {
+      at: (v: number, out: number[]): void => {
+        for (let k: number = 0; k < 3; ++k) out[k] = MESH.positions[3 * v + k]!;
+      },
+      back: (_v: number, n: readonly number[], out: number[]): void => {
+        for (let k: number = 0; k < 3; ++k) out[k] = n[k]!;
+      },
+    });
+    assert.deepEqual(flat.positions, plain.positions);
+    flat.normals.forEach((x: number, i: number): void =>
+      assert.ok(Math.abs(x) < 1e-12, `normal ${i}`),
+    );
+  });
 });

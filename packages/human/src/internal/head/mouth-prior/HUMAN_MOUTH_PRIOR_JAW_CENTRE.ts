@@ -5,7 +5,11 @@
  * angle forward-up (`(-dy, dx)` in `(x, y)`), as `HUMAN_MOUTH_PRIOR_CAVITY`'s
  * root.
  *
- * Basis: Derived. Read on MetaHuman Ada (LOD 0, evaluated locally under
+ * The logic is VocalTractLab's jaw (`VocalTract::calcSurfaces`, read as an
+ * algorithm): the jaw, its teeth and its cover turn as one body by `JA`
+ * about one fulcrum (`jawFulcrum`). This is that fulcrum.
+ *
+ * Basis: Derived, the place only. Read on MetaHuman Ada (LOD 0, evaluated locally under
  * Epic's licence; no mesh data is kept): the fixed point of the lower teeth's
  * rigid motion under `jawOpen` 0.6 (Horn's quaternion method), 88.9 mm behind
  * and 16.9 mm above her stomion, which stands 74.5 mm from her right globe's

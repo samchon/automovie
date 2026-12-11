@@ -150,6 +150,42 @@ describe("prepareHumanJawTargets", (): void => {
       assert.ok(Math.abs(skinned[a]! - wanted[a]!) < 1e-12, `axis ${a}`);
   });
 
+  test("the target's normals come from the posed surface, MetaHuman's motion, carried back by the joint's inverse turn", (): void => {
+    // The pose reads the shifts, which the caller clears after the call.
+    const normal: number[] = [0.48, 0.6, 0.64];
+    const read: number[][][] = [];
+    prepareHumanJawTargets({
+      jaw: JAW,
+      method: "dual-quaternion",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape: (shift, moved, pose) => {
+        const posed: number[] = [0, 0, 0];
+        const unweighted: number[] = [0, 0, 0];
+        const back: number[] = [0, 0, 0];
+        pose!.at(0, posed);
+        pose!.at(2, unweighted);
+        pose!.back(0, apply(matrix(SIDE), normal), back);
+        read.push([posed, unweighted, back]);
+        return shape(shift, moved);
+      },
+    });
+    // MetaHuman's opening has no residual and moves nothing; jawLeft does.
+    assert.equal(read.length, 1);
+    const [posed, unweighted, back] = read[0]!;
+    const wanted: number[] = about(SIDE, JAW.channels[1]!.residual, POSITIONS.slice(0, 3));
+    for (let a: number = 0; a < 3; ++a) {
+      assert.ok(Math.abs(posed![a]! - wanted[a]!) < 1e-12, `position axis ${a}`);
+      assert.ok(Math.abs(back![a]! - normal[a]!) < 1e-12, `normal axis ${a}`);
+    }
+    // Without jaw weight, the posed surface is the rest one.
+    assert.deepEqual(unweighted, POSITIONS.slice(6, 9));
+  });
+
   test("a vertex without jaw weight keeps the carried target's shift", (): void => {
     const carried: IAutoMovieMeshMorphTarget = {
       name: "jawLeft",

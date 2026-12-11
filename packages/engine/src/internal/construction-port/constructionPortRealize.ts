@@ -167,24 +167,43 @@ export function constructionPortRealize(
       (c: [number, number]): IAutoMovieSolidSurface.IJet =>
         host.jet(c[0], c[1]),
     );
-    const loop: AutoMovieVector3Tuple[] = jets.map(
-      (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
-        j.p[0],
-        j.p[1],
-        j.p[2],
-      ],
-    );
+    // The collar's rings and the rims the band starts from (`collarConstructionPortRings`): where the band leaves as a crease, the
+    // rims recess from the host on the curve to the apex where the slit's two sides meet.
+    const rings: IAutoMovieResult<{
+      charts: [number, number][][];
+      points: AutoMovieVector3Tuple[][];
+      rims: AutoMovieVector3Tuple[];
+    }> | null =
+      node.collar === undefined
+        ? null
+        : collarConstructionPortRings(
+            host,
+            portCurve,
+            node.collar.map((x: number): number => x * CONSTRUCTION_VIEWS_SCALE),
+            crease,
+          );
+    if (rings !== null && !rings.success) return fail(rings.reason);
+    const loop: AutoMovieVector3Tuple[] =
+      rings === null
+        ? jets.map(
+            (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
+              j.p[0],
+              j.p[1],
+              j.p[2],
+            ],
+          )
+        : rings.value.rims;
     function near(
       k: number,
       L: number,
     ): IAutoMovieResult<IAutoMovieBlendCrossJet> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
-      // A crease's ribbon is the straight ray along its direction, as long as the column's chord.
+      // A crease's ribbon is the straight ray along its direction from the rim, as long as the column's chord.
       if (crease !== undefined)
         return {
           success: true,
           value: {
-            point: [j.p[0], j.p[1], j.p[2]],
+            point: [loop[k]![0], loop[k]![1], loop[k]![2]],
             first: AutoMovieEngineSolidVector.scale(crease, L),
             second: [0, 0, 0],
           },
@@ -262,6 +281,14 @@ export function constructionPortRealize(
         length: band.length,
         orientation: band.surface.orientation,
         ...(crease === undefined ? {} : { crease }),
+        ...(crease === undefined || rings === null
+          ? {}
+          : {
+              recess: loop.map(
+                (rim: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple =>
+                  AutoMovieEngineSolidVector.sub(rim, jets[k]!.p),
+              ),
+            }),
       });
     if (!built.success) return fail(`band ${node.band}: ${built.reason}`);
     const exact: IAutoMovieConstructionBandEdge = built.value;
@@ -330,34 +357,30 @@ export function constructionPortRealize(
           c[1],
         ),
     );
-    // The collar (`IAutoMovieConstructionPort.collar`): rings of the host's own vertices out from the curve, the host between the curve
-    // and the last ring meshed by the port's columns, each quad cut along its shorter diagonal and turned as the host faces.
+    // The collar (`IAutoMovieConstructionPort.collar`): rings of the host's own vertices out from the curve, met at a crease's apex, the
+    // host between the curve and the last ring meshed by the port's columns, each quad cut along its shorter diagonal and turned as the
+    // host faces.
     let edge: number[] = hole;
     let edgeChart: [number, number][] = hostChart;
-    if (node.collar !== undefined) {
-      const rings: IAutoMovieResult<[number, number][][]> =
-        collarConstructionPortRings(
-          host,
-          portCurve,
-          node.collar.map((x: number): number => x * CONSTRUCTION_VIEWS_SCALE),
-        );
-      if (!rings.success) return fail(rings.reason);
+    if (rings !== null && rings.success) {
       const laid: number[][] = [hole];
-      for (const points of rings.value) {
-        edgeChart = points.map(toHost);
-        laid.push(
-          points.map(([s, p]: [number, number], k: number): number => {
-            const at: AutoMovieVector3Tuple = host.jet(s, p).p;
-            return AutoMovieEngineSolidMeshWrite.vertex(
-              mesh,
-              [at[0], at[1], at[2]],
-              hostOwner,
-              edgeChart[k]![0],
-              edgeChart[k]![1],
-            );
-          }),
-        );
-      }
+      rings.value.charts.forEach(
+        (charts: [number, number][], r: number): void => {
+          edgeChart = charts.map(toHost);
+          laid.push(
+            rings.value.points[r]!.map(
+              (at: AutoMovieVector3Tuple, k: number): number =>
+                AutoMovieEngineSolidMeshWrite.vertex(
+                  mesh,
+                  at,
+                  hostOwner,
+                  edgeChart[k]![0],
+                  edgeChart[k]![1],
+                ),
+            ),
+          );
+        },
+      );
       edge = laid.at(-1)!;
       function at(index: number): AutoMovieVector3Tuple {
         return [

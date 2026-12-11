@@ -1,3 +1,5 @@
+import type { IHumanMouthTongueOutline } from "./IHumanMouthTongueOutline";
+
 /**
  * The tongue at rest as sections in planes square to its length, read at
  * shares of the length from the back (0) to the tip (1). Heights are shares of
@@ -9,8 +11,8 @@ export interface IHumanMouthTongueLaw {
   /** Length shares, increasing, strictly inside `(0, 1)`. */
   readonly shares: readonly number[];
 
-  /** Top of the dorsum at the midline. */
-  readonly top: readonly number[];
+  /** The dorsum at the midline, which gives each section's top. */
+  readonly outline: IHumanMouthTongueOutline;
 
   /** Underside at the midline. */
   readonly bottom: readonly number[];
@@ -29,4 +31,10 @@ export interface IHumanMouthTongueLaw {
 
   /** Level of the tip's point at the length's end. */
   readonly tip: number;
+
+  /**
+   * Gap between the margins and the lower arch's lingual curve, mm: the
+   * margins stand this far inside the crowns beside them.
+   */
+  readonly clearance: number;
 }

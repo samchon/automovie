@@ -21,16 +21,30 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
  * a rounded end where MetaHuman's descends into the pharynx, and the lower
  * shoulders at shares 0.11 and 0.17 hold the one at 0.23, as the sides there
  * meet the floor's sheet above the tongue's floor.
+ *
+ * The margins' clearance is their median distance inside the nearest
+ * lateral teeth or gum, 1.3 mm (1 to 1.7 mm along the arch).
+ *
+ * The dorsum at the midline is VocalTractLab's tongue outline
+ * (`IHumanMouthTongueOutline`; Birkholz, VocalTractLabBackend-dev
+ * `VocalTract::calcTongue` at df30392, GPL-3, read as an algorithm only),
+ * its parameters fitted by least squares to the cuts' tops above, which it
+ * meets within 0.08 mm rms and 0.14 mm at most: the body's ellipse centred on
+ * the floor 19.6 mm from the root, 26.2 mm long and 22.6 mm high in radius,
+ * the blade's control point 40.9 mm along and 16.7 mm up, and a tip circle of
+ * 1.93 mm, where VocalTractLab's speaker JD3 has 2 mm. Source logic,
+ * Derived parameters.
  */
 export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
   shares: [
     0.11, 0.17, 0.23, 0.29, 0.35, 0.41, 0.47, 0.53, 0.59, 0.65, 0.71, 0.77, 0.83,
     0.89, 0.94, 0.98,
   ],
-  top: [
-    0.848, 0.898, 0.945, 0.98, 1, 1.015, 1.017, 1.006, 0.98, 0.937, 0.893,
-    0.846, 0.788, 0.714, 0.645, 0.569,
-  ],
+  outline: {
+    body: [0.434, 0, 0.581, 1.014],
+    blade: [0.908, 0.749],
+    tip: 0.043,
+  },
   bottom: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0.024, 0.047, 0.352, 0.361, 0.368, 0.386, 0.415,
   ],
@@ -51,4 +65,5 @@ export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
     0.441, 0.451, 0.461, 0.55, 0.558,
   ],
   tip: 0.49,
+  clearance: 1.3,
 };

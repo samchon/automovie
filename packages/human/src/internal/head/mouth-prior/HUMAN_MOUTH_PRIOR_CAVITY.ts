@@ -2,7 +2,12 @@
  * The resting tongue's heights, as shares of the face below the lips, and its
  * root, in the eye-to-stomion span.
  *
- * Basis: Derived. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
+ * The logic is VocalTractLab's tongue (`VocalTract::calcTongue`, read as an
+ * algorithm), which sets the tongue in the mouth by its body's ellipse and its
+ * root point (`TCX`, `TCY`, `TRX`, `TRY`): here the tongue's floor and
+ * dorsum, which bound that body, and its root.
+ *
+ * Basis: Derived, the values only. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
  * no mesh data is kept): its stomion 1423.0 mm high, its soft-tissue menton
  * 41.2 mm below, the tongue's underside 9.9 mm below the stomion and its
  * dorsum 12.5 mm above. The tongue's root, where its dorsum drops into the

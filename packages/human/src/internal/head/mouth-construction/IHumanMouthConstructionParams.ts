@@ -68,21 +68,23 @@ export interface IHumanMouthConstructionParams {
     /** Columns round the band. */
     readonly columns: number;
 
-    /** Rows across the band. */
-    readonly rows: number;
-
     /**
      * Distances out from the rim, increasing, at which the lips' skin lays a
      * ring of its own vertices per column, mm.
      *
-     * The lips roll into their contact line, so the skin's grid, trimmed
-     * across that roll, would cut it by chords whose depth changed with each
-     * grid line the rim crossed.
+     * The collar replaces the host's skin up to its last ring with each lip
+     * running straight from where the host turns convex to the apex where the
+     * two lips meet, and the rims recess there (`collarConstructionPortRings`):
+     * the last ring must lie past that turn. The first ring's distance is the
+     * legs of the rims' quadratic into the crease.
      */
     readonly collarMm: readonly number[];
   };
 
-  /** Largest station step of a tooth's, a gum's or the tongue's loft, mm. */
+  /**
+   * Largest station step of a tooth's, a gum's or the tongue's loft, and of
+   * the port's band from the lips' front to the vestibule wall's sides, mm.
+   */
   readonly partStepMm: number;
 
   /** Largest distance a part's triangles may stand off its surface, mm. */

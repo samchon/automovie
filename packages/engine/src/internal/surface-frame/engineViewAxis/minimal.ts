@@ -17,7 +17,8 @@ import { projectUnitDirection } from "./projectUnitDirection";
  * Curved axis through knots by natural cubic spline.
  *
  * Each plane is square to the tangent, its chart axes carried from the first
- * knot by minimal rotation.
+ * knot by minimal rotation: double reflection over whole `step`s from the
+ * first knot's station, each step once, then one partial step to the station.
  *
  * The jet differentiates the rotation-minimizing law at the transported value:
  * with the unit tangent `t`, `u' = -(u . t') t`, so `u'' = -(u . t'') t -
@@ -89,14 +90,34 @@ export function minimal(
     return AutoMovieEngineAxisDirection.reflect(rL, v2, c2);
   }
 
+  // The chart axis carried to the first knot's station plus (`ahead`) and
+  // minus (`behind`) whole steps, each node once from the one before it as
+  // stations reach it.
+  const ahead: AutoMovieVector3Tuple[] = [u0];
+  const behind: AutoMovieVector3Tuple[] = [u0];
+  function node(k: number, sign: 1 | -1): AutoMovieVector3Tuple {
+    const nodes: AutoMovieVector3Tuple[] = sign > 0 ? ahead : behind;
+    while (nodes.length <= k) {
+      const i: number = nodes.length - 1;
+      nodes.push(reflect(s0 + sign * i * step, nodes[i]!, sign * step));
+    }
+    return nodes[k]!;
+  }
+
   function at(station: number): IAutoMovieLoftSectionFrame {
-    // March from the first knot in equal steps no longer than `step`,
-    // so a station's frame depends on the station alone.
+    // One partial step from the last whole step on the first knot's side, so
+    // a station's frame depends on the station alone and meets the next
+    // node's.
     const span: number = station - s0;
-    const n: number = Math.max(1, Math.ceil(Math.abs(span) / step));
-    const h: number = span / n;
-    let r: AutoMovieVector3Tuple = u0;
-    for (let i: number = 0; i < n; i++) r = reflect(s0 + i * h, r, h);
+    const sign: 1 | -1 = span < 0 ? -1 : 1;
+    const k: number = Number.isFinite(span)
+      ? Math.floor(Math.abs(span) / step)
+      : 0;
+    const r: AutoMovieVector3Tuple = reflect(
+      s0 + sign * k * step,
+      node(k, sign),
+      span - sign * k * step,
+    );
     const t: AutoMovieVector3Tuple = tangent(station);
     const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
     return {

@@ -125,8 +125,9 @@ const PARAMS: IHumanMouthConstructionParams = {
     order: 16,
     samples: 64,
   },
-  // 32 rails resolve the step where the sac's sides stop reaching the vestibule wall; 16 rang past its front pole.
-  port: { rails: 32, columns: 64, rows: 6, collarMm: [0.25, 0.5, 0.8] },
+  // 32 rails resolve the step where the sac's sides stop reaching the vestibule wall, 16 rang past its front pole. The
+  // collar reaches past where the face's valley turns convex over each lip, 2.4 mm out on this face's upper lip.
+  port: { rails: 32, columns: 64, collarMm: [0.15, 0.3, 0.5, 0.75, 1.05, 1.4, 1.8, 2.25, 2.7, 3.2] },
   partStepMm: 0.5,
   partChordMm: 0.2,
 };
@@ -284,39 +285,54 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  test("lays the lips' skin by rings square to the rim, the first the collar's first distance out", (): void => {
-    const { indices } = made.real.mesh;
-    const neighbours: Map<number, Set<number>> = new Map();
-    for (let t: number = 0; t < made.surface.length; ++t) {
-      const tri: number[] = [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!];
-      for (const v of tri) for (const w of tri) if (w !== v) (neighbours.get(v) ?? neighbours.set(v, new Set()).get(v)!).add(w);
-    }
-    assert.equal(rim.length, PARAMS.port.columns);
-    const on: Set<number> = new Set(rim);
-    rim.forEach((v: number, i: number): void => {
-      let least: number = Infinity;
-      let nearest: number = -1;
-      for (const w of neighbours.get(v)!) {
-        if (made.owner(w) !== "face" || on.has(w)) continue;
-        const d: number = Vector.norm(Vector.sub(made.point(w), made.point(v)));
-        if (d < least) [nearest, least] = [w, d];
-      }
-      const p: AutoMovieVector3Tuple = made.point(v);
-      assert.ok(Math.abs(least - PARAMS.port.collarMm[0]!) < 1e-6, `rim vertex at ${p}: nearest skin vertex ${least} mm out`);
-      // Out from the rim, not along it: the ring point leaves on a chart line square to the rim, which turns with the lips'
-      // roll by a few degrees over the step, and stands within a hundredth of its distance off the rim's own line.
-      const tangent = Vector.unit(Vector.sub(made.point(rim[(i + 1) % rim.length]!), made.point(rim.at(i - 1)!)))!;
-      const step = Vector.sub(made.point(nearest), p);
-      const off: number = Vector.norm(Vector.cross(step, tangent));
-      assert.ok(off > 0.99 * PARAMS.port.collarMm[0]!, `rim vertex at ${p}: ring ${off} mm off the rim's line`);
+  test("runs each lip's skin convex from the rim to the face, the rims recessed to where the lips meet", (): void => {
+    const skin: number[] = [];
+    made.surface.forEach((s: string, t: number): void => {
+      if (s === "face") skin.push(t);
     });
+    for (const z of [0, 8, 16]) {
+      // The skin's front at each height: the nearest face crossing of a ray from ahead, ahead of the head's axis. A ray
+      // between the rims enters the slit and meets the skin only at the back of the head.
+      const contact: number = humanMouthContactAt(made.mouth.mouth, z);
+      const rows: [number, number][] = [];
+      const through: number[] = [];
+      for (let i: number = -150; i <= 150; ++i) {
+        const y: number = contact + i * 0.02;
+        const hits: number[] = crossings(made, skin, [120, y, z], [-1, 0, 0]).filter((h: number): boolean => 120 - h > 0);
+        if (hits.length > 0) rows.push([y, 120 - Math.min(...hits)]);
+        else through.push(y);
+      }
+      // The slit: between the rays that enter it, or at the deepest front if the rims close between two rays.
+      const slit: number =
+        through.length > 0
+          ? (Math.min(...through) + Math.max(...through)) / 2
+          : rows.reduce((a: [number, number], r: [number, number]): [number, number] => (r[1] < a[1] ? r : a))[0];
+      // Each lip's front from the slit leans ever less forward per height: its slope never rises, to a facet's rounding. A
+      // ray between two columns crosses the quads that join them, which fold on their diagonals by up to 0.06 in slope here;
+      // the valley the collar removes turned the slope by more than one.
+      for (const sense of [1, -1]) {
+        const side: [number, number][] = rows.filter(([y]): boolean => sense * (y - slit) > 0 && Math.abs(y - slit) <= 2.4);
+        if (sense < 0) side.reverse();
+        for (let i: number = 2; i < side.length; ++i) {
+          const before: number = (side[i - 1]![1] - side[i - 2]![1]) / Math.abs(side[i - 1]![0] - side[i - 2]![0]);
+          const after: number = (side[i]![1] - side[i - 1]![1]) / Math.abs(side[i]![0] - side[i - 1]![0]);
+          assert.ok(after <= before + 0.1, `z ${z}: the ${sense > 0 ? "upper" : "lower"} lip's front turns concave at height ${side[i - 1]![0]}: slope ${before} then ${after}`);
+        }
+      }
+    }
+    // At the midline the face's valley is the profile's knot at the stomion, 84 mm forward: its spline rounds the lips' V
+    // there, and the rims recess behind it to where the lips' lines meet.
+    const middle: AutoMovieVector3Tuple[] = rim.map(made.point).filter((p: AutoMovieVector3Tuple): boolean => Math.abs(p[2]) < 1);
+    assert.equal(middle.length, 2);
+    for (const p of middle) assert.ok(p[0] < 84 - 0.1, `midline rim at ${p}`);
   });
 
   test("holds every crown within the lining, and every tooth, gum and the tongue behind the skin", (): void => {
     const lining: number[] = [];
     const skin: number[] = [];
     made.surface.forEach((s: string, t: number): void => void (s === "face" ? skin : lining).push(t));
-    // Behind the skin: a ray forward leaves through the face once.
+    // Behind the skin: a ray forward leaves through the face once. It turns away from the contact line, as a ray along
+    // it can thread the closed slit's hundredths of a millimetre between the lips.
     for (const part of humanMouthParts(made.mouth.mouth, PARAMS.partStepMm)) {
       const surface: IAutoMovieSolidSurface = AutoMovieEngineViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
@@ -324,7 +340,8 @@ describe("cutHumanMouth", (): void => {
       for (let i: number = 1; i < 8; ++i)
         for (let j: number = 0; j < 8; ++j) {
           const p: AutoMovieVector3Tuple = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8).p;
-          assert.equal(crossings(made, skin, p, [1, 0.05, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
+          const away: number = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? -0.3 : 0.3;
+          assert.equal(crossings(made, skin, p, [1, away, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
         }
     }
     // Within the lining: a ray from a crown's point crosses the band and the sac an odd number of times. A crown's root stub

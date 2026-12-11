@@ -33,9 +33,11 @@ import type { IHumanJawRig } from "./IHumanJawRig";
  *
  * A target shift `d` added before the skin turns by the blend's linear part
  * `L`, so the target stores `d = L^-1 (P(v) - B(J, w)(v))` for the joint's
- * turn `J`, which reproduces `P` at the channel's full weight. Pose space
- * deformation stores a corrective so, in the rest pose, by the inverse of the
- * skinning (Lewis, Cordner and Fong 2000).
+ * turn `J`, which reproduces `P` at the channel's full weight, and the normal
+ * delta `L^-1 n(P) - n` for the normal `n(P)` of the surface `P` makes, which
+ * the skinning turns back into it. Pose space deformation stores a corrective
+ * so, in the rest pose, by the inverse of the skinning (Lewis, Cordner and
+ * Fong 2000).
  *
  * `jawOpen` slides nothing past its turn about the joint, and its target is
  * the corrective `jaw_open_corrective`, driven linearly by the jaw's flexion
@@ -66,6 +68,10 @@ export function prepareHumanJawTargets(input: {
   shape: (
     shift: Float64Array,
     moved: readonly number[],
+    pose?: {
+      at: (v: number, out: number[]) => void;
+      back: (v: number, normal: readonly number[], out: number[]) => void;
+    },
   ) => { indices: number[]; positions: number[]; normals: number[] };
 }): IAutoMovieMeshMorphTarget[] {
   const { jaw, positions, jawWeights, followers } = input;
@@ -165,7 +171,18 @@ export function prepareHumanJawTargets(input: {
     }
     if (moved.length === 0) continue;
     moved.sort((a: number, b: number): number => a - b);
-    const stored = input.shape(shift, moved);
+    // The target's surface is the posed one, and its normals turn back by the
+    // skinning's inverse (`prepareHumanSkinTargetShape`).
+    const stored = input.shape(shift, moved, {
+      at: (v: number, out: number[]): void => {
+        read(positions, v, point);
+        for (let a: number = 0; a < 3; ++a)
+          point[a] = point[a]! + shift[3 * v + a]!;
+        blend(turn, jawWeights[v]!, input.method).apply(point, out);
+      },
+      back: (v: number, normal: readonly number[], out: number[]): void =>
+        blend(turn, jawWeights[v]!, input.method).solve(normal, out),
+    });
     for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
     if (channel.channel !== "jawOpen") {
       targets.push({ name: channel.channel, ...stored });

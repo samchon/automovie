@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import { AutoMovieEngineConstruction, AutoMovieEngineViewLoft } from "@automovie/engine";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
+  IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import { humanMouthLingualCurve } from "./humanMouthLingualCurve";
 import { humanMouthParts } from "./humanMouthParts";
 
@@ -106,6 +109,40 @@ describe("humanMouthParts", (): void => {
     }
   });
 
+  test("narrows the tongue's dorsum and margins ever faster into its tip, with no rim round it", (): void => {
+    const part: IAutoMovieViewPart = parts.at(-1)!;
+    const surface: IAutoMovieSolidSurface = AutoMovieEngineViewLoft.create(part).surface!;
+    const first: number = part.stations[0]!;
+    const length: number = part.stations.at(-1)! - first;
+    // The section's top and half width at a share of the length, by its outline's samples.
+    const reach = (share: number): [number, number] => {
+      let top: number = -Infinity;
+      let half: number = 0;
+      for (let j: number = 0; j < 256; ++j) {
+        const p: AutoMovieVector3Tuple = surface.jet(first + share * length, (2 * Math.PI * j) / 256).p;
+        top = Math.max(top, p[1]);
+        half = Math.max(half, Math.abs(p[2]));
+      }
+      return [top, half];
+    };
+    // Over the last held section and the closure past it: each step falls and narrows by more than the one before.
+    const step: number = 0.0025;
+    let previous: [number, number] | null = null;
+    let [top, half] = reach(0.97);
+    for (let share: number = 0.97 + step; share < 0.995; share += step) {
+      const [nextTop, nextHalf] = reach(share);
+      const slopes: [number, number] = [nextTop - top, nextHalf - half];
+      assert.ok(slopes[0] < 0 && slopes[1] < 0, `the tip rises or widens at ${share}`);
+      if (previous !== null)
+        assert.ok(
+          slopes[0] < previous[0] + 1e-3 && slopes[1] < previous[1] + 1e-3,
+          `the tip's taper slows at ${share}: ${slopes} after ${previous}`,
+        );
+      previous = slopes;
+      [top, half] = [nextTop, nextHalf];
+    }
+  });
+
   test("rests the tongue between the floor and the dorsum, from its back to its tip", (): void => {
     const positions: ArrayLike<number> = realize(parts.at(-1)!).mesh.positions;
     const { tongue } = mouth;
@@ -119,7 +156,7 @@ describe("humanMouthParts", (): void => {
     }
   });
 
-  test("rests the tongue's margins against the lower crowns' lingual faces, its tip behind the incisors", (): void => {
+  test("rests the tongue's margins the law's clearance inside the lower crowns' lingual faces, its tip behind the incisors", (): void => {
     const positions: ArrayLike<number> = realize(parts.at(-1)!).mesh.positions;
     const curve: [number, number][] = humanMouthLingualCurve(mouth.teeth);
     const lingual = (x: number): number => {
@@ -128,9 +165,12 @@ describe("humanMouthParts", (): void => {
       const [b, zb] = curve[i]!;
       return za + ((zb - za) * (x - a)) / (b - a);
     };
-    // MetaHuman's margins stand within about a millimetre of its crowns; one
-    // scale on the law's widths leaves up to about as much again.
-    const tolerance: number = 1.5;
+    // MetaHuman's margins stand 1 to 1.7 mm inside its crowns, the law's
+    // clearance at the median. One scale on the law's smooth widths cannot
+    // follow the lingual curve's corners from crown to crown, which leaves
+    // about a millimetre more or less.
+    const { clearance } = HUMAN_MOUTH_PRIOR_TONGUE;
+    const tolerance: number = 1.25;
     let front: number = -Infinity;
     for (let i: number = 0; i < positions.length; i += 3) front = Math.max(front, positions[i]! * 1000);
     assert.ok(front < curve.at(-1)![0], `the tip at ${front} stands behind the incisors`);
@@ -139,7 +179,8 @@ describe("humanMouthParts", (): void => {
       let half: number = 0;
       for (let i: number = 0; i < positions.length; i += 3)
         if (Math.abs(positions[i]! * 1000 - x) < 0.25) half = Math.max(half, Math.abs(positions[i + 2]! * 1000));
-      assert.ok(Math.abs(half - lingual(x)) <= tolerance, `margin ${half} against ${lingual(x)} at ${x}`);
+      assert.ok(half < lingual(x), `margin ${half} past the crowns' ${lingual(x)} at ${x}`);
+      assert.ok(Math.abs(half - (lingual(x) - clearance)) <= tolerance, `margin ${half} against ${lingual(x)} at ${x}`);
     }
   });
 
