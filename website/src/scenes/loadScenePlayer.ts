@@ -12,7 +12,7 @@ import type { IScenePlayer } from "./structures/IScenePlayer";
  * @param signal Aborted when the view stops waiting.
  * @param baked Where the first take was baked, when it was.
  * @param preview Whether this is an authoring preview.
- * @returns The player.
+ * @returns The player or the take worker's refusal.
  */
 export async function loadScenePlayer(
   scene: IScene,
@@ -20,7 +20,7 @@ export async function loadScenePlayer(
   signal?: AbortSignal,
   baked?: BakedClient.Kind,
   preview?: boolean,
-): Promise<IScenePlayer> {
+): Promise<IScenePlayer.IResult> {
   const { ScenePlayer }: typeof import("./package/ScenePlayer") =
     await import("./package/ScenePlayer");
   return ScenePlayer.load(scene, take, signal, baked, preview);

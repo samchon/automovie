@@ -23,7 +23,6 @@ import type {
   IScene,
 } from "@automovie/gallery";
 import type { TakeClient } from "../../takes/TakeClient";
-import { SCENE_REFUSAL } from "../SCENE_REFUSAL";
 import { computeSceneTake } from "../computeSceneTake";
 import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrackBounds";
 import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlaybackFigure";
@@ -56,10 +55,8 @@ export namespace ScenePlayer {
   /**
    * Compute one take of a scene and build its player.
    *
-   * A refusal of a scene whose record marks `refusedUntil` is thrown as an
-   * error named `SCENE_REFUSAL`, its message the packages' words, which the
-   * view shows as the scene's known refusal; any other refusal is an error,
-   * since an unmarked scene record must plan.
+   * Retain the take worker's refusal and build its playable value when the
+   * author requested a preview.
    *
    * @param scene The scene's record.
    * @param take The take's index.
@@ -67,9 +64,8 @@ export namespace ScenePlayer {
    * @param baked Where the first take was baked, which plays from its bytes; a
    *   take never baked is computed instead.
    * @param preview Whether to play a refused value with its diagnostics.
-   * @returns The player.
-   * @throws {Error} When the packages refuse the take, the worker fails, a
-   *   baked take is broken, or `signal` aborts.
+   * @returns The player or the take worker's refusal and its drawable preview.
+   * @throws {Error} When the worker fails, a baked take is broken, or `signal` aborts.
    */
   export async function load(
     scene: IScene,
@@ -77,7 +73,7 @@ export namespace ScenePlayer {
     signal?: AbortSignal,
     baked?: BakedClient.Kind,
     preview?: boolean,
-  ): Promise<IScenePlayer> {
+  ): Promise<IScenePlayer.IResult> {
     // A take the build computed plays at once; the worker computes it only
     // when the site was served without a bake.
     if (baked !== undefined && take === 0) {
@@ -91,7 +87,7 @@ export namespace ScenePlayer {
       }
       if (signal?.aborted === true)
         throw new DOMException("The view stopped waiting.", "AbortError");
-      if (read !== null) return build(scene, read);
+      if (read !== null) return { success: true, value: build(scene, read) };
     }
     const result: TakeClient.Result = await computeSceneTake(
       scene,
@@ -99,17 +95,14 @@ export namespace ScenePlayer {
       signal,
       preview,
     );
-    if (result.kind === "take") return build(scene, result.take);
-    if (preview === true && result.value !== null)
-      return build(scene, result.value, result.refusal);
-    if (scene.refusedUntil !== undefined) {
-      const refused: Error = new Error(result.refusal.message);
-      refused.name = SCENE_REFUSAL;
-      throw refused;
-    }
-    throw new Error(
-      `The packages refused the scene ${scene.id}, take ${take}: ${result.refusal.message}`,
-    );
+    if (result.kind === "take") return { success: true, value: build(scene, result.take) };
+    return {
+      success: false,
+      value: preview === true && result.value !== null
+        ? build(scene, result.value, result.refusal)
+        : null,
+      refusal: result.refusal,
+    };
   }
 
   /** Build the scene of a computed take. */

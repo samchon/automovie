@@ -12,10 +12,9 @@ import {
 import * as THREE from "three";
 
 import type { BakedClient } from "../../baked/BakedClient";
-import { SCENE_REFUSAL } from "../../scenes/SCENE_REFUSAL";
 import type { SceneClock } from "../../scenes/SceneClock";
 import { loadScenePlayer } from "../../scenes/loadScenePlayer";
-import type { IScene } from "@automovie/gallery";
+import type { IPlaygroundRefusal, IScene } from "@automovie/gallery";
 import type { IScenePlayer } from "../../scenes/structures/IScenePlayer";
 import { SharedStage } from "../../stage/SharedStage";
 
@@ -44,8 +43,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
     SceneView.Phase,
     Dispatch<SetStateAction<SceneView.Phase>>,
   ] = useState<SceneView.Phase>("waiting");
-  const [message, setMessage]: [string, Dispatch<SetStateAction<string>>] =
-    useState<string>("");
+  const [notice, setNotice] = useState<INotice>({ message: "" });
   const { scene, take, clock, orbit, baked, preview }: SceneView.IProps = props;
   const name: string =
     props.label === undefined ? scene.title : `${scene.title}, ${props.label}`;
@@ -58,7 +56,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
   useEffect((): (() => void) => {
     // A new take starts from waiting, with no note of the one before.
     setPhase("waiting");
-    setMessage("");
+    setNotice({ message: "" });
 
     let alive: boolean = true;
     let player: IScenePlayer | null = null;
@@ -74,7 +72,7 @@ export function SceneView(props: SceneView.IProps): ReactElement {
       request = controller;
       setPhase("computing");
       loadScenePlayer(scene, take, controller.signal, baked, preview)
-        .then((loaded: IScenePlayer): void => {
+        .then((result: IScenePlayer.IResult): void => {
           // A request the view abandoned, by scrolling past or leaving,
           // releases what it built rather than replacing a later one.
           const current: boolean = request === controller;
@@ -85,10 +83,21 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             controller.signal.aborted ||
             canvas.current === null
           ) {
-            loaded.dispose();
+            result.value?.dispose();
             return;
           }
           unwatch();
+          if (!result.success && result.value === null) {
+            const known: boolean = scene.refusedUntil !== undefined;
+            setPhase(known ? "refused" : "failed");
+            setNotice({
+              message: known ? result.refusal.message
+                : `The packages refused the scene ${scene.id}, take ${take}: ${result.refusal.message}`,
+              refusal: result.refusal,
+            });
+            return;
+          }
+          const loaded: IScenePlayer = result.value;
           player = loaded;
 
           // Frame the action for the canvas's own shape, which the shared
@@ -132,12 +141,8 @@ export function SceneView(props: SceneView.IProps): ReactElement {
           // A view scrolled past waits again; its take may still be kept.
           if (!alive || controller.signal.aborted) return;
           unwatch();
-          setPhase(
-            error instanceof Error && error.name === SCENE_REFUSAL
-              ? "refused"
-              : "failed",
-          );
-          setMessage(error instanceof Error ? error.message : String(error));
+          setPhase("failed");
+          setNotice({ message: error instanceof Error ? error.message : String(error) });
         });
     }
 
@@ -206,26 +211,50 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             ? "Loading the take."
             : "Computing the take."}
         </p>
-      ) : phase === "ready" || phase === "preview" ? null : phase === "refused" ? (
-        <p
-          className="am-scene-view-note am-scene-view-refusal"
-          role={quiet ? undefined : "note"}
+      ) : phase === "ready" || phase === "preview" ? null : (
+        <div
+          className={`am-scene-view-note ${phase === "refused" ? "am-scene-view-refusal" : "am-danger-text"}`}
+          role={quiet ? undefined : phase === "refused" ? "note" : "alert"}
           aria-hidden={quiet ? true : undefined}
         >
-          Refused today, until #{scene.refusedUntil}: {message}
-        </p>
-      ) : (
-        <p
-          className="am-scene-view-note am-danger-text"
-          role={quiet ? undefined : "alert"}
-          aria-hidden={quiet ? true : undefined}
-        >
-          {message}
-        </p>
+          <p>{phase === "refused" ? `Refused today, until #${scene.refusedUntil}: ` : ""}{notice.message}</p>
+          {notice.refusal === undefined ? null : <SceneRefusalFindings refusal={notice.refusal} />}
+        </div>
       )}
     </div>
   );
 }
+
+interface INotice {
+  message: string;
+  refusal?: IPlaygroundRefusal;
+}
+
+function SceneRefusalFindings({ refusal }: IRefusalFindingsProps): ReactElement | null {
+  const findings = [...(refusal.errors ?? []), ...(refusal.warnings ?? [])];
+  if (findings.length === 0) return null;
+  return (
+    <ul>
+      {findings.map((finding, index) => {
+        const { subject, act, filmTime, point } = finding.location ?? {};
+        const site: string = [subject, act, finding.path].filter(Boolean).join(" · ");
+        return (
+          <li key={index}>
+            {finding.severity === "warning" ? "Warning. " : ""}{site}
+            {filmTime === undefined ? "" : ` at ${filmTime} s`}
+            {point === undefined ? "" : ` (${point.x}, ${point.y}, ${point.z}) m`}
+            {`: ${finding.reason}. ${finding.fix}`}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+interface IRefusalFindingsProps {
+  refusal: IPlaygroundRefusal;
+}
+
 export namespace SceneView {
   /**
    * Where a view's take is: waiting for the view to come into the window,

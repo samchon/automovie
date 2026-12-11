@@ -49,3 +49,19 @@ export interface IScenePlayer {
   /** Release what the take holds. */
   dispose(): void;
 }
+
+export namespace IScenePlayer {
+  /** The loaded player or the take worker's original refusal. */
+  export type IResult = IReady | IRefused;
+
+  interface IReady {
+    success: true;
+    value: IScenePlayer;
+  }
+
+  interface IRefused {
+    success: false;
+    value: IScenePlayer | null;
+    refusal: IPlaygroundRefusal;
+  }
+}
