@@ -840,6 +840,15 @@ describe("ensemble human ensemble", () => {
     const many: IAutoMovieMotionHumanEnsemble.IEnsemble = build("cast", 3, 10);
     const one: IAutoMovieMotionHumanEnsemble.IEnsemble = build("cast", 1, 10);
     const other: IAutoMovieMotionHumanEnsemble.IEnsemble = build("other", 1, 30);
+    const applause = AutoMovieMotionHumanGroup.applause({ ensemble: many, start: 1, end: 2, sync: 1 });
+    assert.ok(applause.success);
+    assert.deepEqual(applause.value, many.members.map(({ index }) => ({ member: index, claps: [1, 1.5] })));
+    const unavailable = AutoMovieMotionHumanGroup.applause({ ensemble: many, start: 1, end: 2 ** 32, sync: 1 });
+    assert.equal(unavailable.success, false);
+    assert.equal(unavailable.value, null);
+    assert.deepEqual(unavailable.errors.map(({ axis, reason }) => [axis, reason]), [
+      ["count", "A beat track's cue count exceeds array capacity"],
+    ]);
     assert.deepEqual([...many.members, ...other.members].map((member) => member.subject), ["cast.0", "cast.1", "cast.2", "other.0"], "member identities");
     assert.ok(many.members.every((member, index) =>
         nclose(member.place.at.x, 10 + index, 1e-12),

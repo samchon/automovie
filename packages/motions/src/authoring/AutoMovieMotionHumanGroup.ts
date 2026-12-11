@@ -257,14 +257,15 @@ export namespace AutoMovieMotionHumanGroup {
    * @see {@link https://arxiv.org/abs/cond-mat/0006423 | Neda et al. (2000), period doubling in rhythmic applause}
    *
    * @param props The group, window and synchrony.
-   * @returns The members' claps, in member order.
-   * @throws {Error} `parameter` on `sync` outside [0, 1],
-   *   `start` outside finite film seconds or `end` outside finite seconds after `start`.
-   * @throws {Error} If the cue count exceeds array capacity.
+   * @returns The admitted members' claps and any timing findings.
    */
   export function applause(
     props: IAutoMovieMotionHumanGroup.IApplause,
-  ): readonly IAutoMovieMotionHumanGroup.IClaps[] {
+  ): IAutoMovieResult<
+    readonly IAutoMovieMotionHumanGroup.IClaps[],
+    IAutoMovieMotionError,
+    readonly IAutoMovieMotionHumanGroup.IClaps[] | null
+  > {
     return groupApplause(props);
   }
 }
