@@ -52,6 +52,14 @@ export function prepareHumanVisemeInspection(
       body.positions[3 * a + 2]! - body.positions[3 * b + 2]!,
     );
 
+  // Each commissure closes both sides even when the incident band triangles
+  // assign it a side. Include the shared endpoints in both polylines.
+  for (const [from, to] of [[upper, lower], [lower, upper]] as const) {
+    if (body.positions[3 * from[0]! + 2]! < body.positions[3 * to[0]! + 2]!)
+      to.unshift(from[0]!);
+    if (body.positions[3 * from.at(-1)! + 2]! > body.positions[3 * to.at(-1)! + 2]!)
+      to.push(from.at(-1)!);
+  }
   const lining: ReturnType<typeof prepareHumanMouthLiningQuery> =
     prepareHumanMouthLiningQuery(prepared);
   const mesh: IAutoMovieMesh = prepared.mouthMeshes.find(
@@ -144,9 +152,12 @@ export function prepareHumanVisemeInspection(
           }
           return worst;
         }
+        // Use the skin's nanometre seam resolution. The two reconstructed
+        // rim heights can differ by subnanometre round-off at closure.
+        const separation: number = Math.max(gap(upper, lower), gap(lower, upper));
         measurements.push({
           name: "lip separation",
-          value: 1000 * Math.max(gap(upper, lower), gap(lower, upper)),
+          value: Math.round(1e9 * separation) / 1e6,
           unit: "mm",
           limit: 2 * HUMAN_MOUTH_CLOSED,
         });

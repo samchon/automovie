@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
@@ -74,6 +75,7 @@ export function prepareHumanJawTargets(input: {
   carried: readonly IAutoMovieMeshMorphTarget[];
   motions: ReadonlyMap<string, IHumanRigidMotion>;
   lining: readonly number[];
+  rimSides?: Int8Array;
   followers: IHumanFaceUnitsFollowers;
   shape: (
     shift: Float64Array,
@@ -144,6 +146,8 @@ export function prepareHumanJawTargets(input: {
         if (support[v] === 0) vertices.push(v);
       });
 
+    if (channel.channel === "viseme_PP" && input.rimSides !== undefined)
+      closeHumanBilabialRim(positions, input.rimSides, carried, support, vertices);
     // The soft tissue on the carried skin; the leaders are rim vertices.
     for (const v of vertices) {
       if (lining[v] === 1) continue;
