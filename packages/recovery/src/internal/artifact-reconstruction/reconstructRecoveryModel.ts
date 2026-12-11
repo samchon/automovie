@@ -1,6 +1,7 @@
 import type {
   IAutoMovieReconstructRecovery,
   IAutoMovieRecoveryDomainLedger,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryOptions,
   IAutoMovieRecoveryReconstructedModel,
   IAutoMovieRecoveryReconstruction,
@@ -71,6 +72,9 @@ export function reconstructRecoveryModel(
       ...value.diagnostics,
       ...membership.diagnostics,
     ];
+    const contourFindings: readonly IAutoMovieRecoveryError.IGeometry[] = value.contourFindings ?? [];
+    const errors: IAutoMovieRecoveryError.IGeometry[] =
+      contourFindings.filter(({ severity }) => severity === "error");
     const omitted: boolean =
       input.topologyGaps.length > 0 ||
       input.unconsumedEvents.length > 0 ||
@@ -89,6 +93,7 @@ export function reconstructRecoveryModel(
           member.admitted !== true,
       ) ||
       value.unresolved.length > 0 ||
+      contourFindings.length > 0 ||
       value.tensorReports.some(
         (report: (typeof value.tensorReports)[number]): boolean =>
           !report.complete,
@@ -100,12 +105,28 @@ export function reconstructRecoveryModel(
           !report.observationComplete ||
           report.unrepresentedDomains.length > 0,
       );
-    return completeRecovery<IAutoMovieRecoveryReconstructedModel>(
+    const result: IAutoMovieRecoveryResult<IAutoMovieRecoveryReconstructedModel> = completeRecovery(
       operator,
       partial ? "partial" : "complete",
       { ...value, membership },
       diagnostics,
     );
+    const warnings: IAutoMovieRecoveryError[] = [
+      ...(result.warnings ?? []),
+      ...contourFindings.filter(({ severity }) => severity === "warning"),
+    ];
+    const advice = warnings.length === 0 ? {} : { warnings };
+    if (errors.length === 0) return { ...result, ...advice };
+    if (value.model.parts.length === 0 && value.construction.length === 0)
+      return { success: false, operator, type: "refused", value: null, errors, ...advice };
+    return {
+      success: false,
+      operator,
+      type: "partial",
+      value: { ...value, membership },
+      errors,
+      ...advice,
+    };
   } catch (failure: unknown) {
     return terminateRecovery(
       operator,
