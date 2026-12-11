@@ -8,6 +8,7 @@ import type {
   IAutoMovieHumanWalkPart,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
@@ -92,7 +93,7 @@ export function humanDigitWalkDefine(
       ),
     }),
   );
-  const preparedResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
+  const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError, null> =
     humanWalkPartSource({
       name: input.name,
       centres: input.centres,

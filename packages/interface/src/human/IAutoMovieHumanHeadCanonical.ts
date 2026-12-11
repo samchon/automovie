@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieViewCurves } from "../construction/IAutoMovieViewCurves";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
@@ -137,7 +138,7 @@ export namespace IAutoMovieHumanHeadCanonical {
    */
   export type IClosureAttempt =
     | IAutoMovieHumanHeadCanonicalClosureUnrequested
-    | IAutoMovieGeometryError.IResult<IOutput>;
+    | IAutoMovieResult<IOutput, IAutoMovieGeometryError, null>;
 
   /**
    * Actual canonical original and its independently named calibration stages.

@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftViewFullSource,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
@@ -115,7 +116,7 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     throw new Error("join loop: the loop is not star-shaped about its centre on the host's chart (" + back + " of " + HUMAN_JOIN_LOOP_PHASES + " steps turn back)");
 
   // The host's own skin cut by the same surface, along each column's ray from the centre.
-  const shapeResult: IAutoMovieGeometryError.IResult<number[]> = humanSkinCutLoopShares({
+  const shapeResult: IAutoMovieResult<number[], IAutoMovieGeometryError, null> = humanSkinCutLoopShares({
     point: (u: number, v: number): AutoMovieVector3Tuple => onto!.point(u, v) as AutoMovieVector3Tuple,
     centre: { u: centre[0], v: centre[1] },
     semi: { u: semi[0], v: semi[1] },

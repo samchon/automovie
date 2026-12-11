@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanWalkPart,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
@@ -43,7 +44,7 @@ export function humanLegSourceFamilyCreate(
       return local.value;
     }
     try {
-      const chartResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
+      const chartResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError, null> =
         humanLegWalkSource(input.name, input.bones, input.law, input.gap);
       if (!chartResult.success) throw new Error(humanResultReason(chartResult));
       const chart: IAutoMovieHumanWalkPart.ISource = chartResult.value;
@@ -115,7 +116,7 @@ export function humanLegSourceFamilyCreate(
   };
 }
 
-type LocalResult = IAutoMovieGeometryError.IResult<ILocal>;
+type LocalResult = IAutoMovieResult<ILocal, IAutoMovieGeometryError, null>;
 
 /**
  * One actual bone chart and its independently prepared calf/ankle scalar

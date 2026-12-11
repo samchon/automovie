@@ -13,6 +13,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConicRecentreAxis } from "../conic-recentre/humanConicRecentreAxis";
@@ -59,7 +60,7 @@ function carried(
     "centres" | "halves" | "up" | "roll"
   >,
 ): IAutoMovieViewAxis.IAxis {
-  const madeResult: IAutoMovieGeometryError.IResult<IAutoMovieViewAxis.IAxis> =
+  const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> =
     AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
   if (!madeResult.success) throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;

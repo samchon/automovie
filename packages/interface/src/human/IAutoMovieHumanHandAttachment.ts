@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLoftViewRead } from "../construction/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
@@ -117,7 +118,7 @@ export namespace IAutoMovieHumanHandAttachment {
     /** Whole original four extents and effective quarter fullness. */
     values: IAutoMovieLoftViewRead.IValues;
     /** Available physical source2, or the failure naming its actual absence. */
-    jets: IAutoMovieGeometryError.IResult<IAutoMovieLoftViewRead.IJets>;
+    jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null>;
     /** Actual axis jets; absence remains absence. */
     axisJet: ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>> | null;
     /** Positive means the point lies inside the actual parent section, mm. */

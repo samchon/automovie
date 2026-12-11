@@ -27,8 +27,9 @@ export function humanToePartDefine(
   const source: IAutoMovieHumanToePart.ISourceResult = humanToePartSource(
     input,
   );
-  if (!source.success) return source.value;
-  const declaration: IAutoMovieHumanToePart.ISource = source.value;
+  const declaration: IAutoMovieHumanToePart.ISource | null = source.value.source;
+  if (!source.success || declaration === null)
+    return { part: null, view: null, diagnostics: source.value.diagnostics };
   const prepared: IAutoMovieHumanSourceDefinition =
     humanSiteDefinitionOf(declaration);
   if (prepared.part === null) return prepared;

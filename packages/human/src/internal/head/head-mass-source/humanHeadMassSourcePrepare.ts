@@ -13,6 +13,7 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
@@ -252,7 +253,7 @@ export function humanHeadMassSourcePrepare(
     const frame: IAutoMovieLoftSectionFrame = axis.at(station);
     const atPole: boolean = site === "vertex";
     // Null above the neck's band or without a neck: the back profile reads.
-    const radialResult: IAutoMovieGeometryError.IResult<IAutoMovieViewOutline.IReading> | null =
+    const radialResult: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> | null =
       radius !== null && station <= neck!.band[1]
         ? AutoMovieEngineViewOutlineRead.at(radius, station)
         : null;

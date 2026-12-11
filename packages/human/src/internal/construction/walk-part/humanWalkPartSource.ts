@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanWalkPart,
   IAutoMovieGeometryError,
   IAutoMovieViewAxis,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieHumanConstructionView } from "../../../generation/AutoMovieHumanConstructionView";
@@ -22,7 +23,7 @@ import { humanResultFailure } from "../../result/humanResultFailure";
 /** Prepare the production axis and named source once, without a section or loft. */
 export function humanWalkPartSource(
   input: IAutoMovieHumanWalkPart.IInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> {
+): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError, null> {
   const producer: string = `walk.${input.name}`;
 
   // A tip continues the last bone straight: its point is one more centre,

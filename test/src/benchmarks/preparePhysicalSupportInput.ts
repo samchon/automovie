@@ -242,24 +242,25 @@ export namespace preparePhysicalSupportInput {
         iterations: 32,
         tolerance: 0.000025,
       });
-    const residual = fit.value.residual;
-    if (residual !== undefined) observation.residual = residual;
+    const { residual, targets }: IAutoMovieFitHumanPhysicalStandingPose.IValue = fit.value;
+    if (residual !== null) observation.residual = residual;
     if (!fit.success) {
       observation.findings = fit.errors;
       observation.rejection = fit.errors.map(({ reason }) => reason).join("\n");
       return { profile, observation };
     }
-    const strict: IPhysicalPoseObservation = observePhysicalPose(
-      profile,
-      fit.value.targets,
-    );
+    if (targets === null) {
+      observation.rejection = "Standing fit returned no motor targets";
+      return { profile, observation };
+    }
+    const strict: IPhysicalPoseObservation = observePhysicalPose(profile, targets);
     observation.strictPhysical = strict;
     if (strict.anchor.error > 0.001 || strict.rom.violation > 0.0001) {
       observation.rejection =
         "Fitted Stand started outside physical anchor or ROM bounds";
       return { profile, observation };
     }
-    return { profile, observation, projected: fit.value.targets };
+    return { profile, observation, projected: targets };
   }
 }
 

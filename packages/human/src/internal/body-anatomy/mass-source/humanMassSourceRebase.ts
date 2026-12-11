@@ -18,6 +18,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
@@ -97,7 +98,7 @@ export function humanMassSourceRebase(
   const rootFrame: ReturnType<typeof original.axis.at> = original.axis.at(0);
   function originalContact(
     phi: number,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.IContact> {
+  ): IAutoMovieResult<IAutoMovieHumanMassSource.IContact, IAutoMovieGeometryError, null> {
     const local: [number, number] = rootShape(phi);
     const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
       rootFrame.origin,
@@ -106,7 +107,7 @@ export function humanMassSourceRebase(
         AutoMovieEngineSolidVector.scale(rootFrame.v, local[1]),
       ),
     );
-    const chords: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
+    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
       connection.parent.chord(point[1], point[2]);
     if (!chords.success) return chords;
     const chord: IAutoMovieHumanGlutealParent.IChord | undefined =
@@ -137,7 +138,7 @@ export function humanMassSourceRebase(
     oldOrigin[0] < connection.rootInterval[1]
   ) {
     for (let k: number = 0; k < 64; k++) {
-      const contact: IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.IContact> =
+      const contact: IAutoMovieResult<IAutoMovieHumanMassSource.IContact, IAutoMovieGeometryError, null> =
         originalContact((2 * Math.PI * k) / 64);
       if (!contact.success) throw new Error(humanResultReason(contact));
     }

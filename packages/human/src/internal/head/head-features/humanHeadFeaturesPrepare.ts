@@ -8,6 +8,7 @@ import type {
   IAutoMovieHumanHeadPrior,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -193,7 +194,7 @@ export function humanHeadFeaturesPrepare(
  * One factory's actual return or original thrown value, owned by this
  * preparation.
  */
-type IAttempt = IAutoMovieGeometryError.IResult<IAutoMovieHumanHeadFeatures.IFeature[]>;
+type IAttempt = IAutoMovieResult<IAutoMovieHumanHeadFeatures.IFeature[], IAutoMovieGeometryError, null>;
 
 /**
  * One dome feature.

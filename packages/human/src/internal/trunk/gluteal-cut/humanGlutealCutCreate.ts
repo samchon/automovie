@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanGlutealCut,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanGlutealCutRecords } from "./humanGlutealCutRecords";
@@ -15,7 +16,11 @@ export function humanGlutealCutCreate(
   y: number,
   count: number,
 ): IAutoMovieHumanGlutealCut.CreateResult {
-  const cut: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealCut.IPoint[]> = humanGlutealCutRecords(
+  const cut: IAutoMovieResult<
+    IAutoMovieHumanGlutealCut.IPoint[],
+    IAutoMovieGeometryError,
+    null,
+  > = humanGlutealCutRecords(
     part,
     y,
     count,

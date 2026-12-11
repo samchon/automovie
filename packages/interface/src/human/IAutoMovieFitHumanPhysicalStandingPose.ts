@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
@@ -28,22 +28,14 @@ export namespace IAutoMovieFitHumanPhysicalStandingPose {
   }
 
   /** Fitted motor targets, or errors and the measured residual when available. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IFitted, IError>
-    | IAutoMovieResult.IFailure<IUnresolved, IError>;
+  export type IResult = IAutoMovieResult<IValue, IError>;
 
-  /** Owned native motor goals and their geometric fit residual. */
-  export interface IFitted {
-    /** Every segment's accepted rigid transform, in world metres. */
-    targets: Record<string, IAutoMovieRigidTransform>;
-    /** Measured fit residual in metres. */
-    residual: number;
-  }
-
-  /** The geometric reading retained when a standing fit is refused. */
-  export interface IUnresolved {
-    /** Residual in metres when fitting already started. */
-    residual?: number;
+  /** Measured standing fit and any accepted motor targets. */
+  export interface IValue {
+    /** Accepted rigid transforms in world metres, or null when none were admitted. */
+    targets: Record<string, IAutoMovieRigidTransform> | null;
+    /** Measured fit residual in metres, or null when no measurement was made. */
+    residual: number | null;
   }
 
   /** The condition that refused the transfer. */

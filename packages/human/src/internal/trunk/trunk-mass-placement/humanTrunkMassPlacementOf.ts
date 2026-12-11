@@ -9,6 +9,7 @@ import type {
   IAutoMovieHumanTrunkMassPlacement,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -33,7 +34,7 @@ export function humanTrunkMassPlacementOf(
   part: IAutoMovieViewPart,
   target: AutoMovieVector3Tuple,
   facing: 1 | -1,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> {
+): IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement, IAutoMovieGeometryError, null> {
   const y: number = target[1];
   const frame: ReturnType<IAutoMovieViewPart["axis"]["at"]> = part.axis.at(y);
   if (

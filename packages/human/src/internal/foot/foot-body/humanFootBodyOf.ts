@@ -10,6 +10,7 @@ import type {
   IAutoMovieLoftContract,
   IAutoMovieLoftSectionFrame,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_ARC_BODY } from "../foot-arc/HUMAN_FOOT_ARC_BODY";
@@ -52,7 +53,7 @@ export function humanFootBodyOf(
   function attempt(
     station: number,
     force: boolean,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> {
+  ): IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError, null> {
     const frame: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
     function local(p: AutoMovieVector3Tuple): Vec2 {
       const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
@@ -157,7 +158,7 @@ export function humanFootBodyOf(
   // nearest station, searched outward, whose points stand in order; with
   // none, the pieces are drawn on the points as they stand.
   function section(station: number): IAutoMovieHumanFootBody.ISection {
-    const own: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> = attempt(
+    const own: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError, null> = attempt(
       station,
       false,
     );
@@ -166,7 +167,7 @@ export function humanFootBodyOf(
     for (let k: number = 1; k <= SEARCH_STEPS; k++)
       for (const s of [station - k * step, station + k * step]) {
         if (s < 0 || s > line.end) continue;
-        const near: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> = attempt(
+        const near: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError, null> = attempt(
           s,
           false,
         );
@@ -183,7 +184,7 @@ export function humanFootBodyOf(
       `${humanResultReason(own)}; no station in order`,
     );
     // A forced attempt draws the pieces on the points as they stand.
-    const forced: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBody.ISection> =
+    const forced: IAutoMovieResult<IAutoMovieHumanFootBody.ISection, IAutoMovieGeometryError, null> =
       attempt(station, true);
     if (!forced.success) throw new Error(humanResultReason(forced));
     return forced.value;

@@ -13,7 +13,6 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -93,10 +92,7 @@ export function humanPhysicalStandingPoseFit(
     value: unknown,
     expected: string,
     residual?: number,
-  ): IAutoMovieResult.IFailure<
-    IAutoMovieFitHumanPhysicalStandingPose.IUnresolved,
-    IAutoMovieFitHumanPhysicalStandingPose.IError
-  > {
+  ): IAutoMovieFitHumanPhysicalStandingPose.IResult {
     return {
       ...humanResultFailure(
         reason,
@@ -104,7 +100,7 @@ export function humanPhysicalStandingPoseFit(
         value,
         expected,
       ),
-      value: residual === undefined ? {} : { residual },
+      value: { targets: null, residual: residual ?? null },
     };
   }
   if (tolerance <= 0)

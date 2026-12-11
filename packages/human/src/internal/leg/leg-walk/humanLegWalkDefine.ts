@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanWalkPart,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionOf } from "../../calibration/site-definition/humanSiteDefinitionOf";
@@ -32,7 +33,7 @@ export function humanLegWalkDefine(
   gap: number,
   parent?: IAutoMovieHumanLegProximal.IParent,
 ): IAutoMovieHumanLegWalk.IDefinition {
-  const preparedResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
+  const preparedResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError, null> =
     humanLegWalkSource(name, bones, law, gap);
   if (!preparedResult.success)
     return {

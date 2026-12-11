@@ -82,7 +82,7 @@ export function humanToePartSource(
         "positive heights and increasing original stations",
         "construction",
       ),
-      value: { part: null, loft: null, view: null, diagnostics: [diagnostic] },
+      value: { source: null, diagnostics: [diagnostic] },
     };
   }
   const total: number = stations.at(-1)!;
@@ -130,7 +130,7 @@ export function humanToePartSource(
           "centres on the declared foot-along origin and clock",
           "construction",
         ),
-        value: { part: null, loft: null, view: null, diagnostics: [diagnostic] },
+        value: { source: null, diagnostics: [diagnostic] },
       };
     }
   }
@@ -191,15 +191,18 @@ export function humanToePartSource(
   return {
     success: true,
     value: {
-      name: input.name,
-      axis,
-      origin,
-      sites,
-      pole: { end: "both", bottom: 0, top: total },
-      ...(input.ranges === undefined ? {} : { ranges: input.ranges }),
-      order: input.order,
-      samples: input.order,
-      gap: input.gap,
+      source: {
+        name: input.name,
+        axis,
+        origin,
+        sites,
+        pole: { end: "both", bottom: 0, top: total },
+        ...(input.ranges === undefined ? {} : { ranges: input.ranges }),
+        order: input.order,
+        samples: input.order,
+        gap: input.gap,
+      },
+      diagnostics: [],
     },
   };
 }

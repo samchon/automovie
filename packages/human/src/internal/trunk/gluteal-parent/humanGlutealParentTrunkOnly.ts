@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanGlutealParent,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { HumanGlutealParentField } from "./HumanGlutealParentField";
@@ -11,8 +12,12 @@ import { humanGlutealParentTrunkChord } from "./humanGlutealParentTrunkChord";
 /** Read one actual trunk without inventing an unrelated leg parent. */
 export function humanGlutealParentTrunkOnly(
   part: IAutoMovieViewPart,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> {
-  const prepared: IAutoMovieGeometryError.IResult<HumanGlutealParentField> = humanGlutealParentPrepare(
+): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError, null> {
+  const prepared: IAutoMovieResult<
+    HumanGlutealParentField,
+    IAutoMovieGeometryError,
+    null,
+  > = humanGlutealParentPrepare(
     part,
   );
   if (!prepared.success) return prepared;
@@ -25,7 +30,7 @@ export function humanGlutealParentTrunkOnly(
       chord(
         y: number,
         z: number,
-      ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> {
+      ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> {
         return humanGlutealParentTrunkChord(field, y, z);
       },
     },

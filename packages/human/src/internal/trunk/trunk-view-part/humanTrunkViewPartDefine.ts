@@ -11,6 +11,7 @@ import type {
   IAutoMovieLoftContract,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteControlsOutline } from "../../calibration/site-controls/humanSiteControlsOutline";
@@ -235,7 +236,7 @@ export function humanTrunkViewPartDefine(
         a.station - b.station,
     ),
   };
-  const axisResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkAxis.IResult> =
+  const axisResult: IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError, null> =
     humanTrunkAxisCreate(back, humanSiteControlsOutline(definition, 0), {
       bottom: views.perineum.y,
       ...(top === undefined ? {} : { top: top.y }),

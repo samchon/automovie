@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieRegisteredConicArc } from "./IAutoMovieRegisteredConicArc";
 
@@ -20,10 +20,7 @@ export namespace IAutoMovieConicApproximation {
     maximumDepth: number;
   }
 
-  /**
-   * Outcome of fitting the supplied source intervals. Read the admitted arcs
-   * and sampled error from the value and any refusal reasons from errors.
-   */
+  /** Fit coverage, measurements and findings for the supplied source intervals. */
   export type IResult = IAutoMovieResult<IValue, IAutoMovieRecoveryError>;
 
   /** The fit coverage and measurements returned by an attempted fit. */

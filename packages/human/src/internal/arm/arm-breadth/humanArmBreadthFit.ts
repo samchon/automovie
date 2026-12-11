@@ -18,7 +18,7 @@ export function humanArmBreadthFit(
   domain: IAutoMovieHumanArmBreadth.Domain,
   breadth: number,
   lateral: number,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanArmBreadth.IResult> {
+): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult, IAutoMovieGeometryError, null> {
   const target: number = breadth / 2 - lateral;
   if (target <= 0)
     return humanResultFailure(

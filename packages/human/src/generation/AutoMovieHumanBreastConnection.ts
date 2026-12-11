@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanBreastConnection,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBreastConnectionCreate } from "../internal/chest/breast-connection/humanBreastConnectionCreate";
@@ -16,7 +17,7 @@ export namespace AutoMovieHumanBreastConnection {
    */
   export function create(
     input: IAutoMovieHumanBreastConnection.IInput,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanBreastConnection.IConnection> {
+  ): IAutoMovieResult<IAutoMovieHumanBreastConnection.IConnection, IAutoMovieGeometryError, null> {
     return humanBreastConnectionCreate(input);
   }
 }

@@ -31,14 +31,14 @@ import { humanResultFailure } from "../../result/humanResultFailure";
 export function humanMassSourceSeed(
   part: IAutoMovieViewPart,
   connection: IAutoMovieHumanMassSource.IConnection,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanMassSource.ISeed> {
+): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed, IAutoMovieGeometryError, null> {
   const first: number = part.stations[0]!;
   const last: number = part.stations.at(-1)!;
   const outlineResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(part.front.negative, { top: last });
   if (!outlineResult.success) return outlineResult;
   const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
-  function at(station: number): IAutoMovieGeometryError.IResult<IGuideReading> {
+  function at(station: number): IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> {
     const edgeResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
       AutoMovieEngineViewOutlineRead.value(outline, station);
     if (!edgeResult.success) return edgeResult;
@@ -48,7 +48,7 @@ export function humanMassSourceSeed(
       frame.origin,
       AutoMovieEngineSolidVector.scale(frame.u, edge),
     );
-    const chords: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
+    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
       connection.parent.chord(point[1], point[2]);
     if (!chords.success) return chords;
     if (chords.value.length !== 1)
@@ -93,7 +93,7 @@ export function humanMassSourceSeed(
   let prior: ISeedPrior | undefined;
   let bracket: [number, number] | undefined;
   for (const station of stations) {
-    const reading: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
+    const reading: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> = at(station);
     if (!reading.success) return reading;
     const value: IGuideReading = reading.value;
     if (Math.abs(value.residual) === Infinity)
@@ -145,7 +145,7 @@ export function humanMassSourceSeed(
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
   const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
     (station: number): number | null => {
-      const value: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
+      const value: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> = at(station);
       if (!value.success) {
         failure = value;
         return null;
@@ -167,7 +167,7 @@ export function humanMassSourceSeed(
       "construction",
     );
   const station: number = found.value;
-  const exit: IAutoMovieGeometryError.IResult<IGuideReading> = at(station);
+  const exit: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> = at(station);
   if (!exit.success) return exit;
   const value: IGuideReading = exit.value;
   return Math.abs(value.residual) > 1e-9

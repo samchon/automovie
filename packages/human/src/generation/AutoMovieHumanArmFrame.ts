@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanArmFrame,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanArmFrameCreate } from "../internal/arm/arm-frame/humanArmFrameCreate";
@@ -16,7 +17,7 @@ export namespace AutoMovieHumanArmFrame {
    */
   export function create(
     input: IAutoMovieHumanArmFrame.IInput,
-  ): IAutoMovieGeometryError.IResult<IAutoMovieHumanArmFrame.IOutput> {
+  ): IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError, null> {
     return humanArmFrameCreate(input);
   }
 }

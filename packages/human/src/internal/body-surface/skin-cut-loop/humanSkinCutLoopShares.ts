@@ -1,4 +1,4 @@
-import type { IAutoMovieGeometryError } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieHumanSkinCutLoop } from "../../../generation/AutoMovieHumanSkinCutLoop";
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -11,7 +11,11 @@ import { HUMAN_SKIN_CUT_LOOP_STEPS } from "./HUMAN_SKIN_CUT_LOOP_STEPS";
  * Each ray is walked outward in `STEPS` equal steps to the first change of sign and the crossing is closed in by bisection to the
  * rounding of the share, so a share is the first crossing from the centre and nothing is interpolated between columns.
  */
-export function humanSkinCutLoopShares(input: AutoMovieHumanSkinCutLoop.IInput): IAutoMovieGeometryError.IResult<number[]> {
+export function humanSkinCutLoopShares(input: AutoMovieHumanSkinCutLoop.IInput): IAutoMovieResult<
+  number[],
+  IAutoMovieGeometryError,
+  null,
+> {
   function value(clock: number, share: number): number {
     return input.side(
       input.point(

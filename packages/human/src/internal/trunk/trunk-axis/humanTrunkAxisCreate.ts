@@ -8,6 +8,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
@@ -38,7 +39,7 @@ export function humanTrunkAxisCreate(
   back: IAutoMovieViewPart.IOutline,
   radius: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanTrunkAxis.IResult> {
+): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult, IAutoMovieGeometryError, null> {
   const radialResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(radius, ends);
   if (!radialResult.success) return radialResult;

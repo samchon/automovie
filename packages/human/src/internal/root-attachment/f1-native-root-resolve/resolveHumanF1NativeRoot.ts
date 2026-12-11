@@ -8,7 +8,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieHumanF1NativeRoot,
-  IAutoMovieHumanF1NativeRootInspected,
   IAutoMovieLoftViewFullSource,
   IAutoMoviePeriodicCubic,
   IAutoMovieSolidSurface,
@@ -222,8 +221,7 @@ export function resolveHumanF1NativeRoot(
             uv: AutoMovieEngineSolidVector.sub(actual2.uv, candidate2.uv),
             vv: AutoMovieEngineSolidVector.sub(actual2.vv, candidate2.vv),
           };
-          const value: IAutoMovieHumanF1NativeRootInspected = {
-            ...row,
+          const reading: IAutoMovieHumanF1NativeRoot.IReading = {
             targetClock2: {
               parent: clockParent(row.sourceClock),
               child: clockChild(row.sourceClock),
@@ -251,14 +249,14 @@ export function resolveHumanF1NativeRoot(
             units:
               "actual physical2: station-mm/phase-radians; affine-target clock2 and eC/eQ/g are discarded-hypothesis diagnostics, not the new source-membership residual",
           };
-          return { success: true, value };
+          return { success: true, value: { ...row, reading } };
         } catch (error: unknown) {
           return {
             ...humanResultFailure(
               message(error), "$input.part", { part: part.name, station: s, phase },
               "native second-order surface readings at the original addresses", "surface",
             ),
-            value: row,
+            value: { ...row, reading: null },
           };
         }
       },

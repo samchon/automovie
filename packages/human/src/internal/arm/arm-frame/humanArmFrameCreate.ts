@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanArmWalk,
   IAutoMovieHumanWalkPart,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanWalkPartSource } from "../../construction/walk-part/humanWalkPartSource";
@@ -15,7 +16,7 @@ import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
  */
 export function humanArmFrameCreate(
   input: IAutoMovieHumanArmFrame.IInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanArmFrame.IOutput> {
+): IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError, null> {
   const {
     name,
     bones,
@@ -51,7 +52,7 @@ export function humanArmFrameCreate(
         }
       : { bone: bone - 1, share };
   }
-  const sourceResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanWalkPart.ISource> =
+  const sourceResult: IAutoMovieResult<IAutoMovieHumanWalkPart.ISource, IAutoMovieGeometryError, null> =
     humanWalkPartSource({
       name,
       centres: [

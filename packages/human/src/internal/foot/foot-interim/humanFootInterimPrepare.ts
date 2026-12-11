@@ -15,6 +15,7 @@ import type {
   IAutoMovieLoftContract,
   IAutoMovieGeometryError,
   IAutoMovieViewPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanSiteDefinitionPublish } from "../../calibration/site-definition/humanSiteDefinitionPublish";
@@ -104,7 +105,7 @@ export function humanFootInterimPrepare(
     measures,
     scale,
   );
-  const measured: IAutoMovieGeometryError.IResult<IAutoMovieHumanFootBreadth.ISupport> =
+  const measured: IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport, IAutoMovieGeometryError, null> =
     humanFootBreadthMeasure(
       unit,
       humanFootToeSourcesCreate(unit, unitDefinition).map(

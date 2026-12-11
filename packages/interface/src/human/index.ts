@@ -166,7 +166,6 @@ export type * from "./IAutoMovieHumanF1Joints";
 export type * from "./IAutoMovieHumanF1Nails";
 export type * from "./IAutoMovieHumanF1NativeLaw";
 export type * from "./IAutoMovieHumanF1NativeRoot";
-export type * from "./IAutoMovieHumanF1NativeRootInspected";
 export type * from "./IAutoMovieHumanF1NativeRootProjectedResidual";
 export type * from "./IAutoMovieHumanF1NativeRootUnavailableProjection";
 export type * from "./IAutoMovieHumanF1Placement";

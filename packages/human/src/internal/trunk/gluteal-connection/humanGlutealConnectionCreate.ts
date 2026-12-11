@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanGlutealConnection,
   IAutoMovieHumanGlutealParent,
   IAutoMovieGeometryError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -15,7 +16,7 @@ import { humanGlutealParentCreate } from "../gluteal-parent/humanGlutealParentCr
  */
 export function humanGlutealConnectionCreate(
   input: IAutoMovieHumanGlutealConnection.IInput,
-): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealConnection.IConnection> {
+): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IConnection, IAutoMovieGeometryError, null> {
   if (!input.footprint.every((edge: number): boolean => edge > 0))
     return humanResultFailure(
       "Gluteal connection needs a positive own footprint.",
@@ -24,11 +25,11 @@ export function humanGlutealConnectionCreate(
       "positive footprint edges",
       "construction",
     );
-  const parentResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IParent> =
+  const parentResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent, IAutoMovieGeometryError, null> =
     humanGlutealParentCreate(input.trunk, input.leg);
   if (!parentResult.success) return parentResult;
   const parent: IAutoMovieHumanGlutealParent.IParent = parentResult.value;
-  const centreResult: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
+  const centreResult: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
     parent.chord(input.target[1], input.target[2]);
   if (!centreResult.success) return centreResult;
   const centre: IAutoMovieHumanGlutealParent.IChord[] = centreResult.value;
@@ -80,11 +81,11 @@ export function humanGlutealConnectionCreate(
       "construction",
     );
   }
-  function chordAt(phi: number): IAutoMovieGeometryError.IResult<FootprintContact> {
+  function chordAt(phi: number): IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> {
     const local: ReturnType<typeof read> = read(phi);
     const y: number = wall[1] + local.p[0];
     const z: number = wall[2] + local.p[1];
-    const chords: IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealParent.IChord[]> =
+    const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
       parent.chord(y, z);
     if (!chords.success) return chords;
     return chords.value.length === 1
@@ -109,7 +110,7 @@ export function humanGlutealConnectionCreate(
     let upperAt: RootLimit | null = null;
     for (let i: number = 0; i < count; i++) {
       const phase: number = (2 * Math.PI * i) / count;
-      const contactResult: IAutoMovieGeometryError.IResult<FootprintContact> = chordAt(phase);
+      const contactResult: IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> = chordAt(phase);
       if (!contactResult.success) return contactResult;
       const contact: FootprintContact = contactResult.value;
       if (contact.chord.back.x > lower)
@@ -164,8 +165,8 @@ export function humanGlutealConnectionCreate(
         phases: count,
         contact(
           phi: number,
-        ): IAutoMovieGeometryError.IResult<IAutoMovieHumanGlutealConnection.IContact> {
-          const value: IAutoMovieGeometryError.IResult<FootprintContact> = chordAt(phi);
+        ): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IContact, IAutoMovieGeometryError, null> {
+          const value: IAutoMovieResult<FootprintContact, IAutoMovieGeometryError, null> = chordAt(phi);
           if (!value.success) return value;
           const { y, z, chord }: FootprintContact = value.value;
           if (root[0] < chord.back.x || root[0] > chord.front.x)

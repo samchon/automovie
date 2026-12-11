@@ -71,7 +71,7 @@ function refusal(
   assert.deepEqual(result.errors.map((error) => [error.domain, error.reason, error.path]), [
     ["geometry", reason, path],
   ]);
-  assert.deepEqual(result.value, {});
+  assert.deepEqual(result.value, { targets: null, residual: null });
 }
 
 function neutral(): Record<string, IAutoMovieRigidTransform> {
