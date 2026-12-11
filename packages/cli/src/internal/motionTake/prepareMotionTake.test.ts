@@ -62,6 +62,13 @@ async function prepare(input: Parameters<typeof prepareMotionTake>[0]): Promise<
   return prepared.value;
 }
 
+async function refuses(input: Parameters<typeof prepareMotionTake>[0], reason: string): Promise<void> {
+  const result: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake(input);
+  assert.equal(result.success, false);
+  assert.equal(result.errors[0]?.reason, reason);
+  assert.equal(result.value, null);
+}
+
 describe("prepareMotionTake", () => {
   test("admits a take at the selected instant, then admits the same take from its published artifact", async () => {
     await withProduction(async (root: string): Promise<void> => {
@@ -119,9 +126,9 @@ describe("prepareMotionTake", () => {
         path.join(root, "src", "twig.mjs"),
         takeSource("take-3", { artifact: "takes/branch.json", source: "src/branch.mjs" }),
       );
-      await assert.rejects(
-        prepareMotionTake({ root, source: "src/twig.mjs", artifact: "takes/twig.json", create: { mode: "branch" } }),
-        { message: "take-provenance: branch the saved original take" },
+      await refuses(
+        { root, source: "src/twig.mjs", artifact: "takes/twig.json", create: { mode: "branch" } },
+        "take-provenance: branch the saved original take",
       );
     });
   });
@@ -132,9 +139,8 @@ describe("prepareMotionTake", () => {
         ["src/take.mjs", { mode: "branch" }],
         ["src/branch.mjs", { mode: "save", outputSeconds: 3 }],
       ] as const)
-        await assert.rejects(prepareMotionTake({ root, source, artifact: "takes/take.json", create }), {
-          message: "take-provenance: select the matching original or branch source module",
-        });
+        await refuses({ root, source, artifact: "takes/take.json", create },
+          "take-provenance: select the matching original or branch source module");
     });
   });
 
@@ -151,9 +157,9 @@ describe("prepareMotionTake", () => {
         path.join(root, "src", "same.mjs"),
         takeSource("take-1", { artifact: "takes/take.json", source: "src/take.mjs" }),
       );
-      await assert.rejects(
-        prepareMotionTake({ root, source: "src/same.mjs", artifact: "takes/same.json", create: { mode: "branch" } }),
-        { message: "take-provenance: branch requires a distinct take in the original production" },
+      await refuses(
+        { root, source: "src/same.mjs", artifact: "takes/same.json", create: { mode: "branch" } },
+        "take-provenance: branch requires a distinct take in the original production",
       );
     });
   });
