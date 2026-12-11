@@ -57,6 +57,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeInfant",
     "AutoMovieArchetypeInfusionStand",
     "AutoMovieArchetypeKeyboard",
+    "AutoMovieArchetypeLaceUpShoe",
     "AutoMovieArchetypeLadle",
     "AutoMovieArchetypeLantern",
     "AutoMovieArchetypeLaptop",
@@ -422,6 +423,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeHighJump",
     "AutoMovieArchetypeHurdle",
     "AutoMovieArchetypeIceHockeyStick",
+    "AutoMovieArchetypeIcePatch",
     "AutoMovieArchetypeIceSkate",
     "AutoMovieArchetypeJavelin",
     "AutoMovieArchetypeJumpPit",
@@ -810,6 +812,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeIceHockeyStick: [
     "create",
   ],
+  AutoMovieArchetypeIcePatch: [
+    "create",
+  ],
   AutoMovieArchetypeIceSkate: [
     "create",
   ],
@@ -853,6 +858,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeKeyboard: [
+    "create",
+  ],
+  AutoMovieArchetypeLaceUpShoe: [
     "create",
   ],
   AutoMovieArchetypeLacrosseCrosse: [
@@ -1030,6 +1038,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeRowboat: [
+    "create",
+  ],
+  AutoMovieArchetypeRowingMachine: [
     "create",
   ],
   AutoMovieArchetypeSafe: [

@@ -18,6 +18,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
+import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { TAKE_OFF } from "./TAKE_OFF";
 
 const {
@@ -952,21 +953,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ),
     ],
   ),
-  planned(
-    {
-      id: "shove-and-topple",
-      title: "A shove that topples",
-      summary:
-        "A shove that sends a man stepping or falling by its impulse, a slip on ice, and standing passengers in a braking bus.",
-      setting: "everyday",
-      needs: [4960],
-    },
-    {
-      cast: "three people; a bus",
-      pieces:
-        "forces and impulses, one perturbation law with sway, steps and fall, a braking support, a slip",
-    },
-  ),
+  SCENE_SHOVE_AND_TOPPLE,
   scene(
     {
       id: "swimming",
@@ -1292,7 +1279,7 @@ function heavyHaul(): IScene {
       summary: "Two workers take turns at a loaded trolley. One drags a crated load on a skid while the other pulls open a hinged door.",
       setting: "work",
       roles: { ivy: "worker", mel: "worker" },
-      needs: [4944],
+      needs: [],
     },
     "cart-and-cargo",
     [
