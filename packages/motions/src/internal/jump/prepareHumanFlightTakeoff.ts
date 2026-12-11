@@ -35,6 +35,7 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import type { IFlightTakeoffPushFoot } from "./IFlightTakeoffPushFoot";
 import { JUMP_PUSH_DESCENT } from "./JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
+import { JUMP_PUSH_SPEED_LIMIT } from "./JUMP_PUSH_SPEED_LIMIT";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { flightTakeoffRefusal } from "./flightTakeoffRefusal";
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
@@ -169,10 +170,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     hips.right.y - right.flat.ankle.y,
   );
   const level: number = Math.hypot(velocity.x, velocity.z);
-  within("velocity", level, 0, (2.5 * span) / propulsion, "m/s");
-  const ahead: number = (level * propulsion) / 2.5;
+  within("velocity", level, 0, (JUMP_PUSH_SPEED_LIMIT * span) / propulsion, "m/s");
+  const ahead: number = (level * propulsion) / JUMP_PUSH_SPEED_LIMIT;
   const raised: number = gain - (span - Math.sqrt(span * span - ahead * ahead));
-  const required: number = (velocity.y * propulsion) / 2.5 - raised;
+  const required: number = (velocity.y * propulsion) / JUMP_PUSH_SPEED_LIMIT - raised;
   let lowered: number = drop;
   if (required > drop) {
     const deepest: ReturnType<typeof shorten> | undefined =
@@ -182,7 +183,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       : Math.min(deepest(hips.left, left.flat.ankle), deepest(hips.right, right.flat.ankle));
     within(
       "velocity.y", velocity.y, 0,
-      (2.5 * Math.max(0, capacity + raised)) / propulsion, "m/s", "minimum",
+      (JUMP_PUSH_SPEED_LIMIT * Math.max(0, capacity + raised)) / propulsion, "m/s", "minimum",
     );
     // The unauthored crouch may accommodate the push's necessary travel.
     if (deepest !== undefined) lowered = required;

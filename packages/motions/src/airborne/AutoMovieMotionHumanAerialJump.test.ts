@@ -159,10 +159,13 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       },
     });
     const [front, stood] = travel.segments("j");
+    assert.deepEqual(travel.errors, [], "the authored front tuck and landing both admit their displayed support");
     const across = travel.bones("j");
     const floor = (t: number) => across(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const leaves: number = event(front!, "takeoff");
     const lands: number = front!.offset + front!.motion.end;
+    assert.ok(floor(leaves).z > floor(0).z, "the planted push contributes forward travel before release");
+    assert.ok(nclose(floor(lands).z - floor(0).z, ahead, 0.005), "the jump reaches the stated mark at touchdown");
     const flipped = (t: number): number =>
       across(t)[AutoMovieEngineBoneIndex.head]!.worldPosition.y -
       floor(t).y;

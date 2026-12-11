@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFlightTetherPrepare } from "../internal/airborne-motion/prepare-human-flight-tether/prepare";
@@ -22,6 +23,7 @@ import { flightPrepareFeetFirstWaterEntry } from "../internal/flight/flightPrepa
 import { flightPrepareWaterEntry } from "../internal/flight/flightPrepareWaterEntry";
 import { flightRotate } from "../internal/flight/flightRotate";
 import { flightSolve } from "../internal/flight/flightSolve";
+import { flightVelocityFromPush } from "../internal/flight/flightVelocityFromPush";
 import { flightSwung } from "../internal/flight/flightSwung";
 import { measureHumanFlightLeap } from "../internal/jump/measureHumanFlightLeap";
 import { prepareHumanFlightLanding } from "../internal/jump/prepareHumanFlightLanding";
@@ -137,6 +139,24 @@ export namespace AutoMovieMotionHumanFlight {
     props: IAutoMovieMotionHumanFlight.ISolve,
   ): IAutoMovieMotionHumanFlight.ISolved {
     return flightSolve(context, props);
+  }
+
+  /**
+   * Share a two-foot jump's horizontal travel between propulsion and flight.
+   *
+   * The vertical take-off speed and flight duration stay those of the
+   * ballistic solution. The horizontal velocity covers the same distance
+   * across the stationary-start push's advance and the airborne interval.
+   *
+   * @param flight The ballistic course from the planted mark to the landing.
+   * @param seconds The actual duration from the start of the push to release.
+   * @returns The velocity at the end of the push and start of the flight.
+   */
+  export function velocityFromPush(
+    flight: IAutoMovieMotionHumanFlight.ISolved,
+    seconds: number,
+  ): IAutoMovieVector3 {
+    return flightVelocityFromPush(flight, seconds);
   }
 
   /**

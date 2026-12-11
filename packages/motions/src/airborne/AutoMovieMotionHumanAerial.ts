@@ -124,10 +124,12 @@ export namespace AutoMovieMotionHumanAerial {
       context,
       flight.duration,
     );
+    const velocity: IAutoMovieMotionHumanFlight.ISolved["velocity"] =
+      AutoMovieMotionHumanFlight.velocityFromPush(flight, phases.time("flight"));
     const takeoff: IAutoMovieMotionHumanPreparedPart = push(
       context,
       phases,
-      flight.velocity,
+      velocity,
     );
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -135,7 +137,7 @@ export namespace AutoMovieMotionHumanAerial {
       parts: [
         AutoMovieMotionHumanFlight.arc(
           AutoMovieMotionHumanAuthoring.over(context, [takeoff]),
-          { phases, start: "flight", end: "end", velocity: flight.velocity },
+          { phases, start: "flight", end: "end", velocity },
         ),
       ],
       decisive: "takeoff",
@@ -178,10 +180,12 @@ export namespace AutoMovieMotionHumanAerial {
       context,
       flight.duration,
     );
+    const velocity: IAutoMovieMotionHumanFlight.ISolved["velocity"] =
+      AutoMovieMotionHumanFlight.velocityFromPush(flight, launch.time("flight"));
     const takeoff: IAutoMovieMotionHumanPreparedPart = push(
       context,
       launch,
-      flight.velocity,
+      velocity,
     );
     const over: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
@@ -190,7 +194,7 @@ export namespace AutoMovieMotionHumanAerial {
       ...(p.twists === undefined ? {} : { twists: p.twists }),
       ...(p.axis === undefined ? {} : { axis: p.axis }),
       shape: p.shape,
-      velocity: flight.velocity,
+      velocity,
       ...(p.to === undefined ? {} : { land: p.to }),
     };
     const measured = AutoMovieMotionHumanRefusal.unwrap(
