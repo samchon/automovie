@@ -58,19 +58,6 @@ export function indexSharedCarry(
       throw refuseHumanMissing("prop", episode.prop, self.props.map(({ prop }) => prop.subject), axis);
     for (const role of episode.roles)
       if (!cast.includes(role.subject)) throw refuseHumanMissing("performer", role.subject, cast, axis);
-    const clock: number[] = [
-      episode.start, episode.settled, episode.end,
-      ...episode.roles.flatMap(({ start, end }): number[] => [start, end]),
-    ];
-    if (!clock.every(Number.isFinite))
-      throw new AutoMovieMotionHumanRefusal({
-        structural: true,
-        kind: "parameter",
-        axis,
-        value: clock,
-        reason: "shared carry needs finite film seconds for the episode and each role",
-        fix: "give finite grip, settle and release seconds",
-      });
     const prop: IAutoMovieMotionHumanProp = state.prop;
     if (
       prop.fixed ||

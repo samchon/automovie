@@ -20,7 +20,7 @@ export function recordHumanRefusal(
     throw refusal;
   if (refusal instanceof HumanMotionRefusals) {
     for (const finding of refusal.findings)
-      state.diagnostics.push(toHumanMotionError(finding.refusal, filmTime, finding.point ?? point, severity));
+      state.diagnostics.push(toHumanMotionError(finding.refusal, finding.time ?? filmTime, finding.point ?? point, severity));
     return;
   }
   state.diagnostics.push(toHumanMotionError(refusal, filmTime, point, severity));

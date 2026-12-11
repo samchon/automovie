@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { indexGroupContactPairs } from "./indexGroupContactPairs";
 import { prepareGroupContactPhases } from "./prepareGroupContactPhases";
 import { prepareGroupContactShapeRanges } from "./prepareGroupContactShapeRanges";
@@ -79,6 +80,14 @@ test("keeps the nearest gap and reports the first penetrating sphere", () => {
     (error: unknown): boolean => {
       assert.ok(error instanceof AutoMovieMotionHumanRefusal);
       assert.equal(error.axis, axis);
+      const state: Parameters<typeof recordHumanRefusal>[0] = { diagnostics: [] };
+      recordHumanRefusal(state, error, 0, { x: 8, y: 0, z: 0 });
+      assert.equal(error.performer, "a");
+      assert.deepEqual(state.diagnostics![0]?.location, {
+        subject: "a",
+        filmTime: 0.5,
+        point: { x: 0, y: 0, z: 0 },
+      });
       assert.deepEqual(error.value, {
         first: {
           subject: "a",
@@ -144,6 +153,7 @@ test("skips distant partner shape ranges once a closer bounds gap is certified",
   const ranges = prepareGroupContactShapeRanges(partnerShapes);
   farBoundsReads = 0;
   const partner: IGroupPose = {
+    root: nearChunk[0]!.pose.position,
     shapes: partnerShapes,
     site() {
       throw new Error("This group pair has no declared contact sites");
@@ -191,6 +201,7 @@ function sphere(id: string, x: number): IGroupShape {
 
 function groupPose(shapes: readonly IGroupShape[]): IGroupPose {
   return {
+    root: shapes[0]!.pose.position,
     shapes,
     site() {
       throw new Error("This group pair has no declared contact sites");

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -65,16 +66,6 @@ export function prepareHumanGroupContacts(
     for (const subject of declared)
       if (!performers.has(subject))
         throw refuseHumanMissing("performer", subject, [...performers.keys()], axis);
-    for (const { start, end } of declaration.contacts)
-      if (!Number.isFinite(start) || !Number.isFinite(end))
-        throw new AutoMovieMotionHumanRefusal({
-          structural: true,
-          kind: "parameter",
-          axis,
-          value: [start, end],
-          reason: "a group contact needs finite film seconds",
-          fix: "give a finite opening and closing second for the contact",
-        });
     try {
       groups.push(stage(declaration, axis));
     } catch (error) {
@@ -128,13 +119,17 @@ export function prepareHumanGroupContacts(
     return { axis, cast, edges, first, last };
   }
 
-  function locate(error: IAutoMovieMotionHumanRefusal, subject: string, time: number): void {
+  function locate(error: IAutoMovieMotionHumanRefusal, subject: string, time: number, placed = false): void {
+    if (error.performer !== "") {
+      recordHumanRefusal(state, error, time);
+      return;
+    }
     const person: IAutoMovieMotionHumanSegment.IPerson = performers.get(subject)!;
     recordHumanRefusal(
       state,
       error.locate({ performer: subject, act: "", instance: 0 }),
       time,
-      person.initial.root,
+      placed ? prepareReadHumanFrame(person)(time).posture.root : person.initial.root,
     );
   }
   return () => {
@@ -149,7 +144,7 @@ export function prepareHumanGroupContacts(
         place(group);
       } catch (error) {
         if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        locate(error, group.edges[0]!.a.subject, group.first);
+        locate(error, group.edges[0]!.a.subject, group.first, true);
       }
     }
     return records;
