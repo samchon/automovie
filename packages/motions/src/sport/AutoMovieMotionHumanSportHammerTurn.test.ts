@@ -53,6 +53,7 @@ test("lays heel-ball turns and releases the implement at the grip's measured rat
     assert.deepEqual(base.mock.lastCall?.[1].contacts.filter(({ kind }) => kind === "pivot").map(({ effector }) =>
       effector.type === "foot" ? [effector.side, effector.point] : [],
     ), [["left", "heel"], ["left", "ball"], ["left", "heel"], ["left", "ball"]]);
+    assert.equal(base.mock.lastCall?.[1].keys?.find(({ time }) => time === "plant1")?.stop, false);
     assert.equal(grip.mock.lastCall?.[1].side, "left");
     assert.equal(grip.mock.lastCall?.[1].release, "release");
     assert.deepEqual(launch.mock.lastCall?.[1].aim, { type: "inherit" });

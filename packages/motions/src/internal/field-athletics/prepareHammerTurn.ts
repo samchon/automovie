@@ -83,9 +83,9 @@ export function prepareHammerTurn(
     keys: [
       { time: "heel", posture: p.windup.posture },
       ...course.flatMap(({ turn, ball, plant, end }) => [
-        { time: ball, posture: turn.heel.posture },
-        { time: plant, posture: turn.ball.posture },
-        { time: end, posture: turn.plant.posture },
+        { time: ball, posture: turn.heel.posture, stop: false },
+        { time: plant, posture: turn.ball.posture, stop: false },
+        { time: end, posture: turn.plant.posture, stop: false },
       ]),
       { time: "end", posture: p.recovery.posture },
     ],

@@ -132,7 +132,9 @@ The thrower pivots on the heel and then the ball of the lead foot before the fre
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The fitted ankle turns around a fixed socket at playback. The lead hand carries the hammer and the other hand uses its own fitted site. The launch inherits the displayed lead frame's linear and angular velocity.
+The fitted ankle turns around a fixed socket at playback. TOWR's phase-based variables keep the stance endpoint constant while other variables follow their own curves. The planted socket is constant here, and the body keeps its chosen through-key across the transfer. [TOWR phase-based node variables](https://github.com/ethz-adrl/towr/blob/d6c6787/towr/include/towr/variables/nodes_variables_phase_based.h#L98-L109)
+
+The lead hand carries the hammer and the other hand uses its fitted site. Drake exposes translational and angular rates together at one rigid body's origin. The launch uses that same world-frame pair at the displayed grip and expresses the spin axis in the implement's launch frame. [Drake `EvalSpatialVelocityInWorld`](https://drake.mit.edu/doxygen_cxx/classdrake_1_1multibody_1_1_rigid_body.html)
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
