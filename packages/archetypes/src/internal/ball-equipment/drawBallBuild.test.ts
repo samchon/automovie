@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
 import { drawBallBuild } from "./drawBallBuild";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 function built(kind: AutoMovieArchetypeBall.Kind, params: Omit<AutoMovieArchetypeBall.IParams, "kind">, seed: number) {
   const { builder, d } = requireArchetypeFixture(drawBallBuild<AutoMovieArchetypeBall.Affordance>(kind, params, seed, "rubber", "soft"));
@@ -35,6 +35,9 @@ describe("drawBallBuild", (): void => {
   });
 
   test("refuses a dimension another kind owns", (): void => {
-    assert.throws((): unknown => built("football", { length: 0.29 }, 1), AutoMovieArchetypeRefusal);
+    assertArchetypeRefused(
+      drawBallBuild("football", { length: 0.29 }, 1, "rubber", "soft"),
+      { axis: "length", value: 0.29 },
+    );
   });
 });

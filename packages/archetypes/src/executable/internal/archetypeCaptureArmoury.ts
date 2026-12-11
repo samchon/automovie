@@ -155,6 +155,6 @@ function bow(kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype {
  */
 function club(kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype {
   return kind === "bat"
-    ? AutoMovieArchetypeBaseballBat.create()
-    : AutoMovieArchetypePracticeBaton.create();
+    ? requireArchetypeFixture(AutoMovieArchetypeBaseballBat.create())
+    : requireArchetypeFixture(AutoMovieArchetypePracticeBaton.create());
 }

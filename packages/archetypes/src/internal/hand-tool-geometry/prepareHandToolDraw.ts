@@ -1,5 +1,8 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
 import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
@@ -11,6 +14,8 @@ import type { HandToolDrawModel } from "./HandToolDrawModel";
 import type { IHandToolDrawModel } from "./IHandToolDrawModel";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * Admit the selected tool's settings and prepare its geometry.
@@ -29,13 +34,17 @@ export function prepareHandToolDraw<
   kind: Kind,
   params: Omit<IHandToolDrawParams, "kind">,
   seed?: number,
-): IHandToolDrawPrepareResult<Kind, Id> {
+): AutoMovieArchetype.IAdmission<IHandToolDrawPrepareResult<Kind, Id>> {
+  if (!Object.hasOwn(HAND_TOOL_DRAW_BANDS, kind))
+    return refuseArchetypeVariant("tool", "kind", kind, HAND_TOOL_DRAW_BANDS);
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<HandToolDrawDimension> =
     new AutoMovieArchetypeDrawSession<HandToolDrawDimension>(
       "tool",
       HAND_TOOL_DRAW_UNITS,
       seed,
       params,
+      errors,
     );
   const drawn: AutoMovieArchetypeDrawSession.Dimensions<HandToolDrawBands[Kind]> = draw.dimensions(
     HAND_TOOL_DRAW_BANDS[kind],
@@ -51,6 +60,7 @@ export function prepareHandToolDraw<
     ...drawn,
     ...model.figures,
   };
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const builder: AutoMovieArchetypeBuilder<Id, HandToolDrawDimension> =
     new AutoMovieArchetypeBuilder({
       material: "composite",
@@ -59,5 +69,5 @@ export function prepareHandToolDraw<
       name: kind,
       draw,
     });
-  return { builder, d };
+  return { success: true, value: { builder, d } };
 }

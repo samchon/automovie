@@ -112,7 +112,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "obstacle",
         AutoMovieArchetypeObstacle.KINDS,
         (kind: AutoMovieArchetypeObstacle.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeObstacle.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeObstacle.create({ kind })),
       ),
     ),
     street: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
@@ -120,7 +120,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "streetFixture",
         AutoMovieArchetypeStreetFixture.KINDS,
         (kind: AutoMovieArchetypeStreetFixture.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeStreetFixture.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeStreetFixture.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "bin",

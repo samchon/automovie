@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieArchetypeError,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
@@ -264,7 +262,7 @@ export namespace AutoMovieArchetypeArmour {
   export function create(
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
-  ): IAutoMovieResult<IAssemblyModel, IAutoMovieArchetypeError> {
+  ): AutoMovieArchetype.IAdmission<IAssemblyModel> {
     return createArmourArchetype(params, seed);
   }
 

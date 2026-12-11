@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeGreaveArchetype } from "../internal/costume-fittings/createCostumeGreaveArchetype";
@@ -19,12 +19,9 @@ export namespace AutoMovieArchetypeCostumeGreave {
   export function create(
     params: AutoMovieArchetypeCostumeGreave.IParams | undefined = undefined,
     seed?: number,
-  ): IAutoMovieResult<
-    AutoMovieArchetype<
-      AutoMovieArchetypeCostumeGreave.Affordance,
-      AutoMovieArchetypeCostumeGreave.Dimension
-    >,
-    IAutoMovieArchetypeError
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeCostumeGreave.Affordance,
+    AutoMovieArchetypeCostumeGreave.Dimension
   > {
     return createCostumeGreaveArchetype(params, seed);
   }

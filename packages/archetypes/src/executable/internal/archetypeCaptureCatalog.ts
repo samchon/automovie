@@ -145,25 +145,25 @@ export function archetypeCaptureCatalog(): Readonly<
           "device",
           AutoMovieArchetypeDevice.KINDS,
           (kind: AutoMovieArchetypeDevice.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeDevice.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeDevice.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "smoking",
           AutoMovieArchetypeSmoking.KINDS,
           (kind: AutoMovieArchetypeSmoking.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeSmoking.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeSmoking.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "stationery",
           AutoMovieArchetypeStationery.KINDS,
           (kind: AutoMovieArchetypeStationery.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeStationery.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeStationery.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "care",
           AutoMovieArchetypeCareItem.KINDS,
           (kind: AutoMovieArchetypeCareItem.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeCareItem.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeCareItem.create({ kind })),
         ),
       }),
     "carried-props": (): IArchetypeCaptureSubject =>
@@ -179,13 +179,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "tool",
           AutoMovieArchetypeTool.KINDS,
           (kind: AutoMovieArchetypeTool.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeTool.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeTool.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "longTool",
           AutoMovieArchetypeLongTool.KINDS,
           (kind: AutoMovieArchetypeLongTool.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeLongTool.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeLongTool.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "handcuffs",
@@ -506,9 +506,9 @@ export function archetypeCaptureCatalog(): Readonly<
         }).articulate({
           sash: 60,
         }),
-        "book-open": AutoMovieArchetypeStationery.create({
+        "book-open": requireArchetypeFixture(AutoMovieArchetypeStationery.create({
           kind: "book",
-        }).articulate({
+        })).articulate({
           hinge: 150,
         }),
         "car-doors-open": requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" })).articulate({
@@ -547,13 +547,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "goal",
           AutoMovieArchetypeGoal.KINDS,
           (kind: AutoMovieArchetypeGoal.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeGoal.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeGoal.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "stick",
           AutoMovieArchetypeStick.KINDS,
           (kind: AutoMovieArchetypeStick.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeStick.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeStick.create({ kind })),
         ),
         cue: AutoMovieArchetypeCue.create(),
         cueTable: requireArchetypeFixture(AutoMovieArchetypeCueTable.create()),
@@ -567,7 +567,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "instrument",
           AutoMovieArchetypeInstrument.KINDS,
           (kind: AutoMovieArchetypeInstrument.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeInstrument.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeInstrument.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "microphone",

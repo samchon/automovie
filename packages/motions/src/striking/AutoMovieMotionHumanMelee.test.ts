@@ -21,6 +21,7 @@ import {
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A point at shoulder height 1.2 m ahead, within a step's reach. */
 const SHOULDER: IAutoMovieMotionTarget = {
@@ -97,7 +98,7 @@ function shape(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
  */
 describe("AutoMovieMotionHumanMelee", () => {
   test("the club rows are the staged cut on their line with the club's strike place", async () => {
-    const bat = held("bat", AutoMovieArchetypeClub.create({ kind: "bat" }));
+    const bat = held("bat", requireArchetypeFixture(AutoMovieArchetypeClub.create({ kind: "bat" })));
     const swing = await wielder(bat, { blade: "bat", target: SHOULDER });
     assert.deepStrictEqual(
       shape(() => AutoMovieMotionHumanMelee.clubSwing(swing)),

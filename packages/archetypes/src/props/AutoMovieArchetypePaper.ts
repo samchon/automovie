@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypePaper {
   export function create(
     params: AutoMovieArchetypePaper.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypePaper.Affordance,
     AutoMovieArchetypePaper.Dimension
   > {

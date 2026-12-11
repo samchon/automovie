@@ -54,7 +54,11 @@ export function createSphericalBallArchetype(
       : "soft",
   );
   if (!prepared.success)
-    return { success: false, errors: [...prepared.errors, ...refusedArchetypeConstruction(errors).errors] };
+    return {
+      success: false,
+      value: null,
+      errors: [...prepared.errors, ...refusedArchetypeConstruction(errors).errors],
+    };
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { builder, d } = prepared.value;
   const diameter: number = d.diameter!;

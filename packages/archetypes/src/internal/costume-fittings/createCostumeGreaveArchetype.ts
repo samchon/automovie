@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
@@ -9,12 +9,9 @@ import { limbArmourCells } from "./limbArmourCells";
 export function createCostumeGreaveArchetype(
   params: AutoMovieArchetypeCostumeGreave.IParams = {},
   seed?: number,
-): IAutoMovieResult<
-  AutoMovieArchetype<
-    AutoMovieArchetypeCostumeGreave.Affordance,
-    AutoMovieArchetypeCostumeGreave.Dimension
-  >,
-  IAutoMovieArchetypeError
+): AutoMovieArchetype.IConstruction<
+  AutoMovieArchetypeCostumeGreave.Affordance,
+  AutoMovieArchetypeCostumeGreave.Dimension
 > {
   return buildCostumeConstruction("greave", params, seed, limbArmourCells);
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { createCostumeVambraceArchetype } from "../internal/costume-fittings/createCostumeVambraceArchetype";
@@ -19,12 +19,9 @@ export namespace AutoMovieArchetypeCostumeVambrace {
   export function create(
     params: AutoMovieArchetypeCostumeVambrace.IParams | undefined = undefined,
     seed?: number,
-  ): IAutoMovieResult<
-    AutoMovieArchetype<
-      AutoMovieArchetypeCostumeVambrace.Affordance,
-      AutoMovieArchetypeCostumeVambrace.Dimension
-    >,
-    IAutoMovieArchetypeError
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeCostumeVambrace.Affordance,
+    AutoMovieArchetypeCostumeVambrace.Dimension
   > {
     return createCostumeVambraceArchetype(params, seed);
   }

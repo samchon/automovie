@@ -4,9 +4,10 @@ import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/inte
 export function refusedArchetypeConstruction(
   errors: readonly IAutoMovieArchetypeError[],
   pathOf: (axis: string) => string = (axis) => axis,
-): IAutoMovieResult.IFailure<IAutoMovieArchetypeError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
   return {
     success: false,
+    value: null,
     errors: errors.map(({
       archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value, location,
     }) => ({

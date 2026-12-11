@@ -5,6 +5,7 @@ import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { createClubArchetype } from "./createClubArchetype";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
@@ -17,7 +18,7 @@ test("swings each measured maple bat within a tenth of its moment about the 6 in
     ["t153", 13117],
     ["t156", 13527],
   ] satisfies [AutoMovieArchetypeClub.IKindModels["bat"], number][]) {
-    const swing: number = createClubArchetype({ kind: "bat", model }).moment(
+    const swing: number = requireArchetypeFixture(createClubArchetype({ kind: "bat", model })).moment(
       { x: 0, y: 6 * INCH, z: 0 },
       { x: 1, y: 0, z: 0 },
     );
@@ -27,7 +28,7 @@ test("swings each measured maple bat within a tenth of its moment about the 6 in
 });
 
 test("balances a one-wood bat at its bars' volume-weighted mean height on its axis", (): void => {
-  const bat = createClubArchetype({ kind: "bat", model: "s154" });
+  const bat = requireArchetypeFixture(createClubArchetype({ kind: "bat", model: "s154" }));
   let volume: number = 0;
   let moment: number = 0;
   for (const part of bat.parts) {

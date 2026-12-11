@@ -1,9 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieBodyMeasure,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -42,10 +38,7 @@ export function buildCostumeConstruction(
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
   cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
-): IAutoMovieResult<
-  AutoMovieArchetypeArmour.IAssemblyModel,
-  IAutoMovieArchetypeError
-> {
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArmour.IAssemblyModel> {
   const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(

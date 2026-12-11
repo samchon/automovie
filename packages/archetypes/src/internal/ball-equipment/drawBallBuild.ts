@@ -1,4 +1,6 @@
-import type { AutoMovieAcousticMaterial, IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { AutoMovieAcousticMaterial } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -21,7 +23,7 @@ export function drawBallBuild<Id extends AutoMovieArchetypeBall.Affordance>(
   seed: number | undefined,
   material: BallBuildDrawMaterial,
   acoustic?: AutoMovieAcousticMaterial,
-): IAutoMovieResult<IBallBuildDrawResult<Id>, IAutoMovieArchetypeError> {
+): AutoMovieArchetype.IAdmission<IBallBuildDrawResult<Id>> {
   if (!Object.hasOwn(BALL_BUILD_BANDS, kind))
     return refuseArchetypeVariant("ball", "kind", kind, BALL_BUILD_BANDS);
   const errors: AutoMovieArchetypeRefusal[] = [];

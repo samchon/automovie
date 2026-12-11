@@ -9,7 +9,7 @@ export function refuseArchetypeVariant(
   axis: string,
   value: string,
   variants: object,
-): IAutoMovieResult.IFailure<IAutoMovieArchetypeError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
   return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype,

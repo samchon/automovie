@@ -21,13 +21,13 @@ export namespace AutoMovieArchetypeObstacle {
    *   identifier.
    * @param seed The seed used by the selected producer under the original draw
    *   key.
-   * @returns The selected fixture in its original frame.
-   * @throws {AutoMovieArchetypeRefusal} For a rejected model or dimension.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeObstacle.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeObstacle.Affordance,
     AutoMovieArchetypeObstacle.Dimension
   > {

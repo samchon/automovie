@@ -9,22 +9,25 @@ import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
 import { CLUB_BUILD_KNOB_LENGTH } from "./CLUB_BUILD_KNOB_LENGTH";
 import { contactsClubBuild } from "./contactsClubBuild";
 import { drawClubBuild } from "./drawClubBuild";
+import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
 /** A wooden baseball bat with its own grip and barrel contact. */
 export function createBaseballBatArchetype(
-  params: AutoMovieArchetypeBaseballBat.IParams = {},
+  params: Omit<AutoMovieArchetypeBaseballBat.IParams, "model"> & Pick<AutoMovieArchetypeClub.IParams, "model"> = {},
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBaseballBat.Affordance,
   AutoMovieArchetypeBaseballBat.Dimension
 > {
-  const { builder, d }: ReturnType<typeof drawClubBuild> = drawClubBuild(
+  const admitted = drawClubBuild(
     "bat",
     params,
     seed,
     "baseball bat",
     "wood",
   );
+  if (!admitted.success) return admitted;
+  const { builder, d } = admitted.value;
   const length: number = d.length!;
   const thick: number = d.diameter! / 2;
 
@@ -65,5 +68,5 @@ export function createBaseballBatArchetype(
   contactsClubBuild(builder, length, thick, slim, middle, span, "two-hand");
   for (const grip of splitTwoHandGrip(middle, span, 2 * slim, true))
     builder.affordance(grip);
-  return builder.build(d.mass!);
+  return { success: true, value: builder.build(d.mass!) };
 }
