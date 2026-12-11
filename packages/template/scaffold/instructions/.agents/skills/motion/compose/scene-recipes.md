@@ -22,15 +22,17 @@ Use a gait template to approach a reachable mark. If the installed templates lac
 
 Play both joins. Check that the entering support holds through contact and release, and that the departing gait continues from the displayed posture. If the button must visibly move, check the `drive` and `pressed` contracts on `AutoMovieMotionHumanHand.press`. Time the bell cue from the action that actually triggers it.
 
-## Tilt the head while walking
+## Layer a head tilt
 
 Play `AutoMovieMotionHumanGait.walk`. Use `over` to play `AutoMovieMotionHumanEveryday.headTilt` on its yielded head channel. Inspect the gait and head movement together and check that the head movement reads in the delivery camera. If the beat depends on a visible eyeline, use a supported gaze action or layer.
+
+For a seated or kneeling reaction, play the head tilt over the settled hold of `AutoMovieMotionHumanEveryday.sit` or `AutoMovieMotionHumanEveryday.kneel`. Check that the seat or knee support and any authored hand contact persist through the gesture.
 
 ## Follow a cue with the eyes
 
 <!-- @reference `AutoMovieRenderHumanCartoon.prepareDriver` and `AutoMovieRenderHumanPolygon.createFigure` in `@automovie/render`. -->
 
-For a Polygon Man close-up, prepare the face driver once with the actor's seed, gaze target and timed expression cues. Sample it at the film second with the head's world transform and pass the returned head pose and expression to the figure's `place` call. Inspect whether the target is readable in the delivery camera.
+For a Polygon Man close-up, call `AutoMovieRenderHumanCartoon.prepareDriver` once per actor. Choose `blink` for the performed activity and give `gazeAt` the world position of the focus at each film second. Use `cues` to time expression changes. Sample the driver with the film second and the posed head's world transform, then pass its `head` and `expression` to the figure's `place` call. Inspect whether the target is readable in the delivery camera.
 
 ## Cue a group response
 

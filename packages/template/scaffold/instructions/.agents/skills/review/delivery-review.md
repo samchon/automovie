@@ -87,7 +87,7 @@ Record each user request against that candidate, with its review mark when one e
 
 <!-- @reference `readPublishedReview` in `packages/cli/src/internal/review/reviewPublishedFile.ts` and the `automovie review` command help. -->
 
-Send the repair owner the exact passage, time or frame, failed criterion and observed loss.
+Send the repair owner the exact passage, time or frame, failed criterion and observed loss. For a staged retake, rerun the affected [production checks](../production/checks.md) and inspect the passage and its joins with a [draft preview](../video/rendering/preview.md#preview-the-cut) before rendering the revised cut.
 
 With a [verified render report](../production/media-records.md#render-reports) beside the video, confirm the report names that video. Mark it with `automovie review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `automovie review --mark <review.json>`. Rebind only to a known time in the current file.
 
