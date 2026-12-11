@@ -162,13 +162,14 @@ export function prepareMeshContact(
     );
     for (const target of mesh.targets ?? []) {
       for (const piece of pieces)
-        piece?.targets!.push({
-          name: target.name,
-          indices: [],
-          positions: [],
-          normals: null,
-        });
-      if (target.driver == null) continue;
+        if (piece !== null)
+          piece.targets!.push({
+            name: target.name,
+            indices: [],
+            positions: [],
+            normals: null,
+          });
+      if (target.driver === null || target.driver === undefined) continue;
       for (let k: number = 0; k < target.positions.length; k += 3) {
         const v: number = target.indices?.[k / 3] ?? k / 3;
         if (local[v] === -1) continue;

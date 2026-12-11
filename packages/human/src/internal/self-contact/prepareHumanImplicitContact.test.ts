@@ -7,6 +7,8 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieImplicitRegion,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieMesh,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -15,6 +17,10 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { prepareHumanSkin } from "../skin-rig/prepareHumanSkin";
+import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
 /**
@@ -184,6 +190,36 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
       assert.ok(
         error <= AutoMovieEngineFilmTolerance.REFINEMENT / 4,
         `vertex ${v / 3} at ${flexion} degrees: ${error} m`,
+      );
+    }
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Every stored polygon-body corrective has a significant displacement.
+ * @evidence contracts/development/testing.md#behavioral-verification A dense synthetic whole body exercises multiple carriers, both sides and nontrivial bind frames.
+ * @evidence contracts/development/testing.md#independent-expectations MPFB2’s significant shift minimum of 0.0001 decimetres gives a ten-micrometre storage threshold in the skin’s metre frame.
+ */
+test("baked contact excludes sub-threshold rest offsets from sparse supports", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(),
+    createHumanSkinTubeFrames(),
+    createHumanSkinTubeFace(),
+  );
+  const contacts: IAutoMovieMeshMorphTarget[] = (
+    prepared.bodyMesh.targets ?? []
+  ).filter((target: IAutoMovieMeshMorphTarget): boolean =>
+    target.name.startsWith("contact."),
+  );
+  assert.ok(contacts.length > 0);
+  for (const target of contacts) {
+    assert.ok(target.indices !== null && target.indices !== undefined);
+    const p: number[] = target.positions;
+    for (let k: number = 0; k < p.length; k += 3) {
+      const shift: number = Math.hypot(p[k]!, p[k + 1]!, p[k + 2]!);
+      assert.ok(
+        shift > 1e-5,
+        `${target.name} at ${target.indices[k / 3]} stores ${shift} m`,
       );
     }
   }

@@ -94,7 +94,6 @@ export function prepareHumanImplicitContact(input: {
       }
 
   // Each vertex's region.
-  const vertexCount: number = mesh.positions.length / 3;
   const measured: ReturnType<typeof readHumanSelfContactRegions> =
     readHumanSelfContactRegions({
       skin,
@@ -238,7 +237,20 @@ export function prepareHumanImplicitContact(input: {
       },
     });
     kept.forEach((sample, k: number): void => {
-      if (sample.vertices.length === 0) return;
+      // Keep the original knots, including a neighbour that drops out entirely.
+      // MPFB2 d9648f3, faceservice.py: SIGNIFICANT_SHIFT_MINIMUM is 0.0001
+      // decimetres. All Human corrective targets store shifts in metres.
+      const indices: number[] = [];
+      const positions: number[] = [];
+      for (let i: number = 0; i < sample.vertices.length; ++i) {
+        const x: number = sample.shifts[3 * i]!;
+        const y: number = sample.shifts[3 * i + 1]!;
+        const z: number = sample.shifts[3 * i + 2]!;
+        if (Math.hypot(x, y, z) <= 1e-5) continue;
+        indices.push(sample.vertices[i]!);
+        positions.push(x, y, z);
+      }
+      if (indices.length === 0) return;
       const points = [
         ...(k > 0 ? [{ source: kept[k - 1]!.angle, output: 0 }] : []),
         { source: sample.angle, output: 1 },
@@ -248,8 +260,8 @@ export function prepareHumanImplicitContact(input: {
       ];
       targets.push({
         name: `contact.${baked.bone}.${k}`,
-        indices: [...sample.vertices],
-        positions: [...sample.shifts],
+        indices,
+        positions,
         normals: null,
         driver: { bone: baked.bone, axis: "flexion", curve: { points } },
       });

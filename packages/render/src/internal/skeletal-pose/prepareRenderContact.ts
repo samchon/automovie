@@ -84,7 +84,12 @@ export function prepareRenderContact(
       targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
         const index: number | undefined =
           mesh.morphTargetDictionary?.[target.name];
-        if (index === undefined || target.driver == null) return;
+        if (
+          index === undefined ||
+          target.driver === null ||
+          target.driver === undefined
+        )
+          return;
         local.push(index);
         full.push(i);
       });
