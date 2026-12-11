@@ -237,8 +237,9 @@ export namespace ScenePlayer {
           if (fracture !== undefined) {
             const intact = archetype.parts.map(({ id }) => model.parts.get(id)!);
             const shards = fracture.parts.map(({ id }) => model.parts.get(id)!);
+            const visibleFrom: number = "impact" in fracture ? fracture.impact : fracture.from;
             replacements.push((seconds): void => {
-              const broken = seconds >= fracture.impact;
+              const broken = seconds >= visibleFrom;
               for (const part of intact) part.visible = !broken;
               for (const part of shards) part.visible = broken;
             });

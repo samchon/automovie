@@ -38,7 +38,12 @@ export namespace PropShapes {
     entry?: number;
 
     /** The before or after interval of a breakaway mesh. */
-    fracture?: { impact: number; begins: boolean };
+    fracture?: IFractureVisibility;
+  }
+
+  interface IFractureVisibility {
+    from: number;
+    begins: boolean;
   }
 
   /** Points kept per mesh at most; a hull needs only the outline. */
@@ -72,6 +77,9 @@ export namespace PropShapes {
         return { subject, parts };
       let model: IAutoMovieRenderModelObject;
       const fracture = fractures.get(subject);
+      const fractureFrom: number | undefined = fracture === undefined
+        ? undefined
+        : "impact" in fracture ? fracture.impact : fracture.from;
       try {
         model = AutoMovieRenderSceneLayout.buildModel(
           withSceneFractureParts(SceneArchetype.drawn(placed, take.figures), fracture),
@@ -129,8 +137,8 @@ export namespace PropShapes {
           opacity: material.transparent ? Math.min(1, material.opacity) : 1,
           points,
           entry,
-          ...(fracture === undefined ? {} : {
-            fracture: { impact: fracture.impact, begins: shardParts.has(node) },
+          ...(fractureFrom === undefined ? {} : {
+            fracture: { from: fractureFrom, begins: shardParts.has(node) },
           }),
         });
       });

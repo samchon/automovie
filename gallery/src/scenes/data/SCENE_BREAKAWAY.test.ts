@@ -34,7 +34,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert.notDeepEqual(alternate.track.values, take.track.values);
 
   const [fracture] = baked.fractures!;
-  assert(fracture && fracture.parts.length === 4);
+  assert(fracture && "impact" in fracture && fracture.parts.length === 4);
   const track = baked.timeline.tracks.find(({ subject }) => subject === fracture.subject);
   const events = track?.spans[0]?.events ?? [];
   assert.equal(events.find(({ name }) => name === "fracture")?.seconds, fracture.impact);
@@ -97,4 +97,31 @@ test("unusable fracture sites preserve the intact prop only in preview", (): voi
     SceneTrack.sample(response.value.track, 0),
     SceneTrack.sample(response.value.track, response.value.duration),
   );
+});
+
+test("a drop that ends before contact keeps its fragment poses without a false impact", (): void => {
+  const composition = SCENE_BREAKAWAY.composition!;
+  const motion = composition.entityMotion!;
+  const [law] = motion.laws;
+  assert(law?.name === "AutoMovieMotionProp.fracture");
+  const end: number = law.params.release + 0.1;
+  const { response } = TakeCompute.answer({
+    kind: "take", id: 9, fps: 24, preview: true,
+    composition: { ...composition, entityMotion: { ...motion, end } },
+  });
+  assert(response.kind === "refusal" && response.value !== null);
+  const take = response.value;
+  const [fracture] = take.fractures ?? [];
+  assert(fracture && "from" in fracture && fracture.parts.length === 4);
+  assert.equal(fracture.from, law.params.release);
+  assert(response.refusal.errors?.some((error) => error.location?.filmTime === end));
+  assert.deepEqual(take.timeline.tracks.find(({ subject }) => subject === law.subject)?.spans[0]?.events, []);
+  const group: number = take.props.indexOf(law.subject);
+  const start = SceneTrack.sample(take.track, law.params.release)[group]!;
+  const stop = SceneTrack.sample(take.track, end)[group]!;
+  for (const part of fracture.parts) {
+    const before = start.find(({ bone }) => bone === SceneTrack.PROP_PART + part.id);
+    const after = stop.find(({ bone }) => bone === SceneTrack.PROP_PART + part.id);
+    assert(before && after && after.position.y < before.position.y);
+  }
 });

@@ -51,7 +51,8 @@ export function playgroundFracture(
   const intactFrame = (time: number): IAutoMovieRigidTransform =>
     fall.value?.at(time)?.[0]?.frame ?? initial;
   if (!fall.success) errors.push(...fall.errors.map(context));
-  if (fall.value === null || !fall.success) return { plan: intact(intactFrame) };
+  if (fall.value === null) return { plan: intact(intactFrame) };
+  if (!fall.success) return preview(fall.value);
   const landed: AutoMovieMotionProp.IFractureSettlePlan = fall.value;
   const impact: number = landed.contacts[0]!.time;
   const pieces: readonly AutoMovieMotionProp.IFracturePiecePlacement[] = landed.at(impact)!;
@@ -76,7 +77,7 @@ export function playgroundFracture(
       fix: "Use a level carton with full-height shards, one velocity per site, and variation below one.",
       location: { point: intactFrame(impact).position, filmTime: impact, subject: object.subject },
     });
-    return { plan: intact(intactFrame) };
+    return preview(landed);
   }
   const root = intactFrame(impact);
   const relative = AutoMovieEngineRigidTransform.prepareRelative(root);
@@ -102,14 +103,7 @@ export function playgroundFracture(
     for (const warning of slide.warnings ?? []) warnings.push(context(warning));
     if (!slide.success) errors.push(...slide.errors.map(context));
     return {
-      part: {
-        id: `fracture-${shard.site}`,
-        name: null,
-        geometry: { type: "mesh", mesh: shard.mesh },
-        material: model.parts[0]?.material ?? null,
-        attachedBone: null,
-        transform: null,
-      } satisfies IAutoMovieModelPart,
+      part: displayPart(shard),
       read: (time: number) => relative(slide.value?.pose(time).root ?? frame),
       instants: slide.value?.instants ?? [],
     };
@@ -138,6 +132,46 @@ export function playgroundFracture(
       }),
     },
   };
+
+  /** Show native fragment poses without claiming that the common impact occurred. */
+  function preview(landed: AutoMovieMotionProp.IFractureSettlePlan): IPreparedFracture {
+    const from: number = landed.instant.time;
+    const fragments: readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null = landed.at(from);
+    if (fragments === null || fragments.length === 0) return { plan: intact(intactFrame) };
+    const parts: IAutoMovieModelPart[] = fragments.map(({ shard }) => displayPart(shard));
+    const relative = AutoMovieEngineRigidTransform.prepareRelative(initial);
+    return {
+      fracture: { subject: object.subject, from, parts },
+      plan: {
+        start: 0,
+        end,
+        instants: landed.contacts,
+        errors,
+        warnings,
+        at: (time: number): playgroundEntityLaw.ISample => {
+          const sample: readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null = landed.at(time);
+          return {
+            root: initial,
+            parts: sample === null ? parts : parts.map((part, index): IAutoMovieModelPart => {
+              const { position: translation, rotation } = relative(sample[index]!.frame);
+              return { ...part, transform: { translation, rotation, scale: { x: 1, y: 1, z: 1 } } };
+            }),
+          };
+        },
+      },
+    };
+  }
+
+  function displayPart(shard: AutoMovieMotionProp.IFracturePiecePlacement["shard"]): IAutoMovieModelPart {
+    return {
+      id: `fracture-${shard.site}`,
+      name: null,
+      geometry: { type: "mesh", mesh: shard.mesh },
+      material: model.parts[0]?.material ?? null,
+      attachedBone: null,
+      transform: null,
+    };
+  }
 
   /** Keep the available intact drop and its authored failure diagnostics. */
   function intact(at: (time: number) => IAutoMovieRigidTransform): playgroundEntityLaw.IPlan {

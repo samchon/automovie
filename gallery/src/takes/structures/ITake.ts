@@ -91,10 +91,21 @@ export namespace ITake {
     cordRadius?: number;
   }
 
-  /** Generated shard geometry and its visibility switch on the film clock. */
-  export interface IFracture {
-    subject: string;
+  /** The visible pieces from a planned breakaway or its available drop preview. */
+  export type IFracture = IFractureImpact | IFracturePreview;
+
+  /** The authored breakaway begins at its admitted common impact. */
+  export interface IFractureImpact extends IFractureParts {
     impact: number;
+  }
+
+  /** A drawable physical drop where the authored common impact was refused. */
+  export interface IFracturePreview extends IFractureParts {
+    from: number;
+  }
+
+  interface IFractureParts {
+    subject: string;
     parts: IAutoMovieModelPart[];
   }
 
