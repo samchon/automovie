@@ -94,8 +94,13 @@ export function prepareHumanRideSeatedRide(
   const seated: IAutoMovieMotionHumanPosture = kept.posture;
   const origin: IAutoMovieRigidTransform = support.frame(context.offset);
     // A rising trot stands in the stirrups, so it needs both.
-  const rising: IAutoMovieMotionHumanRide.IPosting | undefined =
-      context.params.rising;
+  const requested: IAutoMovieMotionHumanRide.IPosting | undefined = context.params.rising;
+  const strideTrack = requested?.type === "period" || requested === undefined ? undefined : context.cue(requested.cue);
+  if (context.notice !== undefined) {
+    for (const warning of strideTrack?.warnings ?? []) context.notice(warning);
+    if (strideTrack?.success === false) for (const error of strideTrack.errors) context.notice(error);
+  }
+  const rising: IAutoMovieMotionHumanRide.IPosting | undefined = strideTrack?.success === false ? undefined : requested;
   const posting: IHumanRidePostingPosting = prepareHumanRidePosting(
       rising === undefined
         ? undefined
@@ -104,8 +109,7 @@ export function prepareHumanRideSeatedRide(
           : {
               kind: "strides",
               cue: rising.cue,
-              strides: context
-                .cue(rising.cue)
+              strides: (strideTrack?.value ?? [])
                 .map((c: IRideStridesC): number => c.time)
                 .sort((a: number, b: number): number => a - b),
             },
@@ -186,8 +190,12 @@ export function prepareHumanRideSeatedRide(
             context.offset,
             support.state?.(context.offset) ?? {},
           )?.point;
-  const equestrian: ReturnType<typeof prepareHumanEquestrianRide> =
-      prepareHumanEquestrianRide(context, origin, sat);
+  const prepared = prepareHumanEquestrianRide(context, origin, sat);
+  if (context.notice !== undefined) {
+    for (const warning of prepared.warnings ?? []) context.notice(warning);
+    if (!prepared.success) for (const error of prepared.errors) context.notice(error);
+  }
+  const equestrian = prepared.value ?? undefined;
     // An arm that takes no grip of the ride keeps where its entry displays it, resting or holding a prop; an articulation bends and tips the trunk over the pelvis, so there it rides the pelvis (`RideRestingHands`).
   const rests: IRideRestingHandsRests =
       equestrian === undefined

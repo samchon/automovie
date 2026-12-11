@@ -184,10 +184,11 @@ export async function bakeHumanSimulationWindow(
     : count + 1 - Math.ceil(PLAN_HUMAN_SIMULATION_BODY_HANDOFF * RATE);
   // Kinematic mode shows the authored motion, whose grips already close,
   // so it asks the solver for no binding fit.
-  const grips: IBindHumanSimulationGripsGrip[] =
-    mode.kind === "kinematic"
-      ? []
-      : bindHumanSimulationGrips(performance, members, clock);
+  const binding = mode.kind === "kinematic"
+    ? undefined
+    : bindHumanSimulationGrips(performance, members, clock);
+  if (binding?.success === false) return binding;
+  const grips: IBindHumanSimulationGripsGrip[] = binding?.value ?? [];
   const groups: ReturnType<typeof prepareHumanSimulationGripGroups> =
     prepareHumanSimulationGripGroups(grips, releases, members);
   const humans: IAutoMoviePhysicalSimulationInput.IBody[] = members.map(
@@ -220,7 +221,7 @@ export async function bakeHumanSimulationWindow(
       ({ body }: IHumanSimulationMember): number => body.measure.stature,
     ),
   );
-  const solids: IPlaceHumanSimulationCollidersResult =
+  const obstacles =
     placeHumanSimulationColliders(
       state,
       subjects,
@@ -228,6 +229,8 @@ export async function bakeHumanSimulationWindow(
       reach,
       humans[0]!.profile.materials[0]!,
     );
+  if (!obstacles.success) return obstacles;
+  const solids: IPlaceHumanSimulationCollidersResult = obstacles.value;
   const input: IAutoMoviePhysicalSimulationInput.IInput = {
     duration,
     rate: RATE,
@@ -260,13 +263,13 @@ export async function bakeHumanSimulationWindow(
         ? error
         : { ...error, location: { ...error.location, filmTime: window.start + filmTime } };
     });
-    if (prefix === null || prefix.frames.length === 0) return { success: false, value: null, errors };
+    if (prefix === null || prefix.frames.length === 0) return { ...baked, value: null, errors };
     const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       prefix.frames.length,
       (index: number): number => prefix.frames[index]!.time,
     );
     return {
-      success: false,
+      ...baked,
       value: {
         record: null,
         start: window.start,
@@ -282,7 +285,7 @@ export async function bakeHumanSimulationWindow(
   const cache = simulation.cache;
   const native = cache instanceof AutoMovieEnginePhysicsCache ? cache : null;
   return {
-    success: true,
+    ...baked,
     value: {
       record: { window: structuredClone(window), mode: structuredClone(mode), simulation },
       owned: native === null

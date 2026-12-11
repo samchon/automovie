@@ -23,6 +23,9 @@ export function prepare(
 ): IAutoMovieMotionHumanBalance.Window {
   const request = humanPhysicsShift(params, law);
   const fitted = request.success ? prepareWindow(request.value, offset, timing, resolve) : request;
-  if (!fitted.success) for (const finding of fitted.errors) notice?.(finding);
+  if (notice !== undefined) {
+    for (const warning of fitted.warnings ?? []) notice(warning);
+    if (!fitted.success) for (const finding of fitted.errors) notice(finding);
+  }
   return fitted.value;
 }

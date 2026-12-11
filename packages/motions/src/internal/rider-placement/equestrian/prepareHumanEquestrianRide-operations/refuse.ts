@@ -1,4 +1,5 @@
-import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Report a timeline that cannot be sampled as authored.
@@ -8,13 +9,13 @@ export function refuse(
   value: unknown,
   reason: string,
   fix: string,
-): never {
-  throw createHumanMotionAbort({
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return { success: false, value: null, errors: [toHumanMotionError({
     kind: "parameter",
     axis,
     value,
     feasible: null,
     reason,
     fix,
-  });
+  })] };
 }
