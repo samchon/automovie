@@ -66,7 +66,6 @@ import { bankedTrajectoryArchetype } from "../trajectory/bankedTrajectoryArchety
 import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
 import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
-import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
 import { createQuadrupedRideClock } from "./createQuadrupedRideClock";
@@ -363,7 +362,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       animal.parts,
       rig.limbs,
     );
-  const pose: IQuadrupedRidePosePrepared<Affordance, Dimension> =
+  const pose =
     prepareQuadrupedRidePose(animal, species, rig);
   const tucks: IEquineTuckFores = foresEquineTuck(rig.limbs, withers);
 

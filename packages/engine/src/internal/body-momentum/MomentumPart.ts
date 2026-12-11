@@ -6,6 +6,6 @@ import type {
 /*
  * One model segment's rigid part under posed bones.
  */
-export type IMomentumPart = (
+export type MomentumPart = (
   bones: IAutoMovieResolvedBones,
 ) => IAutoMovieCombinePhysicalMassProperties.IPart;

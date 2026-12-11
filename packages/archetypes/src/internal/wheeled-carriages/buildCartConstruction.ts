@@ -4,9 +4,8 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import type { ICartBuild } from "./ICartBuild";
+import type { CartBuild } from "./CartBuild";
 import type { ICartConstructionModel } from "./ICartConstructionModel";
-import type { ICartHarnessFit } from "./ICartHarnessFit";
 import { fitCartModels } from "./fitCartModels";
 
 /**
@@ -19,8 +18,8 @@ export function buildCartConstruction(
   kind: AutoMovieArchetypeCart.Kind,
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
   seed: number | undefined,
-  build: ICartBuild,
-  fit?: ICartHarnessFit,
+  build: CartBuild,
+  fit?: (draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCart.Dimension>) => void,
 ): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeCart.Affordance,
   AutoMovieArchetypeCart.Dimension

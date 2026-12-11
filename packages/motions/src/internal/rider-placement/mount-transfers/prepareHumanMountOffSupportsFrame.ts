@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
-import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
+import type { HumanMountOffSupportsRead } from "./HumanMountOffSupportsRead";
 import { HUMAN_MOUNT_OFF_SUPPORTS_STILL } from "./prepareHumanMountOffSupportsFrame-operations/HUMAN_MOUNT_OFF_SUPPORTS_STILL";
 
 /**
@@ -20,7 +20,7 @@ import { HUMAN_MOUNT_OFF_SUPPORTS_STILL } from "./prepareHumanMountOffSupportsFr
  * actual release is prepared once, so a free pose never reads the carrier.
  */
 export function prepareHumanMountOffSupportsFrame(
-  read: IHumanMountOffSupportsRead,
+  read: HumanMountOffSupportsRead,
   start: number,
   release: number,
   world: IAutoMovieRigidTransform,

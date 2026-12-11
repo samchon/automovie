@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { ILeggedRefusal } from "../ILeggedRefusal";
 
-import type { IDuties } from "./IDuties";
+import type { LeggedTableDuties } from "./LeggedTableDuties";
 import type { ILeggedTableDutyPoint } from "./ILeggedTableDutyPoint";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
@@ -19,7 +19,7 @@ import { readLeggedTableGait } from "./readLeggedTableGait";
 export function prepareLeggedTableDuties<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   name: Gait,
-): { success: true; value: IDuties } | ILeggedRefusal {
+): { success: true; value: LeggedTableDuties } | ILeggedRefusal {
   const rows: readonly IAutoMovieGaitTable.IRow<string>[] =
     readLeggedTableGait(reading, name).rows;
   const points: ILeggedTableDutyPoint[] = [];
@@ -61,7 +61,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
       points.length - 2,
       (index: number): number => points[index + 1]!.speed,
     );
-  const read: IDuties = (speed: number): readonly number[] => {
+  const read: LeggedTableDuties = (speed: number): readonly number[] => {
     const at: number = speed / reading.scale;
     const k: number = pairAt(at);
     const low = points[k]!;

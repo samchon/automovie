@@ -43,7 +43,6 @@ import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
 import type { IQuadrupedRideForeTarget } from "./IQuadrupedRideForeTarget";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import type { IQuadrupedRidePoseGoalsPrepared } from "./IQuadrupedRidePoseGoalsPrepared";
-import type { IQuadrupedRidePosePrepared } from "./IQuadrupedRidePosePrepared";
 import type { IQuadrupedRidePoseSelection } from "./IQuadrupedRidePoseSelection";
 import type { IQuadrupedRidePoseTypesCarried } from "./IQuadrupedRidePoseTypesCarried";
 import type { IQuadrupedRidePoseTypesSettled } from "./IQuadrupedRidePoseTypesSettled";
@@ -78,7 +77,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   animal: AutoMovieArchetype<Id, Dimension>,
   species: AutoMovieArchetypeQuadruped.ISpecies,
   source: ReturnType<typeof readQuadrupedJoints>,
-): IQuadrupedRidePosePrepared<Id, Dimension> {
+): (
+  goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>>,
+  nod: number,
+  preferredRoot: number,
+) => IQuadrupedRidePoseGoalsPrepared<Id, Dimension> {
   const bindings: ReturnType<typeof ofQuadrupedCarriage> =
     ofQuadrupedCarriage(animal, species);
   const pose: IPrepareQuadrupedPosePrepared<Id, Dimension> =

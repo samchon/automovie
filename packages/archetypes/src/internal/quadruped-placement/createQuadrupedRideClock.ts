@@ -9,7 +9,7 @@ import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGai
 import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IQuadrupedRideClockHold } from "./IQuadrupedRideClockHold";
 import type { IQuadrupedRideClockPause } from "./IQuadrupedRideClockPause";
-import type { IQuadrupedRideClockTimingReader } from "./IQuadrupedRideClockTimingReader";
+import type { QuadrupedRideClockTimingReader } from "./QuadrupedRideClockTimingReader";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 
 /**
@@ -169,7 +169,7 @@ export function createQuadrupedRideClock(
   }
   function prepareGaitClock(
       gait: AutoMovieArchetypeQuadrupedGait.Gait,
-    ): IQuadrupedRideClockTimingReader {
+    ): QuadrupedRideClockTimingReader {
     const index: number = order.indexOf(gait);
     const unsupported: boolean =
         index < 0 && species.table.gaits[gait] === undefined;
@@ -263,7 +263,7 @@ export function createQuadrupedRideClock(
       return timing(speed);
     };
   }
-  const timing: Record<AutoMovieArchetypeQuadrupedGait.Gait, IQuadrupedRideClockTimingReader> = {
+  const timing: Record<AutoMovieArchetypeQuadrupedGait.Gait, QuadrupedRideClockTimingReader> = {
     walk: prepareGaitClock("walk"),
     trot: prepareGaitClock("trot"),
     tolt: prepareGaitClock("tolt"),

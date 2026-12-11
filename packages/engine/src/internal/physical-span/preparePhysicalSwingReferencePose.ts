@@ -25,7 +25,6 @@ import {
   normalize as normalizeVector3,
   subtract,
 } from "../vectors/vector3";
-import type { IPhysicalSwingReferenceCompose } from "./IPhysicalSwingReferenceCompose";
 import { preparePhysicalSwingReferenceCompose } from "./preparePhysicalSwingReferenceCompose";
 
 export function preparePhysicalSwingReferencePose(
@@ -78,12 +77,12 @@ export function preparePhysicalSwingReferencePose(
     });
   const { parent } = first;
   const chainBones: ReadonlySet<string> = new Set(chain);
-  const composeChain: IPhysicalSwingReferenceCompose = preparePhysicalSwingReferenceCompose(
+  const composeChain = preparePhysicalSwingReferenceCompose(
     joints.filter((joint: IAutoMoviePhysicalJoint): boolean =>
       chainBones.has(joint.child),
     ),
   );
-  const composeBelow: IPhysicalSwingReferenceCompose = preparePhysicalSwingReferenceCompose(
+  const composeBelow = preparePhysicalSwingReferenceCompose(
     joints.filter(
       (joint: IAutoMoviePhysicalJoint): boolean =>
         !chainBones.has(joint.child),
