@@ -103,6 +103,7 @@ export function prepareHumanSelfContactSurface(
       normals: null,
       uvs: null,
       indices: Array.from(indices),
+      skin: null,
       ...(surface.physicalVertices === undefined
         ? {}
         : { physicalVertices: surface.physicalVertices }),
@@ -167,7 +168,7 @@ export function prepareHumanSelfContactSurface(
       for (const crossing of found.crossings) {
         const pair: IAccumulator = accumulator(crossing.triangle, crossing.other);
         // Crossings of two regions list the lower region's triangle first.
-        if (triangleRegions[crossing.triangle]! === pair.low)
+        if (triangleRegions[crossing.triangle] === pair.low)
           pair.crossings.push(crossing.triangle, crossing.other);
         else pair.crossings.push(crossing.other, crossing.triangle);
         pair.crossing.add(crossing.triangle).add(crossing.other);

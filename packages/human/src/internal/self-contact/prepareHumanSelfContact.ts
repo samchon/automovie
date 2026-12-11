@@ -49,20 +49,20 @@ export function prepareHumanSelfContact(
   const rest: IAutoMovieHumanSkinInstance = prepared.instantiate();
   const positions: Float64Array = place(rest);
   rest.dispose();
+  // A mesh without indices lists its triangles as consecutive vertex triples.
+  const triangles = (mesh: IAutoMovieMesh): ArrayLike<number> =>
+    mesh.indices ??
+    Int32Array.from({ length: mesh.positions.length / 3 }, (_, v: number): number => v);
+  const pieces: ArrayLike<number>[] = [body, ...parts.map((part) => part.mesh)].map(triangles);
   const indices: Int32Array = new Int32Array(
-    body.indices.length +
-      parts.reduce(
-        (sum: number, part): number => sum + part.mesh.indices.length,
-        0,
-      ),
+    pieces.reduce((sum: number, piece: ArrayLike<number>): number => sum + piece.length, 0),
   );
-  indices.set(body.indices, 0);
-  let triangleAt: number = body.indices.length;
-  let vertexAt: number = bodyCount;
-  for (const part of parts) {
-    for (const index of part.mesh.indices) indices[triangleAt++] = index + vertexAt;
-    vertexAt += part.mesh.positions.length / 3;
-  }
+  let triangleAt: number = 0;
+  let vertexAt: number = 0;
+  pieces.forEach((piece: ArrayLike<number>, at: number): void => {
+    for (let k: number = 0; k < piece.length; ++k) indices[triangleAt++] = piece[k]! + vertexAt;
+    vertexAt += (at === 0 ? body : parts[at - 1]!.mesh).positions.length / 3;
+  });
   // The parts weld by position alone; a body vertex keeps its seam source.
   const physicalVertices: IAutoMovieMeshPhysicalVertices | undefined =
     body.physicalVertices === undefined
