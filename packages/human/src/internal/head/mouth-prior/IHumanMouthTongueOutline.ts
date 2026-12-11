@@ -1,10 +1,9 @@
 /**
- * The resting tongue's dorsum at the midline, as VocalTractLab draws it.
+ * The resting tongue's midsagittal outline after Birkholz 2013, Figure 7.
  *
- * VocalTractLab's tongue (`VocalTract::calcTongue`) runs over the tongue
- * body's ellipse, then a quadratic Bézier blade from the ellipse's tangent
- * through one control point to the tip circle's tangent, then the tip circle
- * to its front. Places along are shares of the tongue's length from its root;
+ * Here the body's circle extends to an ellipse. A quadratic Bézier blade
+ * joins the ellipse to the tip circle at the two points of tangency from
+ * its central control point. Places along are shares of the tongue's length from its root;
  * places up are shares of its floor-to-dorsum height over its floor. The tip
  * circle's front is the tongue law's tip point (`IHumanMouthTongueLaw.tip`)
  * at the length's end, and its radius is a share of the length, so it stays

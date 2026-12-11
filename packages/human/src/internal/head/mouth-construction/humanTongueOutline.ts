@@ -3,10 +3,10 @@ import type { IHumanMouthTongueOutline } from "../mouth-prior/IHumanMouthTongueO
 /**
  * Prepare the height of the tongue's dorsum at the midline along its length.
  *
- * VocalTractLab's midsagittal tongue (`VocalTract::calcTongue`, read as an
- * algorithm): over the body's ellipse from its back, then a quadratic Bézier
- * blade from the ellipse's tangent through the blade's control point to the
- * tip circle's tangent, then the tip circle down to its front, the tip point.
+ * The outline extends Birkholz 2013, Figure 7, to an elliptical body
+ * (docs/sources/birkholz-2013-vocal-tract.md). Its back arc leads into a
+ * quadratic Bézier blade whose two control edges are tangent to the body
+ * and the tip circle. The circle ends at its foremost point.
  * The blade leaves the ellipse and meets the circle along their tangents, so
  * the dorsum turns smoothly through both joins. In shares of the length
  * along and of the height up, the tip circle's radius `r` of the length is

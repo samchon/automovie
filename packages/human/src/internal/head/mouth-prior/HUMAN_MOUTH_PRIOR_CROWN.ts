@@ -4,11 +4,10 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * Crown sections by tooth kind, as shares of the crown's Wheeler width and
  * depth at shares of its height from the neck (0) to the edge (1).
  *
- * The logic is VocalTractLab's teeth ribs (`VocalTract::initJaws`, read as an
- * algorithm): the teeth's section across the arch narrows from their width at
- * the base to their width at the edge over their height. Here each kind's
- * section narrows so over four heights, its width and its labial and lingual
- * reaches shares of Wheeler's crown dimensions.
+ * Gray 1918, XI.2a, describes each permanent crown from its neck to its
+ * cutting edge or cusps (docs/sources/birkholz-2013-vocal-tract.md).
+ * Here four sections give its width and its labial and lingual reaches
+ * as shares of Wheeler's crown dimensions.
  *
  * Basis: Derived, the shares only. Observed on MetaHuman's teeth mesh (Ada, LOD 0, read locally
  * under Epic's licence; no mesh data is kept): each visible crown cut by

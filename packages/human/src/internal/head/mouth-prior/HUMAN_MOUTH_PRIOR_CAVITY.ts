@@ -2,10 +2,9 @@
  * The resting tongue's heights, as shares of the face below the lips, and its
  * root, in the eye-to-stomion span.
  *
- * The logic is VocalTractLab's tongue (`VocalTract::calcTongue`, read as an
- * algorithm), which sets the tongue in the mouth by its body's ellipse and its
- * root point (`TCX`, `TCY`, `TRX`, `TRY`): here the tongue's floor and
- * dorsum, which bound that body, and its root.
+ * Birkholz 2013, Figure 7, places the tongue body and controls the root
+ * independently. Here the floor and dorsum bound an elliptical body, and
+ * the root is the back of the loft (docs/sources/birkholz-2013-vocal-tract.md).
  *
  * Basis: Derived, the values only. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
  * no mesh data is kept): its stomion 1423.0 mm high, its soft-tissue menton

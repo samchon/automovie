@@ -16,11 +16,9 @@ import { humanTongueSections } from "./humanTongueSections";
  * The tongue at rest: one closed loft along its length from its root to its
  * tip.
  *
- * Its form is VocalTractLab's tongue (read as an algorithm): the dorsum at the
- * midline is its outline of the body's ellipse, the blade and the tip circle
- * (`VocalTract::calcTongue`, `humanTongueOutline`), and its width reaches
- * sideways only as far as it stays inside the teeth, as its ribs do
- * (`VocalTract::calcTongueRibs`).
+ * The midline follows Birkholz 2013, Figure 7, with an elliptical body
+ * (`humanTongueOutline`, docs/sources/birkholz-2013-vocal-tract.md).
+ * The lower dental arch sets the transverse scale (`humanTongueSections`).
  *
  * The sections lie in parallel planes square to the length (+X), as the tongue
  * law (`HUMAN_MOUTH_PRIOR_TONGUE`) reads them, their chart `u` lateral (+Z)

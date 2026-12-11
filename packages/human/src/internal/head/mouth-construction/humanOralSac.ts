@@ -24,14 +24,10 @@ import { humanOralSacRoof } from "./humanOralSacRoof";
  * the cavity's sections to a pole in front of the upper incisors, which the
  * mouth's port opens into.
  *
- * VocalTractLab lines the oral cavity with its upper cover (palate, velum and
- * pharynx) and its lower cover (jaw and floor), ribs placed along the tract
- * (`VocalTract::initJaws`, `VocalTract::initVelum`, read as an algorithm).
- * Here the two covers are one loft along the depth, each section's roof the
- * upper cover's rib and its floor the lower's (`HUMAN_MOUTH_PRIOR_SAC`). In
- * front, its lips leave the gums' outer edge along the teeth row
- * (`VocalTract::calcLips`), so the vestibule wraps the dental arch, as the
- * dome below does.
+ * Birkholz 2013, Figure 6, places an upper cover over a lower cover
+ * (docs/sources/birkholz-2013-vocal-tract.md). A single loft joins the
+ * palate and velum to the floor at the cheeks (`HUMAN_MOUTH_PRIOR_SAC`).
+ * The front dome wraps the dental arch at the vestibule (Gray 1918, XI.2a).
  *
  * The axis runs straight from the back pole to the front pole, its chart
  * `u` lateral (+Z) and `v` square to it upward. Behind, the sections are the

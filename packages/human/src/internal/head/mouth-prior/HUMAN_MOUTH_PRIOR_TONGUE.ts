@@ -25,15 +25,13 @@ import type { IHumanMouthTongueLaw } from "./IHumanMouthTongueLaw";
  * The margins' clearance is their median distance inside the nearest
  * lateral teeth or gum, 1.3 mm (1 to 1.7 mm along the arch).
  *
- * The dorsum at the midline is VocalTractLab's tongue outline
- * (`IHumanMouthTongueOutline`; Birkholz, VocalTractLabBackend-dev
- * `VocalTract::calcTongue` at df30392, GPL-3, read as an algorithm only),
- * its parameters fitted by least squares to the cuts' tops above, which it
+ * The dorsum extends Birkholz 2013, Figure 7, to an elliptical body
+ * (docs/sources/birkholz-2013-vocal-tract.md). Its parameters are fitted
+ * by least squares to the cuts' tops above, which it
  * meets within 0.08 mm rms and 0.14 mm at most: the body's ellipse centred on
  * the floor 19.6 mm from the root, 26.2 mm long and 22.6 mm high in radius,
  * the blade's control point 40.9 mm along and 16.7 mm up, and a tip circle of
- * 1.93 mm, where VocalTractLab's speaker JD3 has 2 mm. Source logic,
- * Derived parameters.
+ * 1.93 mm. Source construction, Derived parameters.
  */
 export const HUMAN_MOUTH_PRIOR_TONGUE: IHumanMouthTongueLaw = {
   shares: [

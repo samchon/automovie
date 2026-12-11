@@ -1,0 +1,17 @@
+# Birkholz 2013, oral surfaces and articulation
+
+Peter Birkholz, [Modeling Consonant-Vowel Coarticulation for Articulatory Speech Synthesis](https://doi.org/10.1371/journal.pone.0060603), PLOS ONE 8(4), e60603, 2013. Figures 6 and 7 and the accompanying account of the vocal tract model describe the surfaces and their controls. The article is copyright Peter Birkholz under the Creative Commons Attribution licence. Its subject was one adult speaker of Standard German.
+
+## Tongue and jaw
+
+Figure 7 places the tongue body and tip in a midsagittal plane. Tangents from the blade control point to the two circles supply the endpoints of a quadratic Bézier curve. `humanTongueOutline` extends the body to an ellipse by solving its tangency in unit-circle coordinates. The tip stays circular in millimetres. `humanTongueSections` fits the transverse extent to the lower dental arch. The fitted heights, widths, root point and end closures are Human's own approximations.
+
+The model turns the lower jaw about an effective transverse axis and lets it translate. The fulcrum depends on the speaker. `HUMAN_MOUTH_PRIOR_JAW_CENTRE` describes the construction landmark. `deriveHumanJawRig` fits the animation pivot and the residual slides separately.
+
+## Lining, teeth and gums
+
+Figure 6 separates the upper cover, lower cover, teeth, lips and tongue. The upper cover includes the palate and velum. The lower includes the mandible. `humanOralSac` joins the two covers at the cheeks in a single loft. `humanOralSacRoof` uses a conic arch from the palatal gum to a horizontal midline tangent. The sections, clearance around the dental arch and interpolated vault are Human's geometric choices. The paper used scans of dental casts for the rigid surfaces and supplies no crown or gum dimensions for other people.
+
+Henry Gray, [Anatomy of the Human Body, XI.2a, The Mouth](https://anatomie.cosminpopa.ro/en/2a-the-mouth/), 20th edition, 1918, is in the public domain. The sections on the gums, palate and permanent teeth describe a continuous gum surrounding the necks, a hard palate attached to the maxilla, and a projecting crown above a narrower neck. `humanGingiva` sweeps one gum along each jaw's necks. `humanToothCrown` lofts each crown separately from its embedded stub through its neck to its edge or cusps. Wheeler's Table 1-1 supplies dimensions. The fitted section shares in `HUMAN_MOUTH_PRIOR_CROWN` approximate each kind with a convex section and omit separate cusp tips.
+
+These constructions use the published anatomy and geometric descriptions. The article's licence does not extend to the separate VocalTractLab software.

@@ -17,6 +17,8 @@ import { humanToothCrownSections } from "./humanToothCrownSections";
  * One tooth's closed crown: a loft along its axis from a root's stub in the
  * gum, through the neck, to its edge or cusps.
  *
+ * Gray 1918, XI.2a, describes the neck, crown and incisal edge or cusps
+ * (docs/sources/birkholz-2013-vocal-tract.md).
  * The held sections are the crown's (`humanToothCrownSections`): its kind's
  * law on the tooth's Wheeler width and depth from the neck. Past the law's
  * last share the edge closes to a point, and below the neck the root's stub

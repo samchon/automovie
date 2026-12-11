@@ -17,11 +17,9 @@ import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
  * One jaw's gum: a closed tube along the arch over the teeth's necks, from
  * behind one last molar to behind the other.
  *
- * VocalTractLab builds a jaw's teeth and gum as ribs along the dental arch
- * (`VocalTract::initJaws`, read as an algorithm): at each point of the arch a
- * section square to it, as wide as the teeth at their base. Here the crowns
- * stand apart (`humanToothCrown`) and the gum is that sweep alone, one shell
- * per jaw over all the crowns' necks, as in MakeHuman's CC0 teeth asset.
+ * Gray 1918, XI.2a, describes the gum surrounding the necks of the teeth
+ * (docs/sources/birkholz-2013-vocal-tract.md). One shell per arch sweeps
+ * through the necks of the separate crowns (`humanToothCrown`).
  *
  * Its axis is the spline through the necks moved half the gingiva's height
  * (`HUMAN_MOUTH_PRIOR_GINGIVA`) toward the jaw, its chart `u` upward and `v`

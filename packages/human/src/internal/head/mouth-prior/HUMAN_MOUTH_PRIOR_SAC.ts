@@ -3,14 +3,10 @@ import type { IHumanMouthSacLaw } from "./IHumanMouthSacLaw";
 /**
  * The oral sac's sections behind the vestibule.
  *
- * The logic is VocalTractLab's covers (`VocalTract::initJaws`,
- * `VocalTract::initVelum`, read as an algorithm): the palate is a rib at each
- * point along the depth, which leaves the alveolar point beside the teeth at
- * the rib's angle and meets the midline at the rib's height, level there, as
- * a quadratic Bézier; the velum and the lower cover are ribs along the tract
- * behind and below it. Here `roof`, `floor` and `width` are the ribs'
- * heights, depths and half widths at stations along the depth, and `vault`
- * the palate rib's form as a conic, the Bézier being shoulder 0.5.
+ * Birkholz 2013, Figure 6, gives the upper and lower covers
+ * (docs/sources/birkholz-2013-vocal-tract.md). Here `roof`, `floor` and
+ * `width` give their heights, depths and half widths along the tract.
+ * The fitted `vault` conic runs from the upper gum to the midline.
  *
  * Basis: Derived, the values only. Read on MetaHuman Ada (LOD 0, locally under Epic's licence;
  * no mesh data is kept), cut by planes square to the depth every 4 mm from

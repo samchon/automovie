@@ -13,11 +13,10 @@ import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
  * The oral sac's fullness, its roof resting on the upper gum as the palate
  * rests on the alveolar process.
  *
- * The vault is VocalTractLab's palate rib (`VocalTract::initJaws`, read as an
- * algorithm): a quadratic Bézier that leaves the alveolar point beside the
- * teeth at the rib's palate angle and meets the midline at the palate's
- * height, level there. `HUMAN_MOUTH_PRIOR_SAC.vault` is that rib as a conic
- * whose shoulder may differ from the Bézier's 0.5.
+ * The hard palate belongs to the upper cover of Birkholz 2013, Figure 6
+ * (docs/sources/birkholz-2013-vocal-tract.md). Here the fitted conic
+ * `HUMAN_MOUTH_PRIOR_SAC.vault` leaves the palatal gum at its measured
+ * slope and meets the midline with a horizontal tangent.
  *
  * Across, a mouth's roof is no single arch: the cheek rises to the buccal
  * fornix over the upper gum, and inside the arch the palate's vault falls

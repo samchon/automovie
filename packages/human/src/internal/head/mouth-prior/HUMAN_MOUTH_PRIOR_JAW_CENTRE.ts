@@ -5,9 +5,9 @@
  * angle forward-up (`(-dy, dx)` in `(x, y)`), as `HUMAN_MOUTH_PRIOR_CAVITY`'s
  * root.
  *
- * The logic is VocalTractLab's jaw (`VocalTract::calcSurfaces`, read as an
- * algorithm): the jaw, its teeth and its cover turn as one body by `JA`
- * about one fulcrum (`jawFulcrum`). This is that fulcrum.
+ * Birkholz 2013, Figure 7, rotates the lower jaw about an effective
+ * transverse axis and permits translation. This landmark fits a pure
+ * opening to one fixed axis (docs/sources/birkholz-2013-vocal-tract.md).
  *
  * Basis: Derived, the place only. Read on MetaHuman Ada (LOD 0, evaluated locally under
  * Epic's licence; no mesh data is kept): the fixed point of the lower teeth's
