@@ -4,9 +4,9 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  IAutoMovieError,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionError,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionProp } from "@automovie/motions";
@@ -30,13 +30,14 @@ export function playgroundFracture(
   const { geometry, release, floor, friction, velocities, variation } = law.params;
   const initial = playgroundEntityLaw.placement(object);
   const entity = { ...AutoMovieEngineEntity.fromModel(model), id: object.subject };
-  const errors: IAutoMovieMotionError[] = [];
-  const warnings: IAutoMovieMotionError[] = [];
-  const context = (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
-    ...error,
-    performer: object.subject,
-    location: { point: initial.position, ...error.location, subject: object.subject },
-  });
+  const errors: IAutoMovieError[] = [];
+  const warnings: IAutoMovieError[] = [];
+  const context = (error: IAutoMovieError): IAutoMovieError => {
+    const location = { point: initial.position, ...error.location, subject: error.location?.subject ?? object.subject };
+    return error.domain === "motion"
+      ? { ...error, performer: object.subject, location }
+      : { ...error, location };
+  };
   const source: IAutoMovieMotionEntityPlan = {
     entity, start: 0, end, cycles: [], instants: [],
     pose: () => ({ root: initial, links: {}, travels: {} }),
@@ -44,8 +45,10 @@ export function playgroundFracture(
   };
   const split = AutoMovieMotionProp.fracture({ source, time: release, geometry });
   for (const warning of split.warnings ?? []) warnings.push(context(warning));
-  if (!split.success) errors.push(...split.errors.map(context));
-  if (split.value === null) return { plan: intact(() => initial) };
+  if (!split.success) {
+    errors.push(...split.errors.map(context));
+    return { plan: intact(() => initial) };
+  }
   const fall = AutoMovieMotionProp.fractureSettle({ source: split.value, end, floor });
   for (const warning of fall.warnings ?? []) warnings.push(context(warning));
   const intactFrame = (time: number): IAutoMovieRigidTransform =>
@@ -175,7 +178,7 @@ export function playgroundFracture(
 
   /** Keep the available intact drop and its authored failure diagnostics. */
   function intact(at: (time: number) => IAutoMovieRigidTransform): playgroundEntityLaw.IPlan {
-    return { start: 0, end, instants: [], errors, warnings, at: (time) => ({ root: at(time), parts: [] }) };
+    return { start: 0, end, instants: [], unrealized: true, errors, warnings, at: (time) => ({ root: at(time), parts: [] }) };
   }
 }
 
