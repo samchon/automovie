@@ -66,7 +66,13 @@ export function rollViewAxis(
       ],
     });
   if (!prepared.success)
-    return refuseGeometry("surface", `material roll ${prepared.contract}: ${prepared.detail}`);
+    return {
+      ...prepared,
+      errors: prepared.errors.map((error) => ({
+        ...error,
+        reason: `material roll ${error.contract}: ${error.reason}`,
+      })),
+    };
   const source: IAutoMovieViewOutline.IOutline = prepared.value;
 
   /*

@@ -33,11 +33,11 @@ export function constructionNativeProfile(
     );
   const prepared: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
-  if (prepared === null || prepared.source === null)
+  if (prepared === null || !prepared.success)
     throw new AutoMovieEngineLoftAdmissionError(
-      `Native profile needs its actual direct scalar source: ${JSON.stringify(prepared?.diagnostics ?? [])}`,
+      `Native profile needs its actual direct scalar source: ${JSON.stringify(prepared?.errors ?? [])}`,
     );
-  const source: IAutoMovieLoftViewSource.ISource = prepared.source;
+  const source: IAutoMovieLoftViewSource.ISource = prepared.value;
   const curveId: string = `${part.name}.native`;
   const domain: [number, number] = [
     source.domain[0] / 1000,

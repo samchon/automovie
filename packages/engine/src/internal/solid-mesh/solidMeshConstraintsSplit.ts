@@ -61,7 +61,12 @@ export function solidMeshConstraintsSplit(
       stored === undefined ||
       (period === undefined && segment.turn !== 0)
     )
-      return refuseGeometry("mesh", `constraint ${source} has an unavailable endpoint or invalid turn`);
+      return refuseGeometry("mesh", `constraint ${source} has an unavailable endpoint or invalid turn`, {
+        path: `$input.constraints[${source}]`,
+        value: segment,
+        expected: "Both endpoints exist in the chart and a nonzero turn has a declared period.",
+        fix: "Use existing endpoints and give a period for a constraint that crosses the chart seam.",
+      });
     const b: Readonly<AutoMovieVector2Tuple> = [
       stored[0],
       stored[1] + segment.turn * (period ?? 0),

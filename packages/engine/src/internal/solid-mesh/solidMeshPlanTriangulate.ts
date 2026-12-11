@@ -1,4 +1,4 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
@@ -32,7 +32,7 @@ export function solidMeshPlanTriangulate(
   const splitResult: IAutoMovieResult<
     IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError
   > = solidMeshConstraintsSplit(vertices, constraints, period);
-  if (!splitResult.success) return solidMeshPlanRefused(readGeometryFailureReason(splitResult));
+  if (!splitResult.success) return solidMeshPlanRefused(splitResult);
   const split: IAutoMovieSolidMeshConstraints.IEdge[] = splitResult.value;
   const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [...split];
   if (vertices.size === 0)
@@ -44,7 +44,7 @@ export function solidMeshPlanTriangulate(
     keeps,
     period,
   );
-  if (!initial.success) return solidMeshPlanRefused(readGeometryFailureReason(initial));
+  if (!initial.success) return solidMeshPlanRefused(initial);
   let boundaries: ISolidMeshPlanComponent[] = initial.value;
   while (
     boundaries.some(
@@ -64,7 +64,7 @@ export function solidMeshPlanTriangulate(
       occupied,
       scale,
     );
-    if (!joined.success) return solidMeshPlanRefused(readGeometryFailureReason(joined));
+    if (!joined.success) return solidMeshPlanRefused(joined);
     edges.push(joined.value);
     const next: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError> = solidMeshPlanComponents(
       vertices,
@@ -72,7 +72,7 @@ export function solidMeshPlanTriangulate(
       keeps,
       period,
     );
-    if (!next.success) return solidMeshPlanRefused(readGeometryFailureReason(next));
+    if (!next.success) return solidMeshPlanRefused(next);
     if (next.value.length >= boundaries.length)
       return solidMeshPlanRefused(
         "visibility bridge did not merge kept boundary components",
@@ -89,7 +89,7 @@ export function solidMeshPlanTriangulate(
         indexed,
         occupied,
       );
-    if (!made.success) return solidMeshPlanRefused(readGeometryFailureReason(made));
+    if (!made.success) return solidMeshPlanRefused(made);
     for (const triangle of made.value) {
       const points: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
         (id: number, index: number): Readonly<AutoMovieVector2Tuple> => [
@@ -101,16 +101,16 @@ export function solidMeshPlanTriangulate(
         solidMeshPlanCentroid(points);
       if (!probed.success)
         return solidMeshPlanRefused(
-          `boundary ear: ${readGeometryFailureReason(probed)}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+          mapGeometryFailureReason(probed, (reason) =>
+            `boundary ear: ${reason}; original vertices ${triangle.vertices.join("/")}; cover ${JSON.stringify(points)}`,
+          ),
         );
       const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
       if (!keeps(probe[0], probe[1]))
-        return {
-          success: false,
-          type: "partition",
-          reason: `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`,
-          probe: [probe[0], probe[1]],
-        };
+        return refusePartition(
+          `native ear left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover: points, probe })}`,
+          probe,
+        );
       triangles.push(triangle);
     }
   }
@@ -123,7 +123,7 @@ export function solidMeshPlanTriangulate(
       period,
       indexed,
     );
-  if (!inserted.success) return solidMeshPlanRefused(readGeometryFailureReason(inserted));
+  if (!inserted.success) return solidMeshPlanRefused(inserted);
   const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError> =
     AutoMovieEngineConstruction.legalizeSolidMesh(
       vertices,
@@ -135,7 +135,7 @@ export function solidMeshPlanTriangulate(
       scale,
       local,
     );
-  if (!legalized.success) return solidMeshPlanRefused(readGeometryFailureReason(legalized));
+  if (!legalized.success) return solidMeshPlanRefused(legalized);
   const legal: IAutoMovieSolidMeshPlan.ITriangle[] = legalized.value;
 
   // Membership is read once per constraint-bounded region (regionSolidMesh): every triangle with a represented strict centroid
@@ -159,12 +159,10 @@ export function solidMeshPlanTriangulate(
     if (!probed.success) continue;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1]))
-      return {
-        success: false,
-        type: "partition",
-        reason: `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`,
-        probe: [probe[0], probe[1]],
-      };
+      return refusePartition(
+        `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: legal[index]!.vertices, lifts: legal[index]!.lifts, cover: covers[index], probe })}`,
+        probe,
+      );
     sampled.add(regions[index]!);
   }
   const unread: number = regions.findIndex(
@@ -175,4 +173,25 @@ export function solidMeshPlanTriangulate(
       `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(covers[unread])}`,
     );
   return { success: true, value: { triangles: legal, constraints: split } };
+
+  function refusePartition(
+    reason: string,
+    probe: Readonly<AutoMovieVector2Tuple>,
+  ): IAutoMovieResult.IFailure<IAutoMovieSolidMeshPlan.IError> {
+    return {
+      success: false,
+      errors: [{
+        domain: "geometry",
+        kind: "mesh",
+        severity: "error",
+        type: "partition",
+        path: "$input.keeps",
+        value: probe,
+        expected: "Every resulting triangle is inside the kept partition.",
+        reason,
+        fix: "Align the authored constraints with the boundary selected by the keep predicate.",
+        probe: [probe[0], probe[1]],
+      }],
+    };
+  }
 }

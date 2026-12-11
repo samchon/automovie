@@ -17,7 +17,7 @@ const line = (a: number, b: number = a, bounded: boolean = false): IAutoMovieVie
     ],
     ...(bounded ? { parameter: { type: "angle" as const, bottom: -1, top: 11 } } : {}),
   });
-  if (!out.success) throw new Error(out.detail);
+  if (!out.success) throw new Error(out.errors.map(({ reason }) => reason).join("\n"));
   return out.value;
 };
 const source = (

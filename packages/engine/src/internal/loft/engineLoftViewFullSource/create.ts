@@ -25,12 +25,12 @@ export function create(
 ): IAutoMovieLoftViewFullSource.IReader {
   const prepared: IAutoMovieLoftViewSource.IResult | null =
     createViewSource(input);
-  if (prepared === null || prepared.source === null)
+  if (prepared === null || !prepared.success)
     throw new AutoMovieEngineLoftAdmissionError(
       "Full native reader needs an admitted direct scalar source: " +
-        JSON.stringify(prepared?.diagnostics ?? []),
+        JSON.stringify(prepared?.errors ?? []),
     );
-  const source: IAutoMovieLoftViewSource.ISource = prepared.source;
+  const source: IAutoMovieLoftViewSource.ISource = prepared.value;
   const domain: readonly [number, number] = [
     source.domain[0],
     source.domain[1],

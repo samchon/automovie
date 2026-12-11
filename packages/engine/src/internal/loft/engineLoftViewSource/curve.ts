@@ -10,14 +10,19 @@ export function curve(
   outline: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
   name: string,
-  diagnostics: IAutoMovieViewOutline.IFailure[],
+  errors: IAutoMovieViewOutline.IError[],
+  path: string = "$input",
 ): IAutoMovieViewOutline.IOutline | null {
   const result: IAutoMovieViewOutline.IResult = create(outline, ends);
   if (!result.success) {
-    diagnostics.push({
-      contract: result.contract,
-      detail: `${name}: ${result.detail}`,
-    });
+    for (const error of result.errors)
+      errors.push({
+        ...error,
+        path: error.path === "$input.ends" && path !== "$input"
+          ? "$input.pole"
+          : `${path}${error.path.slice("$input".length)}`,
+        reason: `${name}: ${error.reason}`,
+      });
     return null;
   }
   return result.value;

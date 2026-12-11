@@ -61,9 +61,10 @@ export function solidMeshFace(
   if (!planned.success)
     return solidMeshRefuse(
       input,
-      planned.type === "partition"
-        ? `${planned.reason}; membership ${solidMeshMembership(input, prepared.source, planned.probe[0], planned.probe[1])}`
-        : planned.reason,
+      planned.errors.map((error) => error.type === "partition"
+        ? `${error.reason}; membership ${solidMeshMembership(input, prepared.source, error.probe[0], error.probe[1])}`
+        : error.reason,
+      ).join("\n"),
     );
   const plan: IAutoMovieSolidMeshPlan.IPlan = planned.value;
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [

@@ -284,12 +284,14 @@ export function realizeConstruction(
     // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced (`AutoMovieEngineConstructionSharedLoop`).
     let input: IAutoMovieSolidBody.IMerge["join"];
     if (node.loop !== undefined) {
-      const prepared:
-        | IAutoMovieConstructionSharedLoop.IPrepared
-        | IAutoMovieConstructionSharedLoop.IRefusal =
+      const prepared: IAutoMovieConstructionSharedLoop.IResult =
         createConstructionSharedLoop(node, partSurface, atlas, face);
-      if (!prepared.success) return fail(prepared.contract, prepared.detail);
-      input = prepared.join;
+      if (!prepared.success) {
+        for (const error of prepared.errors)
+          report(node.name, error.contract, error.reason);
+        return restoreConstructionState(body, state, snapshot);
+      }
+      input = prepared.value.join;
     } else {
       const layers: number[] = state.chains
         .get(node.seed.partFace)!

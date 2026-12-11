@@ -60,7 +60,7 @@ export function viewLoftInputs(
       const result: IAutoMovieViewOutline.IResult =
         AutoMovieEngineViewOutline.create(outline, closing ? ends : {});
       if (!result.success) {
-        report(result.contract, `${name}: ${result.detail}`);
+        for (const error of result.errors) report(error.contract, `${name}: ${error.reason}`);
         return null;
       }
       prepared = result.value;

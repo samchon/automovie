@@ -1,3 +1,4 @@
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import type {
@@ -37,7 +38,7 @@ export function create(
     const source: IAutoMovieViewOutline.IResult =
       AutoMovieEngineViewOutline.create(origin[coordinate]);
     if (!source.success)
-      return refuseGeometry("surface", `parallel origin ${coordinate}: ${source.detail}`);
+      return mapGeometryFailureReason(source, (reason) => `parallel origin ${coordinate}: ${reason}`);
     curves.push(source.value);
   }
   function at(station: number): IAutoMovieLoftSectionFrame {

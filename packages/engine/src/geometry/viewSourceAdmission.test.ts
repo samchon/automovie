@@ -246,8 +246,7 @@ describe("view source admission", () => {
     check(
       "overflowed natural coefficients are refused",
       !cubic.success &&
-        cubic.contract === "outline" &&
-        cubic.detail.includes("unrepresentable"),
+        cubic.errors.some((error) => error.contract === "outline" && error.reason.includes("unrepresentable")),
     );
     assert.deepStrictEqual(problems, [], "finite View source admission");
   });

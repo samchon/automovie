@@ -100,13 +100,13 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
 
   const admitted: IAutoMovieLoftViewSource.IResult | null =
     AutoMovieEngineLoftViewSource.create(part);
-  if (admitted !== null) {
-    for (const fault of admitted.diagnostics)
-      report(fault.contract, fault.detail);
-    if (admitted.source === null) return empty();
+  if (admitted !== null && !admitted.success) {
+    for (const fault of admitted.errors)
+      report(fault.contract, fault.reason);
+    return empty();
   }
   const direct: IAutoMovieLoftViewSource.ISource | null =
-    admitted?.source ?? null;
+    admitted?.value ?? null;
   const inputs: IAutoMovieViewLoftInputsInputs | null = AutoMovieEngineConstruction.viewLoftInputs(
     part,
     direct,

@@ -37,7 +37,7 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
     label: string,
     created: Created,
   ): IAutoMovieViewOutline.IOutline {
-    if (!created.success) throw new Error(`${label}: ${created.detail}`);
+    if (!created.success) throw new Error(`${label}: ${created.errors.map(({ reason }) => reason).join("\n")}`);
     return created.value;
   }
   function refused(
@@ -48,8 +48,7 @@ test("view outline tolerance owns tolerance boundaries for outline reads and rej
   ): void {
     return assert(
       !created.success &&
-        created.contract === contract &&
-        created.detail.includes(text),
+        created.errors.some((error) => error.contract === contract && error.reason.includes(text)),
       label,
     );
   }

@@ -209,7 +209,7 @@ describe("AutoMovieEngineViewSectionField.prepare", (): void => {
             { site: "end", station: 1, value: b, jet: { first: firstB, second } },
           ],
         });
-      if (!curve.success) throw new Error(curve.detail);
+      if (!curve.success) throw new Error(curve.errors.map(({ reason }) => reason).join("\n"));
       return curve.value;
     }
     function scalar(source: IAutoMovieViewOutline.IOutline, s: number): Scalar {

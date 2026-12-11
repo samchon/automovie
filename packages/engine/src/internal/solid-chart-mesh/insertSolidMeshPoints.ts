@@ -1,5 +1,5 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieResult,
@@ -72,8 +72,8 @@ export function insertSolidMeshPoints(
      * A named refusal with the inserted point and the triangles that located
      * it.
      */
-    function refuse(detail: string): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
-      return refuseGeometry("mesh", insertSolidMeshPointsDescribe(
+    function refuse(failure: string | IAutoMovieResult.IFailure<IAutoMovieGeometryError>): IAutoMovieResult.IFailure<IAutoMovieGeometryError> {
+      const describe = (detail: string): string => insertSolidMeshPointsDescribe(
           detail,
           vertices,
           result,
@@ -82,9 +82,12 @@ export function insertSolidMeshPoints(
           point,
           period,
           indexed,
-        ));
+        );
+      return typeof failure === "string"
+        ? refuseGeometry("mesh", describe(failure), { path: "$input.vertices", value: id })
+        : mapGeometryFailureReason(failure, describe);
     }
-    if (!located.success) return refuse(readGeometryFailureReason(located));
+    if (!located.success) return refuse(located);
     if (hits.length === 0 || hits.length > 2)
       return refuse(
         "kept interior point has no unique manifold containing population",
@@ -142,7 +145,7 @@ export function insertSolidMeshPoints(
             period,
             indexed,
           );
-        if (!triangle.success) return refuse(readGeometryFailureReason(triangle));
+        if (!triangle.success) return refuse(triangle);
         made.push(triangle.value);
       }
     const split: Set<number> = new Set(
@@ -177,7 +180,7 @@ export function insertSolidMeshPoints(
     );
     // Only a thin split needs its cavity, so only a thin split's cavity can refuse; a strict split stands where its Delaunay cavity
     // cannot be represented.
-    if (!expanded.success && thin) return refuse(readGeometryFailureReason(expanded));
+    if (!expanded.success && thin) return refuse(expanded);
     // A strict cavity cannot cross a source constraint or erase an original point. Keep
     // the exact split in that case; the planner reads its constraint region for membership.
     result =

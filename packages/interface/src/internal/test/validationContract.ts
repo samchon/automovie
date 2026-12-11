@@ -7,15 +7,20 @@ import type {
   IAutoMovieCameraError,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
+  IAutoMovieConstructionSharedLoop,
   IAutoMovieCut,
   IAutoMovieError,
   IAutoMovieErrorBase,
   IAutoMovieGeometryError,
   IAutoMovieInspectionError,
+  IAutoMovieLoftViewSource,
   IAutoMovieMotionError,
   IAutoMovieProductionCheckValidation,
   IAutoMovieRouteError,
+  IAutoMovieSolidMeshPlan,
+  IAutoMovieSolidMeshPlanPartitionError,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
 } from "../../index";
 
 interface IRequested {
@@ -88,4 +93,8 @@ export type ValidationContract = readonly [
   Assert<Equal<Extract<IAutoMovieError, { domain: "route" }>["kind"], "cramped" | "lowHeadroom" | "offFloor" | "unavailable" | "unreachable">>,
   Assert<Equal<Extract<IAutoMovieError, { domain: "inspection" }>["kind"], "camera-record" | "view-request">>,
   Assert<Equal<IAutoMovieInspectionError<"camera-record">["kind"], "camera-record">>,
+  Assert<Equal<Extract<IAutoMovieViewOutline.IResult, { success: false }>["errors"], readonly IAutoMovieViewOutline.IError[]>>,
+  Assert<Equal<Extract<IAutoMovieLoftViewSource.IResult, { success: true }>["value"], IAutoMovieLoftViewSource.ISource>>,
+  Assert<Equal<Extract<IAutoMovieSolidMeshPlan.IError, { type: "partition" }>, IAutoMovieSolidMeshPlanPartitionError>>,
+  Assert<Equal<Extract<IAutoMovieConstructionSharedLoop.IResult, { success: true }>["value"], IAutoMovieConstructionSharedLoop.IPrepared>>,
 ];
