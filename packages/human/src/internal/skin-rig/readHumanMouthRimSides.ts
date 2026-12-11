@@ -21,7 +21,7 @@ import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
  */
 export function readHumanMouthRimSides(
   indices: readonly number[],
-  coordinates: readonly number[],
+  coordinates: ArrayLike<number>,
   owners: readonly string[],
 ): Int8Array {
   const band: number = owners.indexOf("band.mouth");

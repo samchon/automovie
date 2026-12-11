@@ -1,11 +1,11 @@
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
-  AutoMovieViseme,
 } from "@automovie/interface";
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
+import { HUMAN_SPOKEN_VISEMES } from "./HUMAN_SPOKEN_VISEMES";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { humanJawAngles } from "./humanJawAngles";
 
@@ -34,7 +34,7 @@ export function deriveHumanVisemeJaws(
 ): IHumanJawRig.IMotion[] {
   const p: AutoMovieVector3Tuple = jaw.pivot;
   const motions: IHumanJawRig.IMotion[] = [];
-  for (const viseme of VISEMES) {
+  for (const viseme of HUMAN_SPOKEN_VISEMES) {
     const channel: string = `viseme_${viseme}`;
     const motion: IHumanRigidMotion | null = fit(channel);
     if (motion === null) continue;
@@ -72,21 +72,3 @@ export function deriveHumanVisemeJaws(
   }
   return motions;
 }
-
-/** Meta's visemes but `sil`, in Meta's order. */
-const VISEMES: readonly Exclude<AutoMovieViseme, "sil">[] = [
-  "PP",
-  "FF",
-  "TH",
-  "DD",
-  "kk",
-  "CH",
-  "SS",
-  "nn",
-  "RR",
-  "aa",
-  "E",
-  "I",
-  "O",
-  "U",
-];
