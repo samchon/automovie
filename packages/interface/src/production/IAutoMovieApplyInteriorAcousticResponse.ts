@@ -1,9 +1,10 @@
 import type { IAutoMovieProductionAcousticResponse } from "./IAutoMovieProductionAcousticResponse";
 
-/** Interleaved PCM and an admitted room-path response for deterministic mixing. */
+/** Interleaved PCM and a room-path response for deterministic mixing. */
 export namespace IAutoMovieApplyInteriorAcousticResponse {
   /**
-   * Apply an available declared room-path response to interleaved PCM.
+   * Apply an available declared room-path response to interleaved PCM. A
+   * refused response returns the dry PCM and its original findings.
    *
    * The same-room path may extend the output by delayed taps (20 ms spacing, at
    * most 32 taps and a 2-second tail). It does not limit peaks, so the delayed
@@ -31,9 +32,8 @@ export namespace IAutoMovieApplyInteriorAcousticResponse {
      */
     sampleRate: number;
     /**
-     * Borrowed room-path receipt. status must be available; required numeric
-     * fields depend on outdoor, different-room or same-room path and are
-     * checked by the response mixer.
+     * Borrowed room-path receipt. Required numeric fields of available
+     * responses depend on the path and are checked by the response mixer.
      */
     response: IAutoMovieProductionAcousticResponse;
   }

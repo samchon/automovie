@@ -2,9 +2,22 @@ import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
-import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
+import { applyInteriorAcousticResponse as outcome } from "./applyInteriorAcousticResponse";
 import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
+
+function applyInteriorAcousticResponse(props: Parameters<typeof outcome>[0]): Float32Array {
+  const response: ReturnType<typeof outcome> = outcome(props);
+  assert.ok(response.success, response.success ? undefined : response.errors.map(({ reason }) => reason).join("\n"));
+  return response.value;
+}
+
+function roomRefused(props: Parameters<typeof outcome>[0], reason: string): boolean {
+  const response: ReturnType<typeof outcome> = outcome(props);
+  assert.equal(response.success, false);
+  assert.deepEqual(response.value, props.samples);
+  return response.errors.some((error) => error.reason.includes(reason));
+}
 
 describe("applyInteriorAcousticResponse", (): void => {
   test("material absorption changes the derived T60 and the complete bounded impulse tail on the existing 100 Hz kernel clock", (): void => {
@@ -163,9 +176,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "must not be empty",
         ),
-        nullTransmission: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        nullTransmission: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -173,9 +184,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "transmission gain",
         ),
-        negativeTransmission: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        negativeTransmission: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -183,9 +192,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "transmission gain",
         ),
-        excessTransmission: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        excessTransmission: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -193,9 +200,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "transmission gain",
         ),
-        nullReverberation: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        nullReverberation: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -206,9 +211,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "reverberation time",
         ),
-        zeroReverberation: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        zeroReverberation: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -216,9 +219,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "reverberation time",
         ),
-        nullRatio: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        nullRatio: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,
@@ -226,9 +227,7 @@ describe("applyInteriorAcousticResponse", (): void => {
             }),
           "direct-to-diffuse ratio",
         ),
-        zeroRatio: throwsError(
-          (): Float32Array =>
-            applyInteriorAcousticResponse({
+        zeroRatio: roomRefused({
               samples: dry,
               channels: 1,
               sampleRate: 100,

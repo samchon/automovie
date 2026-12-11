@@ -1,6 +1,7 @@
 import type {
   AutoMovieGuidePass,
   IAutoMovieDeliveredCutEntry,
+  IAutoMovieConstraintError,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
@@ -122,6 +123,14 @@ export async function renderDrawnVideo(
   // or a missing file costs no drawing. A transparent layer writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
   const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
+  const warnings: IAutoMovieVideoEncodingError[] = [
+    ...(planned.warnings ?? []), ...(admittedPasses.warnings ?? []),
+  ];
+  function audioFinding(finding: IAutoMovieVideoEncodingError | IAutoMovieConstraintError): IAutoMovieVideoEncodingError {
+    return finding.domain === "video-encoding"
+      ? finding
+      : { ...finding, domain: "video-encoding", kind: "audio", source: finding };
+  }
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
   let speech: ISpeech | undefined;
   if (filmSound !== undefined) {
@@ -141,7 +150,14 @@ export async function renderDrawnVideo(
             ? {}
             : { events: subject.soundEvents }),
         });
-        if (!mixing.success) return { ...mixing, value: null };
+        warnings.push(...(mixing.warnings ?? []).map(audioFinding));
+        if (!mixing.success)
+          return {
+            success: false,
+            value: null,
+            errors: mixing.errors.map(audioFinding),
+            ...(warnings.length === 0 ? {} : { warnings }),
+          };
         mixed = mixing.value;
         lines = mixed.lines;
         soundPath = "$input.write";
@@ -154,7 +170,9 @@ export async function renderDrawnVideo(
           totalFrames: plan.frameCount,
           read: props.read,
         });
-        if (!dialogue.success) return { ...dialogue, value: null };
+        warnings.push(...(dialogue.warnings ?? []));
+        if (!dialogue.success)
+          return { ...dialogue, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
         lines = dialogue.value;
       }
       const track: IAutoMovieDialogueMouthTrack = planDialogueMouths({
@@ -456,7 +474,7 @@ export async function renderDrawnVideo(
     }
     return { success: false, value: stream === undefined ? value : null, errors };
   }
-  return { success: true, value };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }
 
 interface IFrameClock {

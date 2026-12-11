@@ -1,4 +1,5 @@
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 
 /** A video input, host operation or delivery was refused. */
 export type IAutoMovieVideoEncodingError = IAutoMovieErrorBase<
@@ -13,4 +14,7 @@ export type IAutoMovieVideoEncodingError = IAutoMovieErrorBase<
   | "encode"
   | "delivery"
   | "cleanup"
->;
+> & {
+  /** The original authored sound finding when it prevented video delivery. */
+  readonly source?: IAutoMovieConstraintError;
+};

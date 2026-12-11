@@ -13,7 +13,7 @@ import { productionSoundCompiled } from "../test/engine/productionSoundCompiled"
 import { productionSoundContract } from "../test/engine/productionSoundContract";
 import { productionSoundRefused } from "../test/engine/productionSoundRefused";
 import { lowerFilmSoundEvents } from "../sound-planning/lowerFilmSoundEvents";
-import { renderProductionSound } from "../sound-rendering/renderProductionSound";
+import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
 import { soundSpectrogram } from "./soundSpectrogram";
 import { soundWaveform } from "./soundWaveform";
 

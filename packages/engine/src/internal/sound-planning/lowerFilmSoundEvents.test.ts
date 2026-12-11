@@ -15,7 +15,7 @@ import type {
   IAutoMovieShotEventContract,
 } from "@automovie/interface";
 
-import { renderProductionSound } from "../sound-rendering/renderProductionSound";
+import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
 import { namedFacts } from "../test/archetypes/namedFacts";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";

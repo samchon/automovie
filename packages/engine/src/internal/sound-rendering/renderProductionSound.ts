@@ -1,9 +1,11 @@
 import {
+  type IAutoMovieConstraintError,
   IAutoMovieProductionAcousticResponse,
   IAutoMovieProductionDialogueLine,
   IAutoMovieProductionSoundCue,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
@@ -22,21 +24,25 @@ import { edgeEnvelope } from "./edgeEnvelope";
 import { frameToSample } from "./frameToSample";
 import { mixCue } from "./mixCue";
 import { mixEvent } from "./mixEvent";
+import { productionSoundFinding } from "./productionSoundFinding";
 
 export function renderProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
-): IAutoMovieRenderedProductionSound {
+): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   // Every cue is placed on the sample clock before any sample is mixed, so a
   // cue that contradicts its own source is refused before the work it would
   // have wasted, and each placement is computed once for the mix that follows.
-  const ranges: IRenderProductionSoundCueSampleRanges[] = props.plan.cues.map(
-    (cue: IAutoMovieProductionSoundCue): IRenderProductionSoundCueSampleRanges =>
-      cueSampleRanges(props.plan, cue),
-  );
+  const errors: IAutoMovieConstraintError[] = [];
+  const warnings: IAutoMovieConstraintError[] = [];
+  const cues: { cue: IAutoMovieProductionSoundCue; range: IRenderProductionSoundCueSampleRanges }[] = [];
+  for (const [index, cue] of props.plan.cues.entries()) {
+    const placed: ReturnType<typeof cueSampleRanges> = cueSampleRanges(props.plan, cue, index);
+    if (placed.success) cues.push({ cue, range: placed.value });
+    else errors.push(...placed.errors);
+    warnings.push(...(placed.warnings ?? []));
+  }
   for (const asset of new Set(
-    props.plan.cues.map(
-      (cue: IAutoMovieProductionSoundCue): string => cue.asset,
-    ),
+    cues.map(({ cue }): string => cue.asset),
   )) {
     const source: Float32Array<ArrayBufferLike> | undefined =
       props.assets?.get(asset);
@@ -64,9 +70,35 @@ export function renderProductionSound(
   function sampleAtFrame(frame: number): number {
     return frameToSample(props.plan, frame);
   }
+  const dialogue: {
+    line: IAutoMovieProductionDialogueLine;
+    source: Float32Array<ArrayBufferLike>;
+    start: number;
+  }[] = [];
+  for (const [index, line] of props.plan.dialogue.entries()) {
+    const source: Float32Array<ArrayBufferLike> | undefined = props.dialogue?.get(line.id);
+    if (source === undefined) continue;
+    const validSpan: boolean =
+      Number.isSafeInteger(line.startFrame) && Number.isSafeInteger(line.endFrame) &&
+      line.startFrame >= 0 && line.endFrame <= props.plan.totalFrames &&
+      line.startFrame < line.endFrame;
+    const start: number = validSpan ? sampleAtFrame(line.startFrame) : 0;
+    const end: number = validSpan ? sampleAtFrame(line.endFrame) : 0;
+    if (!validSpan || source.length > end - start) {
+      errors.push(productionSoundFinding(
+        "temporal", `$input.plan.dialogue[${index}]`,
+        { id: line.id, startFrame: line.startFrame, endFrame: line.endFrame, samples: source.length },
+        "A speech span inside the film with room for the source at its native sample rate.",
+        `Production sound dialogue line "${line.id}" has ${source.length} samples, but its speech span from frame ${line.startFrame} to ${line.endFrame} holds ${end - start} samples inside the ${sampleFrames}-sample film.`,
+        "Move the line within the film or extend its span to include its unchanged samples.",
+      ));
+      continue;
+    }
+    dialogue.push({ line, source, start });
+  }
   const scoreEnvelope: Float32Array | undefined =
     productionScoreDuckingEnvelope(
-      props.plan,
+      { ...props.plan, cues: cues.map(({ cue }) => cue), dialogue: dialogue.map(({ line }) => line) },
       props.dialogue,
       sampleFrames,
       sampleAtFrame,
@@ -79,45 +111,39 @@ export function renderProductionSound(
     else {
       const dry: Float32Array<ArrayBuffer> = new Float32Array(pcm.length);
       mixEvent(dry, props.plan, event);
-      const responded: Float32Array<ArrayBufferLike> =
+      const responded: ReturnType<typeof applyInteriorAcousticResponse> =
         applyInteriorAcousticResponse({
           samples: dry,
           channels: props.plan.channels,
           sampleRate: props.plan.sampleRate,
           response: room,
         });
+      const locate = (finding: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
+        ...finding,
+        location: {
+          ...finding.location,
+          subject: finding.location?.subject ?? event.id,
+          filmTime: finding.location?.filmTime ?? sampleAtFrame(event.frame) / props.plan.sampleRate,
+        },
+      });
+      if (!responded.success) errors.push(...responded.errors.map(locate));
+      warnings.push(...(responded.warnings ?? []).map(locate));
       for (let index: number = 0; index < pcm.length; ++index)
-        pcm[index] += responded[index]!;
+        pcm[index] += responded.value[index]!;
     }
   }
-  props.plan.cues.forEach(
-    (cue: IAutoMovieProductionSoundCue, index: number): void =>
-      mixCue(
-        pcm,
-        props.plan,
-        cue,
-        ranges[index]!,
-        props.assets?.get(cue.asset),
-        cue.bus === "music" ? scoreEnvelope : undefined,
-      ),
-  );
+  for (const { cue, range } of cues)
+    mixCue(
+      pcm,
+      props.plan,
+      cue,
+      range,
+      props.assets?.get(cue.asset),
+      cue.bus === "music" ? scoreEnvelope : undefined,
+    );
   mixProductionRoomTone(pcm, props.plan);
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
-  for (const line of props.plan.dialogue) {
-    const source: Float32Array<ArrayBufferLike> | undefined =
-      props.dialogue?.get(line.id);
-    if (source === undefined) continue;
-    // The line plays at unit rate from its start tick: its speech span was
-    // derived from this very sample count, so a line longer than its span is
-    // a plan that disagrees with its own bytes, and fitting it to the span
-    // would change its tempo and pitch.
-    const start: number = frameToSample(props.plan, line.startFrame);
-    const end: number = frameToSample(props.plan, line.endFrame);
-    if (source.length > end - start || end > sampleFrames)
-      throw new Error(
-        `Production sound dialogue line "${line.id}" has ${source.length} samples, but its speech span from frame ${line.startFrame} to ${line.endFrame} holds ${Math.max(0, end - start)} samples inside the ${sampleFrames}-sample film.`,
-      );
-
+  for (const { line, source, start } of dialogue) {
     // Each line is levelled as it is placed, so a line's level follows its
     // measured loudness rather than whatever level its generator wrote.
     const length: number = source.length;
@@ -141,9 +167,13 @@ export function renderProductionSound(
   }
   assertProductionPcm(pcm, "generated production mix");
   assertMixWithinFloat32(pcm);
-  return {
+  const value: IAutoMovieRenderedProductionSound = {
     pcm,
     analysis: analyzeProductionSound(props.plan, pcm, sampleAtFrame),
     loudness: { ...targets, lines },
   };
+  const advice = warnings.length === 0 ? {} : { warnings };
+  return errors.length === 0
+    ? { success: true, value, ...advice }
+    : { success: false, value, errors, ...advice };
 }

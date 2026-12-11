@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieFilmSound,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundPlan,
@@ -34,7 +35,11 @@ import { readFilmSoundAsset } from "./readFilmSoundAsset";
  */
 export async function mixFilmSound(
   props: IAutoMovieMixFilmSound.IProps,
-): Promise<IAutoMovieResult<IAutoMovieMixFilmSound.IResult, IAutoMovieVideoEncodingError, Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null>> {
+): Promise<IAutoMovieResult<
+  IAutoMovieMixFilmSound.IResult,
+  IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
+  IAutoMovieMixFilmSound.IResult | Pick<IAutoMovieMixFilmSound.IResult, "lines"> | null
+>> {
   const { sound }: IAutoMovieMixFilmSound.IProps = props;
   const repeated: number | null = findRepeatedFilmSoundId(sound.cues);
   if (repeated !== null) {
@@ -142,23 +147,22 @@ export async function mixFilmSound(
 
   // The mix levels each line to the dialogue target; the master stage then
   // meets the integrated target under the true-peak ceiling.
-  const rendered: IAutoMovieRenderedProductionSound =
-    AutoMovieEngineSound.masterProductionSound({
+  const mix: ReturnType<typeof AutoMovieEngineSound.renderProductionSound> =
+    AutoMovieEngineSound.renderProductionSound({
       plan,
-      rendered: AutoMovieEngineSound.renderProductionSound({
-        plan,
-        dialogue: new Map(
-          lines.map(
-            (entry: IAutoMovieMixFilmSound.ILine): [string, Float32Array] => [
-              entry.receipt.line,
-              entry.samples,
-            ],
-          ),
+      dialogue: new Map(
+        lines.map(
+          (entry: IAutoMovieMixFilmSound.ILine): [string, Float32Array] => [
+            entry.receipt.line,
+            entry.samples,
+          ],
         ),
-        assets,
-        ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
-      }),
+      ),
+      assets,
+      ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
     });
+  const rendered: IAutoMovieRenderedProductionSound =
+    AutoMovieEngineSound.masterProductionSound({ plan, rendered: mix.value });
   const frames: number = rendered.pcm.length / 2;
   const left: Float32Array = new Float32Array(frames);
   const right: Float32Array = new Float32Array(frames);
@@ -167,15 +171,15 @@ export async function mixFilmSound(
     right[frame] = rendered.pcm[frame * 2 + 1]!;
   }
   const wav: Uint8Array = encodeWavPcm16(left, right, SAMPLE_RATE);
-  return {
-    success: true,
-    value: {
-      wav,
-      sha256: AutoMovieEnginePicture.digestAutoMovieBytes(wav),
-      plan,
-      analysis: rendered.analysis,
-      loudness: rendered.loudness,
-      lines,
-    },
+  const adopted: ReadonlySet<string> = new Set(rendered.loudness.lines.map(({ id }) => id));
+  const value: IAutoMovieMixFilmSound.IResult = {
+    wav,
+    sha256: AutoMovieEnginePicture.digestAutoMovieBytes(wav),
+    plan,
+    analysis: rendered.analysis,
+    loudness: rendered.loudness,
+    lines: lines.filter(({ line }) => adopted.has(line.id)),
   };
+  const warnings = [...(admitted.warnings ?? []), ...(mix.warnings ?? [])];
+  return { ...mix, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

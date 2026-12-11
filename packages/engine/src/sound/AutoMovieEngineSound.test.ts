@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { requireProductionSoundMix } from "../internal/test/engine/audio/requireProductionSoundMix";
 import { productionSoundCompiled } from "../internal/test/engine/productionSoundCompiled";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
@@ -140,13 +141,13 @@ describe("AutoMovieEngineSound", (): void => {
       bed("a", 0, 144, -50, -3, 7),
       bed("b", 144, 288, -44, -6, 11),
     ]);
-    const first: Float32Array = AutoMovieEngineSound.renderProductionSound({
+    const first: Float32Array = requireProductionSoundMix({
       plan: joined,
     }).pcm;
-    const second: Float32Array = AutoMovieEngineSound.renderProductionSound({
+    const second: Float32Array = requireProductionSoundMix({
       plan: joined,
     }).pcm;
-    const reseeded: Float32Array = AutoMovieEngineSound.renderProductionSound({
+    const reseeded: Float32Array = requireProductionSoundMix({
       plan: plan([bed("a", 0, 144, -50, -3, 8), bed("b", 144, 288, -44, -6, 11)]),
     }).pcm;
     assert.ok(first.every((x: number, index: number): boolean => x === second[index]) &&
@@ -162,7 +163,7 @@ describe("AutoMovieEngineSound", (): void => {
     // 3. Tilt.
     function slope(tilt: number): number {
       const samples: Float64Array = left(
-        AutoMovieEngineSound.renderProductionSound({
+        requireProductionSoundMix({
           plan: plan([bed("tilt", 0, 288, -40, tilt, 3)]),
         }).pcm,
       ).subarray(rate / 2, 11.5 * rate);
@@ -224,7 +225,7 @@ describe("AutoMovieEngineSound", (): void => {
     // 5. Overlap.
     assert.ok(throwsError(
         () =>
-          AutoMovieEngineSound.renderProductionSound({
+          requireProductionSoundMix({
             plan: plan([
               bed("a", 0, 150, -50, -3, 7),
               bed("b", 144, 288, -44, -6, 11),
@@ -279,7 +280,7 @@ describe("AutoMovieEngineSound", (): void => {
       };
     }
     function mix(cues: IAutoMovieProductionSoundCue[]): Float32Array {
-      return AutoMovieEngineSound.renderProductionSound({
+      return requireProductionSoundMix({
         plan: {
           version: 1,
           inputFingerprint: "sound-cue-mix",
@@ -667,7 +668,7 @@ describe("AutoMovieEngineSound production density", (): void => {
 
     // 3. the controlled pair: same footprint, same distance, 64x the members.
     const rendered: IAutoMovieRenderedProductionSound =
-      AutoMovieEngineSound.renderProductionSound({
+      requireProductionSoundMix({
         plan,
       });
     /**
@@ -1069,11 +1070,11 @@ describe("AutoMovieEngineSound production spread", (): void => {
 
     // 4. the master stage owns the headroom, and the mix keeps the mass's level.
     const loud: IAutoMovieRenderedProductionSound =
-      AutoMovieEngineSound.renderProductionSound({
+      requireProductionSoundMix({
         plan,
       });
     const quiet: IAutoMovieRenderedProductionSound =
-      AutoMovieEngineSound.renderProductionSound({
+      requireProductionSoundMix({
         plan: {
           ...plan,
           events: plan.events.filter(

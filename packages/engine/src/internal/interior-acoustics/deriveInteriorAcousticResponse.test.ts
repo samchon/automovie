@@ -30,20 +30,20 @@ describe("deriveInteriorAcousticResponse", (): void => {
     });
 
     const dry: Float32Array = Float32Array.from([1, 0]);
+    const retained = applyInteriorAcousticResponse({
+      samples: dry,
+      channels: 1,
+      sampleRate: 100,
+      response: unresolved,
+    });
+    assert.equal(unresolved.success, false);
+    assert.equal(unresolved.value.type, "unsupported");
+    assert.equal(retained.success, false);
+    assert.deepEqual(retained.errors, unresolved.errors);
+    assert.deepEqual(retained.value, dry);
 
     assert.deepEqual({
-        unavailable: throwsError(
-          (): ReturnType<
-            typeof applyInteriorAcousticResponse
-          > =>
-            applyInteriorAcousticResponse({
-              samples: dry,
-              channels: 1,
-              sampleRate: 100,
-              response: unresolved,
-            }),
-          "unsupported",
-        ),
+        unavailable: !retained.success,
         revision: throwsError(
           (): ReturnType<
             typeof deriveInteriorAcousticResponse

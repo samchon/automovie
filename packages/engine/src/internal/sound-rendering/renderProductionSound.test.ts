@@ -21,7 +21,8 @@ import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInt
 import { createProductionSoundAssetTestInputs } from "../test/engine/audio/createProductionSoundAssetTestInputs";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
-import { renderProductionSound } from "./renderProductionSound";
+import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import { renderProductionSound as soundOutcome } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
   test("direct-path receipts and the actual native mix preserve emission, cross-cut arrival, exact unpropagated bytes and trim silence", (): void => {
@@ -283,14 +284,13 @@ describe("renderProductionSound", (): void => {
       >[0],
       assets: Float32Array = source,
     ): boolean {
-      return throwsError(
-        (): IAutoMovieRenderedProductionSound =>
-          renderProductionSound({
-            plan: plan(cue),
-            assets: new Map([["public/bed.wav", assets]]),
-          }),
-        ['cue "bed"', "positive whole-frame span"],
-      );
+      const result = soundOutcome({
+        plan: plan(cue),
+        assets: new Map([["public/bed.wav", assets]]),
+      });
+      assert.equal(result.success, false);
+      const reason: string = result.errors[0]!.reason;
+      return reason.includes('cue "bed"') && reason.includes("positive whole-frame span");
     }
 
     assert.deepEqual(namedFacts([
@@ -613,15 +613,14 @@ describe("renderProductionSound", (): void => {
       ],
     };
 
+    const refused = soundOutcome({ plan: zeroCuePlan });
+    assert.equal(refused.success, false);
+    assert.match(refused.errors[0]!.reason, /cue "zero".*positive whole-frame span/u);
     assert.deepEqual({
         // A cue with no frames has no sample to mix and no source to read: the
         // builder refuses it when lowering the edit, and the mix refuses the
         // same contradiction rather than rendering it as silence.
-        zeroCueRefused: throwsError(
-          (): ReturnType<typeof renderProductionSound> =>
-            renderProductionSound({ plan: zeroCuePlan }),
-          ['cue "zero"', "positive whole-frame span"],
-        ),
+        zeroCueRefused: !refused.success,
       }, {
         zeroCueRefused: true,
       }, "an empty cue span is refused before mixing");
@@ -1012,6 +1011,12 @@ describe("renderProductionSound", (): void => {
         { phonemes: "b", startSample: 100, endSample: 101 },
       ],
     });
+    const longerLine = soundOutcome({
+      plan: oneSampleDialoguePlan,
+      dialogue: new Map([["one-sample", Float32Array.from([0.25, 0.5])]]),
+    });
+    assert.equal(longerLine.success, false);
+    assert.match(longerLine.errors[0]!.reason, /has 2 samples/u);
 
     assert.deepEqual({
         missingDialogueSilent: nclose(
@@ -1031,14 +1036,7 @@ describe("renderProductionSound", (): void => {
             }),
           ['"one-sample"', "absolute gate"],
         ),
-        longerLineRefused: throwsError(
-          () =>
-            renderProductionSound({
-              plan: oneSampleDialoguePlan,
-              dialogue: new Map([["one-sample", Float32Array.from([0.25, 0.5])]]),
-            }),
-          "has 2 samples",
-        ),
+        longerLineRefused: !longerLine.success,
         latePhonemeRefused: throwsError(
           () =>
             joinDialogueVisemes({

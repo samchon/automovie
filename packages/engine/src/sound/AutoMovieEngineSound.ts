@@ -81,7 +81,7 @@ export namespace AutoMovieEngineSound {
   /** Applies a declared room-path response to interleaved PCM. */
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,
-  ): Float32Array<ArrayBufferLike> {
+  ): ReturnType<typeof applyInteriorAcousticResponseInternal> {
     return applyInteriorAcousticResponseInternal(props);
   }
 
@@ -217,7 +217,7 @@ export namespace AutoMovieEngineSound {
   /** Renders an admitted production sound plan into fresh stereo PCM. */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
-  ): IAutoMovieRenderedProductionSound {
+  ): ReturnType<typeof renderProductionSoundInternal> {
     return renderProductionSoundInternal(props);
   }
 
