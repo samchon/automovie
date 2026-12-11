@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-
 import { readHumanPushImpulse } from "../internal/body-kinematics/readHumanPushImpulse";
 import { prepareAuthoredHumanForceEntry } from "../internal/force-authoring/prepareAuthoredHumanForceEntry";
 import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
@@ -15,7 +14,6 @@ import {
   prepareAuthoredHumanForceResponse,
 } from "../internal/force-authoring/prepareAuthoredHumanForceResponse";
 import { prepareAuthoredHumanPull } from "../internal/force-authoring/prepareAuthoredHumanPull";
-import { prepareAuthoredHumanUnbalance } from "../internal/force-authoring/prepareAuthoredHumanUnbalance";
 import { readAuthoredHumanForceResponse } from "../internal/force-authoring/readAuthoredHumanForceResponse";
 import { readHumanForceBreakingTime } from "../internal/force-authoring/readHumanForceBreakingTime";
 import { readHumanForceDirection } from "../internal/force-authoring/readHumanForceDirection";
@@ -86,8 +84,8 @@ export namespace AutoMovieMotionHumanForce {
   export function pull<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPull<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareAuthoredHumanPull<Instant>(context, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    return prepareAuthoredHumanPull<Instant>(context, { ...props, type: "pull" });
   }
 
   /**
@@ -109,8 +107,8 @@ export namespace AutoMovieMotionHumanForce {
   export function unbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareAuthoredHumanUnbalance<Instant>(context, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    return prepareAuthoredHumanPull<Instant>(context, { ...props, type: "unbalance" });
   }
 
   /**
@@ -147,7 +145,7 @@ export namespace AutoMovieMotionHumanForce {
   export function enter<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanForceEntry<Instant>(context, props);
   }
 
@@ -343,7 +341,7 @@ export namespace AutoMovieMotionHumanForce {
    */
   export function breaking(
     props: IAutoMovieMotionHumanForce.IBreakingProps,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return solveHumanForceBreakingLoad(props);
   }
 

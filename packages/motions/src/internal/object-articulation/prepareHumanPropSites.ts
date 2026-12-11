@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { composeHumanPropSite } from "./composeHumanPropSite";
 import type { ISite } from "./prepare-human-prop-sites/ISite";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
@@ -38,9 +39,10 @@ export function prepareHumanPropSites(
     const { rest, articulated } = prepareHumanObjectAffordance(prop, id);
     const translation: IAutoMovieVector3 | undefined =
       rest?.frame.translation ?? prop.points[id]?.point;
-    return still && articulated === undefined && translation !== undefined
-      ? { translation, turn: rest?.frame.rotation ?? IDENTITY }
-      : { read: prepareHumanPropSite(state, frame, id) };
+    if (still && articulated === undefined && translation !== undefined)
+      return { translation, turn: rest?.frame.rotation ?? IDENTITY };
+    const read: ReturnType<typeof prepareHumanPropSite> = prepareHumanPropSite(state, frame, id);
+    return { read: (t: number): IAutoMovieRigidTransform => requireHumanValidation(read(t)) };
   });
   const fixed: boolean = sites.some(
     (site: ISite): boolean => site.read === undefined,

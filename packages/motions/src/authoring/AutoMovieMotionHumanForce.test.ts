@@ -23,7 +23,6 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanForce } from "./AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
@@ -61,19 +60,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * @evidence contracts/development/testing.md#independent-expectations Expected values are the cosh and sinh closed forms, the logarithmic inverse, static moment balance and the equal share per grip, each computed here by hand.
  */
 describe("force", () => {
-  /*
-   * The refusal a call throws, or null when it returns.
-   */
-  function refusal(run: () => unknown): HumanMotionAbort | null {
-    try {
-      run();
-    } catch (error: unknown) {
-      if (isHumanMotionAbort(error)) return error;
-      throw error;
-    }
-    return null;
-  }
-
   test("The force exchange's owner computes the pull, the break and the resistance by the inverted pendulum's closed forms, records a pull on its partner with the puller's lean, answers a pull on the pulled body by its forces, and refuses props it cannot define", async () => {
     // 1. The pendulum's closed form.
     const readDrawn = AutoMovieMotionHumanForce.prepareDrawn({
@@ -95,12 +81,12 @@ describe("force", () => {
     const inverse: boolean[] = [];
     for (const seconds of [0.2, 0.5, 1, 2])
       for (const edge of [0.05, 0.1, 0.15]) {
-        const force: number = AutoMovieMotionHumanForce.breaking({
+        const force: number = requireMotionValue(AutoMovieMotionHumanForce.breaking({
           mass: 70,
           frequency: 3,
           edge,
           duration: seconds,
-        });
+        }));
         inverse.push(
           nclose(force, (edge * 70 * 9) / Math.expm1(3 * seconds), 1e-9 * force) &&
             nclose(
@@ -144,11 +130,10 @@ describe("force", () => {
     > = { mass: "kg", frequency: "1/s", edge: "m", duration: "s" };
     for (const axis of ["mass", "frequency", "edge", "duration"] as const)
       for (const value of [0, -1]) {
-        const found: HumanMotionAbort | null = refusal(() =>
+        const found: ReturnType<typeof readMotionFinding> = readMotionFinding(
           AutoMovieMotionHumanForce.breaking({ ...valid, [axis]: value }),
         );
-        assert.ok(found !== null &&
-            found.kind === "parameter" &&
+        assert.ok(found.kind === "parameter" &&
             found.axis === (axis === "duration" ? "seconds" : axis) &&
             found.value === value &&
             JSON.stringify(found.feasible) ===
@@ -206,7 +191,7 @@ describe("force", () => {
       end: "rest",
     };
     const pulled: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanForce.pull(puller, props);
+      requireMotionValue(AutoMovieMotionHumanForce.pull(puller, props));
     const each: IAutoMovieMotionHumanSustainedForceConstant = {
       type: "constant",
       value: { x: 0, y: 0, z: -50 },
@@ -250,10 +235,10 @@ describe("force", () => {
       ["direction", { direction: { x: 0, y: 1, z: 0 } }],
     ];
     for (const [axis, more] of pullCases) {
-      const found: HumanMotionAbort | null = refusal(() =>
+      const found: ReturnType<typeof readMotionFinding> = readMotionFinding(
         AutoMovieMotionHumanForce.pull(puller, { ...props, ...more }),
       );
-      assert.ok(found !== null && found.kind === "parameter" && found.axis === axis, `a pull is refused on ${axis}`);
+      assert.ok(found.kind === "parameter" && found.axis === axis, `a pull is refused on ${axis}`);
     }
 
     // 6. The pulled body's answer.

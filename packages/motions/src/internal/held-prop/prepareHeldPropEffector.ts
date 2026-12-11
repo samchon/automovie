@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanTouchEffectorAxis,
   IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -17,7 +16,9 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
 import { readHumanHeldPoint } from "./prepareHumanHeldPoint";
+import { locateHeldPropRefusal } from "./locateHeldPropRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
  * Prepare the effector of a held prop's point: the point
@@ -82,17 +83,19 @@ export function prepareHeldPropEffector(
     prepareHumanTouchEffectorDirection(side);
   const axisOf: ReturnType<typeof prepareHumanTouchEffectorAxis> =
     prepareHumanTouchEffectorAxis(side);
-  function own(
-    direction: IAutoMovieMotionHumanTouchEffector.Direction | undefined,
-    otherwise: AutoMovieMotionHumanTouchEffectorAxis,
-  ): IAutoMovieVector3 {
-    return directionOf(direction ?? otherwise);
+  function direction(
+    input: IAutoMovieMotionHumanTouchEffector.Direction,
+  ): ReturnType<typeof directionOf> {
+    const result: ReturnType<typeof directionOf> = directionOf(input);
+    return result.success ? result : locateHeldPropRefusal(result, context.entry.time);
   }
+  const heading: ReturnType<typeof direction> = direction(row.effector.along ?? "fingers");
+  if (!heading.success) return withContactWarnings(heading, grip, pointResult);
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(socket, named.point);
   const along: IAutoMovieVector3 = across(
     axisOf,
     normal,
-    own(row.effector.along, "fingers"),
+    heading.value,
   );
   let ring: IGeometry["ring"];
   if (row.upright === true) {
@@ -115,10 +118,14 @@ export function prepareHeldPropEffector(
       centre,
     );
     const radius: number = AutoMovieEngineVector3.length(radial);
-    const toward: IAutoMovieVector3 =
-      namedRim && radius > 0
-        ? AutoMovieEngineVector3.scale(radial, 1 / radius)
-        : across(axisOf, normal, own(row.effector.facing, "palm"));
+    let toward: IAutoMovieVector3;
+    if (namedRim && radius > 0)
+      toward = AutoMovieEngineVector3.scale(radial, 1 / radius);
+    else {
+      const facing: ReturnType<typeof direction> = direction(row.effector.facing ?? "palm");
+      if (!facing.success) return withContactWarnings(facing, grip, pointResult, heading);
+      toward = across(axisOf, normal, facing.value);
+    }
     ring = {
       centre,
       radius,
@@ -147,7 +154,7 @@ export function prepareHeldPropEffector(
       thumb: axisOf("thumb"),
     },
   });
-  return { success: true, value };
+  return withContactWarnings({ success: true, value }, grip, pointResult, heading);
 }
 
 /**

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
 import { prepareHumanPropSites } from "./prepareHumanPropSites";
 
@@ -52,7 +53,7 @@ test("reads a still prop's sites bit for bit as their own readers, on one frame 
     reads = 0;
     const read: IAutoMovieRigidTransform[] = sites(t);
     assert.equal(reads, 1);
-    assert.deepEqual(read, own.map((site) => site(t)));
+    assert.deepEqual(read, own.map((site: ReturnType<typeof prepareHumanPropSite>): IAutoMovieRigidTransform => requireMotionValue(site(t))));
   }
 });
 
@@ -75,5 +76,5 @@ test("reads a posed prop's sites through their own readers", () => {
   const ids: readonly string[] = ["handle", "lid"];
   const sites = prepareHumanPropSites(state(posed), frame, ids);
   const own = ids.map((id: string) => prepareHumanPropSite(state(posed), frame, id));
-  for (const t of [0.5, 2]) assert.deepEqual(sites(t), own.map((site) => site(t)));
+  for (const t of [0.5, 2]) assert.deepEqual(sites(t), own.map((site: ReturnType<typeof prepareHumanPropSite>): IAutoMovieRigidTransform => requireMotionValue(site(t))));
 });

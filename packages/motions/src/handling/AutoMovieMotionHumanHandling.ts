@@ -385,7 +385,7 @@ export namespace AutoMovieMotionHumanHandling {
       parts: sides.flatMap((side: AutoMovieHumanSide) => {
         const hand: IBringHand = context.params.hands[side]!;
         return [
-          AutoMovieMotionHumanReach.prepareArm(context, {
+          AutoMovieMotionHumanReach.arm(context, {
             phases,
             side,
             stages: [

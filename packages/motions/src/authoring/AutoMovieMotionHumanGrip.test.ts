@@ -7,6 +7,9 @@ import {
 } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedInput,
+  IAutoMovieMotionFrameSample,
   AutoMovieGripKind,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
@@ -80,9 +83,6 @@ import {
 import {
   pickUpBottle,
 } from "../internal/test/motions/authoring/pickUpBottle";
-import {
-  captureRefusal,
-} from "../internal/test/motions/captureRefusal";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   testAffordance,
@@ -90,8 +90,6 @@ import {
 import {
   AutoMovieMotionHumanDefaults,
 } from "./AutoMovieMotionHumanDefaults";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
-import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 describe("AutoMovieMotionHumanGrip.on", () => {
   test("lays a palm beside a body site's point when an offset is given", async () => {
@@ -114,21 +112,11 @@ describe("AutoMovieMotionHumanGrip.on", () => {
       time: "contact",
       release: "release",
     } as const;
-    let plain: unknown;
-    try {
-      plain = requireMotionValue(AutoMovieMotionHumanGrip.on(context, options)).contacts.length;
-    } catch (error) {
-      plain = String(error);
-    }
-    let beside: unknown;
-    try {
-      beside = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
-        ...options,
-        offset: { type: "offset", up: 0, out: 0.03 },
-      })).contacts.length;
-    } catch (error) {
-      beside = String(error);
-    }
+    const plain: number = requireMotionValue(AutoMovieMotionHumanGrip.on(context, options)).contacts.length;
+    const beside: number = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
+      ...options,
+      offset: { type: "offset", up: 0, out: 0.03 },
+    })).contacts.length;
     assert.deepEqual({ plain, beside }, { plain: 1, beside: 1 });
   });
 });
@@ -279,11 +267,6 @@ describe("grip cylinder", () => {
  * @evidence contracts/development/testing.md#independent-expectations Event seconds are the named phases' instants, each duration uses its own defaults key, and the width equals the aperture read by `prepareAt`.
  */
 describe("grip drive", () => {
-  /* The kind and axis of the refusal a call throws; null when it returns. */
-  function refusal(result: ReturnType<typeof AutoMovieMotionHumanGrip.drive>): readonly [string, string] {
-    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
-    return [refused.kind, refused.axis];
-  }
 
   test("`AutoMovieMotionHumanGrip.drive` moves a mechanism with a hand, `duration` times it from the defaults and `width` sizes a grasp", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -552,8 +535,8 @@ describe("grip drive hinge stop", () => {
         },
       }).node,
     });
-    const start: number = requireHumanValidation(film.time({ of: "close", event: "drive" }));
-    const end: number = requireHumanValidation(film.time({ of: "close", event: "driven" }));
+    const start: number = requireMotionValue(film.time({ of: "close", event: "drive" }));
+    const end: number = requireMotionValue(film.time({ of: "close", event: "driven" }));
     const state = film.state("rail");
     const site = film.site("rail", "bar");
     const rest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -1121,19 +1104,23 @@ describe("grip on", () => {
 
     // 1b. Composed through the act and sampled at the closure: the arm's
     // planner admits the grasp the grip chose.
-    for (const side of ["left", "right"] as const)
-      assert.deepEqual(refusal(() => {
-          const grip: Extract<ReturnType<typeof AutoMovieMotionHumanGrip.on>, { success: true }>["value"] = requireMotionValue(AutoMovieMotionHumanGrip.on(context, {
-            phases, target: { type: "site", entity: "carton", site: side },
-            side, time: "contact", release: "release",
-          }));
-          const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
-            phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [grip],
-          });
-          const frames = motion.inputs.map(({ target, delay }) =>
-            AutoMovieMotionHumanFrame.prepareSample(context, { target, ...(delay === undefined ? {} : { delay }) })(contact));
-          AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(contact, frames, undefined, context.entry.posture);
-        }), null, `the ${side} hand's grip of its handle composes and plans through the closure`);
+    for (const side of ["left", "right"] as const) {
+      const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(context, {
+        phases, target: { type: "site", entity: "carton", site: side },
+        side, time: "contact", release: "release",
+      });
+      assert.ok(grip.success);
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [grip],
+      }));
+      const frames: IAutoMovieMotionFrameSample[] = motion.inputs.map(
+        ({ target, delay }: IAutoMovieMotionHumanPreparedInput): IAutoMovieMotionFrameSample =>
+          requireMotionValue(AutoMovieMotionHumanFrame.prepareSampleResult(context, {
+            target, ...(delay === undefined ? {} : { delay }),
+          })(contact)),
+      );
+      AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(contact, frames, undefined, context.entry.posture);
+    }
 
     // 2. A take.
     const taken: IAutoMovieMotionHumanPreparedPart =
@@ -2281,13 +2268,11 @@ describe("compose contact freedom derived", () => {
     assert.deepEqual(freedom("left", "round", "precision").type, "fixed", "precision grip");
     assert.deepEqual(freedom("left", "half", "power").type, "fixed", "non-round handle");
     assert.deepEqual(freedom("left", "button", "precision").type, "fixed", "button");
-    let refusal: unknown;
-    try {
-      freedom("left", "missing", "power");
-    } catch (error) {
-      refusal = error;
-    }
-    assert.ok(isHumanMotionAbort(refusal) &&
+    const missing: ReturnType<typeof AutoMovieMotionHumanGrip.freedom> = AutoMovieMotionHumanGrip.freedom(context, {
+      side: "left", target: { type: "site", entity: "fixture", site: "missing" }, grip: "power",
+    });
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(missing);
+    assert.ok(missing.value === null &&
         refusal.kind === "reach" &&
         refusal.axis === "affordance" &&
         refusal.value === "missing", "a missing site is a grip refusal with the authored id");

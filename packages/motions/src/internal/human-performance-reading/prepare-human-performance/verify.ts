@@ -12,7 +12,7 @@ import { previewHumanMotion } from "../../action-placement/previewHumanMotion";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
 import { recordHumanMotionFinding } from "../../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
-import { placeHumanDrivenProps } from "../../object-articulation/placeHumanDrivenProps";
+import { clearHumanDrivenProps } from "../../object-articulation/clearHumanDrivenProps";
 import { composeHumanSegment } from "../../part-composition/composeHumanSegment";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanBearingDisplay } from "../prepareHumanBearingDisplay";
@@ -63,11 +63,11 @@ export function verify(self: IHumanPerformanceState): void {
   }
   for (const [person, segments] of rejected) {
     for (const segment of segments) {
-      const tracks = segment.motion.tracks;
+      const tracks: typeof segment.motion.tracks = segment.motion.tracks;
       segment.attempted = true;
       segment.motion = previewHumanMotion(segment.motion);
       segment.composed = composeHumanSegment(person, segment);
-      placeHumanDrivenProps(self, segment, tracks);
+      clearHumanDrivenProps(self, segment, tracks);
     }
     composeHumanPerson(person);
   }

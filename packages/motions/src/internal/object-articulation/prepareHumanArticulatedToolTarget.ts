@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -23,16 +24,22 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
 import { prepareHumanFrameScopeOther } from "../reference-frames/prepareHumanFrameScopeOther";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 
 /** Bind one receiver's material site to the curve published for its hinge. */
 export function prepareHumanArticulatedToolTarget(
   context: IAutoMovieMotionHumanActionContext,
   { target, start, end, angle }: IArticulatedToolTarget,
 ): IAutoMovieResult<IPreparedArticulatedToolTarget, IAutoMovieMotionError, null> {
-  const receiver: IAutoMovieMotionHumanPropReader = context.prop(target.entity);
+  const binding: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, (): IAutoMovieMotionHumanPropReader => context.prop(target.entity), start);
+  if (!binding.success) return binding;
+  const receiver: IAutoMovieMotionHumanPropReader = binding.value;
   const sites: readonly IAutoMovieAffordance[] = receiver.prop.affordances ?? [];
-  const { rest, articulated } = prepareHumanObjectAffordance(receiver.prop, target.site);
+  const { rest, articulated }: ReturnType<typeof prepareHumanObjectAffordance> =
+    prepareHumanObjectAffordance(receiver.prop, target.site);
   const joint: IAutoMovieAffordance | undefined = sites.find(({ id }) => id === rest?.rides);
   if (
     joint === undefined ||
@@ -81,30 +88,49 @@ export function prepareHumanArticulatedToolTarget(
       AutoMovieEngineAffordanceArticulation.leader(sites, id) !== articulation,
     ),
   );
-  const place: (film: number) => IAutoMovieRigidTransform = (film) => {
-    const at: IAutoMovieAffordance | undefined = articulated({
+  const pose: NonNullable<typeof articulated> = articulated;
+  type ReadSite = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSiteResult"]>>;
+  function place(film: number): ReturnType<ReadSite> {
+    const errors: IAutoMovieMotionError[] = [];
+    const warnings: IAutoMovieMotionError[] = [];
+    const at: IAutoMovieAffordance | undefined = pose({
       ...otherState,
       [articulation]: valueAt(film - context.offset),
+    }, (finding: IAutoMovieArchetypeError): void => {
+      const located: IAutoMovieMotionError = locateHumanObjectFinding(finding, film);
+      if (finding.severity === "warning") warnings.push(located);
+      else errors.push(located);
     });
-    if (at === undefined)
-      throw createHumanMotionAbort({
+    if (at === undefined) {
+      if (errors.length > 0) return { success: false, value: null, errors, warnings };
+      return { ...refuseHumanMotion({
         kind: "affordance",
         axis: "target.site",
         value: target.site,
         reason: "the posed joint does not supply its mating contact",
         fix: "keep the named contact on the articulated model",
-      });
-    return AutoMovieEngineRigidTransform.prepareCompose(receiver.frame(film))({
+      }, film), warnings };
+    }
+    const value: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(receiver.frame(film))({
       position: at.frame.translation,
       rotation: at.frame.rotation,
     });
-  };
+    return errors.length > 0 ? { success: false, value, errors, warnings } : { success: true, value, warnings };
+  }
   const reader: IAutoMovieMotionHumanPropReader = {
     ...receiver,
     // The forecast supplants the single site the tool reads while fitting.
     prepareSites: undefined,
-    prepareSite: (site) => site === target.site
-      ? place
+    prepareSiteResult(site: string): ReadSite {
+      if (site === target.site) return place;
+      if (receiver.prepareSiteResult !== undefined) return receiver.prepareSiteResult(site);
+      const read: (t: number) => IAutoMovieRigidTransform =
+        prepareHumanFrameScopeOther(context, target.entity, 0).site(site);
+      return (film: number): ReturnType<ReadSite> =>
+        readHumanValidation(context, (): IAutoMovieRigidTransform => read(film), film - context.offset);
+    },
+    prepareSite: (site: string): ((film: number) => IAutoMovieRigidTransform) => site === target.site
+      ? (film: number): IAutoMovieRigidTransform => requireHumanValidation(place(film))
       : prepareHumanFrameScopeOther(context, target.entity, 0).site(site),
     restsThrough: (film) => film <= context.offset + start && (receiver.restsThrough?.(film) ?? false),
   };

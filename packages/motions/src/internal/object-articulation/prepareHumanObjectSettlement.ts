@@ -3,27 +3,32 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceArticulation,
   IAutoMovieArchetypeError,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
 import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { locateHumanObjectFinding } from "./locateHumanObjectFinding";
 
 /** Admit each prop's writers, then publish their settled readers together. */
 export function prepareHumanObjectSettlement(
   self: IHumanPerformanceState,
-): () => void {
+): IAutoMovieResult<() => void, IAutoMovieMotionError> {
+  const errors: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
   const settled: IHumanObjectSettlement[] = self.props.map((state): IHumanObjectSettlement => {
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
     const all: readonly IHumanObjectWriter[] = state.writers(
       (error): void => {
-        self.diagnostics?.push({
+        (error.severity === "warning" ? warnings : errors).push({
           ...error,
           location: { ...error.location, point: error.location?.point ?? prop.frame.position },
         });
@@ -45,7 +50,7 @@ export function prepareHumanObjectSettlement(
       }
       const previous: IHumanObjectWriter | undefined = latest.get(writer.leader);
       if (previous !== undefined && writer.start < previous.end) {
-        recordHumanRefusal(self, conflict(prop, previous, writer), writer.start, prop.frame.position);
+        errors.push(toHumanMotionError(conflict(prop, previous, writer), writer.start, prop.frame.position));
         continue;
       }
       if (check !== undefined && affordances.has(writer.articulation)) {
@@ -55,8 +60,8 @@ export function prepareHumanObjectSettlement(
           const admitted: IAutoMovieAffordanceArticulation.IInput = check(writer.articulation, value);
           if (!admitted.success) {
             for (const error of admitted.errors)
-              recordHumanRefusal(self, range(prop, writer, time, value, error.reason),
-                time, prop.frame.position);
+              errors.push(toHumanMotionError(range(prop, writer, time, value, error.reason, error),
+                time, prop.frame.position));
             valid = false;
             break;
           }
@@ -69,10 +74,12 @@ export function prepareHumanObjectSettlement(
     let writes: readonly IHumanObjectWriter[] = accepted.length === all.length ? all : accepted;
     let travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
       prepareSettledHumanObjectTravel(writes);
-    if (prop.articulate !== undefined && latest.size !== 0 && rejectModel(prop, writes, travel) !== undefined) {
+    const modelWarnings: IAutoMovieMotionError[] = [];
+    if (prop.articulate !== undefined && latest.size !== 0 && rejectModel(prop, writes, travel, modelWarnings) !== undefined) {
       // A model may further constrain combinations of its coordinates.
       // Recheck only the refusing prop, keeping each valid earlier writer.
-      let recovered: readonly IHumanObjectWriter[] = writes.filter((writer): boolean => writer.source === undefined);
+      modelWarnings.length = 0;
+      let recovered: readonly IHumanObjectWriter[] = writes.filter((writer: IHumanObjectWriter): boolean => writer.source === undefined);
       travel = prepareSettledHumanObjectTravel(recovered);
       for (const writer of writes) {
         if (writer.source === undefined) continue;
@@ -80,35 +87,43 @@ export function prepareHumanObjectSettlement(
           .sort((a, b): number => a.start - b.start);
         const trial: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =
           prepareSettledHumanObjectTravel(candidate);
-        const rejected: ReturnType<typeof rejectModel> = rejectModel(prop, candidate, trial);
+        const trialWarnings: IAutoMovieMotionError[] = [];
+        const rejected: ReturnType<typeof rejectModel> = rejectModel(prop, candidate, trial, trialWarnings);
         if (rejected !== undefined) {
           const { time, reason } = rejected;
           const value: number = writer.travel(Math.min(writer.end, Math.max(writer.start, time)));
           if (rejected.errors === undefined)
-            recordHumanRefusal(self, range(prop, writer, time, value, reason), time, prop.frame.position);
+            errors.push(toHumanMotionError(range(prop, writer, time, value, reason), time, prop.frame.position));
           else for (const error of rejected.errors)
-            recordHumanRefusal(self, range(prop, writer, time, value, error.reason, error),
-              error.location?.filmTime ?? time, error.location?.point ?? prop.frame.position);
+            errors.push(toHumanMotionError(range(prop, writer, time, value, error.reason, error),
+              error.location?.filmTime ?? time, error.location?.point ?? prop.frame.position));
         } else {
+          modelWarnings.length = 0;
+          modelWarnings.push(...trialWarnings);
           recovered = candidate;
           travel = trial;
         }
       }
       writes = recovered;
     }
+    warnings.push(...modelWarnings);
     return { state, all: writes, travel };
   });
-  return (): void => {
+  function apply(): void {
     for (const { state, all, travel } of settled) {
       state.writers = (): readonly IHumanObjectWriter[] => all;
       state.travel = travel;
     }
-  };
+  }
+  return errors.length === 0
+    ? { success: true, value: apply, warnings }
+    : { success: false, value: apply, errors, warnings };
 
   function rejectModel(
     prop: IAutoMovieMotionHumanProp,
     writers: readonly IHumanObjectWriter[],
     travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"],
+    notices: IAutoMovieMotionError[],
   ): IHumanObjectModelFinding | undefined {
     const tested: Set<number> = new Set();
     for (const writer of writers) {
@@ -117,7 +132,9 @@ export function prepareHumanObjectSettlement(
         if (tested.has(time)) continue;
         tested.add(time);
         try {
-          const result = readHumanObjectArticulation(prop, travel(time)!);
+          const result: IAutoMovieMotionHumanProp.ArticulationResult = readHumanObjectArticulation(prop, travel(time)!);
+          for (const warning of result.warnings ?? [])
+            notices.push(locateHumanObjectFinding(warning, time, prop.frame.position));
           if (!result.success)
             return { time, reason: result.errors[0]!.reason, errors: result.errors };
         } catch (error) {
@@ -132,8 +149,8 @@ export function prepareHumanObjectSettlement(
     prop: IAutoMovieMotionHumanProp,
     previous: IHumanObjectWriter,
     writer: IHumanObjectWriter,
-  ): HumanMotionAbort {
-    return createHumanMotionAbort({
+  ): IHumanMotionFinding {
+    return {
       kind: "cut",
       performer: writer.source!.subject,
       act: writer.source!.name,
@@ -147,7 +164,7 @@ export function prepareHumanObjectSettlement(
       },
       reason: `${previous.source!.subject}'s ${previous.source!.name} drives ${prop.subject}'s ${previous.articulation} from ${previous.start.toFixed(2)} s to ${previous.end.toFixed(2)} s, and ${writer.source!.subject}'s ${writer.source!.name} drives it from ${writer.start.toFixed(2)} s, while the first still does`,
       fix: `start ${writer.source!.name} after ${previous.source!.name} lets go of ${previous.articulation}`,
-    });
+    };
   }
 
   function range(
@@ -156,9 +173,9 @@ export function prepareHumanObjectSettlement(
     time: number,
     value: number,
     reason: string,
-    source?: IAutoMovieArchetypeError,
-  ): HumanMotionAbort {
-    return createHumanMotionAbort({
+    source?: IAutoMovieArchetypeError | IAutoMovieAffordanceArticulation.IError,
+  ): IHumanMotionFinding {
+    return {
       kind: "parameter",
       performer: writer.source!.subject,
       act: writer.source!.name,
@@ -167,7 +184,7 @@ export function prepareHumanObjectSettlement(
       reason: `${writer.source!.name} drives ${prop.subject}'s ${writer.articulation} to ${value.toFixed(3)} at ${time.toFixed(2)} s, which the prop refuses: ${reason}`,
       fix: source?.fix ?? `drive ${writer.articulation} within its range`,
       ...(source === undefined ? {} : { source }),
-    });
+    };
   }
 }
 

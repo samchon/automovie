@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -35,6 +36,7 @@ import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -98,20 +100,25 @@ export function prepareCustodyBend<Instant extends string>(
   );
   const parameter: (ratio: number) => number =
     AutoMovieEngineMath.preparePinnedElasticaParameter();
-  const moveMaterial = preparePoleVaultLinks(reader.prop, [tip, materialGrip]);
-  const stateOf = (travel: readonly number[]): Readonly<Record<string, number>> =>
-    Object.fromEntries(hinges.map((hinge, i) => [hinge.id, travel[i]!]));
-  const beneath = prepareHumanBeneath(context);
-  const wrist = prepareHumanPostureLinkFrame(context.body, `${side}Hand`);
+  const moveMaterial: ReturnType<typeof preparePoleVaultLinks> =
+    preparePoleVaultLinks(reader.prop, [tip, materialGrip]);
+  function stateOf(travel: readonly number[]): Readonly<Record<string, number>> {
+    const state: Record<string, number> = {};
+    for (const [index, hinge] of hinges.entries()) state[hinge.id] = travel[index]!;
+    return state;
+  }
+  const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
+  const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
+    prepareHumanPostureLinkFrame(context.body, `${side}Hand`);
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(context.body, side, "grip")().point;
   const plant: IHumanFrameReader = prepareHumanFrame(context, props.plant)(beneath);
-  const grip = (t: number): IAutoMovieRigidTransform => {
+  function grip(t: number): IAutoMovieRigidTransform {
     const frame: IAutoMovieRigidTransform = wrist(beneath(t));
     return {
       position: AutoMovieEngineRigidTransform.preparePoint(frame)(socket),
       rotation: frame.rotation,
     };
-  };
+  }
 
   function turns(m: number): readonly number[] {
     const slope: (fraction: number) => number =
@@ -123,41 +130,74 @@ export function prepareCustodyBend<Instant extends string>(
     });
   }
 
-  function discreteChord(travel: readonly number[]): number {
-    const [bottom, top] = moveMaterial(stateOf(travel));
-    return AutoMovieEngineVector3.distance(bottom!.position, top!.position);
+  const warnings: IAutoMovieMotionError[] = [...(holding.warnings ?? [])];
+  function discreteChord(
+    travel: readonly number[],
+    time: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    const moved: ReturnType<typeof moveMaterial> = moveMaterial(stateOf(travel), context.offset + time);
+    warnings.push(...(moved.warnings ?? []));
+    if (!moved.success) return { ...moved, warnings };
+    const [bottom, top]: IAutoMovieRigidTransform[] = moved.value;
+    return { success: true, value: AutoMovieEngineVector3.distance(bottom!.position, top!.position) };
   }
 
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
   function fit(time: number, wanted: number): IAutoMovieResult<ICustodyBendKey, IAutoMovieMotionError, null> {
     if (wanted > restChord + tolerance) return refuse(time, wanted, 0, restChord);
-    if (wanted >= restChord - tolerance / 4)
-      return { success: true, value: { time, travel: turns(0) } };
+    if (wanted >= restChord - tolerance / 4) {
+      const travel: readonly number[] = turns(0);
+      const checked: ReturnType<typeof discreteChord> = discreteChord(travel, time);
+      return checked.success ? { success: true, value: { time, travel } } : checked;
+    }
     // A first-mode elastica covers the pole's admissible short-chord branch.
     // Limit the solve to the first hinge that reaches its declared travel.
     const seed: number = parameter(Math.max(0, wanted / restChord));
     const initial: readonly number[] = turns(seed);
-    if (Math.abs(discreteChord(initial) - wanted) <= tolerance / 4)
+    const estimated: ReturnType<typeof discreteChord> = discreteChord(initial, time);
+    if (!estimated.success) return estimated;
+    if (Math.abs(estimated.value - wanted) <= tolerance / 4)
       return { success: true, value: { time, travel: initial } };
     const high: number = parameter(0);
     const shortest: readonly number[] = turns(high);
-    const minimum: number = discreteChord(shortest);
+    const measured: ReturnType<typeof discreteChord> = discreteChord(shortest, time);
+    if (!measured.success) return measured;
+    const minimum: number = measured.value;
     if (wanted < minimum - tolerance) return refuse(time, wanted, minimum, restChord);
     if (wanted <= minimum) return { success: true, value: { time, travel: shortest } };
-    const root: number = AutoMovieEngineMath.bracketedRoot(
-      (m: number): number => discreteChord(turns(m)) - wanted,
+    let missing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+    const root: ReturnType<typeof AutoMovieEngineMath.bracketedRootSearch> = AutoMovieEngineMath.bracketedRootSearch(
+      (m: number): number | null => {
+        if (m === high) return minimum - wanted;
+        if (m === seed) return estimated.value - wanted;
+        const reading: ReturnType<typeof discreteChord> = discreteChord(turns(m), time);
+        if (reading.success) return reading.value - wanted;
+        missing = reading;
+        return null;
+      },
       0,
       high,
       1e-7,
     );
-    return { success: true, value: { time, travel: turns(root) } };
+    if (missing !== undefined) return missing;
+    if (!root.success) return { ...refuseHumanMotion({
+      kind: "reach",
+      axis: "plant",
+      value: wanted,
+      performer: context.subject,
+      reason: root.errors[0]!.reason,
+      fix: root.errors[0]!.fix,
+      source: root.errors[0]!,
+    }, context.offset + time), warnings };
+    return { success: true, value: { time, travel: turns(root.value) } };
   }
 
   function chord(time: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const planted: ReturnType<IHumanFrameReader["atResult"]> = plant.atResult(time);
+    warnings.push(...(planted.warnings ?? []));
     return planted.success
       ? { ...planted, value: AutoMovieEngineVector3.distance(planted.value.position, grip(time).position) }
-      : planted;
+      : { ...planted, warnings };
   }
 
   const times: readonly number[] = [...new Set([
@@ -196,7 +236,9 @@ export function prepareCustodyBend<Instant extends string>(
     const linear: readonly number[] = first.travel.map(
       (value, i) => (value + last.travel[i]!) / 2,
     );
-    const interpolated: number = discreteChord(linear);
+    const middleChord: ReturnType<typeof discreteChord> = discreteChord(linear, time);
+    if (!middleChord.success) return middleChord;
+    const interpolated: number = middleChord.value;
     if (Math.abs(interpolated - wanted.value) <= tolerance / 2)
       return { success: true, value: undefined };
     if (depth === 12)
@@ -214,7 +256,7 @@ export function prepareCustodyBend<Instant extends string>(
     knots.length,
     (index) => knots[index]!,
   );
-  const curves = hinges.map((hinge, index) => ({
+  const curves: IAutoMovieMotionHumanPreparedDrive[] = hinges.map((hinge: IAutoMovieAffordance, index: number): IAutoMovieMotionHumanPreparedDrive => ({
     prop,
     articulation: hinge.id,
     travel: {
@@ -228,9 +270,9 @@ export function prepareCustodyBend<Instant extends string>(
       }),
     },
   }));
-  const unseat = AutoMovieEngineRigidTransform.inverse(held.frame);
+  const unseat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(held.frame);
   const filmEnd: number = context.offset + end;
-  return { success: true, value: prepareHumanPart({
+  return { success: true, warnings, value: prepareHumanPart({
     drives: curves,
     contacts: [{
       ...humanCustodyGrip(side, prop, 0, 1),
@@ -246,7 +288,8 @@ export function prepareCustodyBend<Instant extends string>(
         const travel: readonly number[] = curves.map(({ travel }) =>
           travel.coefficients[2 * i]! + at * travel.coefficients[2 * i + 1]!,
         );
-        const [bottom, top] = moveMaterial(stateOf(travel));
+        const [bottom, top]: IAutoMovieRigidTransform[] =
+          requireHumanValidation(moveMaterial(stateOf(travel), context.offset + time));
         const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(hand.rotation, held.frame.rotation);
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           rest, AutoMovieEngineVector3.subtract(top!.position, bottom!.position),

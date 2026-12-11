@@ -1,4 +1,6 @@
 import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
@@ -38,6 +40,11 @@ export interface IAutoMovieMotionHumanPropReader {
    * @returns The named frame's reader at a film second.
    */
   prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
+
+  /** Read a named site's material findings and any frame retained at a film second. */
+  prepareSiteResult?(id: string): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 
   /**
    * Prepare several named contacts' displayed world frames read together, as

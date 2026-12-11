@@ -96,8 +96,8 @@ export function dress(
   })(0).travel);
   if (!measured.success) return measured;
   const reach: number = measured.value;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, "ready">> =
+    AutoMovieMotionHumanPhases.sequenceResult<string, "ready">(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
       phases: [
         {

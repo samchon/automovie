@@ -15,6 +15,8 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { readHumanObjectArticulation } from "../../../object-articulation/readHumanObjectArticulation";
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 import { GripGeometryFixture } from "./GripGeometryFixture";
 
 /** Articulated props and a live hinge reader for the grip drive tests. */
@@ -185,10 +187,9 @@ export namespace GripDriveFixture {
         hinge: travel(t),
       }),
       prepareSite: (id: string) => (t: number): IAutoMovieRigidTransform => {
-        const articulation: ReturnType<NonNullable<typeof prop.articulate>> = prop.articulate!({ hinge: travel(t) });
-        if ("success" in articulation && !articulation.success)
-          throw new Error(articulation.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-        const posed: IAutoMovieMotionHumanProp.IPosed = "success" in articulation ? articulation.value : articulation;
+        const posed: IAutoMovieMotionHumanProp.IPosed = requireArchetypeFixture(
+          readHumanObjectArticulation(prop, { hinge: travel(t) }),
+        );
         const site: IAutoMovieAffordance = posed.affordances.find((a) => a.id === id)!;
         return place({
           position: site.frame.translation,

@@ -34,7 +34,7 @@ import { humanJointsPulse } from "../../authored-joint-motion/humanJointsPulse";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHandToFaceHeldPhone } from "../../collider-placement/prepareHandToFaceHeldPhone";
 import { prepareHead as handToFaceSheetPrepareHead } from "../../face-gestures/hand-to-face-sheet/prepareHead";
-import type { IVessel as IHandToFaceVesselVessel } from "../../face-gestures/hand-to-face-vessel/IVessel";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { handToFaceDrinkable } from "../../face-gestures/handToFaceDrinkable";
 import { handToFaceMirrored } from "../../face-gestures/handToFaceMirrored";
 import { handToFacePhone } from "../../face-gestures/handToFacePhone";
@@ -59,6 +59,7 @@ import { touchPrimitive } from "../../touch-placement/touchPrimitive";
 import { keepHumanHeldContact } from "../keepHumanHeldContact";
 import { planHumanHeldSupport } from "../planHumanHeldSupport";
 import { prepareHeldPropEffector } from "../prepareHeldPropEffector";
+import { locateHeldPropRefusal } from "../locateHeldPropRefusal";
 import { prepareKeptHeldUse } from "../prepareKeptHeldUse";
 import { readHumanHeldContactSides } from "../readHumanHeldContactSides";
 import { selectSteadiestHeldEffector } from "../selectSteadiestHeldEffector";
@@ -333,7 +334,7 @@ export function plan(
       ? readHumanHeldContactSides(context, row, first, subject, p.point)
       : namedSide();
     if (!sides.success) return sides;
-    const vessel: IHandToFaceVesselVessel = prepareHandToFaceVessel(
+    const vessel: ReturnType<ReturnType<typeof prepareHandToFaceVessel>> = prepareHandToFaceVessel(
       body,
       first,
       sides.value,
@@ -343,7 +344,10 @@ export function plan(
       AutoMovieMotionHumanBend.prepareHang(body, first)(atFace),
       { posture: turned, place: firstPlace(turned, 0) },
     );
-    return { ...sides, value: { effector: vessel.effector, drink: vessel.drink } };
+    if (!vessel.success) return withContactWarnings(locateHeldPropRefusal(vessel, context.entry.time), sides);
+    return withContactWarnings({ ...vessel, value: {
+      effector: vessel.value.effector, drink: vessel.value.drink,
+    } }, sides);
 
     function namedSide(): ReturnType<typeof readHumanHeldContactSides> {
       const prepared: ReturnType<typeof prepareHeldPropEffector> = prepareHeldPropEffector(context, row, first, subject, p.point, true);
@@ -383,11 +387,9 @@ export function plan(
     ...tooled.map(({ distance }: ITooled): number => distance),
   );
   // How each hand lies at the face, its elbow's hint and its reference.
-  const laid: ILaid[] = tooled.map(
-    (hand: ITooled): ILaid => ({
-      ...hand,
-      rest: prepareHumanArmAnglesAngles(hand.side)(context.entry.pose),
-      arm: prepareHandToFaceArm({
+  const laid: ILaid[] = [];
+  for (const hand of tooled) {
+    const arm: ReturnType<typeof prepareHandToFaceArm> = prepareHandToFaceArm({
         body,
         atFace,
         turned,
@@ -401,9 +403,15 @@ export function plan(
         ...(hand.side === first && hand.drink !== undefined
           ? { drink: hand.drink }
           : {}),
-      }),
-    }),
-  );
+    });
+    if (!arm.success) return withContactWarnings(locateHeldPropRefusal(arm, context.entry.time), { warnings });
+    warnings.push(...(arm.warnings ?? []));
+    laid.push({
+      ...hand,
+      rest: prepareHumanArmAnglesAngles(hand.side)(context.entry.pose),
+      arm: arm.value,
+    });
+  }
 
   // The transport lasts at least as long as each arm needs to keep within
   // the audit's travel bound on the way to its place at the face

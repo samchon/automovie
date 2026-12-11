@@ -1,5 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
@@ -40,8 +41,10 @@ import { prepareHandToFaceVessel } from "../touch-placement/prepareHandToFaceVes
 import { touchPrimitive } from "../touch-placement/touchPrimitive";
 import { keepHumanHeldContact } from "./keepHumanHeldContact";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
+import { locateHeldPropRefusal } from "./locateHeldPropRefusal";
 import { readHumanHeldContactSides } from "./readHumanHeldContactSides";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
@@ -148,7 +151,7 @@ export function prepareHumanReachFace<Instant extends string>(
           relax,
         )
       : undefined;
-  if (prepared?.success === false) return prepared;
+  if (prepared?.success === false) return locateHeldPropRefusal(prepared, context.offset + ready);
   const vessel: NonNullable<NonNullable<typeof prepared>["value"]> | undefined = prepared?.value;
   const heldSite: ReturnType<typeof facePropSite> | undefined = prop !== undefined && vessel === undefined && row.point === undefined
     ? facePropSite(context, props, prop)
@@ -170,7 +173,7 @@ export function prepareHumanReachFace<Instant extends string>(
     (phone && body.profile.earRayOrigin !== undefined
         ? handToFacePhone(body, side, row.effector)
         : row.effector);
-  const arm: IAutoMovieMotionHumanHandToFaceArm.IArm = prepareHandToFaceArm({
+  const fitted: ReturnType<typeof prepareHandToFaceArm> = prepareHandToFaceArm({
     body,
     side,
     atFace,
@@ -182,6 +185,10 @@ export function prepareHumanReachFace<Instant extends string>(
     own: null,
     ...(vessel === undefined ? {} : { drink: vessel.drink }),
   });
+  if (!fitted.success) return withContactWarnings(
+    locateHeldPropRefusal(fitted, context.offset + ready), { warnings: heldWarnings },
+  );
+  const arm: IAutoMovieMotionHumanHandToFaceArm.IArm = fitted.value;
   const stroke: IAutoMovieMotionHumanTouch.ITouch = {
     body,
     clock,
@@ -233,6 +240,7 @@ export function prepareHumanReachFace<Instant extends string>(
   });
   const warnings: IAutoMovieMotionError[] = [
     ...heldWarnings,
+    ...(fitted.warnings ?? []),
     ...(composed.warnings ?? []),
   ];
   if (composed.value === null) return { ...noHumanMotionValue(composed), warnings };
@@ -316,24 +324,19 @@ function prepareHeldVessel(
   place: ReturnType<ReturnType<typeof prepareHandToFaceRegion>>,
   ready: number,
   relax: number,
-): IAutoMovieResult<ReturnType<ReturnType<typeof prepareHandToFaceVessel>>, IAutoMovieMotionError, null> {
-  const { side } = props;
+): ReturnType<ReturnType<typeof prepareHandToFaceVessel>> {
+  const side: AutoMovieHumanSide = props.side;
   const site: ReturnType<typeof facePropSite> = facePropSite(context, props, prop);
   if (!site.success) return site;
   const sides: ReturnType<typeof readHumanHeldContactSides> = readHumanHeldContactSides(context, row, side, prop, site.value);
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(site.warnings ?? []),
-    ...(sides.warnings ?? []),
-  ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0 ? {} : { warnings };
-  if (!sides.success) return { ...sides, ...findings };
+  if (!sides.success) return withContactWarnings(sides, site);
   const value: ReturnType<ReturnType<typeof prepareHandToFaceVessel>> = prepareHandToFaceVessel(context.body, side, sides.value)(
     atFace,
     place(atFace, ready),
     AutoMovieMotionHumanBend.prepareHang(context.body, side)(atFace),
     { posture: turned, place: place(turned, relax) },
   );
-  return { success: true, value, ...findings };
+  return withContactWarnings(value, site, sides);
 }
 
 /** The source tasks' effector shapes, head shares and face strokes. */

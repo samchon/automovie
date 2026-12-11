@@ -21,7 +21,6 @@ import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance
 import { ARM as PICK_UP_LIFT_ARM } from "./ARM";
 import type { IRaise as IPickUpLiftRaise } from "./IRaise";
 import { SCAN as PICK_UP_LIFT_SCAN } from "./SCAN";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The body that carries a pick up's lift, and the judgement of the lift.
@@ -143,17 +142,15 @@ export function raise(
   const upright: IAutoMovieMotionHumanPosture = complete?.(held) ?? held;
   for (const reach of [BEND_LOWER_REACH * arm, arm]) {
     // The trunk, inclined toward the lifted place.
-    try {
+    const solved: ReturnType<typeof solveTrunk> = solveTrunk(upright, lifted, reach);
+    if (solved.success)
       return {
         trunk: {
-          ...solveTrunk(upright, lifted, reach),
+          ...solved.value,
           ...(complete === undefined ? {} : { complete }),
         },
         share: 1,
       };
-    } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
-    }
 
     // The stance, straightened the least share that reaches: scanned up
     // from the bottom, then bisected from the step before.

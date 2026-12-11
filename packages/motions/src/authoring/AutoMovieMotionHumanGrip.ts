@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieVector3,

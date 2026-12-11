@@ -359,7 +359,10 @@ export function preparePlaceHumanIntent(
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
           humanPerformanceContactsHold(person, bare, false, truncated ? previous?.entry : undefined);
         if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
-        placeHumanDrivenProps(self, bare);
+        const driven: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, bare);
+        if (!driven.success) return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
+        for (const warning of driven.warnings ?? [])
+          reportNotice(warning, occurrence, bare.end, placedContext.entry.posture.root);
         if (truncated && previous !== undefined) {
           previous.end = start;
           self.clipped[previous.entry] = start;
@@ -581,7 +584,11 @@ export function preparePlaceHumanIntent(
     const custody: ReturnType<typeof humanPerformanceContactsHold> =
       humanPerformanceContactsHold(person, bare, over, truncated ? previous?.entry : undefined);
     if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
-    if (!attempted) placeHumanDrivenProps(self, bare);
+    if (!attempted) {
+      const driven: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, bare);
+      if (!driven.success) return incomplete(placedContext.entry.posture.root, driven.errors, driven.warnings);
+      for (const warning of driven.warnings ?? []) (notices ??= new Set()).add(warning);
+    }
     if (tracking !== undefined && session?.recorded !== undefined) {
       if (attempted || session.recorded.has(intent) || notices !== undefined)
         session.unrecordedSubjects?.add(intent.subject);

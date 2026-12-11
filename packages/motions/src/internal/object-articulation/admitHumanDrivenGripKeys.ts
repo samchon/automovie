@@ -21,20 +21,7 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-
-/**
- * Admit a fixed grip on the joint-limited pose the evaluator will display.
- *
- * Its material point is fixed in both the prop and wrist. A seed that keeps
- * the effector within its joint limits can still clamp its requested rotation.
- * Compare the displayed point and attitude at every key before publishing the
- * track, using the same prepared reader that evaluates it.
- */
-export function admitHumanDrivenGripKeys(props: IDrivenGripKeys): void {
-  requireHumanValidation(verifyHumanDrivenGripKeys(props));
-}
 
 interface IDrivenGripKeys {
   body: IAutoMovieMotionHumanBody;

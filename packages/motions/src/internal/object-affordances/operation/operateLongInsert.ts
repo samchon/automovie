@@ -385,7 +385,7 @@ export function operateLongInsert(
     operateLongInsertStepStanding(context.entry.posture, toward, 0, undefined);
   // Standing between the steps: where the last finished walk ended. The
   // windows follow one another, so it is the last that has ended.
-  const opened: ReturnType<
+  const firstAfter: ReturnType<
     typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
   > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     windows.length,
@@ -447,7 +447,7 @@ export function operateLongInsert(
         : (window.plan.preparePosture?.(channels) ?? window.plan.posture),
     }));
     return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-      const step = readings[opened(t) - 1];
+      const step: (typeof readings)[number] | undefined = readings[firstAfter(t) - 1];
       if (step !== undefined && t < step.end) {
         const walked: IAutoMovieMotionHumanPosture = step.read(
           t - step.start,

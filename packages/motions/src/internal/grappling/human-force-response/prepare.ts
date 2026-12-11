@@ -1,3 +1,4 @@
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
@@ -79,7 +80,7 @@ export function prepare(
       outcome: chosen === "resist" ? "resist" : "drawn",
       ...(pivot === undefined ? {} : { pivot }),
     });
-  if (response.value === null) return { ...response, value: null };
+  if (response.value === null) return noHumanMotionValue(response);
   const read: IAutoMovieMotionHumanForce.IResponse = response.value;
   const thrown: boolean = pivot !== undefined && response.success;
 

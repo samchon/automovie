@@ -656,7 +656,7 @@ export namespace AutoMovieMotionProp {
    */
   export function goals(
     props: IAutoMovieMotionHumanWaterPolo.IGoal,
-  ): readonly IAutoMovieMotionHumanWaterPolo.ICue[] {
+  ): ReturnType<typeof goalsImplementation> {
     return goalsImplementation(props);
   }
 

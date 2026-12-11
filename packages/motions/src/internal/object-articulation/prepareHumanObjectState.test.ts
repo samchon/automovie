@@ -19,26 +19,14 @@ import {
 } from "./prepareHumanObjectSettlement";
 import { drivenDoorState } from "../test/motions/drivenDoorState";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /**
  * How far a read travel may stand from its closed form, degrees: a product of a
  * rate and a second, far above its rounding.
  */
 const TRAVEL: number = 1e-12;
-
-/** Whether a task throws a refusal the check accepts. */
-function refused(
-  task: () => unknown,
-  check: (error: HumanMotionAbort) => boolean,
-): boolean {
-  try {
-    task();
-    return false;
-  } catch (error) {
-    return isHumanMotionAbort(error) && check(error);
-  }
-}
 
 /**
  * `HumanPerformanceObject` collects a prop's writers, reads its state, poses
@@ -166,7 +154,7 @@ describe("prepareHumanObjectState", () => {
     const [doorState, boxState] = self.props;
     const staged = { ...doorState!, prop: tracked, writers: () => writers };
     const prepared = { ...self, props: [staged, boxState!] };
-    prepareHumanObjectSettlement(prepared)();
+    requireMotionValue(prepareHumanObjectSettlement(prepared))();
     assert.ok(staged.writers() === writers && doorState!.writers().length === 2, "settlement retains the prepared writers");
 
     // 3. State.
@@ -195,7 +183,7 @@ describe("prepareHumanObjectState", () => {
         prepareHumanObjectPoint(tracked, "knob") === undefined, "posed points");
 
     // 5. Admission.
-    prepareHumanObjectSettlement(self)();
+    requireMotionValue(prepareHumanObjectSettlement(self))();
     const overlapping = await drivenDoorState([
       {
         start: 0,
@@ -288,22 +276,19 @@ describe("prepareHumanObjectState", () => {
         Math.abs(profiledAt(8).hinge! - 30) <= TRAVEL &&
         Math.abs(profiledAt(9.5).hinge! - 60) <= TRAVEL, "a prepared drive writes on its action's clock and holds its last value");
 
-    assert.ok(refused(
-        () => prepareHumanObjectSettlement({ ...overlapping.self, diagnostics: undefined })(),
-        (error: HumanMotionAbort): boolean =>
-          error.kind === "cut" &&
-          error.axis === "drives" &&
-          error.value === "door.hinge" &&
-          error.performer === "actor" &&
-          error.feasible?.kind === "range" &&
-          error.feasible.minimum === 1.247,
-      ) &&
-        refused(
-          () => prepareHumanObjectSettlement({ ...overrun.self, diagnostics: undefined })(),
-          (error: HumanMotionAbort): boolean =>
-            error.kind === "parameter" &&
-            error.axis === "drives" &&
-            error.value === 200,
-        ), "overlapping and out-of-range drives");
+    const overlap: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      prepareHumanObjectSettlement({ ...overlapping.self, diagnostics: undefined }),
+    );
+    assert.ok(overlap.kind === "cut" &&
+        overlap.axis === "drives" &&
+        overlap.value === "door.hinge" &&
+        overlap.performer === "actor" &&
+        overlap.feasible?.kind === "range" &&
+        overlap.feasible.minimum === 1.247, "overlapping drives");
+    const range: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      prepareHumanObjectSettlement({ ...overrun.self, diagnostics: undefined }),
+    );
+    assert.ok(range.kind === "parameter" && range.axis === "drives" &&
+        range.value === 200, "out-of-range drive");
   });
 });

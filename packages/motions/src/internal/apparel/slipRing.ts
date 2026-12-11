@@ -171,8 +171,8 @@ export function slipRing(
   )(0).travel);
   if (!bracing.success) return bracing;
   const steadyReach: number = bracing.value;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
-    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, "ready">> =
+    AutoMovieMotionHumanPhases.sequenceResult<string, "ready">(context, {
       phases: [
         {
           name: "lead",

@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -220,7 +219,7 @@ export function carry(
             left: arms[0]!,
             right: arms[1]!,
           })
-        : AutoMovieMotionHumanReach.prepareArm(loadedBody, arms[0]!),
+        : AutoMovieMotionHumanReach.arm(loadedBody, arms[0]!),
       { ...leaned, value: lean },
     );
   } else parts.push(leaned);

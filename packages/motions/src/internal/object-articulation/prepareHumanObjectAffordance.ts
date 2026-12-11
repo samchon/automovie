@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieArchetypeError,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -37,13 +38,22 @@ export function prepareHumanObjectAffordance(
   return {
     rest,
     posed,
-    articulated: (travel): IAutoMovieAffordance | undefined => {
+    articulated: (
+      travel: Readonly<Record<string, number>>,
+      report?: (finding: IAutoMovieArchetypeError) => void,
+    ): IAutoMovieAffordance | undefined => {
       const projected: IAutoMovieAffordance | undefined = narrow?.call(
         prop,
         id,
         travel,
       );
-      return projected ?? posed(readHumanObjectArticulation(prop, travel).value.affordances);
+      if (projected !== undefined) return projected;
+      const model: IAutoMovieMotionHumanProp.ArticulationResult = readHumanObjectArticulation(prop, travel);
+      if (report !== undefined) {
+        for (const warning of model.warnings ?? []) report(warning);
+        if (!model.success) for (const error of model.errors) report(error);
+      }
+      return posed(model.value.affordances);
     },
   };
 }

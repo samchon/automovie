@@ -90,12 +90,18 @@ export function custodyStrike<Instant extends string>(
   warnings.push(...(deflection?.warnings ?? []));
   const rebound: NonNullable<NonNullable<typeof deflection>["value"]> | undefined = deflection?.value;
   const frame: IAutoMovieRigidTransform = rebound?.frame ?? reader.frame(filmTime);
+  const measured: ReturnType<typeof prepareCustodyImpactFrame> | undefined =
+    props.contact === "sphere" && sphere !== undefined && rebound === undefined
+      ? prepareCustodyImpactFrame(context, props.effector, time, props.hand)
+      : undefined;
+  if (measured?.success === false) return decline(measured);
+  warnings.push(...(measured?.warnings ?? []));
   const tangent: ReturnType<typeof admitCustodySphereContact> | undefined =
     props.contact === "sphere" && sphere !== undefined
       ? admitCustodySphereContact(
           context,
           frame,
-          rebound?.impact ?? prepareCustodyImpactFrame(context, props.effector, time, props.hand),
+          rebound?.impact ?? measured!.value,
           sphere,
           filmTime,
         )

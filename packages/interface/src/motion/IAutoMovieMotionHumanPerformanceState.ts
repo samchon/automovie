@@ -309,10 +309,10 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     ): void;
 
     /** Refuse simultaneous root writers once the schedule has cut their spans. */
-    admit(): void;
+    admit(): IAutoMovieResult<null, IAutoMovieMotionError>;
 
     /** Bind the final film spans and their settled endpoints. */
-    settle(): void;
+    settle(): IAutoMovieResult<null, IAutoMovieMotionError>;
 
     /** The settled spans in film order, empty until settlement. */
     spans(): readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];

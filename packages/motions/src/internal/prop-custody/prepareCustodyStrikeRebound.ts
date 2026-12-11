@@ -62,8 +62,10 @@ export function prepareCustodyStrikeRebound(
     ),
     1 / span,
   );
-  const impact: IAutoMovieRigidTransform =
+  const contact: ReturnType<typeof prepareCustodyImpactFrame> =
     prepareCustodyImpactFrame(context, effector, time, hand);
+  if (!contact.success) return contact;
+  const impact: IAutoMovieRigidTransform = contact.value;
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     impact.rotation,
     UP,
@@ -88,7 +90,7 @@ export function prepareCustodyStrikeRebound(
       -(1 + restitution) * toward,
     ),
   };
-  return { ...admitted, value };
+  return { ...contact, value };
 }
 
 interface IRebound {

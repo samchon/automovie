@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanProp } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -8,7 +8,8 @@ import { drivenDoorState } from "../test/motions/drivenDoorState";
 import { preparedCurve } from "../test/motions/preparedCurve";
 
 import { prepareHumanObjectSettlement } from "./prepareHumanObjectSettlement";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("prepareHumanObjectSettlement", () => {
   test("installs settled travel across sequential writers and refuses overlapping drives or out-of-range articulation", async () => {
@@ -39,7 +40,7 @@ describe("prepareHumanObjectSettlement", () => {
       },
     ]);
     const propState = sequential.props[0]!;
-    const apply = prepareHumanObjectSettlement(sequential);
+    const apply: () => void = requireMotionValue(prepareHumanObjectSettlement(sequential));
     apply();
     assert.ok(nclose(propState.travel(0.5)!.hinge!, 30, 1e-12));
     assert.ok(nclose(propState.travel(1.5)!.hinge!, 45, 1e-12));
@@ -70,13 +71,10 @@ describe("prepareHumanObjectSettlement", () => {
         ],
       },
     ]);
-    assert.throws(
-      () => prepareHumanObjectSettlement({ ...overlapping, diagnostics: undefined }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) &&
-        err.kind === "cut" &&
-        err.axis === "drives",
-    );
+    const overlappingError: ReturnType<typeof readMotionFinding> =
+      readMotionFinding(prepareHumanObjectSettlement({ ...overlapping, diagnostics: undefined }));
+    assert.equal(overlappingError.kind, "cut");
+    assert.equal(overlappingError.axis, "drives");
 
     const { self: outOfRange } = await drivenDoorState([
       {
@@ -92,13 +90,10 @@ describe("prepareHumanObjectSettlement", () => {
         ],
       },
     ]);
-    assert.throws(
-      () => prepareHumanObjectSettlement({ ...outOfRange, diagnostics: undefined }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) &&
-        err.kind === "parameter" &&
-        err.axis === "drives",
-    );
+    const outOfRangeError: ReturnType<typeof readMotionFinding> =
+      readMotionFinding(prepareHumanObjectSettlement({ ...outOfRange, diagnostics: undefined }));
+    assert.equal(outOfRangeError.kind, "parameter");
+    assert.equal(outOfRangeError.axis, "drives");
   });
 
   /**
@@ -128,8 +123,10 @@ describe("prepareHumanObjectSettlement", () => {
         ] },
       },
     ]);
-    prepareHumanObjectSettlement(state)();
-    assert.deepEqual(state.diagnostics?.map(({ kind, axis, value, location }) =>
+    const settlement: ReturnType<typeof prepareHumanObjectSettlement> = prepareHumanObjectSettlement(state);
+    assert.ok(!settlement.success);
+    settlement.value();
+    assert.deepEqual(settlement.errors.map(({ kind, axis, value, location }: IAutoMovieMotionError): readonly unknown[] =>
       [kind, axis, value, location?.filmTime]), [
       ["cut", "drives", "overlap.hinge", 0.75],
       ["parameter", "drives", 120, 1],

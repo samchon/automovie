@@ -38,6 +38,7 @@ import {
   prepareHumanPerformanceProp,
 } from "../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import {
   readHumanPerformanceOverlays,
 } from "../internal/human-performance-reading/readHumanPerformanceOverlays";
@@ -411,6 +412,15 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     point: string,
   ): (t: number) => IAutoMovieRigidTransform {
+    const read: ReturnType<typeof prepareHumanPerformanceSite> = this.siteResult(subject, point);
+    return (t: number): IAutoMovieRigidTransform => requireHumanValidation(read(t));
+  }
+
+  /** Read a prop site with its material findings and any retained world frame. */
+  public siteResult(
+    subject: string,
+    point: string,
+  ): ReturnType<typeof prepareHumanPerformanceSite> {
     return prepareHumanPerformanceSite(this.resolved, subject, point);
   }
 

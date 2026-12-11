@@ -1,14 +1,18 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
@@ -25,8 +29,10 @@ import { rootSources } from "./rootSources";
 export function prepareSpan(
   action: Action,
   track: IAutoMovieMotionHumanPreparedProp,
-): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan {
+): IAutoMovieResult<IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan, IAutoMovieMotionError, null> {
   const { offset }: Action = action;
+  const start: number = Math.max(action.entryTime, offset + track.start);
+  const end: number = offset + track.end;
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     track.source === undefined ? undefined : action.motion.inputs[track.source];
   const fixed: IAutoMovieMotionFrameTarget | undefined =
@@ -44,27 +50,35 @@ export function prepareSpan(
     if (entity === action.context.subject) continue;
     try {
       action.context.performer(entity);
-    } catch {
-      refuse(
+    } catch (error) {
+      if (!isHumanMissing(error, "performer", entity)) throw error;
+      return refuse(
         track,
+        start,
         `the live course's root "${entity}" is not a performer`,
         "use an earlier placed performer's root or a fixed world frame",
       );
     }
   }
-  const live:
-    | ((t: number) => IAutoMovieRigidTransform)
-    | undefined =
+  type ReadFrame = (t: number) => IAutoMovieRigidTransform;
+  const placed: ReturnType<typeof readHumanValidation<ReadFrame>> | undefined =
     input !== undefined && roots !== undefined && (!own || base !== undefined)
-      ? prepareHumanFrame(action.context, input.target)(base).at
+      ? readHumanValidation(
+          action.context,
+          (): ReadFrame => prepareHumanFrame(action.context, input.target)(base).at,
+          start - offset,
+        )
       : undefined;
+  if (placed?.success === false) return placed;
+  const live: ReadFrame | undefined = placed?.value;
   if (
     (input !== undefined || track.input !== undefined) &&
     fixed === undefined &&
     live === undefined
   )
-    refuse(
+    return refuse(
       track,
+      start,
       "the root path needs a frame independent of the prop and the limb tracks it drives",
       "use a fixed world frame or independent performer roots",
     );
@@ -76,16 +90,15 @@ export function prepareSpan(
       : AutoMovieEngineRigidTransform.prepareCompose(
           prepareExternalHumanFrame(action.context, fixed).at(0),
         );
-  const start: number = Math.max(action.entryTime, offset + track.start);
-  const end: number = offset + track.end;
   const { transition }: Action = action;
   if (
     own &&
     transition?.offset !== undefined &&
     start < Math.min(end, action.end, transition.cut + transition.duration)
   )
-    refuse(
+    return refuse(
       track,
+      start,
       "the path starts while the displayed root is blending from the previous action",
       "start the root-relative path after the entry blend",
     );
@@ -93,7 +106,7 @@ export function prepareSpan(
     prepareReadPreparedVector(track.position);
   const rotation: (t: number) => IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation);
-  return {
+  const value: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan = {
     start,
     end,
     frame(t: number): IAutoMovieRigidTransform {
@@ -110,4 +123,5 @@ export function prepareSpan(
       return track.upright === true ? uprightHumanPropFrame(world) : world;
     },
   };
+  return { success: true, value, warnings: placed?.warnings };
 }

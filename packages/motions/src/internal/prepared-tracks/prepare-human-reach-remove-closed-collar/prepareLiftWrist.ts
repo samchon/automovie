@@ -150,6 +150,7 @@ export function prepareLiftWrist(
     };
   }
   const placed: ReturnType<typeof placeHumanFittedKeys<ILiftKey>> = placeHumanFittedKeys({
+    type: "checked",
     times: [opening, clear],
     fitResult: key,
     error: (keys, seconds) => error(lift(keys, seconds)),

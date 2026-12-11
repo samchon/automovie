@@ -36,6 +36,7 @@ import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
+import { clearHumanDrivenProps } from "../object-articulation/clearHumanDrivenProps";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -97,7 +98,12 @@ export function settleHumanSegments(
     person.ready = undefined;
     composeHumanPerson(person);
   }
-  for (const state of self.props) state.driven?.settle();
+  for (const state of self.props) {
+    const result: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.settle();
+    for (const warning of result?.warnings ?? []) recordHumanMotionFinding(self, warning);
+    if (result?.success === false)
+      for (const finding of result.errors) recordHumanMotionFinding(self, finding);
+  }
 }
 
 /** A scheduled action and the preparation state shared with its predecessors. */
@@ -197,16 +203,26 @@ function solve(
     action: IAutoMovieMotionHumanSegment,
   ): IAutoMovieMotionHumanPrepared {
     const previousMotion: IAutoMovieMotionHumanPrepared = action.motion;
+    let previousTracks: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
     try {
-      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
+      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
       const prepared = prepareAgain(action, strikes?.get(action));
       action.motion = prepared.value;
+      previousTracks = action.motion.tracks;
       if (!prepared.success) {
         action.attempted = true;
         for (const error of prepared.errors) recordHumanMotionFinding(self, error);
       }
-      placeHumanDrivenProps(self, action, previous);
+      const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, action, previous);
+      for (const warning of placement.warnings ?? []) recordHumanMotionFinding(self, warning);
+      if (!placement.success) {
+        for (const finding of placement.errors) recordHumanMotionFinding(self, finding);
+        action.attempted = true;
+        action.motion = previewHumanMotion(action.motion);
+        clearHumanDrivenProps(self, action, previous);
+        return action.motion;
+      }
       return fitHumanSegment(person, action);
     } catch (error) {
       if (!(isHumanMotionAbort(error))) throw error;
@@ -224,7 +240,7 @@ function solve(
       );
       action.attempted = true;
       action.motion = previewHumanMotion(action.motion);
-      placeHumanDrivenProps(self, action, previousMotion.tracks);
+      clearHumanDrivenProps(self, action, [...previousMotion.tracks, ...previousTracks]);
       return action.motion;
     }
   }

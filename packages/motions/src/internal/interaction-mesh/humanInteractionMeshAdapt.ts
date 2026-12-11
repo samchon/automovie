@@ -162,12 +162,12 @@ export function humanInteractionMeshAdapt(
     [],
   );
   if (feasible(original))
-    return {
+    return { success: true, value: {
       points: props.reference.map(
         (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
       ),
       mesh,
-    };
+    } };
 
   // Starting from the authored geometric guess where its sides allow,
   // tighten the equality penalty between converged sparse local solves.
@@ -210,7 +210,7 @@ export function humanInteractionMeshAdapt(
         baseStiffness,
         [],
       );
-      if (feasible(observed)) return { points: points(candidate), mesh };
+      if (feasible(observed)) return { success: true, value: { points: points(candidate), mesh } };
       if (
         props.start === undefined &&
         observed.flipped === 0 &&

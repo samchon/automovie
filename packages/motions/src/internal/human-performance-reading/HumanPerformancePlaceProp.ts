@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneNames } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPropReader,
@@ -26,6 +27,7 @@ import {
   prepareHumanObjectState,
 } from "../object-articulation/prepareHumanObjectState";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { prepareHumanPropSites } from "../object-articulation/prepareHumanPropSites";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import {
@@ -151,8 +153,13 @@ export function HumanPerformancePlaceProp(
     const snapshot: (t: number) => IHumanPerformancePropSnapshot =
       prepareHumanPerformancePropSnapshot(prop, frame, (t) => state.travel(t));
     // Each reader prepares a site once, in its own preparation.
-    const prepareSite = (id: string): ReturnType<typeof prepareHumanPropSite> =>
-      prepareHumanPropSite(state, frame, id);
+    function prepareSite(id: string): (
+      t: number, sampled?: IHumanPerformancePropSnapshot, named?: IAutoMovieAffordance,
+    ) => IAutoMovieRigidTransform {
+      const read: ReturnType<typeof prepareHumanPropSite> = prepareHumanPropSite(state!, frame, id);
+      return (t: number, sampled?: IHumanPerformancePropSnapshot, named?: IAutoMovieAffordance): IAutoMovieRigidTransform =>
+        requireHumanValidation(read(t, sampled, named));
+    }
     return {
       prop,
       frame,
@@ -166,6 +173,8 @@ export function HumanPerformancePlaceProp(
         prepareSite,
       },
       prepareSite,
+      prepareSiteResult: (id: string): ReturnType<typeof prepareHumanPropSite> =>
+        prepareHumanPropSite(state, frame, id),
       prepareSites: (ids: readonly string[]): ReturnType<typeof prepareHumanPropSites> =>
         prepareHumanPropSites(state, frame, ids),
       restsThrough: prepareHumanPerformanceRest(self, subject),

@@ -6,6 +6,7 @@ import type {
   IAutoMovieComposition,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBlast,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanForce,
@@ -502,16 +503,17 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     this.end = this.schedule.end;
     this.settle = (): void => {
       for (const state of this.props) {
-        try {
-          state.driven?.admit();
-        } catch (error) {
-          if (!(isHumanMotionAbort(error))) throw error;
-          recordHumanRefusal(this, error);
-        }
+        const admission: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.admit();
+        for (const warning of admission?.warnings ?? []) recordHumanMotionFinding(this, warning);
+        if (admission?.success === false)
+          for (const finding of admission.errors) recordHumanMotionFinding(this, finding);
       }
       // Every action ends where it is placed, so the props' drives are known.
-      const settleWriters: () => void = prepareHumanObjectSettlement(this);
-      settleWriters();
+      const settlement: ReturnType<typeof prepareHumanObjectSettlement> = prepareHumanObjectSettlement(this);
+      for (const warning of settlement.warnings ?? []) recordHumanMotionFinding(this, warning);
+      if (!settlement.success)
+        for (const finding of settlement.errors) recordHumanMotionFinding(this, finding);
+      settlement.value();
       const sharedCarry: ReturnType<typeof prepareHumanSharedCarryAdmission> =
         prepareHumanSharedCarryAdmission(this);
       for (const warning of sharedCarry.warnings ?? []) recordHumanMotionFinding(this, warning);

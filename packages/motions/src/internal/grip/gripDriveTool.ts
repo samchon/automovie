@@ -73,9 +73,12 @@ export function gripDriveTool<Instant extends string>(
   });
   if (!material.success) return decline(material);
   warnings.push(...(material.warnings ?? []));
-  const mating: IAutoMovieRigidTransform = prepareHeldEffectorInHand(context, side, {
+  const mate: ReturnType<typeof prepareHeldEffectorInHand> = prepareHeldEffectorInHand(context, side, {
     type: "held", prop: tool.prop, site: tool.site,
   });
+  if (!mate.success) return decline(mate);
+  warnings.push(...(mate.warnings ?? []));
+  const mating: IAutoMovieRigidTransform = mate.value;
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(mating);
   // The wrist contact uses the hand's rest basis. Its target must still place
   // the tool's mating frame on the receiver and retreat along the receiver's axis.

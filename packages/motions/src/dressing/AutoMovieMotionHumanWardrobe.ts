@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaceOverHead,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,

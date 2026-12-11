@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePhysicalShapeSphere,

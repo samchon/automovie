@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { manipulatePlan } from "./manipulatePlan";
 import { readManipulateInterval } from "./readManipulateInterval";
@@ -57,11 +58,12 @@ export function planManipulateAction(
 > {
   const span: number = readManipulateInterval(context);
   const presses: ReturnType<typeof readManipulatePresses> = readManipulatePresses(context, span);
-  if (!presses.success && presses.value === null) return { ...presses, value: null };
+  const playable: typeof presses.value = presses.value;
+  if (playable === null) return noHumanMotionValue(presses);
   const value: IAutoMovieMotionHumanActionPlan = manipulatePlan(
     context.body,
     context.entry.posture,
-    presses.value,
+    playable,
     span,
     MANIPULATE_REACH_SHARE,
   );

@@ -902,10 +902,10 @@ describe("dressing wardrobe template plan zip", () => {
       const grip: number = eventTime(motion, "zipHeld");
       const release: number = eventTime(motion, "strokeEnd");
       assert.ok(grip > 0 && grip < release && release < motion.end);
-      const stroke: number = AutoMovieMotionHumanVariation.transport(context, {
+      const stroke: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(context, {
         distance,
         target: 0,
-      }).duration;
+      })).duration;
       assert.ok(nclose(release - grip, stroke, CLOCK_ERROR));
       assert.ok(nclose(eventTime(motion, "drive"), grip, CLOCK_ERROR));
       assert.ok(nclose(eventTime(motion, "driven"), release, CLOCK_ERROR));

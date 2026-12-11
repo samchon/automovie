@@ -60,7 +60,7 @@ export function carryHang(
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: sides.flatMap(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
-        AutoMovieMotionHumanReach.prepareArm(context, {
+        AutoMovieMotionHumanReach.arm(context, {
           phases,
           side,
           stages: [
