@@ -161,7 +161,7 @@ export async function runProductionCheck(
 const DAMAGED_JSON: unique symbol = Symbol("damaged verification JSON");
 
 /** Receipt payloads that serialize the canonical SDK result. */
-const VALIDATION_RECEIPT_FORMAT: "result-value" = "result-value";
+const VALIDATION_RECEIPT_FORMAT = "result-value" as const;
 
 /**
  * Failed criterion admission: a blank unit, no bound or reversed bounds.

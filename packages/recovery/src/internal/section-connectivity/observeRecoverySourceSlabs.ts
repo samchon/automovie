@@ -306,8 +306,8 @@ export function observeRecoverySourceSlabs(
       });
     }
     records.push(record);
-    const observed: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(record);
-    if (observed?.success === false) return { ...observed, value: records };
+    const reported: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.observe?.(record);
+    if (reported?.success === false) return { ...reported, value: records };
   }
   return { success: true, value: records };
 }

@@ -331,7 +331,7 @@ export namespace AutoMovieRecoveryCameraGeometry {
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint | undefined = undefined,
     onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ISceneBudget> {
+  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.IInterruption> {
     return fitRecoveryResectionConsensus(
       points,
       pixels,

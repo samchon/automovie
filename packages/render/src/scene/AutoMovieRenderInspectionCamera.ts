@@ -5,7 +5,6 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionCameraRecordError,
-  IAutoMovieNearClipError,
   IAutoMovieNearSurfaceError,
   IAutoMovieFrameEdgeError,
   IAutoMoviePlacedPixelsError,

@@ -37,7 +37,6 @@ import type {
   IAutoMovieRecoveryMapDesignFactor,
   IAutoMovieRecoveryMapDesignFit,
   IAutoMovieRecoveryMapJointBlock,
-  IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapJointPreparation,
   IAutoMovieRecoveryMapJointResult,
   IAutoMovieRecoveryMapJointStep,

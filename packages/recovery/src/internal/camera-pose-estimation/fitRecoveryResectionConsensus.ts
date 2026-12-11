@@ -188,8 +188,8 @@ export function fitRecoveryResectionConsensus(
         numericalRefusals++;
         localError = error instanceof Error ? error.message : String(error);
       }
-      const measured: ReturnType<typeof checkpoint> = checkpoint();
-      if (measured?.success === false) return refuse(measured);
+      const checked: ReturnType<typeof checkpoint> = checkpoint();
+      if (checked?.success === false) return refuse(checked);
       if (local?.converged) {
         const fitted: IAutoMovieRecoveryResectionScore = score(local.pose);
         if (

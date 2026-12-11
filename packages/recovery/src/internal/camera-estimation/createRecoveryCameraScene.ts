@@ -454,10 +454,11 @@ export function createRecoveryCameraScene(
               points: number,
               observations: number,
               report: IAutoMovieRecoverySceneAttempt["joint"],
-            ): void => {
+            ): undefined => {
               attempt.proposedLandmarks = points;
               attempt.proposedObservations = observations;
               attempt.joint = report;
+              return undefined;
             },
             undefined,
             routing?.feasible,

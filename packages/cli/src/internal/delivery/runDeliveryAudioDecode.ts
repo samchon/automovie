@@ -1,7 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieDeliveryDecodeError } from "@automovie/interface";
 import type {
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieDeliveryDecodeError,
   IAutoMovieLoudnessMeter,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
