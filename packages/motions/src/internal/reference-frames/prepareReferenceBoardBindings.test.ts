@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import { prepareReferenceBoardBindings } from "./prepareReferenceBoardBindings";
 import { prepareReferenceBoardEdge } from "./prepareReferenceBoardEdge";
 
@@ -48,7 +49,7 @@ const context = {
   prop(subject: string): IAutoMovieMotionHumanPropReader {
     if (subject === "board") return reader;
     if (subject === "bare") return bare;
-    throw Error("Missing prop " + subject);
+    throw refuseHumanMissing("prop", subject, ["board", "bare"]);
   },
   entry: {
     feet: {

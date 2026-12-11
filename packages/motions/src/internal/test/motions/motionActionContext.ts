@@ -40,6 +40,7 @@ import { preparePointAim } from "../../human-performance-aim/prepare-human-aim-t
 import { prepareSelfAim } from "../../human-performance-aim/prepare-human-aim-target/prepareSelfAim";
 import { readHumanRegionTangent } from "../../human-performance-aim/prepare-human-aim-target/readHumanRegionTangent";
 import { prepareHumanAimPerformer } from "../../human-performance-aim/prepareHumanAimPerformer";
+import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 
 /**
  * Isolate an action from performance placement.
@@ -161,12 +162,10 @@ export function motionActionContext<P extends object>(
 
   /** Bind a prop when its subject is requested. */
   function prop(name: string): IAutoMovieMotionHumanPropReader {
-    return (
-      props.find(
-        (read: IAutoMovieMotionHumanPropReader): boolean =>
-          read.prop.subject === name,
-      ) ?? refuse(`prop ${name}`)
-    );
+    const read = props.find((candidate) => candidate.prop.subject === name);
+    if (read === undefined)
+      throw refuseHumanMissing("prop", name, props.map(({ prop }) => prop.subject));
+    return read;
   }
 
   /** Bind a partner when its subject is requested. */
