@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
@@ -243,61 +245,70 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
 
     // Both hands brace on a walker's frame through the walk, so its keys keep
     // the trunk level instead of rolling it over each stance foot.
-    const plan: IAutoMovieMotionHumanActionPlan = planSupport(
-      {
-        ...context,
-        params: { stances },
-      },
-      undefined,
-      walker,
-      pauseStances.length === 0
-        ? undefined
-        : (events, timing): IAutoMovieMotionEvent[] => [
-            ...events,
-            // The pause begins and ends on the solved support keys. A
-            // terminal pause's resume falls exactly on the action end.
-            ...pauseStances.flatMap(
-              ([station, stance]): IAutoMovieMotionEvent[] => [
-                {
-                  name: `aidPause${station + 1}`,
-                  time: events[timing[stance - 1]!.stance]!.time,
-                },
-                {
-                  name: `aidResume${station + 1}`,
-                  time: events[timing[stance]!.stance]!.time,
-                },
-              ],
-            ),
-          ],
-    );
+    const planning: IAutoMovieResult<ReturnType<typeof planSupport>, IAutoMovieMotionError, null> =
+      readHumanValidation(context, () =>
+        planSupport(
+          { ...context, params: { stances } },
+          undefined,
+          walker,
+          pauseStances.length === 0 ? undefined : pauseEvents,
+        ),
+      );
+    const support: ReturnType<typeof planSupport> = planning.success ? planning.value : planning;
+    const errors: IAutoMovieMotionError[] = [
+      ...(prepared.success ? [] : prepared.errors),
+      ...(support.success ? [] : support.errors),
+    ];
+    const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(support.warnings ?? [])];
+    const plan: IAutoMovieMotionHumanActionPlan | null = support.value;
+    if (plan === null) return failed([]);
+    const end: number = plan.end;
     const samples: number[] = [
       ready,
-      plan.end,
+      end,
       ...plan.events.map((event: IAutoMovieMotionEvent): number => event.time),
     ].filter(
       (value: number, at: number, list: readonly number[]): boolean =>
-        list.indexOf(value) === at,
+        value <= end && list.indexOf(value) === at,
     );
     const events: IAutoMovieMotionEvent[] = [...plan.events];
     for (const [index, move] of moves.entries()) {
-      events.push({
-        name: `aidPlant${index + 1}`,
-        time: move.end,
-      });
+      if (move.start > end) break;
+      if (move.end <= end) events.push({ name: `aidPlant${index + 1}`, time: move.end });
       if (move.brace !== undefined)
-        events.push(
-          { name: `aidLoad${index + 1}`, time: move.brace.start },
-          { name: `aidUnload${index + 1}`, time: move.brace.end },
-        );
+        for (const [name, time] of [["aidLoad", move.brace.start], ["aidUnload", move.brace.end]] as const)
+          if (time <= end) events.push({ name: `${name}${index + 1}`, time });
       for (const u of [0, 0.25, 0.5, 0.75, 1])
-        if (!samples.includes(move.start + u * (move.end - move.start)))
-          samples.push(move.start + u * (move.end - move.start));
+        sample(move.start + u * (move.end - move.start));
       if (move.pause !== undefined) {
         const { start: halted, end: resumed }: IAdvancePause = move.pause;
         for (const u of [0, 0.25, 0.5, 0.75, 1])
-          if (!samples.includes(halted + u * (resumed - halted)))
-            samples.push(halted + u * (resumed - halted));
+          sample(halted + u * (resumed - halted));
       }
+    }
+    function sample(t: number): void {
+      if (t <= end && !samples.includes(t)) samples.push(t);
+    }
+    function pauseEvents(
+      supportEvents: readonly IAutoMovieMotionEvent[],
+      timing: readonly IAutoMovieMotionHumanBase.ISupportStanceEvents[],
+    ): IAutoMovieMotionEvent[] {
+      const marked: IAutoMovieMotionEvent[] = [...supportEvents];
+      // A hold uses the solved stance keys. The resume at an incomplete
+      // stance stays absent, including when the hold would end the action.
+      for (const [station, stance] of pauseStances) {
+        const paused: IAutoMovieMotionHumanBase.ISupportStanceEvents | undefined = timing[stance - 1];
+        const resumed: IAutoMovieMotionHumanBase.ISupportStanceEvents | undefined = timing[stance];
+        if (paused !== undefined) marked.push({
+          name: `aidPause${station + 1}`,
+          time: supportEvents[paused.stance]!.time,
+        });
+        if (resumed !== undefined) marked.push({
+          name: `aidResume${station + 1}`,
+          time: supportEvents[resumed.stance]!.time,
+        });
+      }
+      return marked;
     }
     const stations: IHumanAidWalkGripStation[] = [];
     for (const t of samples) {
@@ -308,11 +319,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           FLOOR ||
         AutoMovieEngineQuaternion.angle(actual.rotation, intended.rotation) > 1
       )
-        return refuse(
+        return failed(refuse(
           "prop",
           params.prop,
           "the staged track disagrees with the aid's authored floor stations",
-        );
+        ).errors);
       if (t >= ready)
         stations.push({
           frame: actual,
@@ -320,7 +331,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         });
     }
 
-    const fit = humanAidWalkGripFit(
+    const fit: ReturnType<typeof humanAidWalkGripFit> = humanAidWalkGripFit(
       body,
       entry,
       params.prop,
@@ -331,10 +342,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       sides,
       stations,
     );
-    if (!fit.success)
-      return prepared.success
-        ? fit
-        : { ...fit, errors: [...prepared.errors, ...fit.errors] };
+    warnings.push(...(fit.warnings ?? []));
+    if (!fit.success) return failed(fit.errors);
     const hands: readonly IHumanAidWalkGripHand[] = fit.value;
 
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -387,13 +396,29 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       yields: ["head"],
       contacts: [
         ...plan.contacts,
-        ...prepareHumanAidWalkGripContacts(hands, moves, params.prop, ready, plan.end),
+        ...prepareHumanAidWalkGripContacts(
+          hands,
+          moves.filter(({ brace }: IAdvance): boolean => brace === undefined || brace.start < end),
+          params.prop,
+          ready,
+          end,
+        ),
       ],
       events: events.sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
           a.time - b.time,
       ),
     };
-    return { ...prepared, value };
+    return errors.length === 0
+      ? { success: true, value, ...notices() }
+      : { success: false, value, errors, ...notices() };
+
+    function failed(additional: readonly IAutoMovieMotionError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+      return { success: false, value: null, errors: [...errors, ...additional], ...notices() };
+    }
+
+    function notices(): Pick<IAutoMovieResult.ISuccess<null, IAutoMovieMotionError>, "warnings"> {
+      return warnings.length === 0 ? {} : { warnings: [...new Set(warnings)] };
+    }
   },
 };

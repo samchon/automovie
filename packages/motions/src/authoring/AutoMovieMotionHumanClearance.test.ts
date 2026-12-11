@@ -42,7 +42,6 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
-import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
@@ -492,8 +491,11 @@ describe("walk arm swing clearance", () => {
               distance >= -AutoMovieEngineFilmTolerance.REFINEMENT,
           ), `both hands clear the thighs at ${t} s`);
     }
-    const failure = readMotionFinding(prepareWalk(-1));
-    assert.ok(failure.kind === "parameter" && failure.axis === "clearance.armSwing", "a negative cap refuses on clearance.armSwing during preparation");
+    const failure: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
+      () => prepareWalk(-1),
+    );
+    assert.ok(failure?.kind === "parameter" && failure.axis === "clearance.armSwing", "a negative cap is refused when authoring the override");
 
     const standing: IAutoMovieMotionHumanPosture = walk.entry.posture;
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =

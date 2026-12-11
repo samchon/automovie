@@ -17,6 +17,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
@@ -1125,13 +1126,23 @@ describe("step climb", () => {
     assert.deepEqual(toeOffs(climbed(body, params, "other")), toeOffs(other), "the same seed replays its step times");
 
     // 6. A riser the body cannot climb, whatever the seed.
-    for (const seed of ["unit", "other"])
-      try {
-        climbed(body, { count: 2, riser: 0.4 * body.measure.hipHeight }, seed);
-        assert.ok(false, `a steep riser is refused (${seed})`);
-      } catch (error: unknown) {
-        assert.ok(isHumanMotionAbort(error) && error.axis === "riser", `a steep riser is refused on riser (${seed})`);
-      }
+    for (const seed of ["unit", "other"]) {
+      const invalid: Pick<IAutoMovieMotionHumanStep.IClimb<"end">, "count" | "riser"> = {
+        count: 2,
+        riser: 0.4 * body.measure.hipHeight,
+      };
+      const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, invalid, { seed });
+      const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
+        AutoMovieMotionHumanPhases.sequence(context, {
+          phases: [{ name: "climb", length: 2, fixed: true }],
+        });
+      const finding: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanStep.climb(context, {
+        ...invalid,
+        phases,
+        end: "end",
+      }));
+      assert.equal(finding.axis, "riser", `a steep riser is refused on riser (${seed})`);
+    }
   });
 });
 
