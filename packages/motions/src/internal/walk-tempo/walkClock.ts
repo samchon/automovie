@@ -47,10 +47,10 @@ export function walkClock(
   clock?: IWalkTempoClock | null,
   station?: IPreparedWalkStation,
 ): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError> {
-  const entrained = clock === undefined
+  const entrained: ReturnType<typeof walkClockEntrainment> = clock === undefined
     ? walkClockEntrainment(context, planned)
     : { success: true as const, value: clock, warnings: undefined };
-  const placed = entrained.value;
+  const placed: IWalkTempoClock | null = entrained.value;
   const tempo: IWalkStationPlan =
     placed !== null
       ? retimeWalk(planned, placed)
@@ -69,8 +69,8 @@ export function walkClock(
         context.offset,
         station.end,
       );
-  const warnings = [...(entrained.warnings ?? []), ...(stationed.warnings ?? [])];
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [...(entrained.warnings ?? []), ...(stationed.warnings ?? [])];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (entrained.success && stationed.success) return { ...stationed, ...notes };
   return {
     success: false,

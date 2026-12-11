@@ -11,7 +11,7 @@ import { planWalkResult } from "./planWalkResult";
 export function planWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  const planned = planWalkResult(context);
+  const planned: ReturnType<typeof planWalkResult> = planWalkResult(context);
   for (const warning of planned.warnings ?? []) context.notice?.(warning);
   return requireHumanValidation(planned);
 }

@@ -35,7 +35,7 @@ export function prepare(
   null
 > {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const opened = admitStepMovingOpening(context, opening);
+  const opened: ReturnType<typeof admitStepMovingOpening> = admitStepMovingOpening(context, opening);
   if (!opened.success) return opened;
   const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     entry.velocity.linear,

@@ -19,7 +19,7 @@ export function prepareCrossingVault(
   IAutoMovieMotionError,
   AutoMovieMotionHumanCrossing.IPreparedVault | null
 > {
-  const planned = planNamedCrossing(context);
+  const planned: ReturnType<typeof planNamedCrossing> = planNamedCrossing(context);
   if (!planned.success && planned.value === null)
     return { ...planned, value: null };
   const motion: IHumanPlan = planHumanAction(planned.value!, context);

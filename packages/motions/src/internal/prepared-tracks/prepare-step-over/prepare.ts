@@ -50,9 +50,9 @@ export function prepare<Instant extends string>(
     leading: { start, end: leadLand },
     trailing: { start: trailLift, end },
   };
-  const obstacle = prepareStepOverReadObstacle(context, subject);
+  const obstacle: ReturnType<typeof prepareStepOverReadObstacle> = prepareStepOverReadObstacle(context, subject);
   if (!obstacle.success) return obstacle;
-  const walked = readHumanValidation(context, () => stepOverPlan(
+  const walked: IAutoMovieResult<ReturnType<typeof stepOverPlan>, IAutoMovieMotionError, null> = readHumanValidation(context, () => stepOverPlan(
     {
       ...context,
       params: {
@@ -65,7 +65,7 @@ export function prepare<Instant extends string>(
     obstacle.value,
   ), start);
   if (!walked.success) return walked;
-  const planned = walked.value;
+  const planned: ReturnType<typeof stepOverPlan> = walked.value;
   if (!planned.success) return planned;
   const plan = planned.value;
   const fitted = prepareStepOverPrepareTracks(context, plan, [
@@ -88,6 +88,6 @@ export function prepare<Instant extends string>(
       contact.start > available ? [] : [{ ...contact, end: Math.min(available, contact.end) }]),
     ...(fitted.success ? { ends: { kind: "standing" } } : {}),
   });
-  const warnings = [...(obstacle.warnings ?? []), ...(planned.warnings ?? []), ...(fitted.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(obstacle.warnings ?? []), ...(planned.warnings ?? []), ...(fitted.warnings ?? [])];
   return { ...fitted, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGait,
@@ -34,7 +35,7 @@ export function prepareHumanTiptoe(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const tiptoe = AutoMovieMotionHumanStep.gait(context, { gait: GAIT });
   if (!tiptoe.success && tiptoe.value === null) return { ...tiptoe, value: null };
-  const base = tiptoe.value!;
+  const base: IAutoMovieMotionHumanPreparedPart = tiptoe.value!;
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "travel", length: base.end, fixed: true, event: false }],

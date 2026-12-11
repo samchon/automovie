@@ -134,7 +134,7 @@ export function plan(
     context, context.params.obstacle,
   )(context.entry.posture.root),
 ): IAutoMovieResult<IStepOverPrepared, IAutoMovieMotionError, null> {
-  const walked = stepOverPath(context, clock, obstacle);
+  const walked: ReturnType<typeof stepOverPath> = stepOverPath(context, clock, obstacle);
   if (!walked.success) return walked;
   const {
     body,

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPropReader,
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -19,13 +20,13 @@ export function boardSupport(
   if (target.type === "world")
     return { success: true, value: { kind: "ground", height: target.transform.position.y } };
   if (target.type === "offset") {
-    const support = boardSupport(context, target.of, side);
+    const support: ReturnType<typeof boardSupport> = boardSupport(context, target.of, side);
     if (!support.success || support.value.kind !== "prop" || target.axes !== "world") return support;
   }
   if (target.type === "root" || target.type === "site") {
     const subject: string | undefined = target.entity;
     if (subject !== undefined && subject !== context.subject) {
-      const carrier = readHumanValidation(context, () => context.prop(subject));
+      const carrier: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> = readHumanValidation(context, () => context.prop(subject));
       if (!carrier.success) return carrier;
       return {
         success: true,

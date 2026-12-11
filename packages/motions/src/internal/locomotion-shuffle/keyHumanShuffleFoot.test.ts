@@ -33,7 +33,7 @@ describe("keyHumanShuffleFoot", () => {
     const f1 = step(shuffle.entry, 0);
     const f2 = step(f1, 1);
 
-    const keys = requireMotionValue(keyHumanShuffleFoot(
+    const keys: NonNullable<ReturnType<typeof keyHumanShuffleFoot>["value"]> = requireMotionValue(keyHumanShuffleFoot(
       body,
       shuffle,
       [shuffle.entry, f1, f2],

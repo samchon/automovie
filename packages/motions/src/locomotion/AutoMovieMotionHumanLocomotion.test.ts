@@ -16,6 +16,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameTargetWorld,
@@ -201,7 +202,7 @@ describe("locomotion template plan", () => {
     axis: string,
     prepare: () => ReturnType<typeof AutoMovieMotionHumanLocomotion.travel>,
   ): void {
-    const failure = readMotionFinding(prepare());
+    const failure: IAutoMovieMotionError = readMotionFinding(prepare());
     assert.deepEqual([failure.kind, failure.axis], ["parameter", axis], label);
   }
 
@@ -360,7 +361,7 @@ describe("locomotion template plan", () => {
         nclose(before.z, resumed.z, 1e-6) &&
         second(stopped, "arrive") > 8 &&
         second(stopped, "arrive") <= 13, "the body waits on both feet until the fixed restart cue");
-    const refused = AutoMovieMotionHumanLocomotion.routeWithStop({
+    const refused: ReturnType<typeof AutoMovieMotionHumanLocomotion.routeWithStop> = AutoMovieMotionHumanLocomotion.routeWithStop({
       ...context,
       params: { ...route, secondSeconds: 0.01 },
     });
@@ -658,7 +659,7 @@ describe("sport aquatic triathlon closeout", () => {
         supports: [],
       },
     );
-    const swim = requireMotionValue(AutoMovieMotionHumanAquatic.surfaceInPlace(swimContext));
+    const swim: NonNullable<ReturnType<typeof AutoMovieMotionHumanAquatic.surfaceInPlace>["value"]> = requireMotionValue(AutoMovieMotionHumanAquatic.surfaceInPlace(swimContext));
     assert.deepEqual({ base: swim.ends, contacts: swim.contacts }, { base: { kind: "immersed" }, contacts: [] }, "the final strokes keep immersion without dry plants");
     const swimEnd = AutoMovieMotionHumanEvaluator.prepareRead(body, swim)(
       outgoingSecond(swim.end),
@@ -682,7 +683,7 @@ describe("sport aquatic triathlon closeout", () => {
         supports: [],
       },
     );
-    const refusal = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(fromWater));
+    const refusal: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(fromWater));
     assert.deepEqual([refusal?.kind, refusal?.axis], ["base", "base"], "a run needs the intervening support transfer");
 
     const from: IAutoMovieVector3 = { x: 2.8, y: 0, z: 11 };
@@ -693,7 +694,7 @@ describe("sport aquatic triathlon closeout", () => {
       { mode: "run", path: [to], wait, seconds: 8, hold: 0.25 },
       { subject: SUBJECT, offset: 20, at: from },
     );
-    const run = requireMotionValue(AutoMovieMotionHumanLocomotion.travel(landed));
+    const run: NonNullable<ReturnType<typeof AutoMovieMotionHumanLocomotion.travel>["value"]> = requireMotionValue(AutoMovieMotionHumanLocomotion.travel(landed));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, run);
     const readRun = (t: number): IAutoMovieMotionHumanPosture =>
       read(t, [], undefined, landed.entry.posture);
@@ -960,7 +961,7 @@ describe("locomotion body profile plan", () => {
       ["walk", 1.99, "age"],
       ["run", 2, "profile"],
     ] as const) {
-      const refusal = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(
+      const refusal: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanLocomotion.travel(
         motionActionContext(body, {
           ...request,
           mode,

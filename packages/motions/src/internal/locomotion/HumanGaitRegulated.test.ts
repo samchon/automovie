@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 const TO = { x: 0, y: 0, z: 3.048 };
-const CONTEXT = { subject: "walker", offset: 0 };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { subject: "walker", offset: 0 };
 
 describe("HumanGaitRegulated", () => {
   test("marches TC 3-21.5 quick time on a 30-inch pace without a regulation", () => {
@@ -31,7 +32,7 @@ describe("HumanGaitRegulated", () => {
   });
 
   test("refuses a time the regulation does not prescribe, naming those it does", () => {
-    const result = HumanGaitRegulated(CONTEXT, { to: TO, regulation: "french1791", time: "quick" });
+    const result: ReturnType<typeof HumanGaitRegulated> = HumanGaitRegulated(CONTEXT, { to: TO, regulation: "french1791", time: "quick" });
     assert.equal(result.success, false);
     assert.equal(result.value, null);
     const [refused] = result.errors;

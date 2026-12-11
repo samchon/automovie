@@ -19,7 +19,7 @@ export function measureStepOver(
   const obstacle = prepareStepOverReadObstacle(context, props.obstacle);
   if (!obstacle.success) return obstacle;
   const lead = AutoMovieMotionHumanDominance.foot(context, props.lead);
-  const measured = measureStart(context, obstacle.value, lead);
+  const measured: ReturnType<typeof measureStart> = measureStart(context, obstacle.value, lead);
   if (!measured.success) return measured;
   const { leading, trailing }: IStepOverPathClock = stepOverPathMeasure(
     context.body.measure.hipHeight,

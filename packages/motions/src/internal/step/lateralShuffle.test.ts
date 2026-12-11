@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
@@ -17,7 +18,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 test("alternates shuffle landings and preserves the final stance separation", async () => {
   const { context, route, target } = await shuffle();
   const { left, right } = context.entry.feet;
-  const measure = requireMotionValue(stepMeasureLocomote(context, route));
+  const measure: NonNullable<ReturnType<typeof stepMeasureLocomote>["value"]> = requireMotionValue(stepMeasureLocomote(context, route));
   const [near, far] = left.ankle.x > right.ankle.x ? ["left", "right"] : ["right", "left"];
   assert.ok(measure.footfalls.length >= 2);
   measure.footfalls.forEach(({ side }, i) => assert.equal(side, i % 2 === 0 ? near : far));
@@ -35,7 +36,7 @@ test("places the arrival at the lateral distance divided by the authored speed",
       { name: "settle", length: 0.2, fixed: true },
     ],
   });
-  const part = requireMotionValue(stepLocomote(context, {
+  const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(stepLocomote(context, {
     ...route,
     phases,
     start: "slide",

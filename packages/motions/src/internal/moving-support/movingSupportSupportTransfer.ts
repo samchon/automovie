@@ -24,7 +24,7 @@ export function movingSupportSupportTransfer(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { approach, transfer, settle, ...destinations }: AutoMovieMotionHumanMovingSupport.ITransfer =
     context.params;
-  const settled = admitHumanNumericRange("settle", settle, {
+  const settled: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("settle", settle, {
     kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
   });
   if (!settled.success) return settled;
@@ -40,7 +40,7 @@ export function movingSupportSupportTransfer(
       },
     ],
   });
-  const boarded = AutoMovieMotionHumanStep.board(context, {
+  const boarded: ReturnType<typeof AutoMovieMotionHumanStep.board> = AutoMovieMotionHumanStep.board(context, {
     ...destinations,
     phases,
     start: "lift",

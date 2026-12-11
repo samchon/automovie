@@ -118,7 +118,7 @@ export function prepareRoutedHumanTravel(
       },
     );
     if (!planned.success && planned.value === null) return { ...planned, value: null };
-    const lowered = readHumanValidation(context, () => planHumanAction(planned.value!, context), t);
+    const lowered: IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> = readHumanValidation(context, () => planHumanAction(planned.value!, context), t);
     if (lowered.success) return { ...planned, value: lowered.value };
     return {
       ...lowered,

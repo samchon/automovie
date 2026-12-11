@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
@@ -23,13 +24,13 @@ import { stepShuffleResult } from "../step/stepShuffleResult";
 export function prepareHumanSideShuffle(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ISideShuffle>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const based = admitHumanEntryBase(context, ["standing"]);
+  const based: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!based.success) return based;
-  const planted = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const { travel, leadSeconds, followSeconds, hold }: AutoMovieMotionHumanLocomotion.ISideShuffle =
     context.params;
-  const clock = readHumanValidation(context, () => AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "lead" | "follow" | "hold" | "end">, IAutoMovieMotionError, null> = readHumanValidation(context, () => AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lead", length: leadSeconds, fixed: true, event: false },
       { name: "follow", length: followSeconds, fixed: true },
@@ -37,7 +38,7 @@ export function prepareHumanSideShuffle(
     ],
   }));
   if (!clock.success) return clock;
-  const phases = clock.value;
+  const phases: typeof clock.value = clock.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: TRAVEL_STAND_AT_END,
     decisive: "step1",

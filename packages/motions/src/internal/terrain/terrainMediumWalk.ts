@@ -26,14 +26,14 @@ export function terrainMediumWalk(
     ...(medium === undefined ? {} : { medium }),
   });
   if (!walk.success && walk.value === null) return { ...walk, value: null };
-  const travel = walk.value!;
+  const travel: NonNullable<typeof walk.value> = walk.value!;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "travel" | "arrived" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "travel", length: travel.end, fixed: true, event: false }],
     names: walk.success ? { end: "arrived" } : {},
   });
-  const base = travel.place({ phases, start: "travel", end: "end" });
+  const base: ReturnType<typeof travel.place> = travel.place({ phases, start: "travel", end: "end" });
   const warnings = [...new Set([...(walk.warnings ?? []), ...(base.warnings ?? [])])];
   if (!base.success)
     return {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieBodyMeasure } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -43,7 +43,7 @@ function reach(measure: Measure, height: number): number {
 test("passes a positive metre request through and refuses one that is not", () => {
   assert.equal(requireMotionValue(humanGap(0.5, person)), 0.5);
   for (const request of [0, -1]) {
-    const finding = readMotionFinding(humanGap(request, person));
+    const finding: IAutoMovieMotionError = readMotionFinding(humanGap(request, person));
     assert.equal(finding.path, "at");
     assert.equal(finding.value, request);
     assert.deepEqual(finding.feasible, {
@@ -79,7 +79,7 @@ test("refuses a handover whose palms cannot meet ahead of the chests", () => {
   // Arms far shorter than the shoulder's height above the handover height
   // leave each reach at minus half the chest depth.
   const short: Measure = { ...person, upperArm: 0.05, forearm: 0.05, hand: 0.05 };
-  const finding = readMotionFinding(humanGap("handing", short));
+  const finding: IAutoMovieMotionError = readMotionFinding(humanGap("handing", short));
   assert.equal(finding.kind, "reach");
   assert.equal(finding.path, "at");
 });

@@ -21,7 +21,7 @@ export function placeStepped<Instant extends string>(
   start: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   if (stepped.stages[0]?.moving === true) {
-    const opened = admitStepMovingOpening(context, start);
+    const opened: ReturnType<typeof admitStepMovingOpening> = admitStepMovingOpening(context, start);
     if (!opened.success) return opened;
   }
   const end: number = window.phases.time(window.end);

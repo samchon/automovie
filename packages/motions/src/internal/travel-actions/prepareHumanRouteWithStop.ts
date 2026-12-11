@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieErrorRange,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -24,9 +25,9 @@ export function prepareHumanRouteWithStop(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { stop, firstSeconds, secondSeconds, ...route }: AutoMovieMotionHumanLocomotion.IRouteWithStop =
     context.params;
-  const range = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" } as const;
-  const first = admitHumanNumericRange("firstSeconds", firstSeconds, range);
-  const second = admitHumanNumericRange("secondSeconds", secondSeconds, range);
+  const range: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" } as const;
+  const first: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("firstSeconds", firstSeconds, range);
+  const second: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("secondSeconds", secondSeconds, range);
   if (!first.success || !second.success)
     return {
       success: false,
@@ -41,7 +42,7 @@ export function prepareHumanRouteWithStop(
       { name: "resume", length: secondSeconds, fixed: true },
     ],
   });
-  const travel = AutoMovieMotionHumanBase.travel(context, {
+  const travel: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(context, {
     ...route,
     phases,
     start: "start",

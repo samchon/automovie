@@ -14,8 +14,8 @@ export function stepShuffleResult<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const clearance = AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
-  const shuffled = prepareHumanShuffle(context, props, clearance.value);
+  const clearance: ReturnType<typeof AutoMovieMotionHumanDefaults.number> = AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" });
+  const shuffled: ReturnType<typeof prepareHumanShuffle> = prepareHumanShuffle(context, props, clearance.value);
   return shuffled.success
     ? { ...shuffled, value: { ...shuffled.value, defaults: [clearance.use] } }
     : shuffled;

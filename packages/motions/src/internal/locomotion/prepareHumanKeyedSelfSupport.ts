@@ -36,11 +36,11 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
   if (owner === limb)
     return parameter(context, `${axis}.on.bone`, on.bone, "the limb cannot follow its own driven bones", "choose a bone outside this limb", start);
   const wrist = effector.type === "hand" && "point" in effector && effector.point === "wrist";
-  const shaped = wrist
+  const shaped: ReturnType<typeof prepareHumanKeyedSupportContactSurface> | undefined = wrist
     ? undefined
     : prepareHumanKeyedSupportContactSurface(context, effector, axis, start);
   if (shaped !== undefined && !shaped.success) return shaped;
-  const surface = shaped?.value;
+  const surface: NonNullable<ReturnType<typeof prepareHumanKeyedSupportContactSurface>["value"]> | undefined = shaped?.value;
   if (wrist && declared.role !== "pose")
     return parameter(context, `${axis}.effector`, effector, "a wrist origin is a pose point", "choose a hand surface for a material contact", start);
   if (surface !== undefined && surface.frame.bone !== bone)

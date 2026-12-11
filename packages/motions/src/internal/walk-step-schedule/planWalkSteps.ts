@@ -198,7 +198,7 @@ export function planWalkSteps(
   const inherited: IWalkStrideFlight | undefined = walkStrideFlight(
     input.entry,
   );
-  const timed = walkStridePace(
+  const timed: ReturnType<typeof walkStridePace> = walkStridePace(
     context,
     {
       ...input,

@@ -36,7 +36,7 @@ export function stepStance(
   const needs: INeed[] = [];
   const errors: IAutoMovieMotionError[] = [];
   for (const goal of props.goals) {
-    const carried = limbOf(
+    const carried: ReturnType<typeof limbOf> = limbOf(
       context,
       goal.effector,
       context.entry.holds,
@@ -46,7 +46,7 @@ export function stepStance(
       continue;
     }
     const limb: IAutoMovieMotionHumanReach.Limb = carried.value;
-    const reach = readHumanValidation(context, () =>
+    const reach: IAutoMovieResult<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasureFrame>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
         limb,
         side:

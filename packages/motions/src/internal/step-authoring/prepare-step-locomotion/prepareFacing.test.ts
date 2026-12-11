@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { prepareFacing } from "./prepareFacing";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-const CONTEXT = { offset: 2, subject: "walker" };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { offset: 2, subject: "walker" };
 
 test("faces along the path unless backpedalling, which holds the walk's yaw", () => {
   assert.equal(requireMotionValue(prepareFacing(CONTEXT, { mode: "walk" }, 30)), undefined);
@@ -37,7 +38,7 @@ test("faces toward a world target's position", () => {
 });
 
 test("refuses any other target", () => {
-  const result = prepareFacing(CONTEXT, { mode: "walk", facing: { type: "root", entity: "guard" } }, 0);
+  const result: ReturnType<typeof prepareFacing> = prepareFacing(CONTEXT, { mode: "walk", facing: { type: "root", entity: "guard" } }, 0);
   assert.equal(result.success, false);
   assert.equal(result.value, null);
   assert.deepEqual(result.errors.map(({ kind, axis, value, fix }) => [kind, axis, value, fix]), [

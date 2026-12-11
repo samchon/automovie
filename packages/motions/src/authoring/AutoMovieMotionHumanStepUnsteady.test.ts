@@ -73,7 +73,7 @@ function refused(
   value: number,
   result: IAutoMovieResult<unknown, IAutoMovieMotionError>,
 ): void {
-  const finding = readMotionFinding(result);
+  const finding: IAutoMovieMotionError = readMotionFinding(result);
   assert.equal(finding.kind, "parameter");
   assert.equal(finding.path, axis);
   assert.equal(finding.value, value);

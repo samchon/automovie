@@ -79,7 +79,7 @@ export function walkLocomote(
   lead?: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   // A station is a way read from its slot; without one the context is as given.
-  const stationed = walkStationResolve(given);
+  const stationed: ReturnType<typeof walkStationResolve<typeof given.params>> = walkStationResolve(given);
   if (!stationed.success) return stationed;
   const { context: resolved, station } = stationed.value;
   const body: IAutoMovieMotionHumanBody = resolved.body;
@@ -98,7 +98,7 @@ export function walkLocomote(
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
     resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
   if (avoidance?.success === false) return avoidance;
-  const prepare = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
+  const prepare: (context: typeof resolved) => IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, IWalkStationPlan | null> =>
     planWalk(context, gait, lead, manner, speed, station);
   return avoidance?.value === undefined
     ? prepare(resolved)
@@ -155,7 +155,7 @@ function planWalk(
   const longest: number = forward * share;
   // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
   const weary: number = walkClockWeary(context, gait);
-  const scheduled = walkClockSteps(
+  const scheduled: ReturnType<typeof walkClockSteps> = walkClockSteps(
       context,
       {
         body,
@@ -306,9 +306,9 @@ function planWalk(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  const timed = walkClock(context, planned, gait, clock, station);
-  const warnings = [...(clear.warnings ?? []), ...(scheduled.warnings ?? []), ...(timed.warnings ?? [])];
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const timed: ReturnType<typeof walkClock> = walkClock(context, planned, gait, clock, station);
+  const warnings: IAutoMovieMotionError[] = [...(clear.warnings ?? []), ...(scheduled.warnings ?? []), ...(timed.warnings ?? [])];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (scheduled.success && timed.success) return { ...timed, ...notes };
   return {
     success: false,

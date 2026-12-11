@@ -8,7 +8,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -41,7 +41,7 @@ test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures d
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "hold", length: 1, fixed: true }],
   });
-  const support = requireMotionValue(AutoMovieMotionHumanBase.support(context, {
+  const support: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.support(context, {
     phases,
     contacts: [{
       kind,

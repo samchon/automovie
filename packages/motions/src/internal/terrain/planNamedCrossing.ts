@@ -38,7 +38,7 @@ export function planNamedCrossing(
 > {
   const request: IAutoMovieMotionHumanCrossing.IParams = context.params;
   if (request.kind === "step") {
-    const prepared = readHumanValidation(context, () => stepOverPlan({
+    const prepared: IAutoMovieResult<ReturnType<typeof stepOverPlan>, IAutoMovieMotionError, null> = readHumanValidation(context, () => stepOverPlan({
       ...context,
       params: {
         obstacle: request.obstacle,
@@ -47,16 +47,16 @@ export function planNamedCrossing(
       },
     }));
     if (!prepared.success) return prepared;
-    const walked = prepared.value;
+    const walked: ReturnType<typeof stepOverPlan> = prepared.value;
     if (!walked.success) return walked;
-    const cleared = readHumanValidation(context, () => {
+    const cleared: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = readHumanValidation(context, () => {
       prepareCrossingClearance(context, [request.obstacle])(walked.value);
       return walked.value;
     });
     return { ...cleared, ...(walked.warnings === undefined ? {} : { warnings: walked.warnings }) };
   }
   if (request.kind === "vault") {
-    const vault = readHumanValidation(context, () =>
+    const vault: IAutoMovieResult<ReturnType<ReturnType<typeof preparePlanNamedVault>>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       preparePlanNamedVault(context, crossingFrame())(
         request.over,
         request.hand ?? "left",

@@ -63,7 +63,7 @@ describe("prepareHumanShuffleRoot", () => {
       ],
     });
 
-    const root = requireMotionValue(prepareHumanShuffleRoot(
+    const root: NonNullable<ReturnType<typeof prepareHumanShuffleRoot>["value"]> = requireMotionValue(prepareHumanShuffleRoot(
       ctx,
       shuffle,
       [leftLeg, rightLeg],
@@ -89,7 +89,7 @@ describe("prepareHumanShuffleRoot", () => {
         },
       ],
     });
-    const impossible = prepareHumanShuffleRoot(
+    const impossible: ReturnType<typeof prepareHumanShuffleRoot> = prepareHumanShuffleRoot(
       ctx,
       shuffle,
       [leftLeg, impossibleRight],

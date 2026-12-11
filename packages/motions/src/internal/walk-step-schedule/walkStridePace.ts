@@ -35,9 +35,9 @@ export function walkStridePace(
     return fitWalkPace(context, { ...props, firstPlant: flight.remaining }, longest);
   const flying: AutoMovieHumanSide | undefined = walkStrideAirborne(entry);
   if (flying === undefined) return fitWalkPace(context, props, longest);
-  const fitted = fitWalkPace(context, { ...props, stride: 0 }, longest);
+  const fitted: ReturnType<typeof fitWalkPace> = fitWalkPace(context, { ...props, stride: 0 }, longest);
   if (!fitted.success) return fitted;
-  const opening = fitted.value;
+  const opening: IWalkPace = fitted.value;
   const speed: number = props.entrySpeed ?? 0;
   if (speed <= 0 || way === undefined) return fitted;
   const standing: IAutoMovieVector3 =

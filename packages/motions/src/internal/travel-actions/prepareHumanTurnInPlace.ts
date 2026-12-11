@@ -20,13 +20,13 @@ import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction
 export function prepareHumanTurnInPlace(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ITurnInPlace>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const clock = prepareHumanTravelClock(
+  const clock: ReturnType<typeof prepareHumanTravelClock> = prepareHumanTravelClock(
     context,
     context.params,
   );
   if (!clock.success) return clock;
-  const phases = clock.value;
-  const turn = AutoMovieMotionHumanStep.locomote(context, {
+  const phases: typeof clock.value = clock.value;
+  const turn: ReturnType<typeof AutoMovieMotionHumanStep.locomote> = AutoMovieMotionHumanStep.locomote(context, {
     phases,
     start: "move",
     end: "hold",

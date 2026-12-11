@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IHumanWalkGround } from "../walking-terrain/IHumanWalkGround";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
@@ -56,7 +57,7 @@ export function planHumanWalk(
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   opening: number = 0,
 ): IAutoMovieResult<IHumanWalkPlan, IAutoMovieMotionError, null> {
-  const located = opening === 0 ? context : { ...context, offset: context.offset + opening };
+  const located: IAutoMovieMotionHumanActionContext = opening === 0 ? context : { ...context, offset: context.offset + opening };
   const hip: number = context.body.measure.hipHeight;
   const weight: number = AutoMovieEngineGravity.STANDARD * hip;
   const speed: number =
@@ -95,12 +96,12 @@ export function planHumanWalk(
   const floor: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
     context.entry.posture.root,
   );
-  const admittedGround =
+  const admittedGround: ReturnType<typeof prepareHumanWalkGround> | undefined =
     props.ground === undefined
       ? undefined
       : prepareHumanWalkGround(located, props.ground);
   if (admittedGround?.success === false) return admittedGround;
-  const ground = admittedGround?.value;
+  const ground: IHumanWalkGround | undefined = admittedGround?.value;
   const terrain: IHumanWalkPlan["ground"] = ground === undefined
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
@@ -117,7 +118,7 @@ export function planHumanWalk(
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
   const period: number = (path.length === 0 ? full : stride) / speed;
-  const entrained = props.entrain === undefined
+  const entrained: ReturnType<typeof entrainedTiming> | undefined = props.entrain === undefined
     ? undefined : entrainedTiming(located, props.entrain, count + 1);
   if (entrained?.success === false) return entrained;
   const timing: IHumanWalkTiming = entrained?.value ?? ownTiming(context, period, count + 1);
@@ -199,7 +200,8 @@ export function planHumanWalk(
       yaw,
       center !== undefined || (path.length > 0 && closes),
     );
-    const fitted = ground?.[side].place(ankle, yaw, timing.lands[i]!);
+    const fitted: ReturnType<IHumanWalkGround[AutoMovieHumanSide]["place"]> | undefined =
+      ground?.[side].place(ankle, yaw, timing.lands[i]!);
     if (fitted !== undefined) {
       warnings.push(...(fitted.warnings ?? []));
       if (!fitted.success) {
@@ -217,7 +219,7 @@ export function planHumanWalk(
       heading,
     });
   }
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (errors.length > 0) return { success: false, value: null, errors, ...notes };
   return {
     success: true,

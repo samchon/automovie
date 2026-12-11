@@ -10,6 +10,7 @@ import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepa
 import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { measureStepped } from "./measureStepped";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 
 /**
  * Read a locomotion's seconds and footfalls for this body.
@@ -31,9 +32,9 @@ export function stepMeasureLocomote(
       return { ...stepped, value: stepped.value === null ? null : measureStepped(context, stepped.value) };
     if (stepped.value !== undefined)
       return { ...stepped, value: measureStepped(context, stepped.value) };
-    const planned = planHumanWalk(context, props);
+    const planned: ReturnType<typeof planHumanWalk> = planHumanWalk(context, props);
     if (!planned.success) return planned;
-    const plan = planned.value;
+    const plan: IHumanWalkPlan = planned.value;
     return {
       ...planned,
       value: {

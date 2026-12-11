@@ -21,12 +21,12 @@ export function planHumanTravel<Instant extends string>(
   if (props.pass !== undefined) return passing(context, props, props.pass);
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const walked = prepareRouted(context, props)(start);
+  const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(start);
   if (!walked.success && walked.value === null) return { ...walked, value: null };
   const plan: IHumanPlan = walked.value!;
   const seconds: number = plan.end;
   if (end - start < seconds - 1e-9) {
-    const timing = humanValidationFailure(context, [{
+    const timing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = humanValidationFailure(context, [{
       kind: "parameter",
       axis: "from",
       value: props.start,

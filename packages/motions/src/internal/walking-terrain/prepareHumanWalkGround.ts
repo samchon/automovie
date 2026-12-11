@@ -52,8 +52,8 @@ export function prepareHumanWalkGround(
   function height({ x, z }: IAutoMovieVector3): number {
     return support.height(x, z);
   }
-  const left = prepareSide("left");
-  const right = prepareSide("right");
+  const left: ReturnType<typeof prepareSide> = prepareSide("left");
+  const right: ReturnType<typeof prepareSide> = prepareSide("right");
   if (!left.success || !right.success)
     return {
       success: false,
@@ -109,7 +109,7 @@ export function prepareHumanWalkGround(
           ground: support,
           radius: 0,
         });
-      const report = (finding: NonNullable<typeof fit.warnings>[number]): IAutoMovieMotionError =>
+      const report: (finding: NonNullable<typeof fit.warnings>[number]) => IAutoMovieMotionError = (finding: NonNullable<typeof fit.warnings>[number]): IAutoMovieMotionError =>
         toHumanMotionError({
           kind: "affordance",
           axis: "ground",
@@ -120,7 +120,7 @@ export function prepareHumanWalkGround(
           performer: context.subject,
           source: finding,
         }, context.offset + time, near, finding.severity);
-      const notes = fit.warnings === undefined ? {} : { warnings: fit.warnings.map(report) };
+      const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = fit.warnings === undefined ? {} : { warnings: fit.warnings.map(report) };
       if (!fit.success)
         return { success: false, value: null, errors: fit.errors.map(report), ...notes };
       if (fit.value.slips)

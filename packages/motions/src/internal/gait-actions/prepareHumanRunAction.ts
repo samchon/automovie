@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -22,7 +23,7 @@ export function prepareHumanRunAction(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const run = AutoMovieMotionHumanStep.gait(context, { gait: context.params.pace ?? "run" });
   if (!run.success && run.value === null) return { ...run, value: null };
-  const base = run.value!;
+  const base: IAutoMovieMotionHumanPreparedPart = run.value!;
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "travel", length: base.end, fixed: true, event: false }],

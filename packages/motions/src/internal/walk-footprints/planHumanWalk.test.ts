@@ -33,7 +33,7 @@ describe("planHumanWalk", async () => {
       ...motionActionContext(body, {}, { seed }),
       skill: motionActionContext.skill(p, seed),
     };
-    const planned = requireMotionValue(planHumanWalk(context, props));
+    const planned: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, props));
     return planned.steps;
   }
 
@@ -82,7 +82,7 @@ describe("planHumanWalk", async () => {
     // Walkers holding hands fall into step (Zivotofsky and Hausdorff 2007).
     const partner: readonly IHumanWalkStep[] = steps("partner", 2 / 3);
     const opening: number = 0.5;
-    const entrained = requireMotionValue(planHumanWalk(
+    const entrained: IHumanWalkPlan = requireMotionValue(planHumanWalk(
       motionActionContext(body, {}, { seed: "follower" }),
       {
         ...props,
@@ -123,7 +123,7 @@ describe("planHumanWalk", async () => {
   };
 
   function plan(): IHumanWalkPlan {
-    const planned = requireMotionValue(planHumanWalk(
+    const planned: IHumanWalkPlan = requireMotionValue(planHumanWalk(
       motionActionContext(body, {}, { seed: "short" }),
       short,
     ));

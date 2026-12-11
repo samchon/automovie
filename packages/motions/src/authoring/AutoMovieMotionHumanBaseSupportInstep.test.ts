@@ -5,6 +5,7 @@ import {
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   AutoMovieHumanoidSocket,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanBase,
@@ -70,7 +71,7 @@ describe("AutoMovieMotionHumanBase.support instep", () => {
     ] as const)
       assert.ok(support(left).success, `${left.effector.point ?? "sole"} bears`);
 
-    const refused = readMotionFinding(support({
+    const refused: IAutoMovieMotionError = readMotionFinding(support({
       effector: { type: "foot", side: "left", point: "instep" },
       target: floor("instepLeft"),
     }));

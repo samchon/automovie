@@ -29,17 +29,17 @@ export function prepareHumanCrouchedTravel(
     pace,
     ...route
   }: AutoMovieMotionHumanLocomotion.ICrouchWalk = context.params;
-  const lowered = admitHumanNumericRange("pelvis", pelvis, {
+  const lowered: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("pelvis", pelvis, {
     kind: "range", minimum: null, maximum: 0, open: "maximum", unit: "hip heights",
   });
   if (!lowered.success) return lowered;
-  const clock = prepareHumanTravelClock(
+  const clock: ReturnType<typeof prepareHumanTravelClock> = prepareHumanTravelClock(
     context,
     context.params,
   );
   if (!clock.success) return clock;
-  const phases = clock.value;
-  const travel = AutoMovieMotionHumanBase.travel(context, {
+  const phases: typeof clock.value = clock.value;
+  const travel: ReturnType<typeof AutoMovieMotionHumanBase.travel> = AutoMovieMotionHumanBase.travel(context, {
     ...route,
     pace: pace ?? "slow",
     gait: { bob: { mean: pelvis, amplitude: 0 } },

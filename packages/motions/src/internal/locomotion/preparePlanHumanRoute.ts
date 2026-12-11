@@ -20,21 +20,21 @@ export function preparePlanHumanRoute(
   props: IAutoMovieMotionHumanBase.IRouteMeasure,
 ): (t: number, on: (first: number) => number) => IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> {
   if (props.pass === undefined) {
-    const routed = prepareRouted(context, props);
+    const routed: ReturnType<typeof prepareRouted> = prepareRouted(context, props);
     return (t: number): IAutoMovieResult<readonly IPlannedHumanRouteLeg[], IAutoMovieMotionError, readonly IPlannedHumanRouteLeg[] | null> => {
-      const walked = routed(t);
+      const walked: ReturnType<typeof routed> = routed(t);
       if (!walked.success && walked.value === null) return { ...walked, value: null };
       return { ...walked, value: [{ plan: walked.value!, complete: walked.success }] };
     };
   }
-  const toPass = prepareRouted(context, {
+  const toPass: ReturnType<typeof prepareRouted> = prepareRouted(context, {
     ...props,
     target: props.pass,
   });
   const { via: _via, pass: _pass, ...rest }: IAutoMovieMotionHumanBase.IRouteMeasure =
     props;
   return (t, on) => {
-    const first = toPass(t);
+    const first: ReturnType<typeof toPass> = toPass(t);
     if (!first.success)
       return {
         ...first,
@@ -44,10 +44,10 @@ export function preparePlanHumanRoute(
       ...rest,
       stance: first.value.posture(first.value.end),
     };
-    const opening = t + on(first.value.end);
-    const next = readHumanValidation(context, () => prepareRouted(context, onward)(opening), opening);
-    const second = next.success ? next.value : next;
-    const warnings = [...(first.warnings ?? []), ...(second.warnings ?? [])];
+    const opening: number = t + on(first.value.end);
+    const next: IAutoMovieResult<ReturnType<ReturnType<typeof prepareRouted>>, IAutoMovieMotionError, null> = readHumanValidation(context, () => prepareRouted(context, onward)(opening), opening);
+    const second: ReturnType<ReturnType<typeof prepareRouted>> = next.success ? next.value : next;
+    const warnings: IAutoMovieMotionError[] = [...(first.warnings ?? []), ...(second.warnings ?? [])];
     const value: IPlannedHumanRouteLeg[] = [{ plan: first.value, complete: true }];
     if (second.value !== null) value.push({ plan: second.value, complete: second.success });
     return {

@@ -20,7 +20,7 @@ import { walkCuts } from "../locomotion/walkCuts";
 export function prepareHumanApproachAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const walk = AutoMovieMotionHumanStep.approach(context, context.params);
+  const walk: ReturnType<typeof AutoMovieMotionHumanStep.approach> = AutoMovieMotionHumanStep.approach(context, context.params);
   if (!walk.success && walk.value === null) return { ...walk, value: null };
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {

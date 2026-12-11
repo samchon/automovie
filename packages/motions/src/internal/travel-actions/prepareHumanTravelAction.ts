@@ -20,12 +20,12 @@ import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction
 export function prepareHumanTravelAction(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.ITravel>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const clock = prepareHumanTravelClock(context, context.params);
+  const clock: ReturnType<typeof prepareHumanTravelClock> = prepareHumanTravelClock(context, context.params);
   if (!clock.success) return clock;
-  const phases = clock.value;
+  const phases: typeof clock.value = clock.value;
   const { seconds: _seconds, wait: _wait, hold: _hold, ...request }: AutoMovieMotionHumanLocomotion.ITravel =
     context.params;
-  const travel = AutoMovieMotionHumanStep.locomote(context, {
+  const travel: ReturnType<typeof AutoMovieMotionHumanStep.locomote> = AutoMovieMotionHumanStep.locomote(context, {
     ...request,
     phases,
     start: "move",

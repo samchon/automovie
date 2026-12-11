@@ -15,7 +15,7 @@ export function orderHumanKeyedSelfSupports(
   const ordered = new Set<IHumanKeyedSelfSupport>();
   const waiting = new Set<IHumanKeyedSelfSupport>();
   for (const contact of contacts) {
-    const failed = place(contact);
+    const failed: ReturnType<typeof place> = place(contact);
     if (failed !== undefined) return failed;
   }
   return { success: true, value: [...ordered] };
@@ -32,7 +32,7 @@ export function orderHumanKeyedSelfSupports(
       if (other.limb === contact.limb)
         return parameter(context, axis, contact.limb, "the same limb has overlapping relative goals", "place the limb on one goal at a time", Math.max(contact.start, other.start));
       if (other.limb === contact.owner) {
-        const failed = place(other);
+        const failed: ReturnType<typeof place> = place(other);
         if (failed !== undefined) return failed;
       }
     }

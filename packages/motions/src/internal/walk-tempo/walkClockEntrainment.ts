@@ -35,11 +35,11 @@ export function walkClockEntrainment(
   if (!entrained.success) return entrained;
   const times: number[] | null = entrained.value;
   if (times === null) return { ...entrained, value: null };
-  const placed = walkTempoEntrainment(
+  const placed: ReturnType<typeof walkTempoEntrainment> = walkTempoEntrainment(
     context,
     strikes,
     times.map((time: number): number => time - context.offset),
   );
-  const warnings = [...(entrained.warnings ?? []), ...(placed.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(entrained.warnings ?? []), ...(placed.warnings ?? [])];
   return { ...placed, value: placed.value ?? null, ...(warnings.length === 0 ? {} : { warnings }) };
 }

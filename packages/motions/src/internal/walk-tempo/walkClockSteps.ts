@@ -37,7 +37,7 @@ export function walkClockSteps(
   const travel: IAutoMovieMotionHumanWalkSteps.IInput["travel"] =
     input.travel;
   if (travel === undefined || context.params.cadence === undefined) {
-    const nominal = planWalkSteps(context, input, undefined, undefined, lead);
+    const nominal: ReturnType<typeof planWalkSteps> = planWalkSteps(context, input, undefined, undefined, lead);
     return nominal.success ? { ...nominal, value: { plan: nominal.value } } : nominal;
   }
 
@@ -65,7 +65,7 @@ export function walkClockSteps(
     previous = { input: props, stance };
     return stance;
   };
-  const nominal = planWalkSteps(
+  const nominal: ReturnType<typeof planWalkSteps> = planWalkSteps(
     context,
     input,
     undefined,
@@ -77,19 +77,19 @@ export function walkClockSteps(
   let plan: IWalkStepsPlanResult = nominal.value;
   const opening: IWalkStepsOpening = plan.opening;
   for (;;) {
-    const entrained = walkClockEntrainment(context, {
+    const entrained: ReturnType<typeof walkClockEntrainment> = walkClockEntrainment(context, {
       end: plan.end,
       events: walkWindowsEvents(plan),
     });
     if (!entrained.success) return { ...entrained, value: { plan, clock: null } };
-    const clock = entrained.value;
+    const clock: typeof entrained.value = entrained.value;
     if (clock === null) return { ...entrained, value: { plan, clock } };
 
     // Footprints and pelvis both read the station in film seconds. Fit
     // again if a different strike closes the new plan. The fixed opening
     // and step period keep the shared prefix of each clock identical.
     const start: number = clock.toFilm(opening.end);
-    const fitted = planWalkSteps(
+    const fitted: ReturnType<typeof planWalkSteps> = planWalkSteps(
       context,
       {
         ...input,
@@ -101,7 +101,7 @@ export function walkClockSteps(
       undefined,
       fitStance,
     );
-    const warnings = [...(entrained.warnings ?? []), ...(fitted.warnings ?? [])];
+    const warnings: IAutoMovieMotionError[] = [...(entrained.warnings ?? []), ...(fitted.warnings ?? [])];
     if (!fitted.success)
       return { ...fitted, value: { plan, clock: null }, ...(warnings.length === 0 ? {} : { warnings }) };
     if (fitted.value.end === plan.end)

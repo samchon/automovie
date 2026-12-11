@@ -41,7 +41,7 @@ export function prepareNavigationPrefix(
   while (upper - lower > AutoMovieEngineFilmTolerance.SITE) {
     const middle: number = lower + (upper - lower) / 2;
     if (!(lower < middle && middle < upper)) break;
-    const next = prepare(at(middle));
+    const next: ReturnType<typeof prepare> = prepare(at(middle));
     if (next.success && next.value.end <= available) {
       fitted = next;
       lower = middle;

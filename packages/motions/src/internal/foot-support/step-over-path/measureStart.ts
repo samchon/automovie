@@ -23,7 +23,7 @@ export function measureStart(
   const { body, entry } = context;
   const { yaw } = entry.posture;
   const m = body.measure;
-  const height = admitHumanNumericRange("obstacle", obstacle.height, {
+  const height: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("obstacle", obstacle.height, {
     kind: "range", minimum: 0, maximum: HIGH * m.hipHeight, unit: "m",
   });
   if (!height.success)

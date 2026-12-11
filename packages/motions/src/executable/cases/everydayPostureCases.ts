@@ -142,7 +142,7 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
         name: "stand",
         params: { hold: 0.1 },
         template: (context) => {
-          const measure = AutoMovieMotionHumanStep.measureOver(context, { obstacle: kerb.subject });
+          const measure: ReturnType<typeof AutoMovieMotionHumanStep.measureOver> = AutoMovieMotionHumanStep.measureOver(context, { obstacle: kerb.subject });
           if (!measure.success) return measure;
           const { standOff } = measure.value;
           const room: number = Math.min(AutoMovieEngineFilmTolerance.SITE, (standOff.maximum - standOff.minimum) / 2);

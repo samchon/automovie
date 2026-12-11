@@ -8,6 +8,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieRigidTransform,
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionError,
@@ -86,7 +87,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const keys: IPreferred[] = [];
   let prior: number = -Infinity;
   for (const [i, key] of (props.keys ?? []).entries()) {
-    const timing = readHumanValidation(context, () => props.phases.time(key.time));
+    const timing: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, () => props.phases.time(key.time));
     if (!timing.success) {
       errors.push(...timing.errors);
       continue;
@@ -104,7 +105,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   }
   const contacts: IHumanKeyedSupportContact[] = [];
   for (const [index, contact] of props.contacts.entries()) {
-    const prepared = readHumanValidation(context, () =>
+    const prepared: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSupportContact>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       prepareHumanKeyedSupportContact(context, props.phases, contact, index));
     if (!prepared.success) errors.push(...prepared.errors);
     else if (!prepared.value.success) errors.push(...prepared.value.errors);
@@ -112,19 +113,19 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   }
   const relativeContacts: IHumanKeyedSelfSupport[] = [];
   for (const [index, contact] of (props.selfContacts ?? []).entries()) {
-    const prepared = readHumanValidation(context, () =>
+    const prepared: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSelfSupport>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       prepareHumanKeyedSelfSupport(context, props.phases, contact, index));
     if (!prepared.success) errors.push(...prepared.errors);
     else if (!prepared.value.success) errors.push(...prepared.value.errors);
     else relativeContacts.push(prepared.value.value);
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const ordered = orderHumanKeyedSelfSupports(context, relativeContacts);
+  const ordered: ReturnType<typeof orderHumanKeyedSelfSupports> = orderHumanKeyedSelfSupports(context, relativeContacts);
   if (!ordered.success) return ordered;
-  const selfContacts = ordered.value;
+  const selfContacts: readonly IHumanKeyedSelfSupport[] = ordered.value;
   for (const contact of contacts) {
     if (contact.friction === undefined) continue;
-    const frame = contact.fixed ? contact.at(contact.start) : undefined;
+    const frame: IAutoMovieRigidTransform | undefined = contact.fixed ? contact.at(contact.start) : undefined;
     if (props.balance === "free" || frame === undefined ||
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12) {
       errors.push(...humanValidationFailure(context, [{
@@ -150,7 +151,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const phases: readonly number[] = [...boundaries].sort(
     (a: number, b: number): number => a - b,
   );
-  const preparedFlights = prepareFlights(
+  const preparedFlights: ReturnType<typeof prepareFlights> = prepareFlights(
     context,
     props.phases,
     props.flights ?? [],
@@ -242,7 +243,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   let stated: IPreferred | undefined;
   const posed: IKey[] = [];
   for (const time of times) {
-    const fitted = readHumanValidation(context, () => fitKey(time), time);
+    const fitted: IAutoMovieResult<ReturnType<typeof fitKey>, IAutoMovieMotionError, null> = readHumanValidation(context, () => fitKey(time), time);
     if (!fitted.success) errors.push(...fitted.errors);
     else if (!fitted.value.success) errors.push(...fitted.value.errors);
     else posed.push(fitted.value.value);
@@ -507,7 +508,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       flown: { ...flown, velocity: { x: rate("x"), y: flown.velocity.y, z: rate("z") } },
     };
   });
-  const keyedTracks = readHumanValidation(context, () => tracks(keyed, end));
+  const keyedTracks: IAutoMovieResult<ReturnType<typeof tracks>, IAutoMovieMotionError, null> = readHumanValidation(context, () => tracks(keyed, end));
   if (!keyedTracks.success) {
     // Only the arc's vertical rate is held against a stance: inside a flight
     // the parabola's keyed spans are monotone, and the horizontal junctions
@@ -559,7 +560,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       const side: AutoMovieHumanSide = contact.window.part === "leftFoot" ? "left" : "right";
       const goalAt: ReturnType<typeof prepareHumanLegGoalAt> = legGoals[side];
       const within: readonly IKey[] = bearingKeys(contact);
-      const plantedTrack = readHumanValidation(context, (): IAutoMovieMotionHumanPreparedTrack => {
+      const plantedTrack: IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanPreparedTrack => {
         if (contact.window.kind === "pivot")
           return prepareHumanKeyedSupportPivot(context, contact, within, (key) => resolve(key.posture).pose, frames);
         const foot: IAutoMovieResolvedBone = frames(
@@ -603,7 +604,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       (contact.window.kind === "bear" || contact.window.kind === "grip") &&
       (contact.window.part === "leftHand" || contact.window.part === "rightHand")
     ) {
-      const heldTrack = readHumanValidation(context, () =>
+      const heldTrack: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSupportHand>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
         prepareHumanKeyedSupportHand(context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames),
         contact.start,
       );
@@ -613,7 +614,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   }
   for (const contact of selfContacts) {
     if (contact.start === contact.end) continue;
-    const relativeTrack = readHumanValidation(context, () =>
+    const relativeTrack: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSelfSupportTrack>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       prepareHumanKeyedSelfSupportTrack(
         context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames,
       ), contact.start,

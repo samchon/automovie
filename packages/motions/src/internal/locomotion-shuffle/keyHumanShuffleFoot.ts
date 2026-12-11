@@ -38,7 +38,7 @@ export function keyHumanShuffleFoot(
     const span: number = end - start;
     const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
       prepareSwing(index);
-    const prepared = prepareHumanPathKeys(
+    const prepared: ReturnType<typeof prepareHumanPathKeys> = prepareHumanPathKeys(
       (t: number): IAutoMovieRigidTransform => {
         const foot: IAutoMovieMotionHumanFoot.IPlacement = swing(
           (t - start) / span,
@@ -58,7 +58,7 @@ export function keyHumanShuffleFoot(
       keys.push({ type, time, ankle: point, rotation });
     }
   }
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
     ? { success: true, value: keys, ...notes }
     : { success: false, value: null, errors, ...notes };

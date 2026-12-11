@@ -50,6 +50,7 @@ import { still } from "./prepare-step-board/still";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanWindow } from "../action-admission/IHumanWindow";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in
@@ -63,7 +64,7 @@ export function prepareStepBoard<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IBoard<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases }: typeof props = props;
-  const beats = readHumanValidation(context, () => ({
+  const beats: IAutoMovieResult<IHumanWindow & { leadOn: number }, IAutoMovieMotionError, null> = readHumanValidation(context, () => ({
     start: phases.time(props.start),
     leadOn: phases.time(props.time),
     end: phases.time(props.end),
@@ -76,9 +77,9 @@ export function prepareStepBoard<Instant extends string>(
       reason: "the leading landing must follow the first lift and precede the trailing landing",
       fix: "order start, time and end within the phases",
     }], start);
-  const based = admitHumanEntryBase(context, ["standing"]);
+  const based: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!based.success) return based;
-  const planted = admitHumanEntryPlanted(context);
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const clearance = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.clearance",
@@ -116,15 +117,15 @@ export function prepareStepBoard<Instant extends string>(
   }
   function destination(side: AutoMovieHumanSide): IAutoMovieResult<IBoardFrame, IAutoMovieMotionError, null> {
     const target: IAutoMovieMotionFrameTarget = props.onto[side];
-    const support = boardSupport(context, target, side);
+    const support: ReturnType<typeof boardSupport> = boardSupport(context, target, side);
     return support.success
       ? readHumanValidation(context, () => bind(target, support.value))
       : support;
   }
-  const leftFrom = source("left");
-  const rightFrom = source("right");
-  const leftOnto = destination("left");
-  const rightOnto = destination("right");
+  const leftFrom: ReturnType<typeof source> = source("left");
+  const rightFrom: ReturnType<typeof source> = source("right");
+  const leftOnto: ReturnType<typeof destination> = destination("left");
+  const rightOnto: ReturnType<typeof destination> = destination("right");
   if (!leftFrom.success || !rightFrom.success || !leftOnto.success || !rightOnto.success)
     return {
       success: false,
@@ -224,7 +225,7 @@ export function prepareStepBoard<Instant extends string>(
       sourcePose.position,
       landing,
     );
-    const reached = assertReach(context, side, span, maxStep, land, landing);
+    const reached: ReturnType<typeof assertReach> = assertReach(context, side, span, maxStep, land, landing);
     if (!reached.success) return reached;
     const rise: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(inDestination.position, finish.position)(
       0.5,
@@ -287,14 +288,14 @@ export function prepareStepBoard<Instant extends string>(
       }),
     ] };
   }
-  const leadTrack = step(
+  const leadTrack: ReturnType<typeof step> = step(
     lead,
     start,
     leadOn,
     leadingLaunch,
     landAtLead,
   );
-  const trailTrack = step(
+  const trailTrack: ReturnType<typeof step> = step(
     trail,
     trailOff,
     end,
@@ -393,7 +394,7 @@ export function prepareStepBoard<Instant extends string>(
   for (const side of ["left", "right"] as const) {
     const target = props.hands?.[side];
     if (target === undefined) continue;
-    const grip = AutoMovieMotionHumanGrip.on(
+    const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
         { ...context, beneath: [...(context.beneath ?? []), base] },
         {
           phases,
@@ -408,8 +409,8 @@ export function prepareStepBoard<Instant extends string>(
     if (grip.success) grips.push(grip.value);
     else errors.push(...grip.errors);
   }
-  const value = grips.length === 0 ? base : joinHumanParts([base, ...grips]);
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const value: IAutoMovieMotionHumanPreparedPart = grips.length === 0 ? base : joinHumanParts([base, ...grips]);
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
     ? { success: true, value, ...notes }
     : { success: false, value, errors, ...notes };

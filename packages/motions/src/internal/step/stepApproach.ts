@@ -19,9 +19,9 @@ export function stepApproach(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanApproach.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanStep.IGaitPart, IAutoMovieMotionError, IAutoMovieMotionHumanStep.IGaitPart | null> {
-  const read = readHumanValidation(context, () => planWalkApproach({ ...context, params: props }));
+  const read: IAutoMovieResult<ReturnType<typeof planWalkApproach>, IAutoMovieMotionError, null> = readHumanValidation(context, () => planWalkApproach({ ...context, params: props }));
   if (!read.success) return read;
-  const walked = read.value;
+  const walked: ReturnType<typeof planWalkApproach> = read.value;
   if (!walked.success && walked.value === null) return { ...walked, value: null };
   const plan: IHumanPlan = planHumanAction(walked.value!, context);
   return { ...walked, value: { ...prepareHumanPlan(plan), end: plan.end } };

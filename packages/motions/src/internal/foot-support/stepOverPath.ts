@@ -52,7 +52,7 @@ export function stepOverPath(
   );
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
-  const measured = measureStart(context, obstacle, lead);
+  const measured: ReturnType<typeof measureStart> = measureStart(context, obstacle, lead);
   if (!measured.success) return measured;
   const { feet, origin, framed, leg, heelRoom, farthestLanding: farthest, standOff } = measured.value;
   const { minimum: toes, actual: near } = standOff;

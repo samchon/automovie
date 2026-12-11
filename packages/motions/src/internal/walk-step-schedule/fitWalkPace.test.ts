@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
 
 import type { IWalkPace } from "./IWalkPace";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -13,7 +13,7 @@ const PROPS: IAutoMovieMotionHumanWalkPace.IProps = {
   ratio: 0.4,
   period: (t: number): number => t,
 };
-const CONTEXT = { subject: "walker", offset: 0 };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { subject: "walker", offset: 0 };
 
 test("takes the fewest steps whose cruising step is within the longest", () => {
   const pace: IWalkPace = requireMotionValue(fitWalkPace(CONTEXT, PROPS, 0.8));

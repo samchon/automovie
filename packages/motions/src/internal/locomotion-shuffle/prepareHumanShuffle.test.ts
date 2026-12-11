@@ -7,6 +7,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanShuffle } from "./prepareHumanShuffle";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
 describe("prepareHumanShuffle", () => {
   test("builds root and leg tracks, ground plant windows, and numbered step events for consecutive shuffle steps", async () => {
@@ -21,7 +22,7 @@ describe("prepareHumanShuffle", () => {
       names: { start: "lift" },
     });
 
-    const part = requireMotionValue(prepareHumanShuffle(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareHumanShuffle(
       ctx,
       {
         phases,

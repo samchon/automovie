@@ -30,6 +30,7 @@ import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack"
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanWindow } from "../action-admission/IHumanWindow";
 
 /**
  * Bring the whole body into a given posture over a window, in a frame that
@@ -40,7 +41,7 @@ export function baseSettle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISettle<string>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const timing = readHumanValidation(context, () => ({
+  const timing: IAutoMovieResult<IHumanWindow, IAutoMovieMotionError, null> = readHumanValidation(context, () => ({
     start: props.phases.time(props.start),
     end: props.phases.time(props.end),
   }));
@@ -66,7 +67,7 @@ export function baseSettle(
   function prepare(start: number, end: number): IAutoMovieMotionHumanPreparedPart {
     const last: number = props.phases.end;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const frame = prepareExternalHumanFrame(context, props.frame);
+    const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(context, props.frame);
     const opening: IAutoMovieMotionFrameSample | undefined =
       start === 0 ? frame.sample(start) : undefined;
     const reference: IAutoMovieRigidTransform =

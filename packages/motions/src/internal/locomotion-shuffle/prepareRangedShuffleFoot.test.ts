@@ -54,7 +54,7 @@ describe("prepareRangedShuffleFoot", () => {
         { type: "stop", time: 0.8, ankle: foot.ankle, rotation: foot.rotation },
       ],
     });
-    const ranged = requireMotionValue(prepareRangedShuffleFoot(ctx, "left", root, swungNominal, [
+    const ranged: NonNullable<ReturnType<typeof prepareRangedShuffleFoot>["value"]> = requireMotionValue(prepareRangedShuffleFoot(ctx, "left", root, swungNominal, [
       { start: 0.1, end: 0.7 },
     ]));
     const read = prepareReadPreparedLimbFrame(ranged);

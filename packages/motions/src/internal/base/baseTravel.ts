@@ -20,11 +20,11 @@ export function baseTravel<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const entered = admitExpectedHumanBase(context, "standing");
+  const entered: ReturnType<typeof admitExpectedHumanBase> = admitExpectedHumanBase(context, "standing");
   if (!entered.success) return entered;
-  const prepared = readHumanValidation(context, () => planHumanTravel(context, props));
+  const prepared: IAutoMovieResult<ReturnType<typeof planHumanTravel<Instant>>, IAutoMovieMotionError, null> = readHumanValidation(context, () => planHumanTravel(context, props));
   if (!prepared.success) return prepared;
-  const plan = prepared.value;
+  const plan: ReturnType<typeof planHumanTravel<Instant>> = prepared.value;
   if (!plan.success && plan.value === null) return { ...plan, value: null };
   return { ...plan, value: prepareHumanPlan(plan.value!) };
 }

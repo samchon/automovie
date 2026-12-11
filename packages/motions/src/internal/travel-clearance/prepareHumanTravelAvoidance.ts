@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieErrorRange,
   IAutoMovieCrowdAgent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -46,15 +47,15 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
   // Add a provisional passing margin of 12 cm beyond each shoulder.
   const margin: number = 0.12;
   const radius: number = avoid.clearance ?? shoulderRadius({ body }) + margin;
-  const positiveRadius = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" } as const;
-  const personal = admitHumanNumericRange("avoid.clearance", radius, positiveRadius);
+  const positiveRadius: IAutoMovieErrorRange = { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m" } as const;
+  const personal: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("avoid.clearance", radius, positiveRadius);
   if (!personal.success) return personal;
   // The prepared pelvis oscillates to either side of the footstep centreline.
   // Reserve its maximum sway in a route proposed to clear an obstacle.
   const steeringRadius: number = radius + WALK_ROOT_SWAY * body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP;
   const obstacles: IHumanTravelObstacle[] = [];
   for (const [i, obstacle] of (avoid.obstacles ?? []).entries()) {
-    const size = admitHumanNumericRange(`avoid.obstacles[${i}].radius`, obstacle.radius, positiveRadius);
+    const size: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange(`avoid.obstacles[${i}].radius`, obstacle.radius, positiveRadius);
     if (!size.success) return size;
     obstacles.push(prepareHumanTravelDisc(
       `obstacle ${i + 1}`, obstacle.radius, (): IAutoMovieVector3 => obstacle.at,
@@ -89,19 +90,19 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
     ): IAutoMovieResult<Plan, IAutoMovieMotionError, Plan | Fallback> {
       let best: IShownTravelPlan<Plan> | undefined;
       let witness: IHumanTravelClearance;
-      const nominal = prepare(context);
+      const nominal: IAutoMovieResult<Plan, IAutoMovieMotionError, Fallback> = prepare(context);
       if (nominal.success) {
-        const measured = measure(read(nominal.value));
+        const measured: ReturnType<typeof measure> = measure(read(nominal.value));
         if (!measured.success) return { ...measured, value: nominal.value };
-        const shown = measured.value;
+        const shown: IHumanTravelClearance | undefined = measured.value;
         if (shown === undefined || shown.gap >= 0) return nominal;
         best = { result: nominal, shown };
         witness = shown;
       } else {
         if (nominal.errors[0]?.axis !== "path") return nominal;
-        const measured = clearance(path);
+        const measured: ReturnType<typeof clearance> = clearance(path);
         if (!measured.success) return nominal;
-        const collision = measured.value;
+        const collision: IHumanTravelClearance | undefined = measured.value;
         if (collision === undefined || collision.gap >= 0) return nominal;
         witness = collision;
       }
@@ -109,11 +110,11 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
         const route: IAutoMovieMotionHumanActionContext<P> = {
           ...context, params: { ...params, via },
         };
-        const result = prepare(route);
+        const result: IAutoMovieResult<Plan, IAutoMovieMotionError, Fallback> = prepare(route);
         if (!result.success) continue;
-        const measured = measure(read(result.value));
+        const measured: ReturnType<typeof measure> = measure(read(result.value));
         if (!measured.success) continue;
-        const shown = measured.value;
+        const shown: IHumanTravelClearance | undefined = measured.value;
         if (shown === undefined || shown.gap >= 0) return result;
         if (best === undefined || shown.gap > best.shown.gap)
           best = { result, shown };
@@ -173,7 +174,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       ).slice(1, -1);
       for (const via of [marks, ...(marks.length < traced.length - 2 ? [traced.slice(1, -1)] : [])]) {
         const routed: IWalkPath = prepareWalkPath([from, ...via, params.to]);
-        const measured = clearance(routed);
+        const measured: ReturnType<typeof clearance> = clearance(routed);
         if (measured.success && measured.value !== undefined) candidates.push({ via, gap: measured.value.gap });
       }
     }

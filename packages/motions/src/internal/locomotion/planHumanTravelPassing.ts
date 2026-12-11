@@ -35,7 +35,7 @@ export function planHumanTravelPassing<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const at: number = props.phases.time(pass.time);
   const end: number = props.phases.time(props.end);
-  const walks = preparePlanHumanRoute(context, {
+  const walks: ReturnType<ReturnType<typeof preparePlanHumanRoute>> = preparePlanHumanRoute(context, {
     ...props,
     pass: pass.target,
   })(start, (): number => at - start);
@@ -46,7 +46,7 @@ export function planHumanTravelPassing<Instant extends string>(
   const one: number = first.end;
   const duration: number = props.phases.end;
   if (at - start < one - 1e-9) {
-    const timing = humanValidationFailure(context, [{
+    const timing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = humanValidationFailure(context, [{
       kind: "parameter",
       axis: "pass.at",
       value: pass.time,
@@ -66,7 +66,7 @@ export function planHumanTravelPassing<Instant extends string>(
   const second: IHumanPlan = secondLeg.plan;
   const two: number = second.end;
   if (end - at < two - 1e-9) {
-    const timing = humanValidationFailure(context, [{
+    const timing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = humanValidationFailure(context, [{
       kind: "parameter",
       axis: "to",
       value: props.end,

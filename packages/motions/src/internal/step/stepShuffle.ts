@@ -17,7 +17,7 @@ export function stepShuffle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  const shuffled = stepShuffleResult(context, props);
+  const shuffled: ReturnType<typeof stepShuffleResult> = stepShuffleResult(context, props);
   for (const warning of shuffled.warnings ?? []) context.notice?.(warning);
   return requireHumanValidation(shuffled);
 }

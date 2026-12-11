@@ -13,13 +13,14 @@ import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { prepareHumanWalk } from "./prepareHumanWalk";
 import { LEAST } from "./prepare-human-walk/LEAST";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 
 describe("prepareHumanWalkFootTracks", async () => {
   const body = await humanFixtureBody("m-average");
 
   test("carries a moving toe-off into the first swing key for both feet", () => {
     const context = motionActionContext(body, {});
-    const plan = requireMotionValue(planHumanWalk(context, {
+    const plan: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, {
       mode: "walk",
       path: [{ x: 0, y: 0, z: 4 }],
     }));
@@ -55,7 +56,7 @@ describe("prepareHumanWalkFootTracks", async () => {
 
   test("keeps every swinging ankle within the leg's reach of the displayed hip", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const plan = requireMotionValue(planHumanWalk(context, {
+    const plan: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, {
       mode: "walk",
       speed: "fast",
       path: [{ x: 0, y: 0, z: 4 }],

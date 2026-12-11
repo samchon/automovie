@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBaseClimbRope,
@@ -103,7 +104,7 @@ export async function ropeFixture() {
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "course", length: 7, fixed: true, event: false }],
     });
-    const part = requireMotionValue(AutoMovieMotionHumanBase.climb(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.climb(context, {
       route: climb,
       phases,
       start: "start",

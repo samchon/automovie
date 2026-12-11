@@ -45,7 +45,7 @@ export function prepareRangedShuffleFoot(
     ]),
   ].sort((a: number, b: number): number => a - b);
   let changed: boolean = false;
-  const path = prepareHumanPathKeys(
+  const path: ReturnType<typeof prepareHumanPathKeys> = prepareHumanPathKeys(
     (time: number): IAutoMovieRigidTransform => {
       const frame: IAutoMovieRigidTransform = read(time);
       const window: IHumanShuffleSpan | undefined = active(time);

@@ -17,6 +17,8 @@ import type { IDOUBLEItem } from "./IDOUBLEItem";
 import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import { walkStationResolve } from "./walkStationResolve";
 import { walkWalking } from "./walkWalking";
+import type { IPreparedWalkStation } from "./IPreparedWalkStation";
+import type { IResolvedWalkStation } from "./IResolvedWalkStation";
 
 /**
  * A march: the drill step at the drill cadence, the arms swung straight.
@@ -31,7 +33,7 @@ export const humanGaitMarch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
 
       // The cadence and the drill step: the regulation's time, or the beat track's period when the march keeps step to one.
       const drill: IDOUBLEItem = requireHumanValidation(HumanGaitRegulated(context, context.params));
-      const timed =
+      const timed: ReturnType<typeof walkCadenceBeats> | undefined =
         context.params.cadence === undefined
           ? undefined
           : walkCadenceBeats(context, context.params.cadence);
@@ -41,9 +43,9 @@ export const humanGaitMarch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
         beats.length < 2 ? drill.cadence : 60 / walkCadencePeriod(beats);
 
       // The whole number of steps nearest the way in drill steps, taken at the cadence: the step and the speed follow from them. A march keeping station takes as many steps as the cadence fits in the station's span, and the step gives.
-      const resolved = requireHumanValidation(walkStationResolve(context));
+      const resolved: IResolvedWalkStation<IAutoMovieMotionHumanGait.IMarch> = requireHumanValidation(walkStationResolve(context));
       const way: number = HumanGaitDistance(resolved.context);
-      const station = resolved.station;
+      const station: IPreparedWalkStation | undefined = resolved.station;
       const count: number =
         station === undefined
           ? Math.max(2, Math.round(way / drill.step))

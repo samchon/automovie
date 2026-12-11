@@ -11,6 +11,7 @@ import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import { walkClock } from "./walkClock";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IWalkStationPlan } from "./IWalkStationPlan";
 
 type Context = IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanWalkParams, "pace">>;
 
@@ -55,7 +56,7 @@ describe("walkClock", () => {
       toFilm: (t: number): number => t + 1,
       toPlan: (t: number): number => t - 1,
     };
-    const timed = requireMotionValue(walkClock(CONTEXT, PLAN, CALLED, late));
+    const timed: IWalkStationPlan = requireMotionValue(walkClock(CONTEXT, PLAN, CALLED, late));
     assert.deepEqual(
       timed.events.map(({ time }) => time),
       [1.5, 2.5, 3.5],

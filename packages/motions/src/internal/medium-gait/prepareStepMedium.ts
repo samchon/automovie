@@ -64,7 +64,7 @@ export function prepareStepMedium(
     }
     const maximum: number = medium.type === "water" ? measure.shoulderHeight
       : medium.type === "ice" ? 0 : measure.shank;
-    const admitted = admitHumanNumericRange("medium.depth", medium.depth, {
+    const admitted: IAutoMovieResult<number, IAutoMovieMotionError, null> = admitHumanNumericRange("medium.depth", medium.depth, {
       kind: "range", minimum: 0, maximum, unit: "m",
     });
     if (!admitted.success) errors.push(...admitted.errors);

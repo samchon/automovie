@@ -43,7 +43,7 @@ export function prepareHumanShuffle<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const planned = readHumanValidation(context, () => planHumanShuffle(context, props, clearance));
+  const planned: IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> = readHumanValidation(context, () => planHumanShuffle(context, props, clearance));
   if (!planned.success) return planned;
   const shuffle: IHumanShuffle = planned.value;
   const errors: IAutoMovieMotionError[] = [];
@@ -75,14 +75,14 @@ export function prepareHumanShuffle<Instant extends string>(
   const legs: IAutoMovieMotionHumanPreparedLimb[] = [];
   for (const { side, windows } of feetWindows) {
     if (windows.length === 0 && !context.entry.feet[side].planted) continue;
-    const keyed = windows.length === 0
+    const keyed: ReturnType<typeof keyHumanShuffleFoot> | undefined = windows.length === 0
       ? undefined : keyHumanShuffleFoot(context.body, shuffle, feet, side, windows);
     warnings.push(...(keyed?.warnings ?? []));
     if (keyed?.success === false) {
       errors.push(...keyed.errors);
       continue;
     }
-    const track = readHumanValidation(context, () =>
+    const track: IAutoMovieResult<ReturnType<typeof prepareHumanLegTrack>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
       prepareHumanLegTrack(context, {
         side,
         keys: keyed?.value ?? [{
@@ -98,7 +98,7 @@ export function prepareHumanShuffle<Instant extends string>(
     else errors.push(...track.errors);
   }
   if (errors.length !== 0) return failure(errors);
-  const initial = prepareHumanShuffleRoot(
+  const initial: ReturnType<typeof prepareHumanShuffleRoot> = prepareHumanShuffleRoot(
     context,
     shuffle,
     legs,
@@ -115,7 +115,7 @@ export function prepareHumanShuffle<Instant extends string>(
       ranged.push(leg);
       continue;
     }
-    const fitted = prepareRangedShuffleFoot(context, side, initial.value, leg, windows);
+    const fitted: ReturnType<typeof prepareRangedShuffleFoot> = prepareRangedShuffleFoot(context, side, initial.value, leg, windows);
     warnings.push(...(fitted.warnings ?? []));
     if (fitted.success) ranged.push(fitted.value);
     else errors.push(...fitted.errors);
@@ -124,7 +124,7 @@ export function prepareHumanShuffle<Instant extends string>(
   const changed: boolean = ranged.some(
     (leg, index): boolean => leg !== legs[index],
   );
-  const fittedRoot = changed
+  const fittedRoot: ReturnType<typeof prepareHumanShuffleRoot> = changed
     ? prepareHumanShuffleRoot(context, shuffle, legs, feetWindows, ranged)
     : initial;
   if (!fittedRoot.success) return failure(fittedRoot.errors);
@@ -150,7 +150,7 @@ export function prepareHumanShuffle<Instant extends string>(
     shuffle.pivot === undefined
       ? undefined
       : humanFootPitch(shuffle.entry[shuffle.pivot].rotation);
-  const value = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       root,
       ...tracks,

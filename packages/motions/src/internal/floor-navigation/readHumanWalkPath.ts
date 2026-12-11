@@ -17,7 +17,7 @@ export function readHumanWalkPath(
   const routed = prepared.value.route(props.from, props.to);
   const warnings = [...(prepared.warnings ?? []), ...(routed.warnings ?? [])];
   const notices = warnings.length === 0 ? {} : { warnings };
-  const attempt = routed.value;
+  const attempt: typeof routed.value = routed.value;
   if (attempt === null || !("route" in attempt)) {
     if (routed.success) throw new Error("An admitted navigation route must supply a placed route.");
     return { success: false, value: attempt, errors: routed.errors, ...notices };

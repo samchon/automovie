@@ -19,7 +19,7 @@ describe("prepareStepMedium", async () => {
   const baseGait = walkWalking(0.25);
 
   test("returns unchanged gait and identity apply when media is empty or travel distance is zero", () => {
-    const empty = requireMotionValue(prepareStepMedium(context, []))(
+    const empty: ReturnType<NonNullable<ReturnType<typeof prepareStepMedium>["value"]>> = requireMotionValue(prepareStepMedium(context, []))(
       baseGait,
       { x: 0, y: 0, z: 0 },
       { x: 0, y: 0, z: 2 },
@@ -27,7 +27,7 @@ describe("prepareStepMedium", async () => {
     assert.equal(empty.gait, baseGait);
     assert.equal(empty.apply, keepStepMediumPlan);
 
-    const zeroDist = requireMotionValue(prepareStepMedium(context, [{ type: "sand", depth: 0.05 }]))(
+    const zeroDist: ReturnType<NonNullable<ReturnType<typeof prepareStepMedium>["value"]>> = requireMotionValue(prepareStepMedium(context, [{ type: "sand", depth: 0.05 }]))(
       baseGait,
       { x: 1, y: 0, z: 1 },
       { x: 1, y: 0, z: 1 },
@@ -37,7 +37,7 @@ describe("prepareStepMedium", async () => {
   });
 
   test("scales Froude number by sand terrain factor (1 / 2.1), raises swing lift by sink depth, and leans into headwind", () => {
-    const sandAndWind = requireMotionValue(prepareStepMedium(context, [
+    const sandAndWind: ReturnType<NonNullable<ReturnType<typeof prepareStepMedium>["value"]>> = requireMotionValue(prepareStepMedium(context, [
       { type: "sand", depth: 0.05 },
       { type: "wind", velocity: { x: 0, y: 0, z: -12 } },
     ]))(baseGait, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 });
@@ -67,7 +67,7 @@ describe("prepareStepMedium", async () => {
   });
 
   test("refuses out-of-range depths and unsupported friction bounds", () => {
-    const invalid = prepareStepMedium(context, [
+    const invalid: ReturnType<typeof prepareStepMedium> = prepareStepMedium(context, [
       { type: "ice", depth: 0.01 },
       { type: "sand", depth: 0.02, friction: 0.4 },
     ]);

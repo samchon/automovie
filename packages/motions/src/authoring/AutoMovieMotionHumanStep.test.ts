@@ -508,13 +508,13 @@ describe("step", () => {
 
     // 2: toward's window.
     const short = window(routed.value.duration - 1e-6);
-    const declined = AutoMovieMotionHumanStep.toward(context, {
+    const declined: ReturnType<typeof AutoMovieMotionHumanStep.toward> = AutoMovieMotionHumanStep.toward(context, {
       ...towardProps,
       phases: short,
     });
     assert.equal(declined.success, false);
     assert.equal(declined.value, null);
-    const tooShort = declined.errors[0];
+    const tooShort: IAutoMovieMotionError | undefined = declined.errors[0];
     assert.ok(tooShort?.kind === "parameter" &&
         tooShort.axis === "end" &&
         tooShort.feasible?.kind === "range" &&
@@ -732,7 +732,7 @@ describe("step", () => {
         goals: [{ effector: hand, target: near }],
         candidates: ["step", "stay"],
       })).candidate === "step", "the candidates' order decides");
-    const uncovered = AutoMovieMotionHumanStep.stance(context, {
+    const uncovered: ReturnType<typeof AutoMovieMotionHumanStep.stance> = AutoMovieMotionHumanStep.stance(context, {
           goals: [{ effector: hand, target: far }],
           candidates: ["stay"],
         });
@@ -858,7 +858,7 @@ describe("step board", () => {
       time: "lead",
       end: "boarded",
     };
-    const base = requireMotionValue(AutoMovieMotionHumanStep.board(context, request));
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanStep.board(context, request));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -885,11 +885,11 @@ describe("step board", () => {
         .map(({ part }) => part)
         .sort((a, b): number => (a < b ? -1 : a > b ? 1 : 0)), ["leftFoot", "rightFoot"], "both terminal plants name their supporting site");
 
-    const backward = AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" });
+    const backward: ReturnType<typeof AutoMovieMotionHumanStep.board> = AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" });
     assert.equal(backward.success, false, "unordered cues identify the lead time");
     assert.equal(backward.value, null);
     assert.equal(backward.errors[0]?.axis, "time");
-    const distant = AutoMovieMotionHumanStep.board(context, {
+    const distant: ReturnType<typeof AutoMovieMotionHumanStep.board> = AutoMovieMotionHumanStep.board(context, {
         ...request,
         onto: {
           left: { type: "world", transform: deckAt(25) },
@@ -1966,7 +1966,7 @@ describe("step locomote", () => {
       motionActionContext(body, request, { subject: "walker", seed: SEED });
     const localArrival: number = eventSecond(requireMotionValue(locomotion(context)), "arrive");
     const short: IRequest = { ...request, seconds: 0.01 };
-    const failure = readMotionFinding(locomotion({ ...context, params: short }));
+    const failure: IAutoMovieMotionError = readMotionFinding(locomotion({ ...context, params: short }));
     assert.ok(failure.kind === "parameter" &&
         failure.axis === "end" &&
         failure.feasible?.kind === "range" &&
@@ -2910,7 +2910,7 @@ describe("step over", () => {
     const repositioned = motionActionContext(body, {}, {
       at: { x: 0, y: 0, z: standOff.actual - wanted }, props: [kerb],
     });
-    const adjusted = requireMotionValue(AutoMovieMotionHumanStep.measureOver(repositioned, { obstacle: "kerb" })).standOff;
+    const adjusted: IAutoMovieMotionHumanStep.IOverMeasure["standOff"] = requireMotionValue(AutoMovieMotionHumanStep.measureOver(repositioned, { obstacle: "kerb" })).standOff;
     assert.ok(nclose(adjusted.actual, wanted, AutoMovieEngineFilmTolerance.REFINEMENT));
     assert.ok(adjusted.minimum < adjusted.actual && adjusted.actual < adjusted.maximum);
   });
@@ -3041,7 +3041,7 @@ describe("step over", () => {
     const beyond = AutoMovieMotionHumanStep.over(far, props);
     assert.ok(!beyond.success && beyond.value === null);
     assert.deepEqual([beyond.errors[0]?.kind, beyond.errors[0]?.axis], ["reach", "obstacle"], "the kerb is beyond one leg length");
-    const missing = AutoMovieMotionHumanStep.measureOver(
+    const missing: ReturnType<typeof AutoMovieMotionHumanStep.measureOver> = AutoMovieMotionHumanStep.measureOver(
         {
           ...context,
           prop: (subject: string): never => {
@@ -3259,7 +3259,7 @@ describe("step short", () => {
         },
       ],
     });
-    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
+    const base: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",

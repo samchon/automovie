@@ -4,12 +4,13 @@ import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoStrike } from "./IWalkTempoStrike";
 import { walkTempoEntrainment } from "./walkTempoEntrainment";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 const STRIKES: readonly IWalkTempoStrike[] = [
   { time: 1, side: "left" },
   { time: 2, side: "right" },
 ];
-const CONTEXT = { offset: 3, subject: "walker" };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { offset: 3, subject: "walker" };
 
 function near(actual: number, expected: number, tolerance: number): void {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
@@ -58,7 +59,7 @@ describe("walkTempoEntrainment", () => {
 
   test("refuses a step of no time or of twice its planned length", () => {
     for (const end of [1, 3]) {
-      const refused = walkTempoEntrainment(CONTEXT, STRIKES, [1, end]);
+      const refused: ReturnType<typeof walkTempoEntrainment> = walkTempoEntrainment(CONTEXT, STRIKES, [1, end]);
       assert.equal(refused.success, false);
       assert.deepEqual(refused.errors.map(({ axis, value, location }) => [axis, value, location?.filmTime]), [
         ["cadence.strikes[1]", end - 1, end + 3],

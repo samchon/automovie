@@ -43,7 +43,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     effector.type === "foot" ? effector.point : undefined;
   if (point === "instep")
     return parameter(context, `${axis}.effector.point`, point, "a support bears on the sole, ball, heel or toe, not the instep", "name a sole, ball, heel or toe point", start);
-  const shape = surface(context, effector, axis, start);
+  const shape: ReturnType<typeof surface> = surface(context, effector, axis, start);
   if (!shape.success) return shape;
   const shaped: ISurface = shape.value;
   const wholeFoot: boolean = effector.type === "foot" &&

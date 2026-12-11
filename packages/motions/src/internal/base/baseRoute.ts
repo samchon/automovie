@@ -20,12 +20,12 @@ export function baseRoute(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRouteMeasure,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IRouted, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IRouted | null> {
-  const prepared = readHumanValidation(context, () => preparePlanHumanRoute(
+  const prepared: IAutoMovieResult<ReturnType<ReturnType<typeof preparePlanHumanRoute>>, IAutoMovieMotionError, null> = readHumanValidation(context, () => preparePlanHumanRoute(
     context,
     props,
   )(0, (first: number): number => first));
   if (!prepared.success) return prepared;
-  const routed = prepared.value;
+  const routed: ReturnType<ReturnType<typeof preparePlanHumanRoute>> = prepared.value;
   if (!routed.success && routed.value === null) return { ...routed, value: null };
   const walks: readonly IHumanPlan[] = routed.value!.map(({ plan }): IHumanPlan => plan);
   const last: IHumanPlan = walks.at(-1)!;

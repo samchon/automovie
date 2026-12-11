@@ -120,7 +120,7 @@ describe("carrier moving support ride", () => {
           [`${trailing}Foot`, 1, 1],
         ], "both incoming plants name the deck in landing order");
     }
-    const declined = AutoMovieMotionHumanMovingSupport.supportTransfer({
+    const declined: ReturnType<typeof AutoMovieMotionHumanMovingSupport.supportTransfer> = AutoMovieMotionHumanMovingSupport.supportTransfer({
       ...context,
       params: { ...params, approach: 0 },
     });

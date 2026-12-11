@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
 
 import type { IWalkPace } from "./IWalkPace";
 import { fitWalkPaceTravelled } from "./fitWalkPaceTravelled";
@@ -17,7 +17,7 @@ const PROPS: IAutoMovieMotionHumanWalkPace.IProps = {
   period: (t: number): number => t,
   travel,
 };
-const CONTEXT = { subject: "walker", offset: 0 };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { subject: "walker", offset: 0 };
 
 test("closes at the first strike once the whole way is gone, at the asked period", () => {
   // At 0.8 s the closing strike of n steps falls at 0.25 + 0.4·0.8 + 0.8 n:
@@ -39,8 +39,8 @@ test("takes two steps for a way gone before the second strike", () => {
 });
 
 test("returns a timing finding when the moving station never reaches its destination", () => {
-  const stalled = (): number => 0.5;
-  const refused = fitWalkPaceTravelled(CONTEXT, { ...PROPS, travel: stalled }, stalled, 0.8);
+  const stalled: () => number = (): number => 0.5;
+  const refused: ReturnType<typeof fitWalkPaceTravelled> = fitWalkPaceTravelled(CONTEXT, { ...PROPS, travel: stalled }, stalled, 0.8);
   assert.equal(refused.success, false);
   assert.equal(refused.value, null);
   assert.equal(refused.errors[0]?.axis, "station.until");

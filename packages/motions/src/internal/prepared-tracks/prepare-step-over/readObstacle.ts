@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResult,
@@ -14,7 +15,7 @@ export function readObstacle(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
 ): IAutoMovieResult<IHumanObstacleObstacle, IAutoMovieMotionError, null> {
-  const bound = readHumanValidation(context, () => context.prop(subject));
+  const bound: IAutoMovieResult<IAutoMovieMotionHumanPropReader, IAutoMovieMotionError, null> = readHumanValidation(context, () => context.prop(subject));
   if (!bound.success) {
     return {
       ...bound,
@@ -24,7 +25,7 @@ export function readObstacle(
           : error),
     };
   }
-  const read = bound.value;
+  const read: IAutoMovieMotionHumanPropReader = bound.value;
   if (read.prop.fixed !== true || read.prop.motion !== undefined ||
     read.prop.hasArticulations === true)
     return humanValidationFailure(context, [{

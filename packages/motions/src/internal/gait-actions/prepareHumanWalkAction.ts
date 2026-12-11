@@ -18,7 +18,7 @@ import { walkCuts } from "../locomotion/walkCuts";
 export function prepareHumanWalkAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-  const walk = AutoMovieMotionHumanStep.prepareWalk(context, context.params);
+  const walk: ReturnType<typeof AutoMovieMotionHumanStep.prepareWalk> = AutoMovieMotionHumanStep.prepareWalk(context, context.params);
   if (!walk.success && walk.value === null) return { ...walk, value: null };
   const { phases, base } = walk.value!;
   return prepareHumanSupportedAction(context, phases, { ...walk, value: base }, (admitted) =>

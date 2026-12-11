@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { admitOptions } from "./admitOptions";
-import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep } from "@automovie/interface";
 
-const CONTEXT = { offset: 2, subject: "walker" };
+const CONTEXT: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject"> = { offset: 2, subject: "walker" };
 
 function refusedOn(props: IAutoMovieMotionHumanStep.IMeasureLocomote, axes: readonly string[]): void {
-  const result = admitOptions(CONTEXT, props);
+  const result: ReturnType<typeof admitOptions> = admitOptions(CONTEXT, props);
   assert.equal(result.success, false);
   assert.equal(result.value, null);
   assert.deepEqual(result.errors.map(({ axis }) => axis), axes);
@@ -31,7 +31,7 @@ test("refuses another mode, a turn other than in steps, a moving stop or a load"
 
 test("keeps a body profile and a medium to walk mode", () => {
   refusedOn({ mode: "run", profile: { kind: "elderly" } }, ["profile"]);
-  const medium = [{ type: "wind", velocity: { x: 2, y: 0, z: 0 } }] as const;
+  const medium: readonly IAutoMovieMotionHumanStep.IMedium[] = [{ type: "wind", velocity: { x: 2, y: 0, z: 0 } }] as const;
   refusedOn({ mode: "crouch", medium }, ["medium"]);
   refusedOn({ mode: "run", profile: { kind: "elderly" }, medium }, ["profile", "medium"]);
 });

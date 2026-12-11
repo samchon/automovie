@@ -135,7 +135,7 @@ export function prepareStepShuffleLocomotion(
       { name: "pairLanded", length: end, fixed: true },
     ],
   });
-  const prepared = prepareHumanShuffle(
+  const prepared: ReturnType<typeof prepareHumanShuffle> = prepareHumanShuffle(
     context,
     {
       phases: localPhases,

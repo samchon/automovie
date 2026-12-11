@@ -64,7 +64,7 @@ export function prepare(
     props.path ?? [],
   );
   const first: IAutoMovieVector3 | undefined = route[0]?.via[0] ?? route[0]?.to;
-  const admitted = prepareStepLocomotionAdmitOptions(context, props);
+  const admitted: ReturnType<typeof prepareStepLocomotionAdmitOptions> = prepareStepLocomotionAdmitOptions(context, props);
   if (!admitted.success) return admitted;
   const moving: boolean = props.entry === "moving";
   const authoredFacing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
@@ -104,16 +104,16 @@ export function prepare(
   if (props.ground !== undefined)
     return prepareStepLocomotionUnsupported(context, "ground", null, "walk from rest to rest facing the path, or give one destination ahead of both the entry and fixed yaw");
 
-  const based = admitHumanEntryBase(context, ["standing"]);
+  const based: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
   if (!based.success) return based;
-  const continuation =
+  const continuation: ReturnType<typeof prepareStepLocomotionTurnPrepare> | undefined =
     moving
       ? prepareStepLocomotionTurnPrepare(context, first, opening ?? 0)
       : undefined;
   if (continuation?.success === false) return continuation;
-  const certify = continuation?.success === true ? continuation.value : undefined;
+  const certify: NonNullable<ReturnType<typeof prepareStepLocomotionTurnPrepare>["value"]> | undefined = continuation?.success === true ? continuation.value : undefined;
   if (!moving) {
-    const planted = admitHumanEntryPlanted(context);
+    const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
     if (!planted.success) return planted;
   }
   const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
@@ -130,7 +130,7 @@ export function prepare(
       reason: `the ${support.part} bears on a ${support.support.kind}`,
       fix: "enter standing on a level floor",
     }]);
-  const faced = prepareStepLocomotionPrepareFacing(
+  const faced: ReturnType<typeof prepareStepLocomotionPrepareFacing> = prepareStepLocomotionPrepareFacing(
     context,
     props,
     yaw,
@@ -159,9 +159,9 @@ export function prepare(
   );
   const turning: IAutoMovieMotionHumanWalkGait =
     gait.swing <= 1 ? gait : walkWalking(WALK_FROUDE.normal);
-  const mediumPrepared = prepareStepMedium(context, props.medium ?? []);
+  const mediumPrepared: ReturnType<typeof prepareStepMedium> = prepareStepMedium(context, props.medium ?? []);
   if (!mediumPrepared.success) return mediumPrepared;
-  const through = mediumPrepared.value;
+  const through: NonNullable<ReturnType<typeof prepareStepMedium>["value"]> = mediumPrepared.value;
   const stages: IPlaceStepLocomotionStepLocomotionStage[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
@@ -206,7 +206,7 @@ export function prepare(
     );
     const firstStage: boolean = stages.length === 0;
     if (firstStage && certify !== undefined) {
-      const cut = certify(plan);
+      const cut: ReturnType<typeof certify> = certify(plan);
       if (!cut.success) {
         errors.push(...cut.errors);
         return undefined;

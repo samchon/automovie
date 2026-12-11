@@ -99,7 +99,7 @@ export function planWalkApproachTo(
   }
 
   if (target.kind === "person") {
-    const clear = prepareWalkClearBetween(context)(stop.at, point);
+    const clear: ReturnType<ReturnType<typeof prepareWalkClearBetween>> = prepareWalkClearBetween(context)(stop.at, point);
     if (!clear.success) return clear;
   }
 
@@ -171,9 +171,9 @@ export function planWalkApproachTo(
   // gap's error once (the walk's arrival posture, with its lean and its
   // closing step, places the chest a few centimetres off the standing
   // estimate).
-  const first = walkTo(stop.at);
+  const first: ReturnType<typeof walkTo> = walkTo(stop.at);
   if (!first.success) return first;
-  const initial = first.value;
+  const initial: IAutoMovieMotionHumanActionPlan = first.value;
   const arrived: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body,
     region: "sternum",
@@ -182,13 +182,13 @@ export function planWalkApproachTo(
     Math.hypot(point.x - arrived.x, point.z - arrived.z) - gap;
   if (Math.abs(error) <= 0.002) return first;
   const length: number = Math.hypot(point.x - stop.at.x, point.z - stop.at.z);
-  const corrected = walkTo({
+  const corrected: ReturnType<typeof walkTo> = walkTo({
     x: stop.at.x + ((point.x - stop.at.x) / length) * error,
     y: 0,
     z: stop.at.z + ((point.z - stop.at.z) / length) * error,
   });
-  const warnings = [...(first.warnings ?? []), ...(corrected.warnings ?? [])];
-  const notes = warnings.length === 0 ? {} : { warnings };
+  const warnings: IAutoMovieMotionError[] = [...(first.warnings ?? []), ...(corrected.warnings ?? [])];
+  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (corrected.success) return { ...corrected, ...notes };
   const fallback: IAutoMovieMotionHumanActionPlan = corrected.value ?? initial;
   return {
