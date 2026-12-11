@@ -51,7 +51,6 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanSport", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -778,12 +777,12 @@ describe("relay pass", async () => {
         occurrence,
         { limb: "rightArm", side: "right", target, effector },
       )(pass).travel;
-      const reach: number = AutoMovieMotionHumanVariation.transport(
+      const reach: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(
         occurrence,
         { distance: travel, target: 0 },
-      ).duration;
+      )).duration;
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanSport.relayPass(occurrence);
+        requireMotionValue(AutoMovieMotionHumanSport.relayPass(occurrence));
       assert.ok(nclose(at(motion, "reach"), pass - reach), `${role} leaves the swing ${reach} s before the pass`);
       assert.ok(nclose(at(motion, "pass"), pass), `${role} meets the goal at ${pass} s`);
       assert.ok(nclose(at(motion, "back"), pass + hold), `${role} holds ${hold} s`);
@@ -800,10 +799,10 @@ describe("relay pass", async () => {
       target: { type: "site", entity: "b", site: "palmRight" },
       effector: { type: "hand", side: "left", surface: "fist" },
     })(TIME - OFFSET).travel;
-    const duration: number = AutoMovieMotionHumanVariation.transport(occurrence, {
+    const duration: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(occurrence, {
       distance: travel, target: 0,
-    }).duration;
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSport.relayPass(occurrence);
+    })).duration;
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSport.relayPass(occurrence));
     assert.ok(nclose(at(motion, "pass"), TIME - OFFSET));
     assert.ok(nclose(at(motion, "reach"), TIME - OFFSET - duration));
   });
@@ -813,23 +812,16 @@ describe("relay pass", async () => {
       params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
       axis: string,
       palm: IAutoMovieVector3 | null = PALM,
-    ): HumanMotionAbort => {
-      try {
-        AutoMovieMotionHumanSport.relayPass(context(params, palm));
-      } catch (error: unknown) {
-        assert.ok(
-          isHumanMotionAbort(error) &&
-            error.kind === "parameter" &&
-            error.axis === axis,
-          `${axis}: ${String(error)}`,
-        );
-        return error;
-      }
-      throw new Error(`${axis} was admitted`);
+    ): ReturnType<typeof readMotionFinding> => {
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        AutoMovieMotionHumanSport.relayPass(context(params, palm)),
+      );
+      assert.deepEqual([finding.kind, finding.axis], ["parameter", axis], finding.reason);
+      return finding;
     };
     refused({ baton: "baton", end: "front" }, "baton");
     refused({}, "palm", null);
-    const early: HumanMotionAbort = refused({ time: OFFSET + 0.01 }, "time");
+    const early: ReturnType<typeof readMotionFinding> = refused({ time: OFFSET + 0.01 }, "time");
     assert.ok(
       early.feasible?.kind === "range" &&
         early.feasible.minimum !== null &&
@@ -838,12 +830,8 @@ describe("relay pass", async () => {
     );
     const earliest: number =
       early.feasible?.kind === "range" ? early.feasible.minimum! : Number.NaN;
-    assert.doesNotThrow(() =>
-      AutoMovieMotionHumanSport.relayPass(context({ time: earliest + 1e-6 })),
-    );
-    assert.doesNotThrow(() =>
-      AutoMovieMotionHumanSport.relayPass(context({ role: "incoming" }, null)),
-    );
+    assert.ok(AutoMovieMotionHumanSport.relayPass(context({ time: earliest + 1e-6 })).success);
+    assert.ok(AutoMovieMotionHumanSport.relayPass(context({ role: "incoming" }, null)).success);
   });
 
   test("a relay over a sprint replaces only its passing arm at the authored second", () => {

@@ -564,8 +564,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The overlaid occurrence, with the role, partner, second,
    *   palm, hand and zone bound.
-   * @returns The prepared pass with `pass` decisive.
-   * @throws {Error} `parameter` on `baton` or `end` (a
+   * @returns The prepared pass with `pass` decisive, or `parameter` findings on `baton` or `end` (a
    *   worn baton has no public command yet: mime the pass), on `palm` when
    *   the outgoing role gives none, on `time` before the arm can reach the
    *   goal from the action's start (with the earliest second), and on `zone`
@@ -576,7 +575,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function relayPass(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareRelayPass> {
     return prepareRelayPass(context);
   }
 
