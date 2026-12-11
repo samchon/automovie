@@ -1,9 +1,10 @@
 import type { IAutoMovieMotionHumanRefusal } from "../motion/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** An unrealized performer or entity action, or a finding about its motion. */
 export interface IAutoMovieMotionError
-  extends IAutoMovieError<"motion", IAutoMovieMotionHumanRefusal.Kind> {
+  extends IAutoMovieErrorBase<"motion", IAutoMovieMotionHumanRefusal.Kind> {
   /** The performer or entity id. Empty for a law called without either. */
   readonly performer: string;
 

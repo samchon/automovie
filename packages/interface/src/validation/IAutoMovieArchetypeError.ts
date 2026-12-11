@@ -1,8 +1,9 @@
 import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A finding about a modeled archetype's input, affordance or articulation. */
 export interface IAutoMovieArchetypeError
-  extends IAutoMovieError<"archetype", IAutoMovieArchetypeError.Kind> {
+  extends IAutoMovieErrorBase<"archetype", IAutoMovieArchetypeError.Kind> {
   /** Producer that owns the admitted contract. */
   readonly archetype: string;
 

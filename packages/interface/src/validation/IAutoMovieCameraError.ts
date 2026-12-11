@@ -1,8 +1,8 @@
-import type { IAutoMovieError } from "./IAutoMovieError";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A measured visibility or framing finding in a film shot. */
 export interface IAutoMovieCameraError
-  extends IAutoMovieError<"camera", "occlusion" | "clipped" | "scale"> {
+  extends IAutoMovieErrorBase<"camera", "occlusion" | "clipped" | "scale"> {
   /** Shot whose camera was sampled. */
   readonly shot: string;
 
