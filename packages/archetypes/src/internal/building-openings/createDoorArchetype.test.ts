@@ -32,6 +32,12 @@ test("gives a hinged leaf's clear opening as its width less its thickness, off-c
 test("moves a sliding leaf on a slider and a hinged leaf on a hinge", (): void => {
   const sliding = requireArchetypeFixture(createDoorArchetype({ kind: "sliding", latchBackset: "2-3/4in" }, 31));
   assert.equal(sliding.affordance("slide").kind, "slider");
+  const resistance = AutoMovieArchetypeDoor.hingeResistance(sliding);
+  assert(!resistance.success);
+  assert.equal(resistance.value, null);
+  assert.deepEqual(resistance.errors.map(({ kind, path }) => ({ kind, path })), [
+    { kind: "affordance", path: "$input.door.hinge" },
+  ]);
   const hinged = requireArchetypeFixture(createDoorArchetype({ kind: "hinged", hardware: "knob" }, 31));
   assert.equal(hinged.affordance("hinge").kind, "hinge");
   assert.ok((hinged.affordance("hinge").travel ?? 0) > 0);
@@ -47,8 +53,8 @@ test("moves a sliding leaf on a slider and a hinged leaf on a hinge", (): void =
 test("reads inertia without the frame and keeps opening resistance independent of mass", (): void => {
   const light = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 25 }));
   const heavy = requireArchetypeFixture(AutoMovieArchetypeDoor.create({ mass: 45 }));
-  const a = AutoMovieArchetypeDoor.hingeResistance(light);
-  const b = AutoMovieArchetypeDoor.hingeResistance(heavy);
+  const a = requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(light));
+  const b = requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(heavy));
   const { width, thickness } = heavy.dimensions;
   const leafOnly = heavy.masses["leaf"]! * (width! ** 2 + thickness! ** 2) / 3;
   const withFrame = heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 });

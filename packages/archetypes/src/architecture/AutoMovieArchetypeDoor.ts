@@ -61,13 +61,13 @@ export namespace AutoMovieArchetypeDoor {
    * The drawn opening force is the continuous force at the pull. Represent it
    * as an equivalent constant dry-friction torque about the hinge.
    *
-   * @param door A hinged door from `create`, at rest.
-   * @returns Inertia of the leaf and its hardware, and opposing torque.
-   * @throws {AutoMovieArchetypeRefusal} For a sliding door with no hinge.
+   * @param door An admitted door from `create`, at rest.
+   * @returns Inertia and opposing torque for a hinged door, or a finding
+   *   identifying the missing hinge of a sliding door.
    */
   export function hingeResistance(
     door: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieHingeResistance {
+  ): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
     return readDoorHingeResistance(door);
   }
 

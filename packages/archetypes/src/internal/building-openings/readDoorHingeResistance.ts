@@ -19,8 +19,29 @@ export function readDoorHingeResistance(
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
   >,
-): IAutoMovieHingeResistance {
-  const hinge: IAutoMovieAffordance = door.affordance("hinge");
+): AutoMovieArchetype.IAdmission<IAutoMovieHingeResistance> {
+  const hinge: IAutoMovieAffordance | undefined = door.affordances.find(
+    (site) => site.id === "hinge" && site.kind === "hinge",
+  );
+  if (hinge === undefined)
+    return {
+      success: false,
+      value: null,
+      errors: [{
+        domain: "archetype",
+        kind: "affordance",
+        severity: "error",
+        archetype: "door",
+        axis: "hinge",
+        path: "$input.door.hinge",
+        value: null,
+        feasible: null,
+        expected: "a rotating hinge on the door",
+        reason: "The door has no hinge about which to measure inertia or resisting torque.",
+        fix: "Use a hinged door to read hinge resistance.",
+        location: { subject: door.id },
+      }],
+    };
   const moving: Set<string> = new Set(hinge.parts);
   for (const site of door.affordances) {
     if (site.rides === hinge.id)
@@ -44,11 +65,14 @@ export function readDoorHingeResistance(
     AutoMovieEngineVector3.cross(AutoMovieEngineVector3.subtract(pull, point), axis),
   );
   return {
-    inertia: AutoMovieArchetypeMass.about(
-      AutoMovieArchetypeMass.of(parts, mass, undefined, masses),
-      point,
-      axis,
-    ),
-    frictionTorque: door.dimensions.force! * arm,
+    success: true,
+    value: {
+      inertia: AutoMovieArchetypeMass.about(
+        AutoMovieArchetypeMass.of(parts, mass, undefined, masses),
+        point,
+        axis,
+      ),
+      frictionTorque: door.dimensions.force! * arm,
+    },
   };
 }

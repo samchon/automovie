@@ -1236,6 +1236,8 @@ function heavyHaul(): IScene {
     throw new ArchetypeRegistry.ConstructionRefusal(createdDoor.errors);
   const door = createdDoor.value;
   const resistance = AutoMovieArchetypeDoor.hingeResistance(door);
+  if (!resistance.success)
+    throw new ArchetypeRegistry.ConstructionRefusal(resistance.errors);
   const handle = door.affordance("pull").frame.translation;
   const doorX = -2.65;
   const doorZ = 2.9;
@@ -1285,7 +1287,7 @@ function heavyHaul(): IScene {
             at: { kind: "prop", subject: "door", point: "pull" },
             swing: 20,
             // Mel's authored pull budget in newtons.
-            load: { ...resistance, maxForce: 35 },
+            load: { ...resistance.value, maxForce: 35 },
           },
         }, { anchor: "door-hinge" }),
       ]),
