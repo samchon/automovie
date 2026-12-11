@@ -4,6 +4,7 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "./IAutoMovieMotionFrameTargetSite";
@@ -611,7 +612,7 @@ export namespace IAutoMovieMotionHumanCustody {
     prop: string;
 
     /** The striking effector. */
-    effector: IAutoMovieMotionHumanEffector;
+    effector: StrikeEffector;
 
     /** The carrying hand when a held effector is named. */
     hand?: AutoMovieHumanSide;
@@ -625,6 +626,12 @@ export namespace IAutoMovieMotionHumanCustody {
     /** Require the single sphere collider to meet the displayed effector. */
     contact?: "sphere";
   }
+
+  /** A standard effector or a specified face of the performer's rig link. */
+  export type StrikeEffector = IAutoMovieMotionHumanEffector | (
+    Omit<IAutoMovieMotionFrameTargetSegment, "entity" | "face"> &
+    Required<Pick<IAutoMovieMotionFrameTargetSegment, "face">>
+  );
 
   /** Where a struck prop goes: a stated flight, or off the effector. */
   export type IStrikeAim =

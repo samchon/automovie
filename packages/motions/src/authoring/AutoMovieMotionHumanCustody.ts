@@ -270,7 +270,8 @@ export namespace AutoMovieMotionHumanCustody {
    * @param props The phases, prop, effector, instant and aim.
    * @returns The part.
    * For a deflection, prepare the meeting beneath this part so the effector's
-   * outward normal is read on its displayed impact pose.
+   * outward normal is read on its displayed impact pose. A `segment` names a
+   * collider face at a share of the performer's own rig link.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `prop` for a fixed,
    *   held, worn or mounted prop, `parameter` on `aim.seconds` for a target
    *   flight time that is not positive, `affordance` on `aim` for a target or

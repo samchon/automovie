@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRelayPass,
+  IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,6 +41,7 @@ import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
+import { prepareThighTrap } from "../internal/ball-sport/prepareThighTrap";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
 import { prepareImplementAddress } from "../internal/racket-stroke/prepareImplementAddress";
@@ -447,6 +449,23 @@ export namespace AutoMovieMotionHumanSport {
         rows: [{ target: "stand", window: "fromRelax", blend: "deliberate" }],
       }),
     });
+  }
+
+  /**
+   * Receive a descending football against the front of the raised thigh.
+   * The opposite foot bears as the thigh lifts, yields and returns to the
+   * entered stance. `trap` removes the ball's velocity into the fitted face.
+   *
+   * @param context The incoming ball, thigh face address and timed body keys.
+   * @returns The prepared one-leg reception, decisive at `trap`.
+   * @throws {AutoMovieMotionHumanRefusal} For invalid timing or contact share,
+   *   an unreachable support or an incoming ball away from the thigh.
+   * @mechanics delegated
+   */
+  export function thighTrap(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareThighTrap(context);
   }
 
   /**

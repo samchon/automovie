@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The request names the prop, impact cue, displayed effector and outgoing aim. A held effector can name its carrying hand. The caller may require the struck sphere to touch that effector's material face.
+The request names the prop, impact cue, displayed effector and outgoing aim. A held effector can name its carrying hand. A segment names a particular face along one of the performer's links. The caller may require the struck sphere to touch that effector's material face.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -11,3 +11,17 @@ The impact cue belongs to the prepared action's clock. The custody command check
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The caller selects the contact policy and the aim separately. The strike keeps the radius, held transform and film tolerance at their existing owners.
+
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.StrikeEffector
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The strike addresses either one of the established effectors or a named face along an acting performer's link.
+
+## @evidence contracts/development/design.md#principled-representation
+
+A segment must name a face so the collision has an exterior position and outward normal in the displayed posture.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Link shares, face conventions and collider geometry come from the existing segment target and its fitted frame reader.

@@ -1017,6 +1017,7 @@ export type * from "./IAutoMovieMotionHumanTendHorse";
 export type * from "./IAutoMovieMotionHumanTether";
 export type * from "./IAutoMovieMotionHumanTetherDriven";
 export type * from "./IAutoMovieMotionHumanTetherFree";
+export type * from "./IAutoMovieMotionHumanThighTrap";
 export type * from "./IAutoMovieMotionHumanThrowCatch";
 export type * from "./IAutoMovieMotionHumanThrowObject";
 export type * from "./IAutoMovieMotionHumanThrowObjectForm";

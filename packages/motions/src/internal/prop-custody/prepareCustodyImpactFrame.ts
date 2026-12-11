@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffector,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -14,7 +14,7 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 /** Read the material impact frame on the fitted posture carried underneath. */
 export function prepareCustodyImpactFrame(
   context: IAutoMovieMotionHumanActionContext,
-  effector: IAutoMovieMotionHumanEffector,
+  effector: IAutoMovieMotionHumanCustody.StrikeEffector,
   time: number,
   hand?: AutoMovieHumanSide,
 ): IAutoMovieRigidTransform {
@@ -25,6 +25,8 @@ export function prepareCustodyImpactFrame(
 
   function target(): IAutoMovieMotionFrameTarget {
     switch (effector.type) {
+      case "segment":
+        return effector;
       case "hand":
         return { type: "site", site: `${effector.surface ?? "palm"}${side}` };
       case "foot":

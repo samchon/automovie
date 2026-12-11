@@ -24,6 +24,7 @@ import type { IAutoMovieMotionHumanStretch } from "./IAutoMovieMotionHumanStretc
 import type { IAutoMovieMotionHumanSwim } from "./IAutoMovieMotionHumanSwim";
 import type { IAutoMovieMotionHumanSwimImmersed } from "./IAutoMovieMotionHumanSwimImmersed";
 import type { IAutoMovieMotionHumanTapDance } from "./IAutoMovieMotionHumanTapDance";
+import type { IAutoMovieMotionHumanThighTrap } from "./IAutoMovieMotionHumanThighTrap";
 
 /**
  * Open parameters of the sport lexicon family, keyed by each runtime export
@@ -104,6 +105,9 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
 
   /** A football received against the chest and damped in its normal direction. */
   chestTrap: IAutoMovieMotionHumanChestTrap;
+
+  /** A descending football received against the front of a raised thigh. */
+  thighTrap: IAutoMovieMotionHumanThighTrap;
 
   /** A catcher's crouch behind the plate, the glove presented where given. */
   catcherCrouch: Omit<IAutoMovieMotionHumanBaseball.IParams, "kind" | "glove"> &

@@ -124,6 +124,20 @@ Court strokes use the existing court-stroke plan. The ready and golf setups shar
 
 The selected plan is prepared once. The setup assembles its fixed-size clock and two placements, and only prepares the body parts and prop path it has been asked to play.
 
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.thighTrap
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The football arrives at an addressed thigh face on the `trap` cue. The opposite sole carries the person throughout the lift, reception and lowering.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The support command fits the timed keys and sets the raised foot back on its entry frame. Custody checks sphere tangency and uses a zero-restitution deflection along the thigh face's actual normal.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The template supplies authored clocks and poses. The base, frame and custody commands supply all fitting and ball motion.
+
 # src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.chestTrap
 
 ## @evidence contracts/development/common.md#meaningful-documentation

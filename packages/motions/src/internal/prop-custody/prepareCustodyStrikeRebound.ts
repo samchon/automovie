@@ -5,8 +5,8 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyDeflect,
-  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -20,7 +20,7 @@ import { prepareCustodyImpactFrame } from "./prepareCustodyImpactFrame";
 export function prepareCustodyStrikeRebound(
   context: IAutoMovieMotionHumanActionContext,
   reader: IAutoMovieMotionHumanPropReader,
-  effector: IAutoMovieMotionHumanEffector,
+  effector: IAutoMovieMotionHumanCustody.StrikeEffector,
   aim: IAutoMovieMotionHumanCustodyDeflect,
   time: number,
   hand?: AutoMovieHumanSide,
