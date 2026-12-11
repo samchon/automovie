@@ -40,6 +40,7 @@ import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown
 import { custodyPreparePutDownAperture } from "../internal/custody/custodyPreparePutDownAperture";
 import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
 import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
+import { custodyPress } from "../internal/custody/custodyPress";
 import { custodyReceive } from "../internal/custody/custodyReceive";
 import { custodyRegrip } from "../internal/custody/custodyRegrip";
 import { custodyRigidSphere } from "../internal/custody/custodyRigidSphere";
@@ -71,9 +72,9 @@ import { prepareCustodyBend } from "../internal/reference-frames/prepareCustodyB
  * custody command ends it.
  *
  * To take a prop up, use `AutoMovieMotionHumanGrip.on` with `take`; Custody
- * starts from a prop a hand already holds. To touch or press a prop without
- * holding it, use `AutoMovieMotionHumanReach.arm` or
- * `AutoMovieMotionHumanHand.press`.
+ * starts from a prop a hand already holds. Its `press` binds open palms
+ * bearing on a stationary prop, and `AutoMovieMotionHumanHand.press`
+ * operates a key or button with a digit.
  *
  * Source: the held-object rule of the motion laws (a prop rides its grip with
  * the offset stored at closure; custody passes without a gap or an overlap).
@@ -493,6 +494,29 @@ export namespace AutoMovieMotionHumanCustody {
     props: IAutoMovieMotionHumanCustody.IPush<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareCustodyPush(context, props);
+  }
+
+  /**
+   * Bind open palms to a stationary prop and lean against their force.
+   *
+   * Prepare the prop's material faces, the arm travel for the approach clock
+   * and the load's trunk angle as `measurePush` estimates it. Place them over
+   * a planted base with approach, bearing and return windows. Each exact palm
+   * bears on the prop's site until release using `Bearing.bear`. The feet keep
+   * their entered plants and the part writes only the person.
+   *
+   * @param context A standing entry with both feet planted.
+   * @param props The fixed prop, palm sites, force and its direction.
+   * @returns The aimed travel and the prepared placement command.
+   * @throws {AutoMovieMotionHumanRefusal} For a moving support, an unavailable
+   *   hand or material site, an infeasible force, a press with unordered
+   *   instants, or an unreachable palm contact.
+   */
+  export function press(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanCustody.IPress,
+  ): IAutoMovieMotionHumanCustody.IPreparedPress {
+    return custodyPress(context, props);
   }
 
   /**

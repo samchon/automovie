@@ -73,15 +73,24 @@ export function bearingBear<Instant extends string>(
   }
   if (
     props.effector.type !== "hand" &&
-    (props.shape !== undefined || props.align !== undefined)
-  )
+    (props.shape !== undefined ||
+      props.align !== undefined ||
+      props.exact !== undefined)
+  ) {
+    const axis: "shape" | "align" | "exact" =
+      props.shape !== undefined
+        ? "shape"
+        : props.align !== undefined
+          ? "align"
+          : "exact";
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: props.shape !== undefined ? "shape" : "align",
-      value: props.shape ?? props.align,
-      reason: `a bearing ${props.effector.type} has no hand shape or hand alignment`,
-      fix: "bear a hand, or drop shape and align",
+      axis,
+      value: props[axis],
+      reason: `a bearing ${props.effector.type} does not read the hand's ${axis} setting`,
+      fix: "bear a hand, or drop the hand setting",
     });
+  }
   // A held prop's point is carried there by the arm that holds it.
   const arm: AutoMovieHumanSide | null =
     props.effector.type === "hand"
@@ -162,6 +171,7 @@ export function bearingBear<Instant extends string>(
                 type: "goal",
                 goal,
                 start: props.start,
+                ...(props.exact === true ? { touch: true } : {}),
                 ...(props.end === undefined ? {} : { end: props.end }),
               },
             ],

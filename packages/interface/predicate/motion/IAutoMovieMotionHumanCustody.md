@@ -36,6 +36,28 @@ The request names the carrier, one or two distinct gripping hands, the travel di
 
 Measurement and playback share the same handle declarations and resistance input. Direction selects lean and handle placement while the prepared carrier track keeps the same rigid joint and prop bindings.
 
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.IPress
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The prop subject and named palm sites use the existing handle descriptors. A push applies forward force and a pull applies backward force, in newtons.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The direction and horizontal force select pressure and body lean while the entered support supplies the plant. The input has no prop path.
+
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.IPreparedPress
+
+## @evidence contracts/development/design.md#principled-representation
+
+The prepared aim gives the shared phase clock its distance and target width. Placement consumes that clock and the stationary base, without resolving the palm faces again.
+
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.IPressPlacement
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The planted base is retained while the palms approach, bear between the two named cues, and return by the act's end.
+
 # src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.ILaunch
 
 ## @evidence contracts/development/common.md#meaningful-documentation

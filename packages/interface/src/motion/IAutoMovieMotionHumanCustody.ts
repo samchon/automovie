@@ -50,6 +50,8 @@ import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffec
 import type { IAutoMovieMotionHumanHandover } from "./IAutoMovieMotionHumanHandover";
 import type { IAutoMovieMotionHumanMeeting } from "./IAutoMovieMotionHumanMeeting";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPutDownAperture } from "./IAutoMovieMotionHumanPutDownAperture";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanSelectiveSetDown } from "./IAutoMovieMotionHumanSelectiveSetDown";
@@ -840,6 +842,41 @@ export namespace IAutoMovieMotionHumanCustody {
 
     /** The hands let go, at or after `to`; they hold past the act when absent. */
     release?: Instant;
+  }
+
+  /** A stationary prop, its open-palm sites and the applied force (`press`). */
+  export interface IPress extends Omit<IMeasurePush, "direction" | "resistance"> {
+    /** Forward pressure for a push, backward pressure for a pull. */
+    direction: "push" | "pull";
+
+    /** The horizontal force the palms apply to the prop. */
+    resistance: IAutoMovieMotionHumanCustodyPushForce;
+  }
+
+  /** An open-palm press bound to the entry's material and load. */
+  export interface IPreparedPress {
+    /** The aimed movement of the slower palm, timed by the shared phase clock. */
+    aim: IAutoMovieMotionHumanPhasesAimed;
+
+    /** Place the lean and bearings on a planted base. */
+    place<Instant extends string>(
+      props: IPressPlacement<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** The planted support and the instants that bound the press. */
+  export interface IPressPlacement<Instant extends string> {
+    /** The act's clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant | "start" | "end">;
+
+    /** The same stationary plant under the approach, press and return. */
+    base: IAutoMovieMotionHumanPreparedPart;
+
+    /** Both palms reach the material and begin bearing the force. */
+    start: Instant;
+
+    /** Both palms leave the material and return by the act's end. */
+    end: Instant;
   }
 
   /** A hand on a carrier's handle. */

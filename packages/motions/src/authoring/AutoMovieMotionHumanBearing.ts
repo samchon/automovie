@@ -65,7 +65,8 @@ export namespace AutoMovieMotionHumanBearing {
    * (absent: none); `load`, the weight it bears (absent: none declared);
    * `shape`, a bearing hand's shape (absent: `flat`); `align`, how a bearing
    * hand meets the target (absent: `contact`, pressed into it; `frame`, at
-   * the target's own frame with its attitude held).
+   * the target's own frame with its attitude held); `exact`, a hand whose
+   * contact point must meet the target without endpoint scatter.
    *
    * Result: a part. A hand or a foot is brought onto the surface by
    * `AutoMovieMotionHumanReach` (its limb's channels, defaults and any trunk
@@ -96,8 +97,8 @@ export namespace AutoMovieMotionHumanBearing {
    * - `parameter` (axis `effector`): a worn prop's point, whose wearing segment
    *   the entry does not record; bear that segment (the hand for a glove, the
    *   forearm for a strapped shield);
-   * - `parameter` (axis `shape` or `align`): a hand shape or a hand alignment
-   *   on a part that is not a hand; bear a hand, or drop them.
+   * - `parameter` (axis `shape`, `align` or `exact`): a hand setting on
+   *   another effector; bear a hand, or drop the setting.
    *
    * Variation: a hand's or foot's path varies with skill and seed as
    * `AutoMovieMotionHumanReach` varies it; the contact and claim do not.

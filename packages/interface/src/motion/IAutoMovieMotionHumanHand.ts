@@ -8,6 +8,7 @@ import type {
   AutoMovieMotionHumanHandAxis,
 } from "./AutoMovieMotionHumanHandAxis";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetOffset } from "./IAutoMovieMotionFrameTargetOffset";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "./IAutoMovieMotionFrameTargetSite";
@@ -49,6 +50,26 @@ import type { IAutoMovieMotionHumanTypeText } from "./IAutoMovieMotionHumanTypeT
  * Hand shapes, contact goals and surface frames.
  */
 export namespace IAutoMovieMotionHumanHand {
+  /** Open-palm placement on the material of a named prop affordance. */
+  export interface IPalmSupport {
+    /** A prop and its declared flat surface, round handle or round bar. */
+    target: IAutoMovieMotionFrameTargetSite & { entity: string };
+
+    /** The unit outward normal the hand bears against, in world axes. */
+    normal: IAutoMovieVector3;
+  }
+
+  /** A named material face and its width for an aimed palm placement. */
+  export interface IPalmSupportFace {
+    /** A frame on the prop's material whose +Y is the outward normal. */
+    target:
+      | IAutoMovieMotionFrameTargetSite
+      | IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite>;
+
+    /** The width of the contact across the direction of aim, in metres. */
+    width: number;
+  }
+
   /**
    * A named hand shape held over a window.
    *

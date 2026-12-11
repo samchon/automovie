@@ -21,6 +21,7 @@ import { handFacing } from "../internal/hand/handFacing";
 import { handFingering } from "../internal/hand/handFingering";
 import { handMeasureType } from "../internal/hand/handMeasureType";
 import { handMeasureVoice } from "../internal/hand/handMeasureVoice";
+import { handPalmSupport } from "../internal/hand/handPalmSupport";
 import { handPrepareBlend } from "../internal/hand/handPrepareBlend";
 import { handPreparePressShape } from "../internal/hand/handPreparePressShape";
 import { handPreparePressWrist } from "../internal/hand/handPreparePressWrist";
@@ -43,6 +44,29 @@ import { prepareHumanHandVoice } from "../internal/prepared-tracks/prepareHumanH
  * colliders.
  */
 export namespace AutoMovieMotionHumanHand {
+  /**
+   * Read a named prop affordance's material face for an open palm.
+   *
+   * A flat surface presents its authored face. A round handle or bar
+   * presents its cylindrical wall, one radius from the axis along the
+   * requested outward normal. This is the tangent plane construction
+   * in Godot's MIT-licensed `Geometry3D::build_cylinder_planes`, with the
+   * normal read in the affordance's own frame. The result keeps the
+   * named site for the bearing window and the site's occupancy.
+   *
+   * @param context The occurrence at its entry.
+   * @param props The material affordance and requested world normal.
+   * @returns The target's material frame and aiming width, in metres.
+   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a
+   *   missing or unsized face or one that cannot oppose the load.
+   */
+  export function palmSupport(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IPalmSupport,
+  ): IAutoMovieMotionHumanHand.IPalmSupportFace {
+    return handPalmSupport(context, props);
+  }
+
   /**
    * Prepare blending two sets of joint angles linearly, axis by axis.
    *

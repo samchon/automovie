@@ -22,6 +22,20 @@ Successful effort reports force in newtons, signed trunk lean in degrees and sus
 
 Coulomb traction bounds the horizontal force, the actual contact heights determine its body moment, and the staging power bounds speed. Drag checks the named handle sites against the rearward half-plane of the entering body.
 
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.press
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The caller names an applied horizontal force, the two material sites and the planted support. The aim result measures metres. The caller's clock names the exact bearing and release instants.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The shared handle-force moment determines signed trunk lean. Flat palms bear exactly on the named material through the dwell, and the stationary proof covers the pressed prop and both foot supports. Bearing owns each arm's fit and propagates the true site as a non-carrying contact.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Preparation resolves the material and effort, then the placed clock keys the approach, hold and return. The press publishes neither a carrier track nor a grip.
+
 # src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.measureJuggle
 
 ## @evidence contracts/development/common.md#meaningful-documentation

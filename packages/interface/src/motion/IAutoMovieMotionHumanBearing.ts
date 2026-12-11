@@ -62,6 +62,9 @@ export namespace IAutoMovieMotionHumanBearing {
      */
     align?: "contact" | "frame";
 
+    /** Meet a hand's contact point exactly, with no endpoint scatter. */
+    exact?: true;
+
     /**
      * How much of the arm's reach the bearing may use before the arm recruits
      * the body (`IAutoMovieMotionGoal`'s `margin`); the `reach.margin` default
