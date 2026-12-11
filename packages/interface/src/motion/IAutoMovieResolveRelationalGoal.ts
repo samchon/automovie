@@ -103,7 +103,13 @@ export namespace IAutoMovieResolveRelationalGoal {
       Record<string, IAutoMovieResolveRelationalGoal.IBody>
     >;
     /** Film seconds. */ time: number;
-    /** Positive solver budget, at most 64; 32 by default. */ iterations?: number;
+    /**
+     * Positive solver budget, at most 64. The default is 32.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 64
+     */
+    iterations?: number;
     /** Residual early-out, metres; 1e-4 by default. */ tolerance?: number;
     /** Metres of residual per unit approach difference; 0.05 by default. */ approachWeight?: number;
   };
