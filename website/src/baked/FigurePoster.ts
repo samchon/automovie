@@ -260,6 +260,9 @@ export namespace FigurePoster {
       const placed: SceneTrack.IPlacement | undefined = group?.[0];
       if (placed === undefined) return;
       for (const part of shape.parts) {
+        if (part.fracture !== undefined &&
+            (frame.seconds >= part.fracture.impact) !== part.fracture.begins)
+          continue;
         const projected: FigureProjection.IPoint[] = [];
         const local: SceneTrack.IPlacement | undefined =
           part.entry === undefined ? undefined : group?.[part.entry];

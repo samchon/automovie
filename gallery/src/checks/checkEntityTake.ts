@@ -29,6 +29,17 @@ export function checkEntityTake(
   );
   assert.ok(baked.track.frames > 1, "the entity take needs multiple frames");
   checkEntityTakeSurfaces(motion, take, baked);
+  assert.equal(
+    JSON.stringify(baked.fractures),
+    JSON.stringify(take.fractures),
+    "the baked replacement meshes and cues differ from the prepared fracture",
+  );
+  assert.deepEqual(
+    baked.fractures?.map(({ subject }) => subject) ?? [],
+    motion.laws.filter(({ name }) => name === "AutoMovieMotionProp.fracture")
+      .map(({ subject }) => subject),
+    "every declared fracture supplies baked replacement geometry",
+  );
 
   const subjects: string[] = [
     ...motion.laws.map(({ subject }) => subject),

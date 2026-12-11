@@ -15,6 +15,7 @@ import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
 import { checkTextileScenes } from "./checkTextileScenes";
 import { checkTourists } from "./checkTourists";
+import { checkTugOfWar } from "./checkTugOfWar";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
 import { checkWheelService } from "./checkWheelService";
@@ -91,6 +92,7 @@ export namespace sceneChecks {
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
     { name: "Cloth and rope material tracks", readers: [checkTextileScenes], probe: null },
+    { name: "Rehearsed tug of war", readers: [checkTugOfWar], probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {
       name: "vehicles",

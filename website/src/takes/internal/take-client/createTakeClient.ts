@@ -288,5 +288,13 @@ function takeCost(take: ITake): number {
       add(mesh.normals);
     }
   }
+  for (const fracture of take.fractures ?? [])
+    for (const { geometry } of fracture.parts)
+      if (geometry.type === "mesh") {
+        add(geometry.mesh.indices);
+        add(geometry.mesh.uvs);
+        add(geometry.mesh.positions);
+        add(geometry.mesh.normals);
+      }
   return bytes;
 }

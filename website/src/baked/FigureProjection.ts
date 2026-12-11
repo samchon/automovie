@@ -40,6 +40,9 @@ export namespace FigureProjection {
 
   /** Every figure at one instant, with each figure's hip in the world for the floor, and every prop's frame. */
   export interface IFrame {
+    /** The sample's film second, used by timed prop appearances. */
+    seconds: number;
+
     /** The figures, in the take's order. */
     figures: IFigure[];
 
@@ -194,7 +197,7 @@ export namespace FigureProjection {
       seconds, take.duration, take.track.fps, take.track.frames - 1,
     );
     return {
-      figures, hips, props,
+      seconds, figures, hips, props,
       water: surfaces.map((water) =>
         water.surfaces[water.surfaces.length === 1 ? 0 : frame]!.mesh.positions),
       spray: surfaces.flatMap((water) => water.spray?.[frame]?.particles ?? []),

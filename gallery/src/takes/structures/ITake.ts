@@ -4,6 +4,7 @@ import type {
   IAutoMovieFluidSurface,
   IAutoMovieHumanBindBone,
   IAutoMovieMesh,
+  IAutoMovieModelPart,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieSoftBodySurface,
 } from "@automovie/interface";
@@ -50,6 +51,9 @@ export interface ITake {
   /** Native human-performed textiles on the same frame grid. */
   textiles?: ITake.ITextile[];
 
+  /** Prepared geometry swapped in for intact props at their fracture cues. */
+  fractures?: ITake.IFracture[];
+
   /** Each performer's placed actions and their named instants on the film clock. */
   timeline: IPlaygroundTimeline;
 }
@@ -81,6 +85,13 @@ export namespace ITake {
     part: "panel" | "line";
     staff?: string;
     cordRadius?: number;
+  }
+
+  /** Generated shard geometry and its visibility switch on the film clock. */
+  export interface IFracture {
+    subject: string;
+    impact: number;
+    parts: IAutoMovieModelPart[];
   }
 
   /** One figure of a take. */

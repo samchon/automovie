@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionProp,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
   AutoMovieMotionAircraft,
@@ -69,6 +70,15 @@ interface ILawInputs {
     end: number;
   };
   "AutoMovieMotionProp.articulate": Placed<IAutoMovieMotionProp.IArticulateProps>;
+  "AutoMovieMotionProp.fracture": {
+    geometry: AutoMovieMotionProp.IFractureGeometry;
+    release: number;
+    floor: number;
+    friction: number;
+    velocities: readonly Pick<IAutoMovieVector3, "x" | "z">[];
+    /** Fractional variation of the authored slide speeds, keyed by the film seed. */
+    variation: number;
+  };
   "AutoMovieMotionProp.vegetationPose": Placed<AutoMovieMotionProp.IVegetationPose<string>>;
   "AutoMovieMotionProp.vegetationSiblingPose": Placed<AutoMovieMotionProp.IVegetationSiblingPose<string>>;
   "AutoMovieMotionProp.roll": { motion: AutoMovieEnginePhysicalProp.IRoll };

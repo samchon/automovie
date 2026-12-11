@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import { SceneArchetype, SceneTrack } from "@automovie/gallery";
 import type { IPlaygroundComposition, ITake } from "@automovie/gallery";
+import { withSceneFractureParts } from "../scenes/internal/scene-playback/withSceneFractureParts";
 
 /**
  * The outline material of a composition's props: each placed archetype as
@@ -35,6 +36,9 @@ export namespace PropShapes {
 
     /** The entry for this driven part in the prop's track group. */
     entry?: number;
+
+    /** The before or after interval of a breakaway mesh. */
+    fracture?: { impact: number; begins: boolean };
   }
 
   /** Points kept per mesh at most; a hull needs only the outline. */
@@ -55,6 +59,7 @@ export namespace PropShapes {
       objects.map((object) => [object.subject, object]),
     );
     const water: ReadonlySet<string> = new Set(take.water?.map(({ subject }) => subject));
+    const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
     const hiddenParts = new Map<string, string>();
     for (const textile of take.textiles ?? []) {
       hiddenParts.set(textile.subject, textile.part);
@@ -66,9 +71,10 @@ export namespace PropShapes {
       if (placed === undefined || water.has(subject) || take.cloth?.subject === subject)
         return { subject, parts };
       let model: IAutoMovieRenderModelObject;
+      const fracture = fractures.get(subject);
       try {
         model = AutoMovieRenderSceneLayout.buildModel(
-          SceneArchetype.drawn(placed, take.figures),
+          withSceneFractureParts(SceneArchetype.drawn(placed, take.figures), fracture),
         );
       } catch {
         return { subject, parts };
@@ -77,6 +83,7 @@ export namespace PropShapes {
       if (hidden !== undefined)
         model.parts.get(hidden)?.traverse((node) => { node.visible = false; });
       const driven: Map<THREE.Object3D, number> = new Map();
+      const shardParts = new Set(fracture?.parts.map(({ id }) => model.parts.get(id)));
       const order: readonly string[] = take.track.orders[take.figures.length + index]!;
       for (let i: number = 1; i < order.length; i++) {
         const target: THREE.Object3D | undefined = model.parts.get(
@@ -122,6 +129,9 @@ export namespace PropShapes {
           opacity: material.transparent ? Math.min(1, material.opacity) : 1,
           points,
           entry,
+          ...(fracture === undefined ? {} : {
+            fracture: { impact: fracture.impact, begins: shardParts.has(node) },
+          }),
         });
       });
       return { subject, parts };

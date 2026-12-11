@@ -17,9 +17,11 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
+import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
 
 const {
@@ -675,20 +677,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       pieces: "throws that launch a prop, and its flight",
     },
   ),
-  planned(
-    {
-      id: "breakaway",
-      title: "Breakaway props",
-      summary:
-        "A chair broken over a back, a window shattered, a door kicked in.",
-      setting: "combat",
-      needs: [4956],
-    },
-    {
-      cast: "three people; a chair, a window, a door",
-      pieces: "fracture sets and fragments launched at a hit",
-    },
-  ),
+  SCENE_BREAKAWAY,
   scene(
     {
       id: "knights",
@@ -1230,6 +1219,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       }),
     ],
   ),
+  SCENE_TUG_OF_WAR,
   SCENE_FINGERS,
   SCENE_CLOTH_AND_ROPE,
 ];

@@ -4,6 +4,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { playgroundClothExchange } from "../../playground/package/playgroundClothExchange";
 import { playgroundEntityGroupLaw } from "../../playground/package/playgroundEntityGroupLaw";
 import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
+import { playgroundFracture } from "../../playground/package/playgroundFracture";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
@@ -38,6 +39,7 @@ export function takeEntityMotion(
   const plans: Map<string, playgroundEntityLaw.IPlan> = new Map();
   const models: Map<string, SceneArchetype.Model> = new Map();
   const tracks: IPlaygroundTimeline.ITrack[] = [];
+  const fractures: ITake.IFracture[] = [];
   function objectFor(subject: string): IPlaygroundComposition.IObject {
     const object: IPlaygroundComposition.IObject | undefined = bySubject.get(subject);
     if (object === undefined) throw new Error(`No placed entity named ${subject}`);
@@ -80,7 +82,12 @@ export function takeEntityMotion(
   }
   for (const law of motion.laws) {
     const object: IPlaygroundComposition.IObject = objectFor(law.subject);
-    register(law.name, law.subject, playgroundEntityLaw(law, object, modelFor(law.subject), motion.end));
+    const model = modelFor(law.subject);
+    if (law.name === "AutoMovieMotionProp.fracture") {
+      const { plan, fracture } = playgroundFracture(law, object, model, motion.end, composition.seed);
+      register(law.name, law.subject, plan);
+      if (fracture !== undefined) fractures.push(fracture);
+    } else register(law.name, law.subject, playgroundEntityLaw(law, object, model, motion.end));
   }
   for (const law of motion.groups ?? []) {
     const group: readonly playgroundEntityLaw.IPlan[] = playgroundEntityGroupLaw(
@@ -201,6 +208,7 @@ export function takeEntityMotion(
     props: objects.map(({ subject }): string => subject),
     ...(water.length === 0 ? {} : { water }),
     ...(fabric === undefined ? {} : { cloth: fabric }),
+    ...(fractures.length === 0 ? {} : { fractures }),
     timeline: { duration: motion.end, tracks },
   };
   observe?.(prepared - started, sampled - prepared, performance.now() - sampled);

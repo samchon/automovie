@@ -32,6 +32,7 @@ import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTa
 import { bindSceneWater } from "../internal/scene-playback/bindSceneWater";
 import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
 import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
+import { withSceneFractureParts } from "../internal/scene-playback/withSceneFractureParts";
 import type { IScenePlayer } from "../structures/IScenePlayer";
 
 /**
@@ -211,6 +212,8 @@ export namespace ScenePlayer {
     }
     const drawWater: ((frame: number) => void) | undefined =
       bindSceneWater(scene, take, disposers);
+    const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
+    const replacements: ((seconds: number) => void)[] = [];
     const props: IScenePlaybackProp[] = take.props.map(
       (subject: string, i: number): IScenePlaybackProp => {
         const placed: IPlaygroundComposition.IObject | undefined = objects.find(
@@ -228,8 +231,18 @@ export namespace ScenePlayer {
             placed,
             take.figures,
           );
+          const fracture = fractures.get(subject);
           const model: IAutoMovieRenderModelObject =
-            AutoMovieRenderSceneLayout.buildModel(archetype);
+            AutoMovieRenderSceneLayout.buildModel(withSceneFractureParts(archetype, fracture));
+          if (fracture !== undefined) {
+            const intact = archetype.parts.map(({ id }) => model.parts.get(id)!);
+            const shards = fracture.parts.map(({ id }) => model.parts.get(id)!);
+            replacements.push((seconds): void => {
+              const broken = seconds >= fracture.impact;
+              for (const part of intact) part.visible = !broken;
+              for (const part of shards) part.visible = broken;
+            });
+          }
           const hidden = hiddenParts.get(subject);
           if (hidden !== undefined) {
             const rest = model.parts.get(hidden);
@@ -262,6 +275,7 @@ export namespace ScenePlayer {
       reader.seek(seconds);
       poseSceneFigures(reader, figures);
       poseSceneProps(reader, props, seconds, propTransform);
+      for (const replace of replacements) replace(seconds);
       if (drawWater !== undefined || clothDrape !== undefined) {
         const frame: number = AutoMovieRenderFrameGrid.nearest(
           seconds, take.duration, track.fps, track.frames - 1,
@@ -274,6 +288,7 @@ export namespace ScenePlayer {
       }
     }
     poseSceneProps(reader, props, 0, propTransform);
+    for (const replace of replacements) replace(0);
 
     // Start with the drawn bodies and props, then include every recorded
     // position. Interpolated positions lie between the recorded endpoints.
