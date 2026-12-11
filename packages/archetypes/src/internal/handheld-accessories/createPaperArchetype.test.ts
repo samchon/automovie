@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
-import { createPaperArchetype } from "./createPaperArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-describe("createPaperArchetype", (): void => {
+describe("AutoMovieArchetypePaper.create", (): void => {
   test("lays a sheet's face flat on the sheet, its top toward model -Z", (): void => {
     for (const seed of [1, 2, 3])
-      assertArchetypeSurface(requireArchetypeFixture(createPaperArchetype({ format: "sheet" }, seed)), "face", {
+      assertArchetypeSurface(requireArchetypeFixture(AutoMovieArchetypePaper.create({ format: "sheet" }, seed)), "face", {
         x: 0,
         y: 0,
         z: -1,
@@ -18,7 +18,7 @@ describe("createPaperArchetype", (): void => {
   });
 
   test("prints a folded map's face on the panel its fold turns, keeping its place on the panel at any fold", (): void => {
-    const map = requireArchetypeFixture(createPaperArchetype({ format: "foldedMap" }));
+    const map = requireArchetypeFixture(AutoMovieArchetypePaper.create({ format: "foldedMap" }));
     const fold = map.affordance("fold");
     assert.equal(fold.kind, "hinge");
     assert.deepEqual(fold.parts, ["panel"]);
