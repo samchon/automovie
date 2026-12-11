@@ -1,6 +1,7 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -10,6 +11,7 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -29,7 +31,7 @@ import type { IShape } from "./prepare-crossing-clearance/IShape";
 import { first } from "./prepare-crossing-clearance/first";
 import { overlap } from "./prepare-crossing-clearance/overlap";
 import { prepareBearing } from "./prepare-crossing-clearance/prepareBearing";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -42,18 +44,21 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * @param subjects The fixtures: the barrier, or the departure and landing
  * decks.
  * @param options A tighter check on selected body segments and time knots.
- * @returns The check of the complete crossing, its airborne rotation already set
- * for a flight.
- * For a fixture without stationary shapes, or with the
- * deepest entry beyond its allowance, naming the bone, fixture, depth and
- * time.
+ * @returns A check of the complete crossing with the flight's rotation set,
+ *   or the stationary-shape finding. The check reports the bone, fixture,
+ *   depth and time of the deepest intersection past its allowance.
  */
 export function prepareCrossingClearance(
-  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset" | "subject">,
   subjects: readonly string[],
   options: ICrossingClearanceOptions = {},
-): (plan: IAutoMovieMotionHumanActionPlan) => void {
-  const fixtures: IFixture[] = subjects.filter(first).map((subject: string): IFixture => {
+): IAutoMovieResult<
+  (plan: IAutoMovieMotionHumanActionPlan) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>,
+  IAutoMovieMotionError,
+  null
+> {
+  const fixtures: IFixture[] = [];
+  for (const subject of subjects.filter(first)) {
     const fixture: IAutoMovieMotionHumanPropReader = context.prop(subject);
     if (
       fixture.prop.fixed !== true ||
@@ -61,15 +66,15 @@ export function prepareCrossingClearance(
       fixture.prop.hasArticulations === true ||
       !fixture.prop.shapes?.length
     )
-      throw createHumanMotionAbort({
+      return humanValidationFailure(context, [{
         kind: "affordance",
         axis: "obstacle",
         value: subject,
         reason: subject + " needs stationary collision shapes for a crossing",
         fix: "stage a fixed archetype with shaped geometry",
-      });
+      }]);
     const pose: IAutoMovieRigidTransform = fixture.frame(context.offset);
-    return {
+    fixtures.push({
       subject,
       pose,
       shapes: fixture.prop.shapes.map(
@@ -80,8 +85,8 @@ export function prepareCrossingClearance(
           ),
         }),
       ),
-    };
-  });
+    });
+  }
   const body: IAutoMovieMotionHumanBody = context.body;
   const names: readonly AutoMovieHumanoidBone[] =
     options.bones ?? body.colliders.bones;
@@ -121,7 +126,9 @@ export function prepareCrossingClearance(
     body,
   );
   const room: number = options.allowance ?? CROSSING_CLEARANCE_DATA_ROOM;
-  return (plan: IAutoMovieMotionHumanActionPlan): void => {
+  return { success: true, value: check };
+
+  function check(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const barriers: readonly {
       fixture: IFixture;
       bearing: ReturnType<typeof prepareBearing>;
@@ -182,7 +189,7 @@ export function prepareCrossingClearance(
         undefined,
       );
     if (collision !== undefined)
-      throw createHumanMotionAbort({
+      return humanValidationFailure(context, [{
         kind: "reach",
         axis: "obstacle",
         value: collision.subject,
@@ -196,6 +203,7 @@ export function prepareCrossingClearance(
           collision.time.toFixed(3) +
           " s",
         fix: "change the approach, crossing clearance or staging of the supports",
-      });
-  };
+      }], collision.time);
+    return { success: true, value: undefined };
+  }
 }

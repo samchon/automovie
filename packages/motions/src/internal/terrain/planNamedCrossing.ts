@@ -49,11 +49,7 @@ export function planNamedCrossing(
     if (!prepared.success) return prepared;
     const walked: ReturnType<typeof stepOverPlan> = prepared.value;
     if (!walked.success) return walked;
-    const cleared: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = readHumanValidation(context, () => {
-      prepareCrossingClearance(context, [request.obstacle])(walked.value);
-      return walked.value;
-    });
-    return { ...cleared, ...(walked.warnings === undefined ? {} : { warnings: walked.warnings }) };
+    return checkedPlan(walked.value, [request.obstacle], walked.warnings);
   }
   if (request.kind === "vault") {
     const vault: IAutoMovieResult<ReturnType<ReturnType<typeof preparePlanNamedVault>>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
@@ -71,6 +67,19 @@ export function planNamedCrossing(
       origin: { ...context.entry.posture.root, y: 0 },
       yaw: context.entry.posture.yaw,
     });
+  }
+
+  function checkedPlan(
+    plan: IAutoMovieMotionHumanActionPlan,
+    subjects: readonly string[],
+    warnings: readonly IAutoMovieMotionError[] | undefined,
+  ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
+    const clearance: ReturnType<typeof prepareCrossingClearance> = prepareCrossingClearance(context, subjects);
+    const checked: ReturnType<NonNullable<typeof clearance.value>> = clearance.success ? clearance.value(plan) : clearance;
+    const result: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = checked.success
+      ? { ...checked, value: plan }
+      : checked;
+    return warnings === undefined ? result : { ...result, warnings };
   }
 
   function prepareFlight(
@@ -117,13 +126,8 @@ export function planNamedCrossing(
             ),
           };
     const airborne: IAutoMovieMotionHumanActionPlan["airborne"] = flown.airborne;
-    if (plan.flight === undefined || airborne === undefined) {
-      const cleared: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan => {
-        prepareCrossingClearance(context, landing.subjects)(plan);
-        return plan;
-      });
-      return jumped.warnings === undefined ? cleared : { ...cleared, warnings: jumped.warnings };
-    }
+    if (plan.flight === undefined || airborne === undefined)
+      return checkedPlan(plan, landing.subjects, jumped.warnings);
 
     // The flight's rotation is set by the performance after planning; the
     // displayed body is only known, and checked, once it is.
@@ -136,11 +140,10 @@ export function planNamedCrossing(
         ): ReturnType<typeof airborne> => {
           const turned: ReturnType<typeof airborne> = airborne(turn);
           if (!turned.success) return turned;
-          const cleared: ReturnType<typeof airborne> = readHumanValidation(context, (): IAutoMovieMotionHumanActionPlan.Read => {
-            prepareCrossingClearance(context, landing.subjects)({ ...plan, posture: turned.value });
-            return turned.value;
-          });
-          return turned.warnings === undefined ? cleared : { ...cleared, warnings: turned.warnings };
+          const cleared: ReturnType<typeof checkedPlan> = checkedPlan(
+            { ...plan, posture: turned.value }, landing.subjects, turned.warnings,
+          );
+          return cleared.success ? { ...cleared, value: cleared.value.posture } : cleared;
         },
       },
     };

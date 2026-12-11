@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { prepareCrossingClearance } from "../internal/terrain/prepareCrossingClearance";
 import { prepareCrossingVault } from "../internal/terrain/prepareCrossingVault";
 
@@ -52,12 +53,14 @@ export namespace AutoMovieMotionHumanCrossing {
     context: IAutoMovieMotionHumanActionContext,
     props: ICrossingAdmission,
   ): void {
-    prepareCrossingClearance(context, props.obstacles)({
+    const check: NonNullable<ReturnType<typeof prepareCrossingClearance>["value"]> =
+      requireHumanValidation(prepareCrossingClearance(context, props.obstacles));
+    requireHumanValidation(check({
       end: props.end,
       contacts: [],
       events: [],
       posture: prepareHumanBeneath(context, props.end),
-    });
+    }));
   }
 
 

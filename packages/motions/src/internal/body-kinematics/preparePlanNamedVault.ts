@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -12,11 +13,11 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type {
@@ -235,10 +236,11 @@ export function preparePlanNamedVault(
       prepare: (): IAutoMovieMotionHumanActionPlan =>
         prepareVault(supported.prepare?.() ?? supported),
     };
-    const verified = readHumanValidation(context, () => {
-      prepareCrossingClearance(context, [ref.prop])(plan);
-      return plan;
-    });
+    const clearance: ReturnType<typeof prepareCrossingClearance> = prepareCrossingClearance(context, [ref.prop]);
+    const checked: ReturnType<NonNullable<typeof clearance.value>> = clearance.success ? clearance.value(plan) : clearance;
+    const verified: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> = checked.success
+      ? { ...checked, value: plan }
+      : checked;
     return support.warnings === undefined
       ? verified
       : { ...verified, warnings: [...support.warnings, ...(verified.warnings ?? [])] };
