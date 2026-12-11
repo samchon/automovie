@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -212,6 +212,29 @@ describe("everyday seated transitions plan", () => {
         check === "floor" || check === "balance" || check === "skate",
       ), []);
     }
+  });
+
+  test("a quiet seated hold carries subtle upper-body motion two seconds past the take", async () => {
+    const body = await humanFixtureBody("m-average");
+    const subject = "actor";
+    const performance = AutoMovieMotionHumanPerformance.prepare({
+      seed: "quiet seated carry", performers: [{ subject, body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" } }],
+      composition: AutoMovieMotionHumanChain.subject(subject).play({
+        name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit,
+        params: { seat: ordinarySeat(body) },
+      }).node,
+    });
+    if (!performance.success) assert.fail(JSON.stringify(performance.errors));
+    const { value: take } = performance;
+    const read = take.bones(subject);
+    const end = read(take.end);
+    const later = read(take.end + 2);
+    for (const part of ["hips", "leftFoot", "rightFoot"] as const)
+      assert.deepEqual(later[AutoMovieEngineBoneIndex[part]], end[AutoMovieEngineBoneIndex[part]]);
+    const head = AutoMovieEngineBoneIndex.head;
+    const distance = AutoMovieEngineVector3.distance(end[head]!.worldPosition, later[head]!.worldPosition);
+    assert.ok(0 < distance && distance < 0.01, `${distance} m`);
   });
 
   /** Match a seating refusal by cause and input. */

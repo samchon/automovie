@@ -31,10 +31,13 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanSeatedTransitions,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
+import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 
 /**
@@ -93,6 +96,78 @@ test("a look hands off to travel, and the last footfall hands back to a look", a
     assert.deepEqual(findings.filter(({ check }) =>
       check === "turn" || check === "jump" || check === "skate" || check === "floor"
     ), []);
+  }
+});
+
+test("the last walk or run footfall carries planted legs into seating, gestures and a pickup", async () => {
+  const body = await humanFixtureBody("m-average");
+  const performer: IAutoMovieMotionHumanPerformer = {
+    subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+    proficiency: { type: "level", level: "trained" },
+  };
+  const design = { seed: "last footfall expressive handoff", performers: [performer] };
+  for (const gait of ["walk", "run"] as const) {
+    const route = AutoMovieMotionHumanChain.subject(performer.subject)
+      .play<Pick<IAutoMovieMotionHumanWalkParams, "to">>({
+        name: gait, anchor: "travel", template: AutoMovieMotionHumanGait[gait],
+        params: { to: { x: 0, y: 0, z: 5 } },
+      });
+    const reference = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: route.node });
+    assert.ok(reference.success);
+    const stop = reference.value.time({ of: "travel", event: "lastFootfall" });
+    const bones = reference.value.bones(performer.subject)(stop);
+    const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const left = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const right = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const seat = { at: {
+      x: (left.x + right.x) / 2,
+      y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
+      z: (left.z + right.z) / 2 - 0.1,
+    }, yaw: 0, depth: 0.45 };
+    const { bottle } = pickUpBottle(body, shoulder, 0.03, "bottle", "grip");
+    const cut = route.until({ type: "event", event: "lastFootfall" });
+    for (const composition of [
+      cut.play({ name: "sit", template: AutoMovieMotionHumanSeatedTransitions.sit, params: { seat } }),
+      cut.play({ name: "gesture", template: AutoMovieMotionHumanEveryday.gesture, params: { kind: "shrug", count: 1 } }),
+      cut.play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp,
+        params: { prop: "bottle", handle: "grip", hand: "right", lift: 0 } }),
+    ]) {
+      const result = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: composition.node, props: [bottle] });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      const next = result.value.segments(performer.subject)[1]!;
+      assert.equal(next.entryTime, result.value.time({ of: "travel", event: "lastFootfall" }));
+      assert.ok(next.context.entry.feet.left.planted && next.context.entry.feet.right.planted);
+      const findings = AutoMovieMotionHumanVerdicts.read(result.value).findings;
+      assert.deepEqual(findings.filter(({ check }) => ["turn", "jump", "skate", "floor"].includes(check)), [], `${gait} to ${next.name}`);
+    }
+  }
+});
+
+test("a trunk-recruited look rides walking and approaching while steps retain their ground contacts", async () => {
+  const body = await humanFixtureBody("m-average");
+  const performer: IAutoMovieMotionHumanPerformer = {
+    subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+    proficiency: { type: "level", level: "trained" },
+  };
+  const actor = AutoMovieMotionHumanChain.subject(performer.subject);
+  const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+  const route = [
+    actor.play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } }),
+    actor.play({ name: "approach", template: AutoMovieMotionHumanGait.approach,
+      params: { target: { kind: "point", frame: "world", at: to }, at: 0.5 } }),
+  ];
+  for (const travel of route) {
+    const result = AutoMovieMotionHumanPerformance.prepare({
+      seed: "gait torso overlay", performers: [performer],
+      composition: travel.over((overlay) => overlay.play({
+        name: "look", template: AutoMovieMotionHumanEveryday.look,
+        params: { target: { kind: "point", frame: "world", at: { x: 1.1, y: 1.5, z: 3 } }, recruit: "trunk", duration: 0.9 },
+      })).node,
+    });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(result.value.overlays(performer.subject)[0]?.name, "look");
+    const findings = AutoMovieMotionHumanVerdicts.read(result.value).findings;
+    assert.deepEqual(findings.filter(({ check }) => check === "skate" || check === "floor"), []);
   }
 });
 
