@@ -5,12 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
+import type { IWardrobeFootPinchSector } from "./IWardrobeFootPinchSector";
 
 /**
  * Prepare a floor-clear heel-wall contact sector on the wrist's roll circle.
@@ -24,7 +24,7 @@ export function prepareWardrobeFootPinchSector(
   normal: IAutoMovieVector3,
   groundY: number,
   envelope: Pick<IWardrobeFootHandEnvelope, "lowest">,
-): { wrist: IAutoMovieMotionHumanHand.IWrist; turn: IAutoMovieMotionContactFreedom.ITurn } | undefined {
+): IWardrobeFootPinchSector | undefined {
   const pivot = AutoMovieEngineVector3.add(
     wrist.point,
     AutoMovieEngineQuaternion.rotateVector(wrist.rotation, contact),

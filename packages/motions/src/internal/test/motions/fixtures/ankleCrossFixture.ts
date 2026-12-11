@@ -1,17 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "../../../../index";
 
 import { humanFixture } from "../../human/fixtures/humanFixture";
+import type { IAnkleCrossFixture } from "./IAnkleCrossFixture";
 
 /** The ordinary canonical rig and the sweep's popliteal chair. */
-export function ankleCrossFixture(name: humanFixture.Name = "m-average"): {
-  body: IAutoMovieMotionHumanBody;
-  seat: IAutoMovieMotionHumanSeated.ISeat;
-} {
+export function ankleCrossFixture(name: humanFixture.Name = "m-average"): IAnkleCrossFixture {
   const { skeleton, profile, anthropometry } = humanFixture.rig(name);
   const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
     skeleton,
