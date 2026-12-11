@@ -1,11 +1,16 @@
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { MATERIAL_KINDS } from "./MATERIAL_KINDS";
 
 /** Requires a recognized physical material name. */
-export function admitMaterialArchetype(material: AutoMovieArchetypeMaterial.Kind | undefined, archetype: string): AutoMovieArchetypeMaterial.Kind {
-  if (material !== undefined) return material;
-  throw createArchetypeError({
+export function admitMaterialArchetype(
+  material: AutoMovieArchetypeMaterial.Kind | undefined,
+  archetype: string,
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeMaterial.Kind> {
+  if (material !== undefined && MATERIAL_KINDS.includes(material))
+    return { success: true, value: material };
+  return refuseArchetypeOperation({
     kind: "parameter",
     archetype,
     axis: "material",

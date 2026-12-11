@@ -57,7 +57,7 @@ test("reads inertia without the frame and keeps opening resistance independent o
   const b = requireArchetypeFixture(AutoMovieArchetypeDoor.hingeResistance(heavy));
   const { width, thickness } = heavy.dimensions;
   const leafOnly = heavy.masses["leaf"]! * (width! ** 2 + thickness! ** 2) / 3;
-  const withFrame = heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 });
+  const withFrame: number = requireArchetypeFixture(heavy.moment(heavy.affordance("hinge").frame.translation, { x: 0, y: 1, z: 0 }));
   assert(b.inertia > leafOnly && b.inertia < withFrame);
   assert(Math.abs(b.inertia / a.inertia - 45 / 25) < 1e-12);
   assert(b.frictionTorque > 0);

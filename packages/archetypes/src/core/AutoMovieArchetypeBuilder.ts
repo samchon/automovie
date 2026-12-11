@@ -292,6 +292,13 @@ export class AutoMovieArchetypeBuilder<
     id: string,
     point: IAutoMovieVector3,
   ): AutoMovieArchetypeSpan.IPartEnd {
+    const result: ReturnType<typeof archetypeSpanAnchor> = this.anchorResult(id, point);
+    if (!result.success) throw result.errors[0]!;
+    return result.value;
+  }
+
+  /** Bind an authored span endpoint and report the available carriers if it declines. */
+  public anchorResult(id: string, point: IAutoMovieVector3): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> {
     return archetypeSpanAnchor(
       this.#props.draw.archetype,
       this.#inventory.parts,

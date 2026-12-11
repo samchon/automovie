@@ -4,6 +4,8 @@ import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interf
 
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { requireArchetypeFinding } from "../test/archetypes/requireArchetypeFinding";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import { armourMailWall } from "./armourMailWall";
 import { createArmourProfile } from "./createArmourProfile";
@@ -33,12 +35,12 @@ describe("armourMailWall", (): void => {
     test(`gives the ${label} shirt's walls exactly the record mass in steel`, (): void => {
       const mass: number = 9.0719;
       const cells: readonly IArmourProfileCell[] = torsoArmourCells(
-        createArmourProfile(
+        requireArchetypeFixture(createArmourProfile(
           "mail",
           "met34324",
           { height: RECORD.y, width: RECORD.x, depth: RECORD.z, mass },
           measure,
-        ),
+        )),
       );
       assert.ok(
         Math.abs(volume(cells) * AutoMovieArchetypeDensity.STEEL - mass) < 1e-9,
@@ -48,20 +50,16 @@ describe("armourMailWall", (): void => {
   test("refuses more steel than the record's whole box could hold", (): void => {
     const solid: number = RECORD.x * RECORD.y * RECORD.z * AutoMovieArchetypeDensity.STEEL;
     for (const fitted of [false, true])
-      assert.throws((): void => {
-        armourMailWall(fitted ? { ...RECORD, x: 0.34 } : RECORD, RECORD, 2 * solid, fitted);
-      }, isArchetypeError);
+      assert.ok(isArchetypeError(requireArchetypeFinding(
+        armourMailWall(fitted ? { ...RECORD, x: 0.34 } : RECORD, RECORD, 2 * solid, fitted),
+      )));
   });
 
   test("refuses a fitted body as broad as the record's spread", (): void => {
-    assert.throws((): void => {
-      armourMailWall({ ...RECORD, x: RECORD.x }, RECORD, 9, true);
-    }, isArchetypeError);
+    assert.ok(isArchetypeError(requireArchetypeFinding(armourMailWall({ ...RECORD, x: RECORD.x }, RECORD, 9, true))));
   });
 
   test("refuses a fitted body whose shell outgrows the record's depth", (): void => {
-    assert.throws((): void => {
-      armourMailWall({ ...RECORD, x: 0.34 }, RECORD, 9.0719, true);
-    }, isArchetypeError);
+    assert.ok(isArchetypeError(requireArchetypeFinding(armourMailWall({ ...RECORD, x: 0.34 }, RECORD, 9.0719, true))));
   });
 });

@@ -98,8 +98,8 @@ describe("layEquinePack", (): void => {
     for (const id of rear)
       assert.ok(AutoMovieEngineVector3.distance(local(now, placed(posed, id).translation), local(rest, placed(horse, id).translation)) <= 1e-9, id);
     // The croup piece leaves the pads where it did and meets the turned croup.
-    const before = horse.span("croup");
-    const after = posed.span("croup");
+    const before: NonNullable<ReturnType<typeof horse.span>["value"]> = requireArchetypeFixture(horse.span("croup"));
+    const after: typeof before = requireArchetypeFixture(posed.span("croup"));
     assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) <= 1e-9);
     assert.ok(AutoMovieEngineVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
     assert.ok(AutoMovieEngineVector3.distance(after.to, before.to) > 1e-3);

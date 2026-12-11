@@ -30,14 +30,18 @@ describe("createBowArchetype", (): void => {
       const halves = ["string-upper", "string-lower"] as const;
       // Each half's tip turns about its limb's hinge: the grip on a longbow, the riser's end on a recurve or horse bow.
       const hinge = { "string-upper": bow.affordance("upperLimb").frame.translation, "string-lower": bow.affordance("lowerLimb").frame.translation };
-      const radius = Object.fromEntries(halves.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, hinge[half])]));
-      const length = Object.fromEntries(halves.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
+      const radius: Record<string, number> = Object.fromEntries(halves.map((half) => [
+        half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, hinge[half]),
+      ]));
+      const length: Record<string, number> = Object.fromEntries(halves.map((half) => [
+        half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, braced),
+      ]));
       for (let k: number = 0; k <= 10; ++k) {
         const travel: number = (k / 10) * stroke;
         const drawn = requireArchetypeFixture(bow.articulate({ string: travel }));
         const nock: IAutoMovieVector3 = drawn.affordance("nock").frame.translation;
         for (const half of halves) {
-          const line = drawn.span(half);
+          const line: NonNullable<ReturnType<typeof drawn.span>["value"]> = requireArchetypeFixture(drawn.span(half));
           const at: string = `${label} ${half} at ${travel} m`;
           assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, hinge[half]) - radius[half]!) <= 1e-9, `${at}: tip leaves its arc`);
           assert.ok(AutoMovieEngineVector3.distance(line.to, nock) <= 1e-9, `${at}: leaves the nock`);

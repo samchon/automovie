@@ -72,7 +72,9 @@ describe("buildCrossbow cranequin", (): void => {
       "string-upper": bow.affordance("upperLimb").frame.translation,
       "string-lower": bow.affordance("lowerLimb").frame.translation,
     };
-    const reach = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, hinge[half])]));
+    const reach: Record<string, number> = Object.fromEntries(HALVES.map((half) => [
+      half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, hinge[half]),
+    ]));
     for (let k: number = 0; k <= 10; ++k) {
       const turned: number = (k / 10) * FULL;
       const spanned = requireArchetypeFixture(bow.articulate({ crank: turned }));
@@ -82,7 +84,7 @@ describe("buildCrossbow cranequin", (): void => {
       assert.ok(Math.hypot(nock.x - braced.x, nock.y - braced.y) <= 1e-4, `nock on the stock at ${turned} degrees`);
       assert.ok(Math.abs(braced.z - nock.z - travel) <= 1e-4, `nock back at ${turned} degrees`);
       for (const half of HALVES) {
-        const line = spanned.span(half);
+        const line: NonNullable<ReturnType<typeof spanned.span>["value"]> = requireArchetypeFixture(spanned.span(half));
         assert.ok(AutoMovieEngineVector3.distance(line.to, nock) <= 1e-9, `${half} on the nock at ${turned} degrees`);
         assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, hinge[half]) - reach[half]!) <= 1e-9, `${half} tip on its arc at ${turned} degrees`);
       }
@@ -95,11 +97,13 @@ describe("buildCrossbow cranequin", (): void => {
   test("keeps each string half its braced length at every whole turn", (): void => {
     const bow = requireArchetypeFixture(createBowArchetype({ kind: "crossbow" }));
     const braced: IAutoMovieVector3 = bow.affordance("nock").frame.translation;
-    const length = Object.fromEntries(HALVES.map((half) => [half, AutoMovieEngineVector3.distance(bow.span(half).from, braced)]));
+    const length: Record<string, number> = Object.fromEntries(HALVES.map((half) => [
+      half, AutoMovieEngineVector3.distance(requireArchetypeFixture(bow.span(half)).from, braced),
+    ]));
     for (let k: number = 0; k <= 30; ++k) {
       const spanned = requireArchetypeFixture(bow.articulate({ crank: (k / 30) * FULL }));
       for (const half of HALVES) {
-        const line = spanned.span(half);
+        const line: NonNullable<ReturnType<typeof spanned.span>["value"]> = requireArchetypeFixture(spanned.span(half));
         // Within the string's radius, the tolerance the limbs' table is bisected to.
         assert.ok(Math.abs(AutoMovieEngineVector3.distance(line.from, line.to) - length[half]!) <= AutoMovieArchetypeBow.STRING, `${half} at ${k} turns`);
       }

@@ -89,15 +89,15 @@ test("seats a backless bench like a bench, with no back to lean on or grip", ():
 test("breaks a breakaway chair's legs and back off at its authored energy and keeps the seat", (): void => {
   const chair = requireArchetypeFixture(createSeat({ kind: "dining", fractureEnergy: 40 }, 31));
   const momentum = { x: 0, y: -4, z: 0 };
-  assert.equal(chair.broken({ energy: 39.9, momentum }), null);
-  const pieces = chair.broken({ energy: 40, momentum });
+  assert.equal(requireArchetypeFixture(chair.broken({ energy: 39.9, momentum })), null);
+  const pieces: ReturnType<typeof chair.broken>["value"] = requireArchetypeFixture(chair.broken({ energy: 40, momentum }));
   assert.ok(pieces !== null);
   assert.deepEqual(
     pieces.fragments.map((piece): string => piece.id),
     ["leg-front-left", "leg-front-right", "leg-back-left", "leg-back-right", "back"],
   );
   assert.deepEqual(pieces.remainder?.parts.map((part): string => part.id), ["seat"]);
-  assert.equal(requireArchetypeFixture(createSeat({ kind: "dining" }, 31)).broken({ energy: 1e6, momentum }), null);
+  assert.equal(requireArchetypeFixture(requireArchetypeFixture(createSeat({ kind: "dining" }, 31)).broken({ energy: 1e6, momentum })), null);
 });
 
 test("refuses a breakaway calibration that is not positive or a seat with no legs to break", (): void => {

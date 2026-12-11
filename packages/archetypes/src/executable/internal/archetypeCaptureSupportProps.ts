@@ -64,7 +64,7 @@ export function archetypeCaptureSupportProps(): Readonly<
                 AutoMovieArchetypeCart.Dimension
               > = trailer.at(seconds);
               return {
-                archetype: AutoMovieArchetypeAssembly.of(
+                archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
                   "capture-towing-limbers",
                   "Authored tandem limber tow",
                   {
@@ -77,7 +77,7 @@ export function archetypeCaptureSupportProps(): Readonly<
                       placement: rear.placement,
                     },
                   },
-                ),
+                )),
               };
             },
           },
@@ -167,7 +167,7 @@ function limberedGun(
             AutoMovieArchetypeCannon.Dimension
           > = follower.at(seconds);
           return {
-            archetype: AutoMovieArchetypeAssembly.of(
+            archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
               "capture-limbered-gun",
               "Actual field gun on its limber",
               {
@@ -180,7 +180,7 @@ function limberedGun(
                   placement: rear.placement,
                 },
               },
-            ),
+            )),
           };
         },
       },
@@ -241,7 +241,7 @@ function limberedWagon(
             AutoMovieArchetypeCart.Dimension
           > = follower.at(seconds);
           return {
-            archetype: AutoMovieArchetypeAssembly.of(
+            archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
               "capture-limbered-wagon",
               "Actual wagon drawbar on a limber",
               {
@@ -251,7 +251,7 @@ function limberedWagon(
                 },
                 wagon: { archetype: rear.archetype, placement: rear.placement },
               },
-            ),
+            )),
           };
         },
       },

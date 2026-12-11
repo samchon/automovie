@@ -158,8 +158,8 @@ describe("layEquineStirrup", (): void => {
       AutoMovieArchetypeEquine.Dimension
     > = requireArchetypeFixture(model.articulate({ leftStirrupLeather: 0.25 }));
     for (const id of ids) {
-      const before: AutoMovieArchetypeSpan.IState = model.span(id);
-      const after: AutoMovieArchetypeSpan.IState = moved.span(id);
+      const before: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(model.span(id));
+      const after: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(moved.span(id));
       assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) < 1e-12);
       const grown: number =
         AutoMovieEngineVector3.distance(after.from, after.to) -

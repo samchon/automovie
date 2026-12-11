@@ -101,7 +101,7 @@ describe("layerEquineBreathingArchetype", (): void => {
       assert.ok(after !== undefined);
       if (part.transform === null || after.transform === null || part.id === EQUINE_BREATHING_RIBCAGE) continue;
       if (spans.has(part.id)) {
-        const state: AutoMovieArchetypeSpan.IState = swollen.span(part.id);
+        const state: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(swollen.span(part.id));
         assert.ok(after.geometry.type === "primitive" && after.geometry.shape.type === "cylinder", part.id);
         assert.ok(Math.abs(after.geometry.shape.height - state.length) <= 1e-12, part.id);
         assert.ok(AutoMovieEngineVector3.distance(

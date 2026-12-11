@@ -8,7 +8,6 @@ import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOval
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'
@@ -140,6 +139,6 @@ export namespace AutoMovieArchetypeOval {
     step: number,
     range: AutoMovieArchetypeManoeuvre.ISpeedRange,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.ISample[]> {
-    return prepareArchetypeOperation(() => sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range));
+    return sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range);
   }
 }

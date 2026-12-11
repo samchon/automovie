@@ -219,7 +219,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @throws {IAutoMovieArchetypeError} When the name is absent or
    *   unrecognized.
    */
-  export function admit(material: Kind | undefined, archetype: string): Kind {
+  export function admit(material: Kind | undefined, archetype: string): AutoMovieArchetype.IAdmission<Kind> {
     return admitMaterialArchetype(material, archetype);
   }
 

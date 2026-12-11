@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-import type { IArmourProfileCell } from "../costume-fittings/IArmourProfileCell";
-import type { IArmourProfileProfile } from "../costume-fittings/IArmourProfileProfile";
 import { buildCostumeConstruction } from "../costume-fittings/buildCostumeConstruction";
 import { helmetArmourCells } from "../costume-fittings/helmetArmourCells";
 import { limbArmourCells } from "../costume-fittings/limbArmourCells";
@@ -16,7 +14,7 @@ export function createArmourArchetype(
   const variants: Readonly<
     Record<
       AutoMovieArchetypeArmour.Kind,
-      (profile: IArmourProfileProfile) => readonly IArmourProfileCell[]
+      Parameters<typeof buildCostumeConstruction>[3]
     >
   > = {
     openHelmet: helmetArmourCells,

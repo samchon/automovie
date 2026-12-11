@@ -11,6 +11,7 @@ import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
 import { refuseArmourProfile } from "./refuseArmourProfile";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /**
  * A real faceted bowl, its declared face/neck openings and a brim.
@@ -29,7 +30,7 @@ import { refuseArmourProfile } from "./refuseArmourProfile";
  */
 export function helmetArmourCells(
   profile: IArmourProfileProfile,
-): readonly IArmourProfileCell[] {
+): AutoMovieArchetype.IAdmission<readonly IArmourProfileCell[]> {
   const cells: IArmourProfileCell[] = [];
   // The prepared bowl cells at row * columns + canonical, the brim cells at canonical.
   const bowls: (IArmourProfileCell | undefined)[] = [];
@@ -135,7 +136,7 @@ export function helmetArmourCells(
       const radiusA: number = Math.hypot(innerA.x / outerX, innerA.z / outerZ);
       const radiusB: number = Math.hypot(innerB.x / outerX, innerB.z / outerZ);
       if (radiusA <= 0 || radiusA >= 1 || radiusB <= 0 || radiusB >= 1)
-        refuseArmourProfile(
+        return refuseArmourProfile(
           profile.kind,
           "The selected brim rim cannot contain the actual padded bowl base with a positive shared wall joint",
         );
@@ -170,7 +171,7 @@ export function helmetArmourCells(
       }
     }
   }
-  return cells;
+  return { success: true, value: cells };
 
   /**
    * One named analytic bowl point; no emitted mesh is sampled to place it.

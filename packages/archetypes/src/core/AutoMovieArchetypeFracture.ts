@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { splitFractureArchetype } from "../internal/physical-properties/splitFractureArchetype";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,
@@ -127,6 +126,6 @@ export namespace AutoMovieArchetypeFracture {
     rest: AutoMovieArchetype.IProps<Id, Dimension>,
     hit: IHit,
   ): AutoMovieArchetype.IAdmission<IBroken<Id, Dimension> | null> {
-    return prepareArchetypeOperation(() => splitFractureArchetype<Id, Dimension>(rest, hit));
+    return splitFractureArchetype(rest, hit);
   }
 }

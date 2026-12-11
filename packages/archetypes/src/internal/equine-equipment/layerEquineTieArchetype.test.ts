@@ -44,7 +44,7 @@ describe("layerEquineTieArchetype", (): void => {
     assert.equal(tied.duration, ride.duration + 6);
     // While tied (between knotted = duration + 2 and loosed = duration + 4), the span stays within tether.
     const sample = tied.at(ride.duration + 3);
-    assert.ok(sample.archetype.span("lead").length <= 1.5);
+    assert.ok(requireArchetypeFixture(sample.archetype.span("lead")).length <= 1.5);
   });
 
   test("reports invalid tie parameters and refuses a tether shorter than the knot distance", (): void => {

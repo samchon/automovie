@@ -4,13 +4,14 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
   IAutoMovieArchetypeError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IFractureEnergyInsufficient } from "./IFractureEnergyInsufficient";
 import type { IFractureEnergySufficient } from "./IFractureEnergySufficient";
@@ -22,23 +23,24 @@ import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 export function splitFractureArchetype<Id extends string, Dimension extends string>(
   rest: AutoMovieArchetype.IProps<Id, Dimension>,
   hit: AutoMovieArchetypeFracture.IHit,
-): AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null {
-  if (hit.energy < 0)
-    throw createArchetypeError({
+): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFracture.IBroken<Id, Dimension> | null> {
+  if (!Number.isFinite(hit.energy) || hit.energy < 0)
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "energy",
       value: hit.energy,
       feasible: { kind: "range", minimum: 0, maximum: null, unit: "J" },
-      reason: "a hit needs nonnegative kinetic energy",
-      fix: "give an energy at least zero",
+      reason: "a hit needs finite nonnegative kinetic energy",
+      fix: "give a finite energy at least zero",
     });
 
   const threshold: number | undefined = rest.contact?.fracture;
-  if (rest.fractures.length === 0 || threshold === undefined) return null;
+  if (rest.fractures.length === 0 || threshold === undefined)
+    return { success: true, value: null };
 
-  if (threshold <= 0)
-    throw createArchetypeError({
+  if (!Number.isFinite(threshold) || threshold <= 0)
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "fracture",
@@ -47,7 +49,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       reason: "a fracture threshold needs positive energy",
       fix: "give the object's fracture threshold a value above zero joules",
     });
-  if (hit.energy < threshold) return null;
+  if (hit.energy < threshold) return { success: true, value: null };
 
   // A piece declares no fracture set, so it carries no threshold either.
   const contact: IAutoMovieBodyContact = { ...(rest.contact ?? {}) };
@@ -56,28 +58,29 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     id: string,
     keep: ReadonlySet<string>,
     affordances: (IAutoMovieAffordance & { id: I })[],
-  ): AutoMovieArchetype.IProps<I, Dimension> {
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetype.IProps<I, Dimension>> {
     const parts: IAutoMovieModelPart[] = rest.parts.filter(
       (p: IAutoMovieModelPart): boolean => keep.has(p.id),
     );
-    const masses: number[] = parts.map((p: IAutoMovieModelPart): number => {
+    const masses: number[] = [];
+    for (const p of parts) {
       const value: number | undefined = rest.masses[p.id];
-      if (value === undefined || value < 0)
-        throw massRefusal(
+      if (value === undefined || !Number.isFinite(value) || value < 0)
+        return massRefusal(
           rest.archetype,
           value,
           `part ${p.id} needs its own nonnegative mass`,
         );
-      return value;
-    });
+      masses.push(value);
+    }
     const mass: number = sumArchetypeMassArithmetic(masses);
     if (mass <= 0 || Math.abs(mass) === Infinity)
-      throw massRefusal(
+      return massRefusal(
         rest.archetype,
         mass,
         `piece ${id} needs positive mass without overflow before its mass properties are computed`,
       );
-    return {
+    const value: AutoMovieArchetype.IProps<I, Dimension> = {
       ...rest,
       id,
       parts,
@@ -125,6 +128,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
         ]),
       ),
     };
+    return { success: true, value };
   }
   const broken: Set<string> = new Set(
     rest.fractures.flatMap(
@@ -138,21 +142,19 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     id: string;
     props: AutoMovieArchetype.IProps<Id, Dimension>;
   };
-  const fragments: FragmentRecord[] = rest.fractures.map(
-    (s: AutoMovieArchetypeFracture.ISet): FragmentRecord => ({
-      id: s.id,
-      props: record<Id>(
-        `${rest.id}/${s.id}`,
-        new Set(s.parts),
-        carried(rest, s),
-      ),
-    }),
-  );
+  const fragments: FragmentRecord[] = [];
+  for (const set of rest.fractures) {
+    const fragment: ReturnType<typeof record<Id>> = record<Id>(
+      `${rest.id}/${set.id}`, new Set(set.parts), carried(rest, set),
+    );
+    if (!fragment.success) return fragment;
+    fragments.push({ id: set.id, props: fragment.value });
+  }
   const total: number = sumArchetypeMassArithmetic(
     fragments.map((f: FragmentRecord): number => f.props.properties.mass),
   );
   if (total <= 0 || Math.abs(total) === Infinity)
-    throw massRefusal(
+    return massRefusal(
       rest.archetype,
       total,
       "departing fragments need a positive total mass without overflow",
@@ -164,13 +166,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     z: hit.momentum.z / total,
   };
   if (
-    Math.max(
-      Math.abs(velocity.x),
-      Math.abs(velocity.y),
-      Math.abs(velocity.z),
-    ) === Infinity
+    ![velocity.x, velocity.y, velocity.z].every(Number.isFinite)
   )
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "momentum",
@@ -183,7 +181,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const energy: IFractureEnergySufficient | IFractureEnergyInsufficient =
     fractureEnergyArchetype(hit.energy, total, hit.momentum);
   if (!energy.sufficient)
-    throw createArchetypeError({
+    return refuseArchetypeOperation({
       kind: "parameter",
       archetype: rest.archetype,
       axis: "energy",
@@ -214,11 +212,11 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       ),
     ),
   );
-  return {
-    remainder:
-      kept.size === 0
-        ? null
-        : record<Id>(rest.id, kept, remaining(rest, kept, departed)),
+  const remainder: ReturnType<typeof record<Id>> | undefined =
+    kept.size === 0 ? undefined : record<Id>(rest.id, kept, remaining(rest, kept, departed));
+  if (remainder?.success === false) return remainder;
+  const value: AutoMovieArchetypeFracture.IBroken<Id, Dimension> = {
+    remainder: remainder?.value ?? null,
     fragments: fragments.map(
       (f: FragmentRecord): AutoMovieArchetypeFracture.IFragment<Dimension, Id> => ({
         ...f,
@@ -226,6 +224,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       }),
     ),
   };
+  return { success: true, value };
 }
 
 /**
@@ -235,8 +234,8 @@ function massRefusal(
   archetype: string,
   value: number | undefined,
   reason: string,
-): IAutoMovieArchetypeError {
-  return createArchetypeError({
+): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+  return refuseArchetypeOperation({
     kind: "parameter",
     archetype,
     axis: "fractureMass",

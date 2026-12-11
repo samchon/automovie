@@ -18,10 +18,10 @@ test("swings each measured maple bat within a tenth of its moment about the 6 in
     ["t153", 13117],
     ["t156", 13527],
   ] satisfies [AutoMovieArchetypeClub.IKindModels["bat"], number][]) {
-    const swing: number = requireArchetypeFixture(createClubArchetype({ kind: "bat", model })).moment(
-      { x: 0, y: 6 * INCH, z: 0 },
-      { x: 1, y: 0, z: 0 },
+    const bat: NonNullable<ReturnType<typeof createClubArchetype>["value"]> = requireArchetypeFixture(
+      createClubArchetype({ kind: "bat", model }),
     );
+    const swing: number = requireArchetypeFixture(bat.moment({ x: 0, y: 6 * INCH, z: 0 }, { x: 1, y: 0, z: 0 }));
     const expected: number = measured * ounceSquareInch;
     assert.ok(Math.abs(swing - expected) <= 0.1 * expected, `${model}: ${swing} kg m^2, not ${expected}`);
   }

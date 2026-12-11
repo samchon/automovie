@@ -28,7 +28,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
   contact?: AutoMovieArchetypeBuilder.IBuildContact,
 ): AutoMovieArchetype<Id, Dimension> {
   const material: AutoMovieArchetypeMaterial.Kind =
-    AutoMovieArchetypeMaterial.admit(props.material, props.draw.archetype);
+    readArchetypeOperation(AutoMovieArchetypeMaterial.admit(props.material, props.draw.archetype));
   const acoustic: AutoMovieAcousticMaterial | null =
     props.acoustic ?? AutoMovieArchetypeMaterial.ACOUSTIC[material];
   const restitution: number | null = readArchetypeOperation(AutoMovieArchetypeMaterial.restitution(

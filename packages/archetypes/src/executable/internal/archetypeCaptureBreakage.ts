@@ -67,7 +67,7 @@ function captureBreakage<Id extends string, Dimension extends string>(
   placement: IAutoMovieTransform,
 ): IArchetypeCaptureSubject {
   const broken: AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null =
-    archetype.broken(hit);
+    requireArchetypeFixture(archetype.broken(hit));
   if (broken === null || broken.fragments.length === 0)
     throw new RangeError(
       `The canonical ${name} must expose its actual declared ${hit.energy} J break`,
@@ -100,11 +100,11 @@ function captureBreakage<Id extends string, Dimension extends string>(
         at: (t: number): IArchetypeCaptureBreakageAtResult => {
           if (t < event)
             return {
-              archetype: AutoMovieArchetypeAssembly.of(
+              archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
                 `capture-intact-${name}`,
                 `Intact ${name}`,
                 { [name]: { archetype, placement } },
-              ),
+              )),
             };
           const members: Record<string, AutoMovieArchetypeAssembly.IMember> =
             {};
@@ -120,11 +120,11 @@ function captureBreakage<Id extends string, Dimension extends string>(
             };
           }
           return {
-            archetype: AutoMovieArchetypeAssembly.of(
+            archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
               `capture-broken-${name}`,
               `Actual declared ${name} pieces`,
               members,
-            ),
+            )),
           };
         },
       },

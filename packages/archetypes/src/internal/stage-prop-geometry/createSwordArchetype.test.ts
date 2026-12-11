@@ -98,7 +98,7 @@ test("puts the centre of mass on the blade's axis with a positive moment about t
       const centre = sword.properties.centerOfMass;
       assert.ok(Math.abs(centre.y - balance) <= 1e-6 && Math.abs(centre.x) <= 1e-9, `${kind}@${seed} centre`);
       const grip = sword.affordance("grip").frame.translation;
-      assert.ok(sword.moment(grip, { x: 1, y: 0, z: 0 }) > sword.body.mass * (balance - grip.y) ** 2, `${kind}@${seed} moment`);
+      assert.ok(requireArchetypeFixture(sword.moment(grip, { x: 1, y: 0, z: 0 })) > sword.body.mass * (balance - grip.y) ** 2, `${kind}@${seed} moment`);
     }
 });
 

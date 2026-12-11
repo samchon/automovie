@@ -302,11 +302,9 @@ export class AutoMovieArchetype<
    * ends are and whether it is slack.
    *
    * @param id The span's part id.
-   * @returns Its state, in the model's space.
-   * @throws {IAutoMovieArchetypeError} When the archetype has no such span,
-   *   listing those it has.
+   * @returns Its model-space state, or the declared alternatives when the span is absent.
    */
-  public span(id: string): AutoMovieArchetypeSpan.IState {
+  public span(id: string): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IState> {
     return resolveModelSpanState(
       this.#rest.archetype,
       this.name ?? this.id,
@@ -327,6 +325,13 @@ export class AutoMovieArchetype<
    *   id its type allows, as a glass lacks a mug's handle.
    */
   public affordance(id: Id): IAutoMovieAffordance {
+    const result: ReturnType<typeof archetypeAffordance> = this.affordanceResult(id);
+    if (!result.success) throw result.errors[0]!;
+    return result.value;
+  }
+
+  /** Read an authored contact id and report the declared alternatives when absent. */
+  public affordanceResult(id: string): AutoMovieArchetype.IAdmission<IAutoMovieAffordance> {
     return archetypeAffordance(this, id, this.#rest.archetype);
   }
 
@@ -342,12 +347,13 @@ export class AutoMovieArchetype<
    *   outside 0 to 1.
    */
   public site(id: Id, u?: number, v?: number): IAutoMovieTransform {
-    return readArchetypeOperation(AutoMovieArchetypeSite.at(
-      this.#rest.archetype,
-      this.affordance(id),
-      u,
-      v,
-    ));
+    return readArchetypeOperation(AutoMovieArchetypeSite.at(this.#rest.archetype, this.affordance(id), u, v));
+  }
+
+  /** Read an authored site with its contact or coordinate findings. */
+  public siteResult(id: string, u?: number, v?: number): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
+    const contact: ReturnType<typeof archetypeAffordance> = this.affordanceResult(id);
+    return contact.success ? AutoMovieArchetypeSite.at(this.#rest.archetype, contact.value, u, v) : contact;
   }
 
   /**
@@ -520,13 +526,12 @@ export class AutoMovieArchetype<
    *
    * @param through A point of the line in the model's space, metres.
    * @param direction The line's direction; any length.
-   * @returns The moment, kg m squared.
-   * @throws {IAutoMovieArchetypeError} When the model is visual only.
+   * @returns The moment in kg m squared, or the finding for a visual-only model or invalid line.
    */
   public moment(
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
-  ): number {
+  ): AutoMovieArchetype.IAdmission<number> {
     return readArchetypeMoment(this, this.#rest.properties, through, direction);
   }
 
@@ -538,11 +543,11 @@ export class AutoMovieArchetype<
    * @returns The remainder, null when every part breaks off, and each fragment
    *   with its velocity; null when no fracture sets or no calibrated
    *   `contact.fracture` threshold are declared, or the hit is below that
-   *   threshold.
+   *   threshold. An invalid hit or fragment carries its findings and a null value.
    */
   public broken(
     hit: AutoMovieArchetypeFracture.IHit,
-  ): AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null {
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeFracture.IPieces<Id, Dimension> | null> {
     return breakArchetypeModel(this.#rest, hit);
   }
 }

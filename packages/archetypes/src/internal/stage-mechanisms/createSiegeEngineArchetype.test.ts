@@ -191,11 +191,11 @@ describe("createSiegeEngineArchetype fittings", (): void => {
       const angles: number[] = [-d.cocked!, 0, 90, d.release!, d.reach!];
       const snapshots: string[] = angles.map((angle) => JSON.stringify(requireArchetypeFixture(engine.articulate({ arm: angle }))));
       [...angles].reverse().forEach((angle, k) => assert.equal(JSON.stringify(requireArchetypeFixture(engine.articulate({ arm: angle }))), snapshots[angles.length - 1 - k], `${label}/${angle}`));
-      const state = engine.span("sling-left");
+      const state: NonNullable<ReturnType<typeof engine.span>["value"]> = requireArchetypeFixture(engine.span("sling-left"));
       const bytes: string = JSON.stringify(state);
       state.from.x += 100;
       state.length += 100;
-      assert.equal(JSON.stringify(engine.span("sling-left")), bytes, `${label} span state`);
+      assert.equal(JSON.stringify(requireArchetypeFixture(engine.span("sling-left"))), bytes, `${label} span state`);
       const mutable = requireArchetypeFixture(engine.articulate({ arm: 30 }));
       const replay: string = JSON.stringify(mutable);
       part(mutable, "pouch").transform!.translation.y += 100;

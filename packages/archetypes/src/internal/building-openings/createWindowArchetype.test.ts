@@ -43,8 +43,10 @@ test("breaks only the pane at its authored 50 J, keeping every part and kilogram
     for (const [width, height] of SIZES) {
       const window = requireArchetypeFixture(createWindowArchetype({ kind, width, height, fractureEnergy: 50 }));
       assert.equal(window.body.contact?.fracture, 50);
-      assert.equal(window.broken({ energy: 49, momentum: STILL }), null);
-      const broken = window.broken({ energy: 50, momentum: STILL });
+      assert.equal(requireArchetypeFixture(window.broken({ energy: 49, momentum: STILL })), null);
+      const broken: ReturnType<typeof window.broken>["value"] = requireArchetypeFixture(
+        window.broken({ energy: 50, momentum: STILL }),
+      );
       assert.ok(broken !== null && broken.remainder !== null && broken.fragments.length === 1);
       const [shards] = broken.fragments;
       assert.ok(shards);
@@ -64,7 +66,9 @@ test("opens the sash with its pane and handle, and the remaining frame by the sa
   for (const kind of AutoMovieArchetypeWindow.KINDS)
     for (const [width, height] of SIZES) {
       const window = requireArchetypeFixture(createWindowArchetype({ kind, width, height, fractureEnergy: 50 }));
-      const broken = window.broken({ energy: 50, momentum: STILL });
+      const broken: ReturnType<typeof window.broken>["value"] = requireArchetypeFixture(
+        window.broken({ energy: 50, momentum: STILL }),
+      );
       assert.ok(broken !== null && broken.remainder !== null);
       const { remainder, fragments } = broken;
       const [shards] = fragments;
@@ -91,7 +95,7 @@ test("keeps an uncalibrated pane whole and refuses a nonpositive calibration", (
   for (const kind of AutoMovieArchetypeWindow.KINDS) {
     const unknown = requireArchetypeFixture(createWindowArchetype({ kind }));
     assert.equal(unknown.body.contact?.fracture, undefined);
-    assert.equal(unknown.broken({ energy: 1e6, momentum: STILL }), null);
+    assert.equal(requireArchetypeFixture(unknown.broken({ energy: 1e6, momentum: STILL })), null);
     for (const fractureEnergy of [0, -1])
       assertArchetypeRefused(createWindowArchetype({ kind, fractureEnergy }), { axis: "fractureEnergy" });
   }

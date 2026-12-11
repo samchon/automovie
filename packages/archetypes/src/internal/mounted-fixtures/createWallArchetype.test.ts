@@ -61,8 +61,8 @@ test("lays a breaking wall in half-bond courses that tile its face, each breache
     }),
   );
   const momentum = { x: 0, y: 0, z: -400 };
-  assert.equal(wall.broken({ energy: 1999.9, momentum }), null);
-  const pieces = wall.broken({ energy: 2000, momentum });
+  assert.equal(requireArchetypeFixture(wall.broken({ energy: 1999.9, momentum })), null);
+  const pieces: ReturnType<typeof wall.broken>["value"] = requireArchetypeFixture(wall.broken({ energy: 2000, momentum }));
   assert.ok(pieces !== null && pieces.remainder !== null);
   // Courses 4 to 7 have their middles inside the breach: two blocks in each even course, three in each odd one.
   assert.equal(pieces.fragments.length, 10);
@@ -89,7 +89,7 @@ test("lays a breaking wall in half-bond courses that tile its face, each breache
 test("keeps a wall without a breach one slab that does not break", (): void => {
   const wall = requireArchetypeFixture(createWallArchetype({ kind: "low" }, 5));
   assert.deepEqual(wall.parts.map((part): string => part.id), ["wall"]);
-  assert.equal(wall.broken({ energy: 1e6, momentum: { x: 0, y: 0, z: -400 } }), null);
+  assert.equal(requireArchetypeFixture(wall.broken({ energy: 1e6, momentum: { x: 0, y: 0, z: -400 } })), null);
 });
 
 test("refuses a breach without its calibration, a calibration that is not positive, and a breach off the face or holding no block", (): void => {

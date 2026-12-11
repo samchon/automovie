@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
 import { refuseArmourProfile } from "./refuseArmourProfile";
 
@@ -14,7 +15,7 @@ export function armourMailWall(
   record: IAutoMovieVector3,
   mass: number,
   fitted: boolean,
-): number {
+): AutoMovieArchetype.IAdmission<number> {
   const breadth: number = fitted
     ? size.x
     : size.x * ARMOUR_PROFILE_TORSO.breadthShare;
@@ -39,9 +40,9 @@ export function armourMailWall(
     (fitted &&
       (breadth + 2 * wall >= record.x || depth + 2 * wall >= record.z))
   )
-    refuseArmourProfile(
+    return refuseArmourProfile(
       "mail",
       "the record mass at the declared steel density cannot fit this shirt's torso with a positive cavity inside the record's spread and depth",
     );
-  return wall;
+  return { success: true, value: wall };
 }

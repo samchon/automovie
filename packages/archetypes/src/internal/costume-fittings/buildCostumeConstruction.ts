@@ -9,7 +9,6 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
@@ -40,7 +39,8 @@ export function buildCostumeConstruction(
   kind: AutoMovieArchetypeArmour.Kind,
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
-  cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
+  cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[]
+    | AutoMovieArchetype.IAdmission<readonly IArmourProfileCell[]>,
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArmour.IAssemblyModel> {
   const errors: IAutoMovieArchetypeError[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
@@ -69,16 +69,16 @@ export function buildCostumeConstruction(
   if (errors.length !== 0) return refusedArchetypeConstruction(errors);
   if (model.name === undefined)
     throw new Error(`Missing armour catalogue for ${kind}`);
-  let profile: IArmourProfileProfile;
-  let cells: readonly IArmourProfileCell[];
-  try {
-    profile = createArmourProfile(kind, model.name, d, m);
-    cells = cellsOf(profile);
-  } catch (error: unknown) {
-    if (isArchetypeError(error))
-      return refusedArchetypeConstruction([error]);
-    throw error;
-  }
+  const fitted: ReturnType<typeof createArmourProfile> = createArmourProfile(kind, model.name, d, m);
+  if (!fitted.success) return fitted;
+  const profile: IArmourProfileProfile = fitted.value;
+  const formed: ReturnType<typeof cellsOf> = cellsOf(profile);
+  if ("success" in formed && !formed.success) return formed;
+  const cells: readonly IArmourProfileCell[] = "success" in formed ? formed.value : formed;
+  const warnings: readonly IAutoMovieArchetypeError[] = [
+    ...(fitted.warnings ?? []),
+    ...("success" in formed ? formed.warnings ?? [] : []),
+  ];
   const steel: ICostumeConstructionSteel = {
     color: "#8f979e",
     surface: "steel",
@@ -128,6 +128,7 @@ export function buildCostumeConstruction(
         );
   return {
     success: true,
+    ...(warnings.length === 0 ? {} : { warnings }),
     value: construct(id, admitted, d.mass!, {
       kind: "armour",
       fitted: m ?? null,

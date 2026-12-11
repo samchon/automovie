@@ -80,8 +80,8 @@ describe("layEquineHarness", (): void => {
     for (const id of rear)
       assert.ok(AutoMovieEngineVector3.distance(local(now, placed(posed, id).translation), local(rest, at(id).translation)) <= 1e-9, id);
     // The backstrap leaves the trunk where it did and meets the turned croup.
-    const before = horse.span("backstrap");
-    const after = posed.span("backstrap");
+    const before: NonNullable<ReturnType<typeof horse.span>["value"]> = requireArchetypeFixture(horse.span("backstrap"));
+    const after: typeof before = requireArchetypeFixture(posed.span("backstrap"));
     assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) <= 1e-9);
     assert.ok(AutoMovieEngineVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
     assert.ok(AutoMovieEngineVector3.distance(after.to, before.to) > 1e-3);
