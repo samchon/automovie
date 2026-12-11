@@ -69,7 +69,7 @@ export function prepareKeyboardClearance(
       snapshot?.frame ?? read.frame(t);
     const roundoff: number = 1e-9;
     for (const shape of covers) {
-      const distance: AutoMovieEnginePhysics.ISegmentDistance =
+      const distance: AutoMovieEnginePhysics.SegmentDistance =
         AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
           propFrame,
         );

@@ -154,17 +154,17 @@ export function prepareHumanCarriedGrip(
     grip.clearance.clear.map(transform);
     const rests: IAutoMovieMotionHumanColliders.IPlaced[] =
     grip.clearance.rests.map(transform);
-    const distances: AutoMovieEnginePhysics.ISegmentDistance[] = [
+    const distances: AutoMovieEnginePhysics.SegmentDistance[] = [
     ...clear,
     ...rests,
   ].flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
-    ): AutoMovieEnginePhysics.ISegmentDistance[] =>
+    ): AutoMovieEnginePhysics.SegmentDistance[] =>
       part.shapes.map(
         (
           shape: IAutoMoviePhysicalShape,
-        ): AutoMovieEnginePhysics.ISegmentDistance =>
+        ): AutoMovieEnginePhysics.SegmentDistance =>
           AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(part.pose),
       ),
   );

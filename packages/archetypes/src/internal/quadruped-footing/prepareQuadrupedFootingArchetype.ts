@@ -233,7 +233,7 @@ export function prepareQuadrupedFootingArchetype(
         depth: plane.yield?.depth ?? 0,
       }),
     );
-    const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysics.ISegmentDistance) | undefined =
+    const distanceAt: ((pose: IAutoMovieRigidTransform) => AutoMovieEnginePhysics.SegmentDistance) | undefined =
       poles.length === 0
         ? undefined
         : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
@@ -258,7 +258,7 @@ export function prepareQuadrupedFootingArchetype(
               `Actual ${part.id} enters named surface ${plane.id}.`,
               plane.id,
             );
-      const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+      const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
           distanceAt?.(pose);
       if (distance !== undefined)
           for (const pole of poles)

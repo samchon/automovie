@@ -250,10 +250,10 @@ function strikes(
   const bones = performance.bones("b")(0.4);
   const placed = prepareHumanColliderPlacement(struck)(bones);
   // Each placed collider's distance reader to a world point, prepared once.
-  const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
+  const distances: readonly AutoMovieEnginePhysics.SegmentDistance[] =
     placed.flatMap(
-      ({ pose, shapes }): AutoMovieEnginePhysics.ISegmentDistance[] =>
-        shapes.map((shape): AutoMovieEnginePhysics.ISegmentDistance =>
+      ({ pose, shapes }): AutoMovieEnginePhysics.SegmentDistance[] =>
+        shapes.map((shape): AutoMovieEnginePhysics.SegmentDistance =>
           AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
             pose,
           ),

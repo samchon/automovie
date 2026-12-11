@@ -132,12 +132,12 @@ export function* colliderCases(
         throw new Error(`The drawn ${mesh.joint} has no collider segment`);
       const segment: IAutoMoviePhysicalSegment = found;
       // Each shape's distance reader, prepared once with the segment's pose.
-      const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
+      const distances: readonly AutoMovieEnginePhysics.SegmentDistance[] =
         placed.get(segment.bone)!;
       function off(p: THREE.Vector3): number {
         return Math.min(
           ...distances.map(
-            (distance: AutoMovieEnginePhysics.ISegmentDistance): number =>
+            (distance: AutoMovieEnginePhysics.SegmentDistance): number =>
               Math.abs(distance(p, p)),
           ),
         );
@@ -150,7 +150,7 @@ export function* colliderCases(
           0,
           Math.min(
             ...distances.map(
-              (distance: AutoMovieEnginePhysics.ISegmentDistance): number =>
+              (distance: AutoMovieEnginePhysics.SegmentDistance): number =>
                 distance(p, p),
             ),
           ),
@@ -185,7 +185,7 @@ export function* colliderCases(
       const own: THREE.Triangle[] = meshes
         .filter((mesh: IMesh): boolean => mesh.carrier === segment.bone)
         .flatMap((mesh: IMesh): THREE.Triangle[] => mesh.triangles);
-      const hulls: readonly (AutoMovieEnginePhysics.ISegmentDistance | undefined)[] =
+      const hulls: readonly (AutoMovieEnginePhysics.SegmentDistance | undefined)[] =
         placed.get(segment.bone)!.map((distance, index) =>
           segment.shapes[index]!.kind === "hull" ? distance : undefined);
       for (const [index, shape] of segment.shapes.entries())

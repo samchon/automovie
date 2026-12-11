@@ -695,7 +695,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function preparePhysicalShapeSegmentDistance(
     shape: IAutoMoviePhysicalShape,
-  ): (pose: IAutoMovieRigidTransform) => ISegmentDistance {
+  ): (pose: IAutoMovieRigidTransform) => SegmentDistance {
     return preparePhysicalShapeDistanceRead(shape);
   }
 
@@ -706,7 +706,7 @@ export namespace AutoMovieEnginePhysics {
    * correspond to `a` and `b` in metres. They interpolate linearly and are
    * subtracted from the point distance before selecting the minimum.
    */
-  export type ISegmentDistance = (
+  export type SegmentDistance = (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     taper?: readonly [number, number],

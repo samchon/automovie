@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** A compound hull face belongs to the exterior when its outward side is open. */
 export function colliderCaseExterior(
-  distances: readonly (AutoMovieEnginePhysics.ISegmentDistance | undefined)[],
+  distances: readonly (AutoMovieEnginePhysics.SegmentDistance | undefined)[],
   source: number,
   point: IAutoMovieVector3,
   normal: IAutoMovieVector3,

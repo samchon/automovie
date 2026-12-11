@@ -23,7 +23,7 @@ function close(actual: number, expected: number, label: string, tolerance: numbe
 }
 
 /** Each collider's signed segment distance in model coordinates. */
-function probes(shapes: readonly IAutoMoviePhysicalShape[]): AutoMovieEnginePhysics.ISegmentDistance[] {
+function probes(shapes: readonly IAutoMoviePhysicalShape[]): AutoMovieEnginePhysics.SegmentDistance[] {
   return shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(IDENTITY));
 }
 
