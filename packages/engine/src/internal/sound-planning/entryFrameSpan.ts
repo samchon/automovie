@@ -14,10 +14,7 @@ export function entryFrameSpan(
 ): IEntryFrameSpan {
   return {
     entry,
-    first: Math.min(totalFrames, firstFrameAtOrAfter(entry.start, fps)),
-    end: Math.min(
-      totalFrames,
-      firstFrameAtOrAfter(entry.start + entry.played, fps),
-    ),
+    first: firstFrameAtOrAfter(entry.start, fps, totalFrames),
+    end: firstFrameAtOrAfter(entry.start + entry.played, fps, totalFrames),
   };
 }

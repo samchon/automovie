@@ -41,9 +41,9 @@ export function lowerFilmSoundEvents(
     throw new Error(
       `Film "${props.film}" sound lowering needs a positive fps, but was ${props.fps}.`,
     );
-  if (!Number.isInteger(props.totalFrames) || props.totalFrames < 0)
+  if (!Number.isSafeInteger(props.totalFrames) || props.totalFrames < 0)
     throw new Error(
-      `Film "${props.film}" sound lowering needs a whole frame count, but was ${props.totalFrames}.`,
+      `Film "${props.film}" sound lowering needs a whole frame count in the safe integer range, but was ${props.totalFrames}.`,
     );
   const profile: IAutoMovieSoundPropagationProfile | undefined =
     props.propagationProfile;

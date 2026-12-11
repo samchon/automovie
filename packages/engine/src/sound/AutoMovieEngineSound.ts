@@ -124,6 +124,12 @@ export namespace AutoMovieEngineSound {
   /**
    * Lowers the events and footfalls a film's played shots realize onto its
    * frame grid, heard from each shot's camera, for render's `mixFilmSound`.
+   *
+   * The frame count is a nonnegative safe integer. An entry that extends past
+   * the film contributes only the events on frames the film actually draws.
+   *
+   * @throws {Error} When the frame clock is invalid, an entry plays an
+   *   undeclared shot, or the compiled shot's sound evidence is inconsistent.
    */
   export function lowerFilmSoundEvents(
     props: IAutoMovieLowerFilmSoundEvents.IProps,

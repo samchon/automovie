@@ -306,6 +306,32 @@ describe("lowerFilmSoundEvents", (): void => {
       ], "shot seconds 0.45 and 0.7 sound at film frames 12 and 22, and the others fall outside the entry");
   });
 
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Checks an out-of-film entry and an entry that outlasts the film.
+   * @evidence contracts/development/testing.md#behavioral-verification Uses the normal sound lowering route with an actual shot and a finite film clock.
+   * @evidence contracts/development/testing.md#independent-expectations Both entries extend past the last frame. Only the entry already sounding at frame zero contributes, and its placements equal those of an entry ending at the film boundary.
+   */
+  test("clips oversized playback spans at the film boundary before finding frame indices", (): void => {
+    const throughEnd: IAutoMoviePlaybackEntry = {
+      entry: 0,
+      shot: "sound-shot",
+      start: 0,
+      played: CLOCK.totalFrames / CLOCK.fps,
+      offset: 0,
+    };
+    const bounded: IAutoMovieMixFilmSound.IEvents = lowerFilmSoundEvents(
+      soundFilm(undefined, [throughEnd]),
+    );
+    assert.ok(bounded.events.length > 0);
+    const oversized: IAutoMovieMixFilmSound.IEvents = lowerFilmSoundEvents(
+      soundFilm(undefined, [
+        { ...throughEnd, played: Number.MAX_VALUE },
+        { ...throughEnd, entry: 1, start: Number.MAX_VALUE },
+      ]),
+    );
+    assert.deepEqual(oversized, bounded);
+  });
+
   test("lowering refuses an undeclared shot, a malformed clock and missing or inconsistent compiled evidence", (): void => {
     const source: IAutoMovieCompiledShotSource = productionSoundCompiled();
     assert.deepEqual(namedFacts([
