@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
-import type { IAutoMovieFramingGoal, IAutoMoviePhysicalSegment, IAutoMovieResolveMutualGoal, IAutoMovieResolveRelationalGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFramingGoal, IAutoMoviePhysicalSegment, IAutoMovieResolveRelationalGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -115,11 +115,9 @@ describe("AutoMovieEngineCompositionPose.prepareMutualGoal", (): void => {
       a: reach,
       b: reach,
     });
-    function goal(
-      gap: number,
-      height?: number,
-    ): IAutoMovieResolveMutualGoal.IGoal {
-      const read =
+    assert.ok(natural.success);
+    function goal(gap: number, height?: number) {
+      const prepared =
         height === undefined
           ? natural
           : AutoMovieEngineCompositionPose.prepareMutualGoal({
@@ -127,50 +125,45 @@ describe("AutoMovieEngineCompositionPose.prepareMutualGoal", (): void => {
               b: reach,
               height,
             });
-      return read(shoulder(0), shoulder(gap));
+      assert.ok(prepared.success);
+      return prepared.value(shoulder(0), shoulder(gap));
     }
     function at(
-      result: IAutoMovieResolveMutualGoal.IGoal,
+      result: ReturnType<typeof goal>,
       point: IAutoMovieVector3,
       distance: number,
     ): boolean {
       return (
-        vclose(result.point, point, 1e-12) &&
-        nclose(result.distance[0], distance, 1e-12) &&
-        nclose(result.distance[1], distance, 1e-12)
+        result.success && vclose(result.value.point, point, 1e-12) &&
+        nclose(result.value.distance[0], distance, 1e-12) &&
+        nclose(result.value.distance[1], distance, 1e-12)
       );
     }
 
     assert.ok(at(goal(1), { x: 0.5, y: SHOULDER - Math.sqrt(0.11), z: 0 }, 0.6), "intersecting spheres meet at their circle's lowest point");
     assert.ok(at(goal(1.5), { x: 0.75, y: SHOULDER, z: 0 }, 0.75), "apart spheres scale alike until they touch");
-    assert.ok(throwsError((): unknown => goal(2), ["gap of 2.000 m", "about 1.600 m"]), "beyond both limits is refused with the closable gap");
+    const far = goal(2);
+    assert.ok(!far.success && far.value === null, "beyond both limits is refused with the closable gap");
+    assert.match(far.errors[0]!.reason, /gap of 2\.000 m/);
+    assert.match(far.errors[0]!.fix, /about 1\.600 m/);
 
     const band: number = Math.sqrt(0.64 - 0.25);
-    assert.ok(vclose(goal(1, 1.2).point, { x: 0.5, y: 1.2, z: 0 }, 1e-12), "a preferred height inside the band is kept at the shared share");
-    assert.ok(vclose(goal(1, 0.5).point, { x: 0.5, y: SHOULDER - band, z: 0 }, 1e-12), "a preferred height below the band clamps to its floor");
-    assert.ok(throwsError((): unknown => goal(2, SHOULDER), ["about 1.600 m"]), "no shared band is refused at the straight arms' span");
+    const preferred = goal(1, 1.2);
+    assert.ok(preferred.success && vclose(preferred.value.point, { x: 0.5, y: 1.2, z: 0 }, 1e-12), "a preferred height inside the band is kept at the shared share");
+    const below = goal(1, 0.5);
+    assert.ok(below.success && vclose(below.value.point, { x: 0.5, y: SHOULDER - band, z: 0 }, 1e-12), "a preferred height below the band clamps to its floor");
+    const noBand = goal(2, SHOULDER);
+    assert.ok(!noBand.success && noBand.value === null, "no shared band is refused at the straight arms' span");
+    assert.match(noBand.errors[0]!.fix, /about 1\.600 m/);
 
-    assert.ok(throwsError(
-        (): unknown =>
-          AutoMovieEngineCompositionPose.prepareMutualGoal({
-            a: { ...reach, reach: 0 },
-            b: reach,
-          }),
-        "0 < reach <= limit",
-      ) &&
-        throwsError(
-          (): unknown =>
-            AutoMovieEngineCompositionPose.prepareMutualGoal({
-              a: { ...reach, reach: 0.9 },
-              b: reach,
-            }),
-          "0 < reach <= limit",
-        ) &&
-        throwsError(
-          (): unknown =>
-            natural(shoulder(0), shoulder(0)),
-          "different places",
-        ), "malformed sides are refused");
+    for (const length of [0, 0.9]) {
+      const invalid = AutoMovieEngineCompositionPose.prepareMutualGoal({ a: { ...reach, reach: length }, b: reach });
+      assert.ok(!invalid.success && invalid.value === null);
+      assert.match(invalid.errors[0]!.reason, /0 < reach <= limit/);
+    }
+    const overlapping = natural.value(shoulder(0), shoulder(0));
+    assert.ok(!overlapping.success && overlapping.value === null);
+    assert.match(overlapping.errors[0]!.reason, /different places/);
   });
 });
 

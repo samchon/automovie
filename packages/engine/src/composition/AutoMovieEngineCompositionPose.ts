@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieFramingGoal,
   IAutoMovieResolveFraming,
   IAutoMovieResolveMutualGoal,
   IAutoMovieResolveRelationalGoal,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,6 +13,11 @@ import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+
+type MutualGoalReader = (
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+) => IAutoMovieResult<IAutoMovieResolveMutualGoal.IGoal, IAutoMovieConstraintError, null>;
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
@@ -56,24 +63,30 @@ export namespace AutoMovieEngineCompositionPose {
    * off its shoulder.
    *
    * @param input Both sides' reaches and the preferred height.
-   * @returns The reader of both sides' acting shoulders: the meeting point and
-   *   each side's shoulder distance to it.
-   * @throws {Error} When a reach is not positive or exceeds its limit, the
-   *   shoulders coincide, or the point lies beyond a limit.
+   * @returns The admitted shoulder reader or the reach or height finding. The
+   *   reader returns the shared point and both distances or refuses the gap.
    */
   export function prepareMutualGoal(
     input: IMutualFixed,
-  ): (
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-  ) => IAutoMovieResolveMutualGoal.IGoal {
+  ): IAutoMovieResult<MutualGoalReader, IAutoMovieConstraintError, null> {
     const a: IMutualFixed["a"] = input.a;
     const b: IMutualFixed["b"] = input.b;
-    for (const side of [a, b])
-      if (side.reach <= 0 || side.limit < side.reach)
-        throw new Error(
-          `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
-        );
+    for (const [name, side] of [["a", a], ["b", b]] as const)
+      if (!(0 < side.reach && side.reach <= side.limit && Number.isFinite(side.limit)))
+        return fail({
+          kind: "range",
+          path: `$input.${name}.reach`,
+          value: side,
+          expected: "0 < reach <= limit, in metres",
+          reason: `A mutual goal needs 0 < reach <= limit, but had reach ${side.reach} and limit ${side.limit}`,
+          fix: "give the side a positive comfortable reach within its straight arm's reach",
+        });
+    if (input.height !== undefined && !Number.isFinite(input.height))
+      return fail({
+        kind: "range", path: "$input.height", value: input.height,
+        expected: "a finite height in metres", reason: "the preferred contact height is not finite",
+        fix: "give a finite height or omit the preference",
+      });
     const reaches: number = a.reach + b.reach;
     const apartness: number = Math.abs(a.reach - b.reach);
     const most: number = Math.min(a.limit / a.reach, b.limit / b.reach);
@@ -81,31 +94,43 @@ export namespace AutoMovieEngineCompositionPose {
       a.reach,
       b.reach,
     );
-    return (
+    const read: MutualGoalReader = (
       from: IAutoMovieVector3,
       to: IAutoMovieVector3,
-    ): IAutoMovieResolveMutualGoal.IGoal => {
+    ) => {
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
       const apart: number = AutoMovieEngineVector3.length(span);
-      if (apart <= 1e-9)
-      throw new Error("A mutual goal needs two shoulders at different places");
+      if (apart <= 1e-9 || !Number.isFinite(apart))
+        return fail({
+          kind: "range", path: "$input.shoulders", value: { from, to, apart },
+          expected: "two finite shoulder positions at different places",
+          reason: "A mutual goal needs two shoulders at different places",
+          fix: "place both shoulders at finite, distinct positions",
+        });
       const gap: number = Math.hypot(span.x, span.z);
-      function refuse(closable: number): Error {
-        return new Error(
-        `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m; bring the shoulders within about ${closable.toFixed(3)} m of each other`,
-      );
+      function refuse(closable: number): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+        return fail({
+          kind: "range",
+          path: "$input.shoulders.gap",
+          value: { gap, vertical: span.y, limits: [a.limit, b.limit], height: input.height },
+          expected: `a shoulder gap no wider than ${closable.toFixed(3)} m`,
+          feasible: { kind: "range", minimum: 0, maximum: closable, unit: "m" },
+          reason: `The hands cannot meet: no point lies within both arms' reach of ${a.limit.toFixed(3)} m and ${b.limit.toFixed(3)} m at a shoulder gap of ${gap.toFixed(3)} m`,
+          fix: `bring the shoulders within about ${closable.toFixed(3)} m of each other`,
+          location: { point: AutoMovieEngineVector3.mean([from, to]) },
+        });
       }
-      function done(point: IAutoMovieVector3): IAutoMovieResolveMutualGoal.IGoal {
+      function done(point: IAutoMovieVector3): IAutoMovieResult.ISuccess<IAutoMovieResolveMutualGoal.IGoal, IAutoMovieConstraintError> {
         return {
-          point,
-          distance: [
+          success: true,
+          value: { point, distance: [
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(point, from),
             ),
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(point, to),
             ),
-          ],
+          ] },
         };
       }
 
@@ -118,7 +143,7 @@ export namespace AutoMovieEngineCompositionPose {
         );
         if (factor > most) {
           const widest: number = most * reaches;
-          throw refuse(
+          return refuse(
             Math.sqrt(Math.max(0, widest * widest - span.y * span.y)),
           );
         }
@@ -193,7 +218,7 @@ export namespace AutoMovieEngineCompositionPose {
       // The band's width is not finite beyond a straight arm, where the
       // crossing search halves instead (`bracketedCrossing`).
         const widest: number = a.limit + b.limit;
-        throw refuse(
+        return refuse(
         AutoMovieEngineMath.bracketedCrossing({
           f: (mid: number): number => {
             const band: IResolveMutualGoalBand = meet(mid);
@@ -212,6 +237,13 @@ export namespace AutoMovieEngineCompositionPose {
         z: from.z + share * span.z,
       });
     };
+    return { success: true, value: read };
+
+    function fail(
+      error: Omit<IAutoMovieConstraintError, "domain" | "severity">,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+      return { success: false, value: null, errors: [{ ...error, domain: "constraint", severity: "error" }] };
+    }
   }
 
   /** What a meeting is fixed to: both sides' reaches and the preferred height. */
