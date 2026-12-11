@@ -301,9 +301,8 @@ export namespace IAutoMovieMotionHumanReach {
      */
     bend?: IElbow;
     /**
-     * The hand's or foot's attitude and the middle joint's bend at the wind-up.
-     * The strike moves both from there to the contact's. Both keep the
-     * contact's when absent.
+     * The effector's place and attitude and the middle joint's bend at the
+     * wind-up. The strike moves from that state to the contact state.
      */
     windup?: IWindup;
     /** The instant the strike starts. */
@@ -316,6 +315,13 @@ export namespace IAutoMovieMotionHumanReach {
 
   /** A strike's limb at its wind-up. */
   export interface IWindup {
+    /**
+     * The effector's contact point at the wind-up, read at the wind-up second.
+     * The delivery meets the named contact with its authored velocity along
+     * `through`. The existing line behind the contact is used when absent.
+     */
+    target?: IAutoMovieMotionFrameTarget;
+
     /**
      * The hand's (or foot's) world rotation from its rest at the wind-up, the
      * frame a goal's turn is in; the contact's attitude when absent.

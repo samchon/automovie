@@ -3884,13 +3884,14 @@ describe("reach strike", () => {
       .prepareBones(["rightUpperArm"])
       .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!
       .worldPosition;
+    const armLength: number = body.measure.upperArm + body.measure.forearm;
     const target: IAutoMovieMotionFrameTargetWorld = {
       type: "world",
       transform: {
         position: {
-          x: shoulder.x - 0.12,
-          y: shoulder.y - 0.16,
-          z: shoulder.z + 0.37,
+          x: shoulder.x - 0.21 * armLength,
+          y: shoulder.y - 0.28 * armLength,
+          z: shoulder.z + 0.65 * armLength,
         },
         rotation: AutoMovieEngineQuaternion.identity(),
       },
@@ -4000,6 +4001,33 @@ describe("reach strike", () => {
           1e-3,
         ), "the wrist hits at 5 m/s along +Z and gains and loses speed on minimum-jerk profiles");
 
+    const chamber: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      fistPoint(positionCoefficient(limb, ready, 0), rotationAtKey(limb, ready), fistOffset),
+      { x: -0.05 * armLength, y: 0.035 * armLength, z: 0 },
+    );
+    const curved: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
+      AutoMovieMotionHumanReach.strike(context, {
+        ...props,
+        windup: {
+          target: { type: "world", transform: { ...target.transform, position: chamber } },
+        },
+      }),
+    );
+    const curvedReady: number = curved.position.times.indexOf(limb.position.times[ready]!);
+    const curvedHit: number = curved.position.times.indexOf(at);
+    assert.ok(curvedReady >= 0 && curvedHit > curvedReady);
+    assert.ok(vclose(fistPoint(
+      positionCoefficient(curved, curvedReady, 0),
+      rotationAtKey(curved, curvedReady),
+      fistOffset,
+    ), chamber));
+    assert.ok(vclose(fistPoint(
+      positionCoefficient(curved, curvedHit, 0),
+      rotationAtKey(curved, curvedHit),
+      fistOffset,
+    ), target.transform.position));
+    assert.ok(vclose(velocityAt(preparePosition(curved), at), { x: 0, y: 0, z: speed }, 1e-3));
+
     const turned: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
     const wound: IAutoMovieMotionHumanPreparedLimb = strikeLimb(
@@ -4038,8 +4066,8 @@ describe("reach strike", () => {
       type: "world",
       transform: {
         position: {
-          x: shoulder.x - 0.22,
-          y: shoulder.y - 0.05,
+          x: shoulder.x - 0.39 * armLength,
+          y: shoulder.y - 0.088 * armLength,
           z: target.transform.position.z,
         },
         rotation: target.transform.rotation,

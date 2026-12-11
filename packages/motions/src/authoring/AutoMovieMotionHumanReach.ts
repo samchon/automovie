@@ -768,6 +768,9 @@ export namespace AutoMovieMotionHumanReach {
    * it, the unit's rest of the way being the follow-through, so the unit's
    * length and time follow from the follow-through and the share alone. With a
    * `release` drive, the speed is that prop's launch speed at `time`.
+   * An authored `windup.target` can instead put the effector off the drive
+   * line. A boundary-state quintic leaves that point at rest and meets the
+   * same contact position, velocity and acceleration on the original clock.
    *
    * The limb is one limb track keyed where these laws place it: at rest on its
    * entry place at `start` and at the path's onset, at rest on the wind-up, on

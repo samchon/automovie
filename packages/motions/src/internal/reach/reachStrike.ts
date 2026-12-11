@@ -40,6 +40,7 @@ import { keyedLimb } from "./keyedLimb";
 import { landed } from "./landed";
 import { peaked } from "./peaked";
 import { prepareStaged } from "./prepareStaged";
+import { prepareStrikeChamber } from "./prepareStrikeChamber";
 import { prepareStrikePosition } from "./prepareStrikePosition";
 import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
 
@@ -205,6 +206,35 @@ export function reachStrike<Instant extends string>(
   function adjustment(t: number): IAutoMovieVector3 | undefined {
     return correction?.at(t);
   }
+  // The drive rides with the shoulder or hip underneath the limb. Bind the
+  // authored chamber against that same carried frame at the wind-up second.
+  const check: ReturnType<typeof prepareCheckHumanReach> =
+    prepareCheckHumanReach(context.body, props.limb);
+  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+    prepareHumanBeneath(context);
+  const contactRoot: IAutoMovieVector3 = check(beneath(time), ZERO).root;
+  function ride(posture: IAutoMovieMotionHumanPosture, point: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.subtract(check(posture, point).root, contactRoot);
+  }
+  const chamber: ((t: number) => IAutoMovieVector3) | undefined = prepareChamber();
+  function prepareChamber(): ((t: number) => IAutoMovieVector3) | undefined {
+    if (props.windup?.target === undefined) return undefined;
+    const mark: IAutoMovieVector3 = prepareHumanFrame(context, props.windup.target)().at(windup).position;
+    const posture: IAutoMovieMotionHumanPosture = beneath(windup);
+    const goal: IAutoMovieHumanLimbGoal = read(posture, windup);
+    const localOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      surfaceOf(goal),
+      ride(posture, goal.point),
+    );
+    const settled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      mark,
+      AutoMovieEngineVector3.add(localOrigin, adjustment(windup) ?? ZERO),
+    );
+    const prior: IAutoMovieVector3 =
+      AutoMovieEngineVector3.scale(direction, profile.along(windup - time));
+    if (AutoMovieEngineVector3.distance(prior, settled) === 0) return undefined;
+    return prepareStrikeChamber(settled, direction, speed, profile.acceleration, windup, time);
+  }
   // The drive laid at a second, in the world: the contact's place moved back
   // along the drive, its bend and attitude staged by their channels.
   function laid(
@@ -212,10 +242,9 @@ export function reachStrike<Instant extends string>(
     t: number,
   ): IAutoMovieHumanLimbGoal {
     const goal: IAutoMovieHumanLimbGoal = read(posture, t);
-    const drive: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      direction,
-      profile.along(t - time),
-    );
+    const drive: IAutoMovieVector3 = chamber !== undefined && t <= time
+      ? chamber(t)
+      : AutoMovieEngineVector3.scale(direction, profile.along(t - time));
     const offset: IAutoMovieVector3 | undefined = adjustment(t);
     const shift: IAutoMovieVector3 =
       offset === undefined ? drive : AutoMovieEngineVector3.add(drive, offset);
@@ -239,13 +268,7 @@ export function reachStrike<Instant extends string>(
             goal.rotation,
           )(turned(t));
     const contact: IAutoMovieVector3 = goal.contact ?? ZERO;
-    const surface: IAutoMovieVector3 =
-      goal.rotation === undefined
-        ? goal.point
-        : AutoMovieEngineVector3.add(
-            goal.point,
-            AutoMovieEngineQuaternion.rotateVector(goal.rotation, contact),
-          );
+    const surface: IAutoMovieVector3 = surfaceOf(goal);
     const wrist: IAutoMovieVector3 =
       rotation === undefined
         ? goal.point
@@ -265,25 +288,17 @@ export function reachStrike<Instant extends string>(
   // trunk turn or a pivot laid under the strike carries it. The drive rides
   // with it from the contact's root, so the contact holds and a wind-up
   // before a step stays with the limb instead of reaching back for it.
-  const check: ReturnType<typeof prepareCheckHumanReach> =
-    prepareCheckHumanReach(context.body, props.limb);
-  const beneath: (t: number) => IAutoMovieMotionHumanPosture =
-    prepareHumanBeneath(context);
-  const contactRoot: IAutoMovieVector3 = check(beneath(time), ZERO).root;
   const trajectory: ITrajectory = {
     read: (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieHumanLimbGoal => {
       const goal: IAutoMovieHumanLimbGoal = laid(posture, t);
-      const ride: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        check(posture, goal.point).root,
-        contactRoot,
-      );
+      const shift: IAutoMovieVector3 = ride(posture, goal.point);
       return {
         ...goal,
-        point: AutoMovieEngineVector3.add(goal.point, ride),
-        bend: AutoMovieEngineVector3.add(goal.bend, ride),
+        point: AutoMovieEngineVector3.add(goal.point, shift),
+        bend: AutoMovieEngineVector3.add(goal.bend, shift),
       };
     },
     // The path's onset in the chain, within the first half of its way to
@@ -308,6 +323,9 @@ export function reachStrike<Instant extends string>(
       { time: through, type: "stop" },
     ],
   };
+  const position = { windup, time, through, direction, profile,
+    ...(chamber === undefined ? {} : { chamber }),
+  };
   return prepareHumanPart({
     tracks: [
       keyedLimb(context, {
@@ -320,7 +338,7 @@ export function reachStrike<Instant extends string>(
           keys: readonly IHumanLimbKey[],
         ): IAutoMovieMotionHumanPreparedCurve => {
           if (correction === undefined)
-            return prepareStrikePosition(keys, { windup, time, through, direction, profile });
+            return prepareStrikePosition(keys, position);
           const committed: readonly IHumanLimbKey[] = keys.map((key): IHumanLimbKey => {
             const offset: IAutoMovieVector3 | undefined = adjustment(key.time);
             return offset === undefined ? key : {
@@ -328,7 +346,7 @@ export function reachStrike<Instant extends string>(
               goal: { ...key.goal, point: AutoMovieEngineVector3.subtract(key.goal.point, offset) },
             };
           });
-          return correction.add(prepareStrikePosition(committed, { windup, time, through, direction, profile }));
+          return correction.add(prepareStrikePosition(committed, position));
         },
       }).track,
     ],
@@ -336,4 +354,13 @@ export function reachStrike<Instant extends string>(
     defaults: uses,
     variations,
   });
+}
+
+function surfaceOf(goal: IAutoMovieHumanLimbGoal): IAutoMovieVector3 {
+  return goal.rotation === undefined || goal.contact === undefined
+    ? goal.point
+    : AutoMovieEngineVector3.add(
+      goal.point,
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+    );
 }

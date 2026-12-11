@@ -40,6 +40,8 @@ export function landed(speed: number, impact: number, follow: number): IStrikePr
     before: contact * duration,
     after: (1 - contact) * duration,
     degree: 5,
+    acceleration:
+      (60 * length * contact * (1 - contact) * (1 - 2 * contact)) / duration ** 2,
     along: (t: number): number =>
       length * (share(contact + t / duration) - covered),
   };

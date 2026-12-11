@@ -23,3 +23,13 @@ A bounded planar contact can move its hand attitude around the material pivot. E
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The moving contact binds one named material frame for the trajectory. The extra wrist branches are solved only after the preferred branches fail to admit.
+
+# src/authoring/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.strike
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+An authored chamber sets the effector position at the wind-up. The delivery quintic uses that rest state and the contact's position, velocity and acceleration. The unchanged follow-through starts at the same boundary state. The prepared curve keeps that polynomial across intermediate limb keys.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The chamber frame and boundary states are read once. The playback polynomial is compiled at preparation without solving a contact time or retiming the surrounding authored instants.
