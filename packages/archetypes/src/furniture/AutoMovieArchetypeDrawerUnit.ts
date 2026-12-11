@@ -20,14 +20,13 @@ export namespace AutoMovieArchetypeDrawerUnit {
    *   chest slide model. Defaults to ID `storage`.
    * @param seed Numeric seed for free dimensions and the chest slide model.
    *   Omit it for band midpoints and the 12 inch chest slide.
-   * @returns The drawer unit with its drawer mechanisms and contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the variant, catalogue choice or a
-   *   fixed dimension is inadmissible.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeDrawerUnit.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeDrawerUnit.Affordance,
     AutoMovieArchetypeDrawerUnit.Dimension
   > {

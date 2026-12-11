@@ -23,14 +23,13 @@ export namespace AutoMovieArchetypeHingedCabinet {
    * @param seed Numeric seed for free dimensions and the model choice. Omit it
    *   for band midpoints, a 95 degree wardrobe hinge or a 12 by 12 inch locker
    *   body.
-   * @returns The cabinet with its assembled geometry and local contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the kind, a model choice or a fixed
-   *   dimension is inadmissible.
+   * @returns The admitted model or independent authored input findings.
+
    */
   export function create(
     params: AutoMovieArchetypeHingedCabinet.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeHingedCabinet.Affordance,
     AutoMovieArchetypeHingedCabinet.Dimension
   > {

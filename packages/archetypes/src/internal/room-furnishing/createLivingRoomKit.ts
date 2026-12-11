@@ -60,10 +60,10 @@ export function createLivingRoomKit(
       { kind: "armchair" },
       draw("armchair"),
     );
-    const bookcase: IAutoMovieModel = createBookcaseArchetype(
+    const bookcase: IAutoMovieModel = requireStockArchetype(createBookcaseArchetype(
       {},
       draw("bookcase"),
-    );
+    ));
     const sofaBox: IAutoMoviePropBox = measureFurnishRoom(sofa);
     const coffeeBox: IAutoMoviePropBox = measureFurnishRoom(coffee);
     const armchairBox: IAutoMoviePropBox = measureFurnishRoom(armchair);

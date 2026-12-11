@@ -98,13 +98,13 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "sanitary",
         AutoMovieArchetypeSanitary.KINDS,
         (kind: AutoMovieArchetypeSanitary.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeSanitary.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeSanitary.create({ kind })),
       ),
       ...archetypeCaptureKinds(
         "appliance",
         AutoMovieArchetypeAppliance.KINDS,
         (kind: AutoMovieArchetypeAppliance.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeAppliance.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeAppliance.create({ kind })),
       ),
     }),
     obstacles: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject(
@@ -138,7 +138,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "machine",
         AutoMovieArchetypeMachine.KINDS,
         (kind: AutoMovieArchetypeMachine.Kind): AutoMovieArchetype =>
-          AutoMovieArchetypeMachine.create({ kind }),
+          requireArchetypeFixture(AutoMovieArchetypeMachine.create({ kind })),
       ),
       valve: requireArchetypeFixture(AutoMovieArchetypeValve.create()),
       elevator: requireArchetypeFixture(AutoMovieArchetypeElevator.create()),

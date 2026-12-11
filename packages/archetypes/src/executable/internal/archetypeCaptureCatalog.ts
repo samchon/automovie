@@ -215,7 +215,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "light",
           AutoMovieArchetypeLight.KINDS,
           (kind: AutoMovieArchetypeLight.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeLight.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeLight.create({ kind })),
         ),
         umbrella: requireArchetypeFixture(AutoMovieArchetypeUmbrella.create()),
         "umbrella-open": requireArchetypeFixture(AutoMovieArchetypeUmbrella.create({ open: true })),
@@ -223,13 +223,13 @@ export function archetypeCaptureCatalog(): Readonly<
           "mobilityAid",
           AutoMovieArchetypeMobilityAid.KINDS,
           (kind: AutoMovieArchetypeMobilityAid.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeMobilityAid.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeMobilityAid.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "vessel",
           AutoMovieArchetypeVessel.KINDS,
           (kind: AutoMovieArchetypeVessel.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeVessel.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeVessel.create({ kind })),
         ),
       }, {
         // Inspection room ceiling height. The pendant originates at its
@@ -251,7 +251,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "bed",
           AutoMovieArchetypeBed.KINDS,
           (kind: AutoMovieArchetypeBed.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeBed.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeBed.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "table",
@@ -263,7 +263,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "storage",
           AutoMovieArchetypeStorage.KINDS,
           (kind: AutoMovieArchetypeStorage.Kind): AutoMovieArchetype =>
-            AutoMovieArchetypeStorage.create({ kind }),
+            requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind })),
         ),
         ...archetypeCaptureKinds(
           "load",
@@ -496,8 +496,8 @@ export function archetypeCaptureCatalog(): Readonly<
         }).articulate({
           slide: 0.6,
         }),
-        "chest-drawn": AutoMovieArchetypeStorage.create({ kind: "chest" }).articulate({ drawer2: 0.3, drawer3: 0.15 }),
-        "wardrobe-open": AutoMovieArchetypeStorage.create({ kind: "wardrobe" }).articulate({ leftDoor: 95, rightDoor: 45 }),
+        "chest-drawn": requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "chest" })).articulate({ drawer2: 0.3, drawer3: 0.15 }),
+        "wardrobe-open": requireArchetypeFixture(AutoMovieArchetypeStorage.create({ kind: "wardrobe" })).articulate({ leftDoor: 95, rightDoor: 45 }),
         "suitcase-drawn": suitcase.articulate({
           telescope: suitcase.affordance("telescope").travel!,
         }),
@@ -517,14 +517,14 @@ export function archetypeCaptureCatalog(): Readonly<
           wheel: 90,
         }),
         "bicycle-quarter": requireArchetypeFixture(AutoMovieArchetypeBicycle.create()).articulate({ crank: 90 }),
-        "toilet-lid-down": AutoMovieArchetypeSanitary.create({
+        "toilet-lid-down": requireArchetypeFixture(AutoMovieArchetypeSanitary.create({
           kind: "toilet",
-        }).articulate({
+        })).articulate({
           lid: AutoMovieArchetypeSanitary.LIFT,
         }),
-        "fridge-open": AutoMovieArchetypeAppliance.create({
+        "fridge-open": requireArchetypeFixture(AutoMovieArchetypeAppliance.create({
           kind: "refrigerator",
-        }).articulate({
+        })).articulate({
           fridgeDoor: 90,
         }),
         "carbine-extended": carbine.articulate({

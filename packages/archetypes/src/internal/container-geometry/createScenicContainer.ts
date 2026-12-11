@@ -6,6 +6,8 @@ import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";
 import { createPlankCofferArchetype } from "./createPlankCofferArchetype";
 import { createScenicBasketArchetype } from "./createScenicBasketArchetype";
 import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainerConstruction";
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 
 /**
  * Replay a saved scenicContainer variant with the original dimensions,
@@ -26,13 +28,15 @@ import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainer
 export function createScenicContainer(
   params: ICreateScenicContainerParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   CreateScenicContainerAffordance,
   CreateScenicContainerDimension
 > {
   // Saved inputs are a wider record. The selected producer checks them with its own draw.
   // The saved input spans every variant, so each variant narrows its own kind
   // and model against the lists it makes before it draws.
+  if (!Object.hasOwn(SCENIC_CONTAINER_BANDS, params.kind))
+    return refuseArchetypeVariant("scenicContainer", "kind", params.kind, SCENIC_CONTAINER_BANDS);
   switch (params.kind) {
     case "cargoPod":
       return scenicPodScenicContainerConstruction(params, seed);

@@ -14,6 +14,7 @@ import { createHingedCabinetArchetype } from "../storage-mechanisms/createHinged
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
+import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -52,18 +53,18 @@ export function createBedroomKit(
       throw new Error(
         `${context.id} chestGap needs a nonnegative distance: ${chestGap}`,
       );
-    const bed: IAutoMovieModel = createPlatformBedArchetype(
+    const bed: IAutoMovieModel = requireStockArchetype(createPlatformBedArchetype(
       { kind: params.bed ?? "double" },
       draw("bed"),
-    );
-    const wardrobe: IAutoMovieModel = createHingedCabinetArchetype(
+    ));
+    const wardrobe: IAutoMovieModel = requireStockArchetype(createHingedCabinetArchetype(
       { kind: "wardrobe" },
       draw("wardrobe"),
-    );
-    const chest: IAutoMovieModel = createDrawerUnitArchetype(
+    ));
+    const chest: IAutoMovieModel = requireStockArchetype(createDrawerUnitArchetype(
       { kind: "chest" },
       draw("chest"),
-    );
+    ));
     const bedBox: IAutoMoviePropBox = measureFurnishRoom(bed);
     function side(which: "left" | "right"): IAutoMovieFurnishingClearance {
       return {

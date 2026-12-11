@@ -49,15 +49,15 @@ export function createKitchenKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const refrigerator: IAutoMovieModel = createRefrigeratorArchetype(
+    const refrigerator: IAutoMovieModel = requireStockArchetype(createRefrigeratorArchetype(
       {},
       draw("refrigerator"),
-    );
+    ));
     const counter: IAutoMovieModel = requireStockArchetype(createTableArchetype(
       { kind: "counter" },
       draw("counter"),
     ));
-    const range: IAutoMovieModel = createRangeArchetype({}, draw("range"));
+    const range: IAutoMovieModel = requireStockArchetype(createRangeArchetype({}, draw("range")));
     const aisle: number = (
       cooks === 1 ? ROOM_CLEARANCES.workAisle : ROOM_CLEARANCES.sharedWorkAisle
     ).depth;

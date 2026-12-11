@@ -55,14 +55,14 @@ export function createOfficeKit(
       { kind: "office" },
       draw("chair"),
     );
-    const filing: IAutoMovieModel = createDrawerUnitArchetype(
+    const filing: IAutoMovieModel = requireStockArchetype(createDrawerUnitArchetype(
       { kind: "filingCabinet" },
       draw("filing"),
-    );
-    const bookcase: IAutoMovieModel = createBookcaseArchetype(
+    ));
+    const bookcase: IAutoMovieModel = requireStockArchetype(createBookcaseArchetype(
       {},
       draw("bookcase"),
-    );
+    ));
     const deskBox: IAutoMoviePropBox = measureFurnishRoom(desk);
     const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);
     const filingBox: IAutoMoviePropBox = measureFurnishRoom(filing);

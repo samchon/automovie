@@ -35,6 +35,7 @@ import {
 } from "../index";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("AutoMovieMotionHumanScene recipes", () => {
   const CLOCK_ERROR: number = 1e-9;
@@ -295,7 +296,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     );
     const tray: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "tray",
-      AutoMovieArchetypeServingTray.create(),
+      requireArchetypeFixture(AutoMovieArchetypeServingTray.create()),
       { at: mark, yaw: 0, fixed: true },
     );
 

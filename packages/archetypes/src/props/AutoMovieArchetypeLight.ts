@@ -25,15 +25,13 @@ export namespace AutoMovieArchetypeLight {
    *   dimensions in metres or kilograms. The ID defaults to `light`.
    * @param seed Numeric seed for omitted measurements. Omit it to use the
    *   recorded band defaults.
-   * @returns The named prop with a local `light` emitter socket and its
-   *   applicable holding or mounting contacts.
-   * @throws {AutoMovieArchetypeRefusal} If the kind or a fixed value is
-   *   inadmissible.
+   * @returns The admitted model or independent authored input findings.applicable holding or mounting contacts.
+
    */
   export function create(
     params: AutoMovieArchetypeLight.IParams,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeLight.Affordance,
     AutoMovieArchetypeLight.Dimension
   > {
