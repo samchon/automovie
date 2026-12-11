@@ -58,7 +58,7 @@ describe("everyday kneeling rows plan", () => {
     ];
     for (const [row, cue, ends] of rows) {
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanStandingTransitions[row](motionActionContext(body, {}));
+        requireMotionValue(AutoMovieMotionHumanStandingTransitions[row](motionActionContext(body, {})));
       const settled: number = second(plan, "settled");
       assert.ok(second(plan, cue) <= settled, `${row} bears by ${cue}`);
       assert.ok(
@@ -126,12 +126,12 @@ describe("everyday historical standing brace plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const entry = motionActionContext(body, {});
     const braced: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanStandingTransitions.braceForImpact(entry);
+      requireMotionValue(AutoMovieMotionHumanStandingTransitions.braceForImpact(entry));
     const impact: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanEveryday.brace({
+      requireMotionValue(AutoMovieMotionHumanEveryday.brace({
         ...entry,
         params: { kind: "impact" },
-      });
+      }));
     const set: number = second(braced, "set");
     assert.ok(nclose(set, second(impact, "set")));
     assert.ok(nclose(set, 0.5));

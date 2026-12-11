@@ -92,13 +92,12 @@ export namespace AutoMovieMotionHumanEveryday {
    * from straight ahead.
    *
    * @param context The performer, force source, kind of brace and total duration.
-   * @returns The prepared brace with its `set` event and foot contacts.
-   * @throws {Error} When the entry or balance request is inadmissible.
+   * @returns The prepared brace with its `set` event and foot contacts, or the usable motion and findings from an inadmissible entry or balance request.
    * @mechanics delegated
    */
   export function brace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayBrace> {
     return everydayBrace(context);
   }
 
@@ -152,7 +151,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function pointAt(
     context: IAutoMovieMotionHumanActionContext<IPointAt>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayPointAt> {
     return everydayPointAt(context);
   }
 

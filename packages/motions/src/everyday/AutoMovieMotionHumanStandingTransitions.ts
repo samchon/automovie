@@ -83,14 +83,13 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, optional force source, balance and duration.
    * @returns The impact row of {@link AutoMovieMotionHumanEveryday.brace}.
-   * @throws {Error} As the brace template refuses.
    * @mechanics delegated
    */
   export function braceForImpact(
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["braceForImpact"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsBraceForImpact> {
     return standingTransitionsBraceForImpact(context);
   }
 

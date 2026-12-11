@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,12 +17,10 @@ import { BRACE_SET } from "./BRACE_SET";
  */
 export function everydayBrace(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { hold = BRACE_SECONDS, kind }: IAutoMovieMotionHumanBrace.IParams =
     context.params;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "set" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"prepare" | "set">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "prepare", length: BRACE_SET, fixed: true, event: false },
       {
@@ -34,7 +31,10 @@ export function everydayBrace(
       },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!timed.success) return timed;
+  for (const warning of timed.warnings ?? []) context.notice?.(warning);
+  const phases: IAutoMovieMotionHumanPhases<"start" | "prepare" | "set" | "end"> = timed.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.brace(
       context,
