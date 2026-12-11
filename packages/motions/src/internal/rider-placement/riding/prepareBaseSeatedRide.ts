@@ -20,7 +20,7 @@ export function prepareBaseSeatedRide(
   props: IAutoMovieMotionHumanRide.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedSeatedRide, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedSeatedRide | null> {
   const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({ ...context, params: props });
-  if (planned.value === null) return { ...planned, value: null };
+  if (!planned.success && planned.value === null) return { ...planned, value: null };
   const motion: IHumanPlan = planHumanAction(planned.value, context);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [

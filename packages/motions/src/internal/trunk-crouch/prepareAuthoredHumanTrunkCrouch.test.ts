@@ -10,10 +10,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { captureRefusal } from "../test/motions/captureRefusal";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type ICrouchProps = Omit<IAutoMovieMotionHumanTrunk.ICrouch<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
 
@@ -25,10 +25,15 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
     hold: 0.5,
     release: 0.4,
   });
-  const crouch = (props: ICrouchProps): IAutoMovieMotionHumanPreparedPart =>
-    prepareAuthoredHumanTrunkCrouch(context, { phases, start: "start", end: "end", ...props });
-  const refusal = (props: ICrouchProps): HumanMotionAbort | null =>
-    captureRefusal(isHumanMotionAbort, () => crouch(props));
+  function crouch(props: ICrouchProps): ReturnType<typeof prepareAuthoredHumanTrunkCrouch> {
+    return prepareAuthoredHumanTrunkCrouch(context, { phases, start: "start", end: "end", ...props });
+  }
+  function refusal(props: ICrouchProps): ReturnType<typeof readMotionFinding> | null {
+    const result: ReturnType<typeof crouch> = crouch(props);
+    if (result.success) return null;
+    assert.equal(result.value, null);
+    return readMotionFinding(result);
+  }
 
   test("refuses a negative metric depth or inclination and admits zero", () => {
     const depth = refusal({ depth: -0.01, pitch: 0 });
@@ -45,14 +50,14 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   });
 
   test("keeps the leg tracks of the planted legs only", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = crouch({ depth: 0.15, pitch: 10, legs: ["left"] });
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(crouch({ depth: 0.15, pitch: 10, legs: ["left"] }));
     const limbs: readonly string[] = part.tracks.flatMap((track) => (track.type === "limb" ? [track.limb] : []));
     assert.ok(limbs.includes("leftLeg"));
     assert.ok(!limbs.includes("rightLeg"));
   });
 
   test("publishes a metric crouch's planted feet as ground plants over the influence window", () => {
-    const part: IAutoMovieMotionHumanPreparedPart = crouch({ depth: 0.15, pitch: 0, legs: ["left"] });
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(crouch({ depth: 0.15, pitch: 0, legs: ["left"] }));
     const parts: readonly string[] = part.contacts.map((contact) => contact.part);
     // The default context plants both feet on the ground; only the crouch's leg is published.
     assert.deepEqual(parts, ["leftFoot"]);
@@ -62,7 +67,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   test("publishes a knee depth's planted feet as plants over the influence window too", () => {
     // A knee depth writes both leg tracks, which release the stand's plants;
     // the crouch states them again, so the feet keep bearing (#4997).
-    const part: IAutoMovieMotionHumanPreparedPart = crouch({ depth: { type: "knee", degrees: 60 }, pitch: 0 });
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(crouch({ depth: { type: "knee", degrees: 60 }, pitch: 0 }));
     assert.deepEqual(part.contacts.map((contact) => contact.part).sort(), ["leftFoot", "rightFoot"]);
     for (const contact of part.contacts) assert.ok(0 <= contact.start && contact.start < contact.end && contact.end <= 1);
   });

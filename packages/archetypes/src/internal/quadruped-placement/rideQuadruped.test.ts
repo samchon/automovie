@@ -95,8 +95,11 @@ describe("rideQuadruped", (): void => {
     for (let i: number = 0; i <= 6 * 240; ++i) {
       const seconds: number = i / 240;
       const at = ride.at(seconds);
+      const articulation: typeof at.articulation = at.articulation;
+      assert.ok(articulation !== undefined);
+      const posed: typeof at.archetype = requireArchetypeFixture(articulation);
       const placement = { position: at.placement.translation, rotation: at.placement.rotation };
-      for (const shape of at.archetype.shapes())
+      for (const shape of posed.shapes())
         if (shape.id === "leftHindPastern" || shape.id === "rightHindPastern")
           heights[shape.id].push({ seconds, y: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(placement).min.y });
     }

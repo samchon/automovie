@@ -30,12 +30,12 @@ describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
   });
 
   test("emits no tracks when the stance at the target instant is already balanced over the feet", () => {
-    const part = prepareAuthoredHumanTrunkCounterbalance(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkCounterbalance(context, {
       phases,
       start: "start",
       time: "contact",
       end: "end",
-    });
+    }));
     assert.deepEqual(part.tracks, []);
     assert.deepEqual(part.defaults, []);
     assert.deepEqual(part.events, []);
@@ -49,12 +49,12 @@ describe("prepareAuthoredHumanTrunkCounterbalance", async () => {
       angle: 55,
     }));
     const underBow = AutoMovieMotionHumanAuthoring.over(context, [bow]);
-    const counter = prepareAuthoredHumanTrunkCounterbalance(underBow, {
+    const counter: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkCounterbalance(underBow, {
       phases,
       start: "start",
       time: "contact",
       end: "end",
-    });
+    }));
     assert.ok(counter.tracks.length > 0);
 
     const bowedOnly = AutoMovieMotionHumanEvaluator.prepareRead(

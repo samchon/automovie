@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieResult,
+  IAutoMovieError,
   IAutoMovieMotionProp,
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
@@ -77,7 +78,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
         AutoMovieArchetypeSiegeEngine.swing(engine, release);
       if (swing.profile.type !== "pendulum")
         throw new RangeError("A siege engine's arm swings as a pendulum.");
-      const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan> =
+      const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan, IAutoMovieError, null> =
         AutoMovieEngineMotionProfile.prepare(swing.profile);
       const pin: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
         AutoMovieEngineMotionProfile.prepare({

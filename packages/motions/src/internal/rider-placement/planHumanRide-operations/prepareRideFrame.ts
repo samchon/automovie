@@ -39,6 +39,7 @@ export function prepareRideFrame(
       reason: `${entity} publishes no stride cycle to average over`,
       fix: "name a cycle the carrier's plan publishes, or ride the site as it moves",
     }, context.offset);
+  const stride: IAutoMovieMotionCycle = cycle;
   const site: (t: number) => IAutoMovieRigidTransform = prepareRideSite(
     scope,
     props,
@@ -49,7 +50,7 @@ export function prepareRideFrame(
     (_: unknown, i: number): number => (i + 0.5) / SAMPLES - 0.5,
   );
   function sample(t: number): IAutoMovieRigidTransform {
-    const period: number = cycle.period(t);
+    const period: number = stride.period(t);
     // A carrier at rest has an infinite period: nothing to average over.
     if (period === Infinity) return site(t);
     return mean(

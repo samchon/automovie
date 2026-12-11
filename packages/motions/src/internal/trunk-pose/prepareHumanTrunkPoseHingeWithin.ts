@@ -7,8 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
-import { prepareHumanTrunkPoseHingeRangesResult } from "./prepareHumanTrunkPoseHingeRanges";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { prepareHumanTrunkPoseHingeRanges } from "./prepareHumanTrunkPoseHingeRanges";
 
 /**
  * The least hinge about the hip joints' axis that brings every wrist within
@@ -30,32 +29,15 @@ export function prepareHumanTrunkPoseHingeWithin(
   arms: readonly (AutoMovieHumanSide | null)[],
   subject: string,
   field: string,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-) => (wrists: readonly IHumanTrunkPoseWrist[]) => number {
-  const within: ReturnType<typeof prepareHumanTrunkPoseHingeWithinResult> =
-    prepareHumanTrunkPoseHingeWithinResult(body, arms, subject, field);
-  return (posture) => {
-    const hinge: ReturnType<typeof within> = within(posture);
-    return (wrists): number => requireHumanValidation(hinge(wrists));
-  };
-}
-
-/** Admit the least hinge that reaches all of the stated goals. */
-export function prepareHumanTrunkPoseHingeWithinResult(
-  body: IAutoMovieMotionHumanBody,
-  arms: readonly (AutoMovieHumanSide | null)[],
-  subject: string,
-  field: string,
 ): (posture: IAutoMovieMotionHumanPosture) => (
   wrists: readonly IHumanTrunkPoseWrist[],
   filmTime?: number,
 ) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const within: ReturnType<typeof prepareHumanTrunkPoseHingeRangesResult> =
-    prepareHumanTrunkPoseHingeRangesResult(body, arms, subject, () => field);
-  return (posture) => {
+  const within: ReturnType<typeof prepareHumanTrunkPoseHingeRanges> =
+    prepareHumanTrunkPoseHingeRanges(body, arms, subject, () => field);
+  return (posture: IAutoMovieMotionHumanPosture): ReturnType<ReturnType<typeof prepareHumanTrunkPoseHingeWithin>> => {
     const ranges: ReturnType<typeof within> = within(posture);
-    return (wrists, filmTime): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+    return (wrists: readonly IHumanTrunkPoseWrist[], filmTime?: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
       const admitted: ReturnType<typeof ranges> = ranges(wrists, filmTime);
       return admitted.success ? { ...admitted, value: admitted.value[0]![0] } : admitted;
     };

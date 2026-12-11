@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IQuadrupedForeAttachment } from "./IQuadrupedForeAttachment";
+import type { IQuadrupedRootCircle } from "./IQuadrupedRootCircle";
 import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
 
 /**
@@ -14,10 +15,11 @@ import { QUADRUPED_SCAPULA_RANGE } from "./QUADRUPED_SCAPULA_RANGE";
  * intersections when the root height is fixed. For an unloaded swing whose
  * fore-aft aim can move, project the circles onto the root-height axis. Some
  * cuts are on the opposite bend branch, so the caller tests each interval.
+ * An output array collects the circles themselves for double support.
  */
 export function cutsQuadrupedForeRoot(
   input: Omit<IQuadrupedForeAttachment, "height">,
-  fixedHeight?: number | "free-swing",
+  fixedHeight?: number | "free-swing" | IQuadrupedRootCircle[],
 ): number[] {
   const { joint, target, reach, upper, flexion, lowerLength } = input;
   const degree: number = AutoMovieArchetypeUnits.DEGREE;
@@ -67,6 +69,10 @@ export function cutsQuadrupedForeRoot(
 
   /** Cut the goal course at the circle or its vertical extent. */
   function cut(y: number, z: number, radius: number): void {
+    if (Array.isArray(fixedHeight)) {
+      fixedHeight.push({ y: goalY - y, z: goalZ - z, radius });
+      return;
+    }
     if (fixedHeight === "free-swing") {
       const centre: number = goalY - y;
       cuts.push(centre - radius, centre + radius);

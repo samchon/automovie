@@ -3,12 +3,15 @@ import {
   AutoMovieEngineMotionStack,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
@@ -25,7 +28,7 @@ import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
  * shift that puts the centre of mass of the posture at `time` over the feet
  * where they bear.
  *
- * @throws {Error} `base` on `balance` when no place of
+ * @returns The part or a finding of kind `base` on `balance` when no place of
  *   the hips the search reaches brings the centre of mass inside the feet
  *   (fix: pitch the trunk less, hold the limbs nearer, or give the body a
  *   support or a step).
@@ -33,25 +36,30 @@ import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ICounterbalance<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const { influence, variations } = prepareHumanTrunkLedInfluence(
-    context,
-    props,
-    props.phases.influence(props),
-  );
-  const time: number = props.phases.time(props.time);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanTrunkLedInfluence>>> =
+    readHumanValidation(context, (): ReturnType<typeof prepareHumanTrunkLedInfluence> =>
+      prepareHumanTrunkLedInfluence(context, props, props.phases.influence(props)),
+    );
+  if (!timed.success) return timed;
+  const { influence, variations }: ReturnType<typeof prepareHumanTrunkLedInfluence> = timed.value;
+  const instant: ReturnType<typeof readHumanValidation<number>> =
+    readHumanValidation(context, (): number => props.phases.time(props.time));
+  if (!instant.success) return instant;
+  const time: number = instant.value;
   const stance: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
-  const back: number = prepareHumanTrunkPoseBalanced(context.body)(
-    stance(time),
-  );
+  const shifted: ReturnType<ReturnType<typeof prepareHumanTrunkPoseBalanced>> =
+    prepareHumanTrunkPoseBalanced(context.body)(stance(time), context.offset + time);
+  if (!shifted.success) return shifted;
+  const back: number = shifted.value;
   if (
     Math.abs(back * influence.peak) <= AutoMovieEngineFilmTolerance.REFINEMENT
   )
-    return prepareHumanPart({ variations });
+    return { ...shifted, value: prepareHumanPart({ variations }) };
   const weighted: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight(influence);
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(
       context,
       influenceKeyTimes(influence, false).map(
@@ -76,4 +84,5 @@ export function prepareAuthoredHumanTrunkCounterbalance<Instant extends string>(
     ),
     variations,
   });
+  return { ...shifted, value };
 }

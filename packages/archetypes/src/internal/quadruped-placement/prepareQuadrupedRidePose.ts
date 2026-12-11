@@ -30,6 +30,8 @@ import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETO
 import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
 import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 import { boundsQuadrupedRootRange } from "../quadruped-anatomy/boundsQuadrupedRootRange";
+import type { IQuadrupedRootCircle } from "../quadruped-anatomy/IQuadrupedRootCircle";
+import { cutsQuadrupedForeTravel } from "../quadruped-anatomy/cutsQuadrupedForeTravel";
 import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoot";
 import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
@@ -240,12 +242,56 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     /** Admit the four support goals when a reader needs the model's root. */
     function selected(): IQuadrupedRidePoseSelection {
       if (selection !== undefined) return selection;
-      const settled: IQuadrupedRidePoseTypesSettled = settle(goals, nod);
-      const root: IQuadrupedRidePoseSelection["root"] = foreRoot(settled, preferredRoot);
+      let settled: IQuadrupedRidePoseTypesSettled = settle(goals, nod);
+      const fore: readonly IQuadrupedRideForeTarget[] = prepareFore(settled);
+      let root: IQuadrupedRidePoseSelection["root"] = foreRoot(settled, preferredRoot, fore);
+      let shift: number = 0;
+      // In double fore support, a trailing humerus can reach its limit
+      // before the leading foot admits the required body height. Search
+      // the sections of the two reachable sets in order of fore-aft travel.
+      // Recheck each candidate against all four feet at their original goals.
+      if (fore.length === 2 && root.fit.size !== fore.length &&
+          (goals.leftFore.load ?? 1) === 1 && (goals.rightFore.load ?? 1) === 1 &&
+          AutoMovieArchetypeQuadrupedBody.LIMBS.every(
+            (limb: AutoMovieArchetypeQuadrupedBody.Limb): boolean =>
+              goals[limb].x === undefined && goals[limb].surface === undefined &&
+              goals[limb].orientation === undefined,
+          )) {
+        const circles: IQuadrupedRootCircle[] = [];
+        let minimum: number = -Infinity;
+        let maximum: number = Infinity;
+        for (const { input } of fore) {
+          cutsQuadrupedForeRoot(input, circles);
+          const span: number = AutoMovieEngineVector3.distance(input.joint.glenoid, input.joint.pivot) + input.reach.maximum;
+          const centre: number = input.target.z - input.joint.pivot.z;
+          minimum = Math.max(minimum, centre - span);
+          maximum = Math.min(maximum, centre + span);
+        }
+        const travel: IQuadrupedForeRootFit<Pick<IQuadrupedRidePoseSelection, "settled" | "root">> | undefined = nearestQuadrupedForeRoot(
+          0, { minimum, maximum }, cutsQuadrupedForeTravel(circles),
+          256 * Number.EPSILON * settled.coordinateScale,
+          (z: number): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
+            let trial: IQuadrupedRidePoseTypesSettled;
+            try {
+              trial = settle(goals, nod, z);
+            } catch (error) {
+              if (error instanceof RangeError) return undefined;
+              throw error;
+            }
+            const fit: IQuadrupedRidePoseSelection["root"] = foreRoot(trial, preferredRoot, prepareFore(trial));
+            return fit.fit.size === fore.length ? { settled: trial, root: fit } : undefined;
+          },
+        );
+        if (travel !== undefined) {
+          settled = travel.fit.settled;
+          root = travel.fit.root;
+          shift = travel.height;
+        }
+      }
       const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
         x: 0,
         y: root.height,
-        z: 0,
+        z: shift,
       });
       const pelvis: number = settled.pelvis(root.height);
       const axial: QuadrupedPosePlanMutableGoals = { ...settled.axial };
@@ -264,6 +310,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
   function settle(
     goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>>,
     nod: number,
+    shift: number = 0,
   ): IQuadrupedRidePoseTypesSettled {
     const axial: QuadrupedPosePlanGoals = {
       neck: {
@@ -275,7 +322,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         ),
       },
     };
-    const preview: IQuadrupedPosePlanState = pose.read(undefined, axial);
+    const preview: IQuadrupedPosePlanState = pose.read(
+      shift === 0 ? undefined : AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: shift }),
+      axial,
+    );
     const targets: QuadrupedRidePoseTypesTargets = {
       leftFore: target("leftFore"),
       rightFore: target("rightFore"),
@@ -463,19 +513,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     }
   }
 
-  /**
-   * Choose one root whose fore joints can reach the original feet within
-   * their flexion ranges. The radial reach interval alone admits shoulders
-   * outside that angular limit. Keep the preferred root when it fits, and
-   * find the nearest shared height on the sagittal boundary when it does not.
-   */
-  function foreRoot(
-    settled: IQuadrupedRidePoseTypesSettled,
-    preferredRoot: number,
-  ): IQuadrupedForeRootFit<ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>> {
-    const { targets, range, coordinateScale, floor } = settled;
-    const height: number = chooseQuadrupedBodyRoot(range, preferredRoot, coordinateScale);
-    const fore: readonly IQuadrupedRideForeTarget[] = [targets.leftFore, targets.rightFore].flatMap(
+  /** Bind each shoulder to the selected posture and its exact foot target. */
+  function prepareFore({ targets, coordinateScale }: IQuadrupedRidePoseTypesSettled): readonly IQuadrupedRideForeTarget[] {
+    return [targets.leftFore, targets.rightFore].flatMap(
       (target: QuadrupedRidePoseTypesTarget): IQuadrupedRideForeTarget[] => {
         const blade: QuadrupedScapulaBone | undefined = target.blade;
         const joint: IQuadrupedScapulaJoint | undefined = target.constraint.scapula;
@@ -511,6 +551,21 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         }];
       },
     );
+  }
+
+  /**
+   * Choose one root whose fore joints can reach the original feet within
+   * their flexion ranges. The radial reach interval alone admits shoulders
+   * outside that angular limit. Keep the preferred root when it fits, and
+   * find the nearest shared height on the sagittal boundary when it does not.
+   */
+  function foreRoot(
+    settled: IQuadrupedRidePoseTypesSettled,
+    preferredRoot: number,
+    fore: readonly IQuadrupedRideForeTarget[],
+  ): IQuadrupedForeRootFit<ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>> {
+    const { targets, range, coordinateScale, floor } = settled;
+    const height: number = chooseQuadrupedBodyRoot(range, preferredRoot, coordinateScale);
     type Fits = ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>;
     const nominal: Fits = at(height, false);
     if (nominal.size === fore.length || fore.some(({ input }): boolean =>

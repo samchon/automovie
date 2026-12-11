@@ -1527,7 +1527,7 @@ describe("support bear", () => {
       ],
     ] as const)
       assert.ok(refusedAs(
-          (): unknown =>
+          (): ReturnType<typeof AutoMovieMotionHumanBearing.bear> =>
             AutoMovieMotionHumanBearing.bear(context, {
               effector,
               target: floor,

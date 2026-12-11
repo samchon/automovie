@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import type { IQuadrupedForeAttachment } from "../quadruped-anatomy/IQuadrupedForeAttachment";
 import type { IQuadrupedForeSolution } from "../quadruped-anatomy/IQuadrupedForeSolution";
+import { cutsQuadrupedForeTravel } from "../quadruped-anatomy/cutsQuadrupedForeTravel";
 import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoot";
 import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupedForeAttachment";
 import { nearestQuadrupedForeRoot } from "./nearestQuadrupedForeRoot";
@@ -47,5 +48,29 @@ test("lowers the common root only as far as loaded shoulder flexion requires", (
       };
       return [shoulder, middle, middle, target, target];
     });
+  }
+});
+
+/**
+ * The circles y² + z² = 25 and (y − 5)² + (z − 4)² = 4 intersect at (187/41, 84/41) and (3, 4). At z = 2 the second disc only reaches y = 5, outside the first disc.
+ */
+test("finds asymmetric double support beyond the midpoint on either lead", (): void => {
+  for (const sign of [-1, 1]) {
+    const cuts: number[] = cutsQuadrupedForeTravel([
+      { y: 0, z: 0, radius: 5 },
+      { y: 5, z: sign * 4, radius: 2 },
+    ]);
+    function joint(z: number): number | undefined {
+      const high: number = Math.sqrt(25 - z * z);
+      const low: number = 5 - Math.sqrt(4 - (z - sign * 4) ** 2);
+      return low <= high ? low : undefined;
+    }
+    assert.equal(joint(sign * 2), undefined);
+    const chosen: ReturnType<typeof nearestQuadrupedForeRoot<number>> = nearestQuadrupedForeRoot(
+      0, { minimum: -5, maximum: 5 }, cuts, 256 * Number.EPSILON, joint,
+    );
+    assert.ok(chosen !== undefined);
+    assert.ok(Math.abs(chosen.height - sign * 84 / 41) <= 1e-12);
+    assert.ok(Math.abs(chosen.fit - 187 / 41) <= 1e-12);
   }
 });

@@ -170,6 +170,8 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
           track.type === "limb" && track.limb === `${side}Leg`,
       ),
   );
+  const reachable: ReturnType<typeof prepareHumanTrunkWithinReach> = prepareHumanTrunkWithinReach(context, { leans });
+  if (!reachable.success) return withContactWarnings(reachable, timed, stated);
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     prepareHumanPart({
       tracks,
@@ -184,7 +186,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
       ),
       variations,
     }),
-    prepareHumanTrunkWithinReach(context, { leans }),
+    reachable.value,
   ]);
-  return withContactWarnings({ success: true, value }, timed, stated);
+  return withContactWarnings({ success: true, value }, timed, stated, reachable);
 }

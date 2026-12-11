@@ -41,6 +41,7 @@ export function prepareLeggedFittedArticulation(
   // Placement evaluates the retained keys again when it admits a prefix.
   let guide!: LeggedArticulationGuide;
   const placed = placeHumanFittedKeys<ILeggedFittedArticulationKey>({
+    type: "checked",
     times: props.times,
     fitResult(time: number): IAutoMovieResult<ILeggedFittedArticulationKey, IAutoMovieMotionError, null> {
       let rotations: readonly IAutoMovieQuaternion[];

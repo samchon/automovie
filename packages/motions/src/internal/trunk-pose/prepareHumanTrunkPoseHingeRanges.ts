@@ -19,31 +19,12 @@ import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * All shared hinge intervals, in degrees, with absent wrists leaving the
  * current intersection unchanged.
  */
 export function prepareHumanTrunkPoseHingeRanges(
-  body: IAutoMovieMotionHumanBody,
-  arms: readonly (AutoMovieHumanSide | null)[],
-  subject: string,
-  field: (i: number) => string,
-  extension: number = 0,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-) => (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]) => readonly IInterval[] {
-  const prepare: ReturnType<typeof prepareHumanTrunkPoseHingeRangesResult> =
-    prepareHumanTrunkPoseHingeRangesResult(body, arms, subject, field, extension);
-  return (posture) => {
-    const bind: ReturnType<typeof prepare> = prepare(posture);
-    return (wrists) => requireHumanValidation(bind(wrists));
-  };
-}
-
-/** Admit the common hinge range with the first wrist that rules it out. */
-export function prepareHumanTrunkPoseHingeRangesResult(
   body: IAutoMovieMotionHumanBody,
   arms: readonly (AutoMovieHumanSide | null)[],
   subject: string,
@@ -66,10 +47,10 @@ export function prepareHumanTrunkPoseHingeRangesResult(
   const length: number = body.measure.upperArm + body.measure.forearm;
   return (
     posture: IAutoMovieMotionHumanPosture,
-  ): ReturnType<ReturnType<typeof prepareHumanTrunkPoseHingeRangesResult>> => {
+  ): ReturnType<ReturnType<typeof prepareHumanTrunkPoseHingeRanges>> => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
-    return (wrists, filmTime): IAutoMovieResult<readonly IInterval[], IAutoMovieMotionError, null> => {
+    return (wrists: readonly (IHumanTrunkPoseWrist | undefined)[], filmTime?: number): IAutoMovieResult<readonly IInterval[], IAutoMovieMotionError, null> => {
       let admitted: readonly IInterval[] = [
         [(-extension * Math.PI) / 180, range],
       ];

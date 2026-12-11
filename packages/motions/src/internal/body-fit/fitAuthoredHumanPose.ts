@@ -30,7 +30,7 @@ import { refuse } from "./fit-authored-human-pose/refuse";
 import {
   prepareHumanBodyFitFit,
 } from "./prepareHumanBodyFitFit";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -80,12 +80,10 @@ export function fitAuthoredHumanPose(
     limbs: {},
   };
   // The centre's frame on the floor: its origin and its heading.
-  const centre: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> | undefined =
+  const centre: ReturnType<IHumanFrameReader["atResult"]> | undefined =
     props.centre === undefined
       ? undefined
-      : readHumanValidation(context, (): IAutoMovieRigidTransform =>
-          prepareHumanFrame(context, props.centre!.of)().at(0),
-        );
+      : prepareHumanFrame(context, props.centre.of)().atResult(0);
   if (centre?.success === false) return withContactWarnings(centre, ...findings);
   const centreFrame: IAutoMovieRigidTransform | undefined = centre?.value;
   const ahead: IAutoMovieVector3 | undefined =

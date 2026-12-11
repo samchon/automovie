@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -227,8 +226,7 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * @param context The occurrence's context.
    * @param props The goals, each over its window, in part order.
-   * @returns The part.
-   * @throws {Error} `parameter` on
+   * @returns The part or a finding of kind `parameter` on
    *   `leans[i].goal.effector` for an effector other than a hand, a head point
    *   or a held prop (fix: name one of these goals, or state the lean with
    *   `toward` and `angle`); `reach` on `leans[i].goal.target` when no hinge
@@ -242,7 +240,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function within(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IWithin,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanTrunkWithinReach> {
     return prepareHumanTrunkWithinReach(context, props);
   }
 
@@ -321,8 +319,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * @param context The occurrence's context.
    * @param props The phases, the window, the depth, the inclination, the hips'
    *   travel back and the planted legs.
-   * @returns The part.
-   * @throws {Error} `parameter`: on `depth` or `pitch`
+   * @returns The part or a finding of kind `parameter`: on `depth` or `pitch`
    *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
    *   depth is not positive (fix: give the knee's flexion in positive degrees),
    *   or when its thigh leaves the hip's flexion range no room, with `feasible`
@@ -334,7 +331,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function crouch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanTrunkCrouch<Instant>> {
     return prepareAuthoredHumanTrunkCrouch<Instant>(context, props);
   }
 
@@ -394,8 +391,7 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * @param context The occurrence's context.
    * @param props The phases, the head goal and its instants.
-   * @returns The part.
-   * @throws {Error} `parameter` on `goal.effector` for an
+   * @returns The part or a finding of kind `parameter` on `goal.effector` for an
    *   effector other than a head point (fix: bring a hand with
    *   `AutoMovieMotionHumanReach.arm`, or name a head point); `parameter`, as
    *   the phases' influence refuses its window, when `time` comes before `start`
@@ -410,7 +406,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanHeadPlacement<Instant>> {
     return prepareAuthoredHumanHeadPlacement<Instant>(context, props);
   }
 
@@ -466,8 +462,7 @@ export namespace AutoMovieMotionHumanTrunk {
    *
    * @param context The occurrence's context.
    * @param props The phases, the window and the instant of fullest extension.
-   * @returns The part.
-   * @throws {Error} `base` on `balance` when no place of
+   * @returns The part or a finding of kind `base` on `balance` when no place of
    *   the hips the search reaches brings the centre of mass inside the feet
    *   (fix: pitch the trunk less, hold the limbs nearer, or give the body a
    *   support or a step).
@@ -475,7 +470,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function counterbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICounterbalance<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareAuthoredHumanTrunkCounterbalance<Instant>> {
     return prepareAuthoredHumanTrunkCounterbalance<Instant>(context, props);
   }
 }

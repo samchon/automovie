@@ -40,7 +40,7 @@ test("refuses a follower that is no articulation, listing the assembly's articul
   assert.ok(error.feasible?.kind === "alternatives");
   assert.equal(error.axis, "articulation");
   assert.equal(error.value, "car/floor");
-  const values: typeof error.feasible.values = error.feasible.values;
+  const values: readonly string[] = error.feasible.values;
   assert.ok(values.includes("car/leftDoor") && values.includes("car/rightDoor"), values.join());
   assert.ok(!values.includes("car/floor"));
 });

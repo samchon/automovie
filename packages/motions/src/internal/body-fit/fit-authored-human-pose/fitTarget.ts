@@ -13,7 +13,7 @@ import {
   prepareOffset as humanHandPrepareOffset,
 } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanFrameReader } from "../../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 
 /**
@@ -26,10 +26,8 @@ export function fitTarget(
   hold: IAutoMovieMotionHumanPose.IFitHold,
   hands: IAutoMovieMotionHumanPose.IFit["hands"],
 ): IAutoMovieResult<IAutoMovieMotionHumanBodyFitTypes.ITarget, IAutoMovieMotionError, null> {
-  const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
-    readHumanValidation(context, (): IAutoMovieRigidTransform =>
-      prepareHumanFrame(context, hold.target)().at(0),
-    );
+  const placed: ReturnType<IHumanFrameReader["atResult"]> =
+    prepareHumanFrame(context, hold.target)().atResult(0);
   if (!placed.success) return placed;
   const frame: IAutoMovieRigidTransform = placed.value;
   const slide: readonly ("x" | "y" | "z")[] = hold.slide ?? [];

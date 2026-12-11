@@ -101,7 +101,15 @@ export function prepareCoupledMount(
         : [upper, foot, bone];
     }),
   )(source);
-  const anchors = treads.map((tread) => prepareAnkle(tread, hips));
+  const errors: IAutoMovieMotionError[] = [];
+  for (const { side, candidate } of treads) {
+    const hip: number = side === "left" ? AutoMovieEngineBoneIndex.leftUpperLeg : AutoMovieEngineBoneIndex.rightUpperLeg;
+    const foot: number = side === "left" ? AutoMovieEngineBoneIndex.leftFoot : AutoMovieEngineBoneIndex.rightFoot;
+    if (hips[hip] === undefined || hips[foot] === undefined || hips[AutoMovieEngineBoneIndex[candidate.anchor.bone]] === undefined)
+      errors.push(mountFootrestError(support, "the " + side + " tread requires a resolved hip, foot and bearing point", side));
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const anchors: ReturnType<typeof prepareAnkle>[] = treads.map((tread: ITread): ReturnType<typeof prepareAnkle> => prepareAnkle(tread, hips));
   const targets = treads.map<IAutoMovieMotionHumanBodyFitTypes.ITarget>(
     ({ frame, candidate }) => ({
       bone: candidate.anchor.bone,
@@ -117,17 +125,15 @@ export function prepareCoupledMount(
   const advance = supportedReach(body, support, anchors, hips);
   const root = AutoMovieEngineVector3.add(preferred.root, advance);
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-  const errors: IAutoMovieMotionError[] = [];
   const kneeAt: ReturnType<typeof prepareHumanMountPushKnee> =
     prepareHumanMountPushKnee(body);
   for (const { side, ankle, frame } of anchors) {
-    const hip: IAutoMovieResolvedBone | undefined =
+    const hip: IAutoMovieResolvedBone =
       hips[
         side === "left"
           ? AutoMovieEngineBoneIndex.leftUpperLeg
           : AutoMovieEngineBoneIndex.rightUpperLeg
-      ];
-    if (hip === undefined) throw new Error(`the rig has no ${side} hip`);
+      ]!;
     const joint = AutoMovieEngineVector3.add(hip.worldPosition, advance);
     const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       support.seat.frame.rotation,

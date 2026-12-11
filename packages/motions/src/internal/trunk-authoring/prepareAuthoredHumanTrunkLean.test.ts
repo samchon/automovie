@@ -9,6 +9,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -133,7 +134,11 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
   });
 
   test("reports the spine's share defaults only when the spine takes part", () => {
-    const keys = (props: ILeanProps): string[] => part(props).defaults.map((use) => use.key);
+    function keys(props: ILeanProps): string[] {
+      return requireMotionValue(part(props)).defaults.map(
+        (use: IAutoMovieMotionHumanDefault.IUse): string => use.key,
+      );
+    }
     assert.deepEqual(keys({ toward: heading(0), angle: 10 }), [
       "trunk.share.lumbar",
       "trunk.share.thoracic",

@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
@@ -26,7 +28,8 @@ import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPo
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Lower the hips into a crouch over planted legs.
@@ -34,7 +37,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * Squat depth follows Escamilla (2001). Ankle dorsiflexion follows Hyodo
  * et al. (2017), and descent joint order follows Zawadka et al. (2020).
  *
- * @throws {Error} `parameter`: on `depth` or `pitch`
+ * @returns The part or a finding of kind `parameter`: on `depth` or `pitch`
  *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
  *   depth is not positive (fix: give the knee's flexion in positive degrees),
  *   or when its thigh leaves the hip's flexion range no room, with `feasible`
@@ -46,12 +49,13 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const { influence, variations } = prepareHumanTrunkLedInfluence(
-    context,
-    props,
-    props.phases.influence(props),
-  );
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const timed: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanTrunkLedInfluence>>> =
+    readHumanValidation(context, (): ReturnType<typeof prepareHumanTrunkLedInfluence> =>
+      prepareHumanTrunkLedInfluence(context, props, props.phases.influence(props)),
+    );
+  if (!timed.success) return timed;
+  const { influence, variations }: ReturnType<typeof prepareHumanTrunkLedInfluence> = timed.value;
   const knee: IAutoMovieMotionHumanTrunkKnee | undefined =
     typeof props.depth === "number" ? undefined : props.depth;
   for (const [axis, value] of [
@@ -59,7 +63,7 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
     ["pitch", props.pitch],
   ] as const)
     if (value < 0)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis,
         value,
@@ -71,8 +75,12 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
         },
         reason: `a crouch's ${axis} of ${value} is negative`,
         fix: "give a depth and an inclination of 0 or more",
-      });
-  if (knee !== undefined) admitHumanTrunkCrouchKnee(props, knee);
+      }, context.offset + influence.start);
+  if (knee !== undefined) {
+    const admitted: ReturnType<typeof admitHumanTrunkCrouchKnee> =
+      admitHumanTrunkCrouchKnee(props, knee, context.offset + influence.start);
+    if (!admitted.success) return admitted;
+  }
   const legs: readonly AutoMovieHumanSide[] = props.legs ?? ["left", "right"];
   // A knee depth's ankle, heel lift and joint timing are shared defaults,
   // read only for a knee depth.
@@ -87,13 +95,15 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
       : AutoMovieMotionHumanDefaults.number(context, { key: "crouch.ankle" });
   // The heel lift and the leg's angles of a knee depth, refused now: they
   // read the range table alone.
-  const angles: IHumanTrunkPoseKneeAngles | undefined =
+  const bent: ReturnType<ReturnType<typeof prepareHumanTrunkPoseKneeAngles>> | undefined =
     knee === undefined || flexed === undefined
       ? undefined
       : prepareHumanTrunkPoseKneeAngles(
           flexed.value,
           "depth.degrees",
-        )(knee.degrees, heel);
+        )(knee.degrees, heel, context.offset + influence.start + influence.rise);
+  if (bent?.success === false) return bent;
+  const angles: IHumanTrunkPoseKneeAngles | undefined = bent?.value;
   const anklePeak: IAutoMovieMotionHumanDefault.INumbered | undefined =
     knee === undefined
       ? undefined
@@ -167,7 +177,7 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
             },
           ],
         );
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(
       context,
       [...influenceKeyTimes(influence, false), ...early]
@@ -207,4 +217,5 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
     ),
     variations,
   });
+  return { ...timed, value };
 }
