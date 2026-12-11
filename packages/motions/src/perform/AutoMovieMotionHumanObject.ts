@@ -12,6 +12,9 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieSoftAnchor,
+  IAutoMovieSoftCollider,
+  IAutoMovieSoftSolver,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,6 +30,7 @@ import {
   readHumanObjectArticulateSite,
 } from "../internal/object-articulation/readHumanObjectArticulateSite";
 import { createHumanObjectCord } from "../internal/object-cords/createHumanObjectCord";
+import { createHumanObjectTextile } from "../internal/object-cords/createHumanObjectTextile";
 import { prepareHumanGripFrame } from "../internal/object-grips/prepareHumanGripFrame";
 import {
   prepareHumanObstacleBlocking,
@@ -164,6 +168,47 @@ export namespace AutoMovieMotionHumanObject {
     props: IAutoMovieMotionHumanObject.ICord,
   ): IAutoMovieMotionHumanProp {
     return createHumanObjectCord(model, span, props);
+  }
+
+  /** Material and integration settings for a placed textile. */
+  export interface ITextile {
+    /** Particles across a panel's width, or one for a cord. */
+    columns: number;
+    /** Particles along the panel's length or the cord, including its ends. */
+    rows: number;
+    /** Fixed-step integration, constraint response and budget. */
+    solver: IAutoMovieSoftSolver;
+    /** Coulomb coefficient for contact with the boundaries and itself. */
+    friction: number;
+    /** Additional static or moving material anchors. */
+    anchors?: readonly IAutoMovieSoftAnchor[];
+    /** World or actor-bound collision boundaries. */
+    colliders?: readonly IAutoMovieSoftCollider[];
+    /** A flag's separate rigid staff, with the same model origin at rest. */
+    staff?: string;
+  }
+
+  /**
+   * Place a published cloth panel or cord as a deformable performance prop.
+   * Rest positions, mass and thickness come from the supplied model. A flag
+   * follows its separate staff along every particle of its hoist. The other
+   * particles move under native soft-body contact and hand grips.
+   *
+   * @param subject The unique prop subject.
+   * @param model The model and its published `cloth` or `cord` record.
+   * @param placement Where the textile begins, in world metres.
+   * @param props Resolution, material contact, integration and named boundaries.
+   * @returns The performance prop with its validated world-space lattice.
+   * @throws {AutoMovieMotionHumanRefusal} If the material, dimensions or boundaries are inadmissible.
+   * @mechanics delegated
+   */
+  export function textile(
+    subject: string,
+    model: IAutoMovieMotionHumanObject.IModel & { readonly record?: unknown },
+    placement: IAutoMovieMotionHumanObject.IPlacement,
+    props: ITextile,
+  ): IAutoMovieMotionHumanProp {
+    return createHumanObjectTextile(prop(subject, model, placement), model.record, props);
   }
 
   /**

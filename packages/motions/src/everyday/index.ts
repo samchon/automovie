@@ -6,3 +6,4 @@ export * from "./AutoMovieMotionHumanRest";
 export * from "./AutoMovieMotionHumanRitual";
 export * from "./AutoMovieMotionHumanSeatedTransitions";
 export * from "./AutoMovieMotionHumanStandingTransitions";
+export * from "./AutoMovieMotionHumanTextile";
