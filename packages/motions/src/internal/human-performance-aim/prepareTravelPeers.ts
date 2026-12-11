@@ -59,7 +59,19 @@ export function prepareTravelPeers(
           segment?.composed.read(t, channels).posture ?? person.initial;
         return { position: posture.root, yaw: posture.yaw };
       });
-      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = { subject: name, body: person.performer.body, root: read };
+      const knots: number[] = person.segments.flatMap(
+        (segment: IAutoMovieMotionHumanSegment): number[] => [
+          segment.entryTime,
+          segment.end,
+          ...segment.motion.events.map(({ time }): number => segment.offset + time),
+          ...segment.motion.tracks.flatMap((track): number[] =>
+            track.type === "root"
+              ? track.position.times.map((time): number => segment.offset + time)
+              : [],
+          ),
+        ],
+      );
+      const peer: IAutoMovieMotionHumanActionContext.ITravelPeer = { subject: name, body: person.performer.body, root: read, knots };
       saved.set(name, peer);
       peers.push(peer);
     }

@@ -11,16 +11,25 @@ export function measureHumanTravelClearance(
   step: number,
   obstacles: readonly IHumanTravelObstacle[],
   radius: number,
+  knots: readonly number[] = [],
 ): IHumanTravelClearance | undefined {
   const cells: number = Math.ceil((end - start) / step);
   if (!Number.isSafeInteger(cells))
     throw new RangeError("the travel clearance sampling clock has no representable interval count");
+  const landmarks: number[] = [...new Set([
+    ...knots,
+    ...obstacles.flatMap((obstacle: IHumanTravelObstacle): readonly number[] => obstacle.knots ?? []),
+  ])].filter((time: number): boolean => start < time && time < end).sort((a, b) => a - b);
   let nearest: IHumanTravelClearance | undefined;
   let before: number = start;
   let from: IAutoMovieVector3 = read(start);
   for (const obstacle of obstacles) witness(from, before, obstacle);
-  for (let i: number = 1; i <= cells; ++i) {
-    const time: number = i === cells ? end : start + i * step;
+  let mark: number = 0;
+  for (let i: number = 1; i <= cells;) {
+    while ((landmarks[mark] ?? Infinity) <= before) ++mark;
+    const tick: number = i === cells ? end : start + i * step;
+    const time: number = Math.min(tick, landmarks[mark] ?? Infinity);
+    if (time === tick) ++i;
     const point: IAutoMovieVector3 = read(time);
     for (const obstacle of obstacles) {
       witness(point, time, obstacle);

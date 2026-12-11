@@ -377,6 +377,9 @@ export namespace IAutoMovieMotionHumanActionContext {
 
     /** Their root on the already placed prefix. */
     root(t: number): IRoot;
+
+    /** Known changes of the displayed root on the already placed film clock. */
+    knots?: readonly number[];
   }
 
   /** Inputs and outputs owned by one synchronous preparation of an action. */

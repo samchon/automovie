@@ -42,4 +42,15 @@ describe("prepareClimbStairsPrintsHeelOnTread", () => {
     for (const sign of [UP, DOWN])
       assert.equal(prepareClimbStairsPrintsHeelOnTread(FLIGHT, 0.5, MARGIN, sign)(3), 1.0625);
   });
+
+  test("keeps both sole endpoints away from the nosings while planted on a short tread", () => {
+    const length: number = 0.21875;
+    const up = prepareClimbStairsPrintsHeelOnTread(FLIGHT, length, MARGIN, UP);
+    const down = prepareClimbStairsPrintsHeelOnTread(FLIGHT, length, MARGIN, DOWN);
+    // On the first tread the open edges are 0.5 m uphill and 0.75 m downhill.
+    assert.equal(up(1), 0.4375);
+    assert.equal(up(1) + length, 0.65625);
+    assert.equal(down(1), 0.59375);
+    assert.equal(down(1) + length, 0.8125);
+  });
 });

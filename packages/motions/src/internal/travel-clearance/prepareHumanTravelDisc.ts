@@ -9,6 +9,7 @@ export function prepareHumanTravelDisc(
   subject: string,
   radius: number,
   center: (t: number) => IAutoMovieVector3,
+  knots?: readonly number[],
 ): IHumanTravelObstacle {
   const sides: number = 16;
   const outer: number = radius / Math.cos(Math.PI / sides);
@@ -24,6 +25,7 @@ export function prepareHumanTravelDisc(
     obstacle: { footprint, motion: (t) => ({ position: center(t), yaw: 0 }) },
     radius,
     center,
+    ...(knots === undefined ? {} : { knots }),
     distance(point, t): number {
       const at: IAutoMovieVector3 = center(t);
       return Math.hypot(point.x - at.x, point.z - at.z) - radius;

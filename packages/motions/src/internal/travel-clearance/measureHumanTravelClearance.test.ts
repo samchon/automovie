@@ -30,3 +30,34 @@ test("moving players use a common clock for the closest relative position", () =
   assert.ok(Math.abs(witness.time - end / 2) < 1e-12);
   assert.ok(witness.gap < 0);
 });
+
+test("a route corner inside a step cannot hide behind clear interval endpoints", () => {
+  const pillar = prepareHumanTravelDisc("pillar", 0.35, () => ({ x: 0, y: 0, z: 0 }));
+  const corner: number = 0.005;
+  const end: number = 2 * corner;
+  const root = (t: number): IAutoMovieVector3 => ({
+    x: 0,
+    y: 0,
+    z: 0.6 + 30 * Math.abs(t - corner),
+  });
+  assert.ok([0, end].every((t: number): boolean => pillar.distance(root(t), t) > 0.35));
+  const witness = measureHumanTravelClearance(root, 0, end, end, [pillar], 0.35, [corner]);
+  assert.equal(witness?.time, corner);
+  assert.ok(witness !== undefined && witness.gap < 0);
+});
+
+test("a moving peer contributes its actual displayed corner to the shared clock", () => {
+  const turn: number = 0.005;
+  const end: number = 2 * turn;
+  const root = (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
+  const peer = prepareHumanTravelDisc("peer", 0.35, (t: number): IAutoMovieVector3 => ({
+    x: 0.6 + 30 * Math.abs(t - turn),
+    y: 0,
+    z: 0,
+  }), [turn]);
+  assert.ok([0, end].every((t: number): boolean => peer.distance(root(), t) > 0.35));
+  const witness = measureHumanTravelClearance(root, 0, end, end, [peer], 0.35);
+  assert.equal(witness?.time, turn);
+  assert.equal(witness?.obstacle.subject, "peer");
+  assert.ok(witness !== undefined && Math.abs(witness.gap + 0.1) < 1e-12);
+});

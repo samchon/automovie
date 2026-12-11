@@ -94,7 +94,27 @@ export function walkLocomote(
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
     resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
-  const context: typeof resolved = avoidance?.context ?? resolved;
+  const prepare = (context: typeof resolved): IWalkStationPlan =>
+    planWalk(context, gait, lead, manner, speed);
+  return avoidance === undefined
+    ? prepare(resolved)
+    : avoidance.select(prepare, (plan) => ({
+        read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
+        end: plan.end,
+        knots: plan.events.map(({ time }): number => time),
+      }));
+}
+
+function planWalk(
+  context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanWalkParams, "pace">>,
+  gait: IAutoMovieMotionHumanWalkGait,
+  lead: AutoMovieHumanSide | undefined,
+  manner: IAutoMovieMotionManner.IModifiers,
+  speed: number,
+): IWalkStationPlan {
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const l: number = body.measure.hipHeight;
+  const froude: number = gait.froude;
   const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
   const authored: Record<"stride" | "arms", number> = {
@@ -285,11 +305,5 @@ export function walkLocomote(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  const placed: IWalkStationPlan = walkClock(context, planned, gait, clock);
-  if (avoidance?.inspect !== undefined) {
-    const root: NonNullable<IWalkStationPlan["horizontalRoot"]> =
-      placed.horizontalRoot ?? ((t: number) => placed.posture(t).root);
-    avoidance.inspect(root, placed.end);
-  }
-  return placed;
+  return walkClock(context, planned, gait, clock);
 }

@@ -195,6 +195,37 @@ describe("opt-in walking clearance", () => {
     clean(take);
   });
 
+  test("a nominally clear pillar leaves room for the displayed sway", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
+    const person: IAutoMovieMotionHumanPerformer = actor("walker", body, from, to);
+    const baseline: AutoMovieMotionHumanPerformance = prepare([[person, { to }]]);
+    const read: ReturnType<typeof hips> = hips(baseline, person.subject);
+    let lean: IAutoMovieVector3 = read(baseline.end / 2);
+    for (let i: number = 1; i / 120 < baseline.end; ++i) {
+      const point: IAutoMovieVector3 = read(i / 120);
+      if (point.z > 1 && point.z < 4 && Math.abs(point.x) > Math.abs(lean.x))
+        lean = point;
+    }
+    const radius: number = 0.33 + 0.35;
+    assert.ok(Math.abs(lean.x) > 0.001, "the displayed stance sways off the authored centreline");
+    const pillar: IAutoMovieVector3 = {
+      x: Math.sign(lean.x) * radius + lean.x / 2,
+      y: 0,
+      z: lean.z,
+    };
+    assert.ok(Math.abs(pillar.x) > radius);
+    assert.ok(clearance(baseline, read, () => pillar) < radius);
+    const take: AutoMovieMotionHumanPerformance = prepare([[person, {
+      to, avoid: { clearance: 0.33, obstacles: [{ at: pillar, radius: 0.35 }] },
+    }]]);
+    const shown: ReturnType<typeof hips> = hips(take, person.subject);
+    assert.ok(clearance(take, shown, () => pillar) >= radius);
+    assert.ok(distance(shown(take.end), to) < 0.005);
+    clean(take);
+  });
+
   test("an obstructed arrival retains its mark and reports the displayed clearance witness", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const from: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

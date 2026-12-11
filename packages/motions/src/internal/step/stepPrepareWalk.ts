@@ -45,7 +45,36 @@ export function stepPrepareWalk(
           AutoMovieEngineGravity.STANDARD *
           context.body.measure.hipHeight,
       ));
-  const route: IAutoMovieMotionHumanWalkParams = avoidance?.context.params ?? props;
+  const prepare = (
+    route: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,
+  ): IAutoMovieMotionHumanStep.IPreparedWalk =>
+    prepareWalk(context, route.params, useGaitClock);
+  return avoidance === undefined
+    ? prepareWalk(context, props, useGaitClock)
+    : avoidance.select(prepare, ({ base, phases }) => {
+        const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+          AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
+            ...base, end: phases.end, interrupts: {},
+          });
+        return {
+          read: (t: number): IAutoMovieVector3 =>
+            read(t, [], ["root"], context.entry.posture).root,
+          end: phases.end,
+          knots: [
+            ...base.events.map(({ time }): number => time),
+            ...base.tracks.flatMap((track): readonly number[] =>
+              track.type === "root" ? track.position.times : [],
+            ),
+          ],
+        };
+      });
+}
+
+function prepareWalk(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanWalkParams,
+  useGaitClock: boolean,
+): IAutoMovieMotionHumanStep.IPreparedWalk {
   const walk: IAutoMovieMotionHumanStep.IGaitPart | IAutoMovieMotionHumanStep.IPreparedLocomotion =
     useGaitClock
       ? AutoMovieMotionHumanStep.gait({ ...context, params: props }, {
@@ -61,7 +90,7 @@ export function stepPrepareWalk(
         })
       : AutoMovieMotionHumanStep.prepareLocomote(context, {
           mode: "walk",
-          path: [...(route.via ?? []), route.to],
+          path: [...(props.via ?? []), props.to],
           speed: props.pace ?? "normal",
           ...(props.facing === undefined
             ? {}
@@ -87,15 +116,5 @@ export function stepPrepareWalk(
     });
   const base: IAutoMovieMotionHumanPreparedPart =
     "place" in walk ? walk.place({ phases, start: "start", end: "end" }) : walk;
-  if (avoidance?.inspect !== undefined) {
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(context.body, {
-        ...base, end: walk.end, interrupts: {},
-      });
-    avoidance.inspect(
-      (t: number): IAutoMovieVector3 => read(t, [], ["root"], context.entry.posture).root,
-      walk.end,
-    );
-  }
   return { phases, base };
 }

@@ -1,3 +1,4 @@
+import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "./CLIMB_STAIRS_BOUNDS_EDGE_MARGIN";
 import type { IClimbStairsPrintsRun } from "./IClimbStairsPrintsRun";
 
 /**
@@ -7,10 +8,11 @@ import type { IClimbStairsPrintsRun } from "./IClimbStairsPrintsRun";
  * Going up, the riser ahead rises from the tread's far edge, so the toe stops
  * a margin short of it and the heel hangs back over the nosing behind. Going
  * down, the riser behind rises from the tread's near edge, so the heel stands
- * a margin onto the tread and the forefoot hangs over the nosing ahead. The
- * last tread is the landing: it has no riser ahead, and the heel stands a
- * margin onto it either way. At the fitting length every rule centres the
- * sole, so a heel moves continuously with the sole's length.
+ * a margin onto the tread and the forefoot hangs over the nosing ahead. A
+ * sole endpoint parked inside the swing's clearance band starts or lands
+ * in the volume the swing needs to clear. Shift the sole toward the open
+ * side until that endpoint is beyond the band. The last tread has no riser
+ * ahead, so the heel stands a margin onto it either way.
  *
  * @param stairs The flight's first nosing, tread and count.
  * @param length The sole's heel-to-toe length along the flight, metres.
@@ -29,10 +31,13 @@ export function prepareClimbStairsPrintsHeelOnTread(
     const ahead: number = (tread - length) / 2;
     return (level: number): number => first + (level - 1) * tread + ahead;
   }
+  const near: number = margin - CLIMB_STAIRS_BOUNDS_EDGE_MARGIN;
+  const heelBefore: number = tread - margin - length;
+  const toeAfter: number = margin + length - tread;
+  const up: number = Math.abs(heelBefore) > near ? heelBefore : -margin;
+  const down: number = Math.abs(toeAfter) > near ? margin : tread + margin - length;
   return (level: number): number => {
     const edge: number = first + (level - 1) * tread;
-    return sign > 0 && level !== count
-      ? edge + tread - margin - length
-      : edge + margin;
+    return edge + (level === count ? margin : sign > 0 ? up : down);
   };
 }

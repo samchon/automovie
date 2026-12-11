@@ -1,7 +1,11 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-/** An admitted floor route and, when requested, its displayed-clearance audit. */
+import type { IHumanTravelDisplay } from "./IHumanTravelDisplay";
+
+/** Select a physically admitted plan using its displayed clearance. */
 export interface IPreparedHumanTravelAvoidance<Params> {
-  context: IAutoMovieMotionHumanActionContext<Params>;
-  inspect?: (read: (t: number) => Pick<IAutoMovieVector3, "x" | "z">, end: number) => void;
+  select<Plan>(
+    prepare: (context: IAutoMovieMotionHumanActionContext<Params>) => Plan,
+    read: (plan: Plan) => IHumanTravelDisplay,
+  ): Plan;
 }
