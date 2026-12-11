@@ -1,6 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IAdvancePause } from "../IAdvancePause";
+import type { IBracedAdvance } from "./IBracedAdvance";
 
 /**
  * One prop advance and the floor poses it joins, in film seconds and world
@@ -21,6 +22,9 @@ export interface IAdvance {
    * Start and finish floor poses.
    */
   floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
+
+  /** The stationary aid's braced support window, when authored. */
+  brace?: IBracedAdvance;
 
   /**
    * The optional hold after both feet reach this station.

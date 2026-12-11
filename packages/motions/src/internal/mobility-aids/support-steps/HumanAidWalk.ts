@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAidWalk,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
@@ -36,6 +35,7 @@ import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
 import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
+import { prepareHumanAidWalkGripContacts } from "./prepareHumanAidWalkGripContacts";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
@@ -45,7 +45,9 @@ import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
  * clock.
  *
  * A walker advances while both feet support the actor. A cane or crutch
- * advances during the opposite foot's swing. The parked aid stays fixed. The
+ * advances during the opposite foot's swing. A braced station waits on both
+ * feet for the aid to plant and settle, then carries an authored share of
+ * weight on the fixed aid during both steps. The parked aid stays fixed. The
  * screen orders are based on measured aid and foot contacts in [Thies et
  * al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC7057469/) and [Kang et
  * al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC7506684/).
@@ -150,6 +152,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const pauseStances: [station: number, stance: number][] = [];
     let turn: number = 0;
     for (const [index, station] of params.stations.entries()) {
+      const move: IAdvance = moves[index]!;
       const heading: number = station.turn ?? 0;
       const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(center, {
         x: station.x,
@@ -160,10 +163,13 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       // The station's authored seconds split by skill and seed between both
       // feet, the lead step and the trailing step, each step landing with
       // its endpoint scatter (`humanAidWalkSteps`).
-      const steps: IHumanAidWalkStepsSteps = stepsAt(
-        index,
-        station.duration,
-      );
+      const steps: IHumanAidWalkStepsSteps = move.brace === undefined
+        ? stepsAt(index, station.duration)
+        : {
+            settle: move.brace.start - move.start,
+            lead: move.brace.lead,
+            trail: move.brace.end - move.brace.start - move.brace.lead,
+          };
       if (steps.settle > 0)
         stances.push({
           contacts: [leading, trailing],
@@ -211,7 +217,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         turn: heading,
         prefer,
       });
-      const pause: IAdvance["pause"] = moves[index]!.pause;
+      const pause: IAdvance["pause"] = move.pause;
       if (pause !== undefined) {
         pauseStances.push([index, stances.length]);
         stances.push({
@@ -267,6 +273,11 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         name: `aidPlant${index + 1}`,
         time: move.end,
       });
+      if (move.brace !== undefined)
+        events.push(
+          { name: `aidLoad${index + 1}`, time: move.brace.start },
+          { name: `aidUnload${index + 1}`, time: move.brace.end },
+        );
       for (const u of [0, 0.25, 0.5, 0.75, 1])
         if (!samples.includes(move.start + u * (move.end - move.start)))
           samples.push(move.start + u * (move.end - move.start));
@@ -361,17 +372,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       yields: ["head"],
       contacts: [
         ...plan.contacts,
-        ...hands.map(
-          (
-            hand: IHumanAidWalkGripHand,
-          ): IAutoMovieMotionHumanContactWindow => ({
-            part: `${hand.side}Hand`,
-            kind: "grip",
-            start: ready / plan.end,
-            end: 1,
-            support: { kind: "prop", subject: params.prop, carries: false },
-          }),
-        ),
+        ...prepareHumanAidWalkGripContacts(hands, moves, params.prop, ready, plan.end),
       ],
       events: events.sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>

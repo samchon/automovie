@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHuma
 import { UP } from "../../../reference-frames/UP";
 import type { IAdvance } from "./IAdvance";
 import type { ITrajectory } from "./ITrajectory";
+import { prepareBracedAdvance } from "./prepareBracedAdvance";
 import { refuse } from "./refuse";
 
 /**
@@ -68,10 +69,20 @@ export function trajectory(
     const next: number = parked + pause;
     if (pause > 0 && next <= parked)
       return refuse("pause", pause, "the hold must advance the route clock");
+    const axis: string = `stations[${index}].brace`;
+    const advance: number = station.brace === undefined
+      ? duration * (walker ? 1 : 2 / 3)
+      : AutoMovieMotionHumanRefusal.Bound.within(
+          `${axis}.advance`, station.brace.advance, 0, station.duration, "s", "both",
+        );
+    const planted: number = t + advance;
     moves.push({
       start: t,
-      end: t + duration * (walker ? 1 : 2 / 3),
+      end: planted,
       floor: [old, pose],
+      ...(station.brace === undefined ? {} : {
+        brace: prepareBracedAdvance(station.brace, axis, planted, parked),
+      }),
       pause: pause === 0 ? undefined : { start: parked, end: next },
     });
     old = pose;

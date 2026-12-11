@@ -66,6 +66,9 @@ export namespace IAutoMovieMotionHumanAidWalk {
     /** Positive film seconds to advance the aid and both feet once. */
     duration: number;
 
+    /** An aid-first step with an authored period of supported travel. */
+    brace?: IBrace;
+
     /**
      * Finite, nonnegative film seconds after both feet reach this station. The
      * aid and both feet stay planted and the chosen hands keep their grips. A
@@ -73,5 +76,20 @@ export namespace IAutoMovieMotionHumanAidWalk {
      * station number starting at one. The default is zero.
      */
     pause?: number;
+  }
+
+  /** The timing and support share for one displayed braced station. */
+  export interface IBrace {
+    /** Positive seconds of aid travel while both feet stay planted. */
+    advance: number;
+
+    /** Positive seconds from planting the aid to loading it and taking the first step. */
+    settle: number;
+
+    /** Positive seconds of the first step. The second step takes the rest of the station. */
+    lead: number;
+
+    /** Total aid load during the two steps, as a share of body weight strictly between 0 and 1. */
+    load: number;
   }
 }
