@@ -5,6 +5,7 @@ import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
 import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
 import { allNearbyBuiltRouteFloorEdges } from "./allNearbyBuiltRouteFloorEdges";
+import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import {
   prepareBuiltRouteFloorEdgeGrid,
 } from "./prepareBuiltRouteFloorEdgeGrid";
@@ -68,6 +69,8 @@ function preparedFloor(): IBuiltRouteFloor {
     space: "square",
     surface: { id: "square", kind: "floor", polygon: boundary, height: { kind: "constant", value: 0 } },
     radius: 0.25,
+    minimumClearance: 0.25 * (1 - BUILT_ROUTE_CLEARANCE_SLACK),
+    canFitDisc: true,
     headroom: () => true,
     placeOuter: () => "inside",
     cuts: [],

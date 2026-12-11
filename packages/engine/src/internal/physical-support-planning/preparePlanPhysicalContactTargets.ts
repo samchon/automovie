@@ -5,7 +5,6 @@ import type {
   IAutoMoviePlanPhysicalContactTargets,
   IAutoMoviePoses,
   IAutoMovieResult,
-  IAutoMovieSolvePhysicalArticulationTargets,
 } from "@automovie/interface";
 
 import type {
@@ -79,8 +78,8 @@ export function preparePlanPhysicalContactTargets(
         ),
       linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
     });
-    if (result.value === null) return { ...result, value: null };
-    const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult = result.value;
+    const { success, value: fitted } = result;
+    if (!success && fitted === null) return { ...result, value: null };
     const residuals: Map<string, number> = new Map();
     for (const entry of [...prepared.bindings, ...prepared.points])
       residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));

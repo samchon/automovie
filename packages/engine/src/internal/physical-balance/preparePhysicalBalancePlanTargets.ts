@@ -79,9 +79,10 @@ export function preparePhysicalBalancePlanTargets(
         ]),
       ),
     });
-    if (fitted.value === null) return { ...fitted, value: null };
+    const { success, value: fitValue } = fitted;
+    if (!success && fitValue === null) return { ...fitted, value: null };
     const value: IAutoMoviePlanPhysicalSupportTargets.IResult = {
-      targets: fitted.value.targets, residuals: fitted.value.residuals, rootDrop,
+      targets: fitValue.targets, residuals: fitValue.residuals, rootDrop,
     };
     return { ...fitted, value };
   };

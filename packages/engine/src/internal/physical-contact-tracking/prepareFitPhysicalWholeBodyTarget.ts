@@ -168,12 +168,13 @@ export function prepareFitPhysicalWholeBodyTarget(
         iterations: input.iterations,
         tolerance: input.tolerance,
       });
-    if (solved.value === null) return { ...solved, value: null };
-    const rows: number[] = measure(solved.value.targets);
-    const { [pivot]: _pivot, ...targets } = solved.value.targets;
+    const { success, value: solvedValue } = solved;
+    if (!success && solvedValue === null) return { ...solved, value: null };
+    const rows: number[] = measure(solvedValue.targets);
+    const { [pivot]: _pivot, ...targets } = solvedValue.targets;
     const value: IAutoMovieFitPhysicalWholeBodyTarget.IResult = {
       targets,
-      residual: solved.value.residual,
+      residual: solvedValue.residual,
       position: Math.hypot(rows[0]!, rows[1]!, rows[2]!),
       approach: Math.hypot(rows[3]!, rows[4]!, rows[5]!),
     };

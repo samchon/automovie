@@ -139,9 +139,10 @@ export function preparePhysicalSwingReferencePose(
       iterations,
       tolerance,
     });
-    if (solved.value === null) return { ...solved, value: null };
+    const { success, value: solvedValue } = solved;
+    if (!success && solvedValue === null) return { ...solved, value: null };
     let out: Record<string, IAutoMovieRigidTransform> = {
-      ...solved.value.targets,
+      ...solvedValue.targets,
     };
   // The leg's swivel about the hip-to-ankle line leaves the ankle's centre
   // where it is and turns the shank about it: the hip's orientation follows

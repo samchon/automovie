@@ -80,12 +80,12 @@ describe("integrateFixedMotionTrajectory", () => {
       value: 0.625, expected: "a rate under declared footing", reason: "the ground ends",
       fix: "extend the ground", location: { filmTime: 0.625 },
     };
-    const result = integrateFixedMotionTrajectory(
-      { x0: [2], start: 0, end: 1 },
-      (t) => t > 0.5
+    const rate: IAutoMovieIntegrateMotionTrajectory.IFixedReadProps<IAutoMovieConstraintError>["rate"] =
+      (t: number) => t > 0.5
         ? { success: false, value: null, errors: [finding] }
-        : { success: true, value: { dx: [1] } },
-      0.25,
+        : { success: true, value: { dx: [1] } };
+    const result = integrateFixedMotionTrajectory<IAutoMovieConstraintError>(
+      { x0: [2], start: 0, end: 1 }, rate, 0.25,
     );
     assert.equal(result.success, false);
     if (result.success) return;
