@@ -5,7 +5,6 @@ import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalk
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "./package/SceneArchetype";
-import { sceneTrajectoryBuilder } from "./sceneTrajectoryBuilder";
 import type { ISceneChainNames } from "./structures/ISceneChainNames";
 
 /** Display the scene's template playings and its performance input. */
@@ -15,10 +14,14 @@ export function formatSceneChain(
 ): string {
   const objects: readonly IPlaygroundComposition.IObject[] =
     composition.objects ?? [];
-  const trajectories: readonly IPlaygroundComposition.IObject[] = objects.filter(
-    (object: IPlaygroundComposition.IObject): boolean =>
-      object.trajectory !== undefined || object.tow !== undefined,
-  );
+  const trajectories = new Map<IPlaygroundComposition.IObject, string | null>();
+  for (const object of objects) {
+    if (object.tow !== undefined) trajectories.set(object, null);
+    else if (object.trajectory !== undefined) {
+      const planner = ArchetypeRegistry.findTrajectoryExpression(object.producer);
+      if (planner !== undefined) trajectories.set(object, planner);
+    }
+  }
   const imports: Set<string> = new Set<string>(["AutoMovieMotionHumanChain"]);
   const body: string[] = [];
   const requiredParts: string[] = [];
@@ -143,6 +146,12 @@ export function formatSceneChain(
         ? `const ${name}At = { at: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, yaw: ${o.yaw}${o.fixed === true ? ", fixed: true" : ""} };`
         : `const ${name}At = { position: { x: ${o.x}, y: ${o.y ?? 0}, z: ${o.z} }, rotation: ${literal(o.rotation, imports)}${o.fixed === true ? ", fixed: true" : ""} };`,
     );
+    if (o.trajectory !== undefined && !trajectories.has(o))
+      body.push(`errors.push(${value(PlaygroundConstraintRefusal.finding(
+        o.subject, "trajectory.producer", o.producer,
+        `"${o.producer}" does not supply a vehicle trajectory.`,
+        "Use a stock model with a trajectory driver.",
+      ))});`);
     const aid = playgroundAidWalkAction(o, composition.performers);
     if (!aid.success)
       body.push(`errors.push(...${value(aid.errors)});`);
@@ -175,7 +184,7 @@ export function formatSceneChain(
       `if (${name} === null) return unavailable();`,
     );
   }
-  for (const object of trajectories) {
+  for (const [object, planner] of trajectories) {
     const name: string = nameOf(object.subject);
     if (object.tow !== undefined) {
       body.push(
@@ -193,7 +202,6 @@ export function formatSceneChain(
       body.push(
         `const ${routeName}: IAutoMovieMotionTrajectory.ITrajectory = { ...${value(trajectory)}, time: ${clock} };`,
       );
-      const planner: string = sceneTrajectoryBuilder(object.producer);
       if (planner === "AutoMovieArchetypeRide.along")
         body.push(
           `const ${name}Ride = readResult(archetypes.AutoMovieArchetypeRide.along(${name}, ${routeName}));`,
@@ -236,7 +244,7 @@ export function formatSceneChain(
 
   // A native ride publishes its authored gait instants on the film clock.
   const hasCues: boolean =
-    trajectories.length !== 0 || composition.cues !== undefined;
+    trajectories.size !== 0 || composition.cues !== undefined;
   if (hasCues) {
     body.push(
       "",
@@ -246,7 +254,7 @@ export function formatSceneChain(
         ])),
       )};`,
     );
-    for (const object of trajectories) {
+    for (const object of trajectories.keys()) {
       const name: string = nameOf(object.subject);
       body.push(
         `const ${name}Instants = ${name}Ride.instants`,
@@ -333,7 +341,7 @@ ${parts.map(({ subject, act }) =>
         const travel: string =
           aidTracks.has(o.subject)
             ? `, ${name}AidTrack ?? undefined`
-            : o.trajectory === undefined && o.tow === undefined
+            : !trajectories.has(o)
               ? ""
               : `, (seconds) => {
     const sample = ${name}Ride.at(seconds);
@@ -422,7 +430,7 @@ ${parts.map(({ subject, act }) =>
       const model: string = nameOf(subject);
       const seatId: string = id === undefined ? "undefined" : JSON.stringify(id);
       const match: string = id === undefined ? "" : ` && site.id === ${seatId}`;
-      const carrier: string = object.trajectory !== undefined || object.tow !== undefined
+      const carrier: string = trajectories.has(object)
         ? JSON.stringify(subject)
         : `${model}.affordances.some((site) => site.kind === "seat"${match} && (site.footrests !== undefined || site.handholds !== undefined)) ? ${JSON.stringify(subject)} : undefined`;
       seatedBindings.push(
@@ -460,7 +468,7 @@ ${parts.map(({ subject, act }) =>
   );
 
   const header: string[] = [
-    `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.length === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieVector3"} } from "@automovie/interface";`,
+    `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieVector3"} } from "@automovie/interface";`,
     `import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
     ...(fitsWornRegion ? ['import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";'] : []),
     ...(objects.length === 0
@@ -477,7 +485,7 @@ ${parts.map(({ subject, act }) =>
   return [
     ...header,
     ...declarations,
-    ...(trajectories.length === 0 ? [] : rideFindingsSource()),
+    ...(trajectories.size === 0 ? [] : rideFindingsSource()),
     "const prepared = (() => {",
     ...body.filter((line) => !line.startsWith("declare const ")).map((line) => indent(line, "  ")).map((line) => line === "" ? "" : `  ${line}`),
     "})();",

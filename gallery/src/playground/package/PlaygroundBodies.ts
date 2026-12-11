@@ -32,6 +32,11 @@ export namespace PlaygroundBodies {
 
   const prepared: Map<string, IPrepared> = new Map();
 
+  /** Whether the installed playground declares this body. */
+  export function has(id: string): boolean {
+    return Object.hasOwn(PLAYGROUND_BODIES, id);
+  }
+
   /**
    * The prepared body of an id.
    *
@@ -43,11 +48,11 @@ export namespace PlaygroundBodies {
     const known: IPrepared | undefined = prepared.get(id);
     if (known !== undefined) return known;
 
-    const entry: PLAYGROUND_BODIES.IEntry | undefined = PLAYGROUND_BODIES[id];
-    if (entry === undefined)
+    if (!has(id))
       throw new Error(
         `No body is named ${id}; the playground has ${Object.keys(PLAYGROUND_BODIES).join(", ")}`,
       );
+    const entry: PLAYGROUND_BODIES.IEntry = PLAYGROUND_BODIES[id]!;
 
     const canonical: IAutoMovieHumanCanonicalBody.IBody =
       AutoMovieHumanCanonicalBody.prepare(entry.parameters, {

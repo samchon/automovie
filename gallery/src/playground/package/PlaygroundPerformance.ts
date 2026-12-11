@@ -12,7 +12,7 @@ import type { IPlaygroundComposition } from "../structures/IPlaygroundCompositio
 import { PlaygroundBodies } from "./PlaygroundBodies";
 import { PlaygroundChain } from "./PlaygroundChain";
 import { PlaygroundObjects } from "./PlaygroundObjects";
-import type { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
@@ -71,6 +71,37 @@ export namespace PlaygroundPerformance {
 
   /** Prepare actions after placing the admitted water fields. */
   function prepareWithWater(
+    composition: IPlaygroundComposition,
+    oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
+    observe: PlaygroundConstraintRefusal.ObserveSample | undefined,
+  ): IAutoMovieResult<IBuilt, IAutoMovieError> {
+    const unavailable = new Set<string>();
+    const errors: IAutoMovieError[] = [];
+    for (const { subject, body } of composition.performers)
+      if (!PlaygroundBodies.has(body)) {
+        unavailable.add(subject);
+        errors.push(PlaygroundConstraintRefusal.finding(
+          subject, "performers.body", body,
+          `No installed playground body is named ${body}.`,
+          "Pick an installed playground body for this performer.",
+        ));
+      }
+    const result = prepareAtInstants(unavailable.size === 0 ? composition : {
+      ...composition,
+      performers: composition.performers.filter(({ subject }) => !unavailable.has(subject)),
+      mutuals: composition.mutuals.filter(({ cast }) => Object.values(cast).every((subject) => !unavailable.has(subject))),
+    }, oceans, observe);
+    if (errors.length === 0) return result;
+    return {
+      success: false,
+      value: result.value,
+      errors: [...errors, ...(result.success ? [] : result.errors)],
+      ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
+    };
+  }
+
+  /** Finish cue-dependent placements before constructing the displayed performance. */
+  function prepareAtInstants(
     composition: IPlaygroundComposition,
     oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe: PlaygroundConstraintRefusal.ObserveSample | undefined,

@@ -618,11 +618,22 @@ export namespace ArchetypeRegistry {
     seed?: number,
   ): Model {
     const found: IFactory | undefined = get(id);
-    if (found === undefined)
-      throw new Error(
-        `The installed @automovie/archetypes has no producer named ${id}`,
-      );
-    return requireValue(construct(found, params, seed));
+    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed));
+  }
+
+  /** Preserve an unpublished producer and its placed subject for authored readers. */
+  export function missingProducer(
+    producer: string,
+    subject: string = producer,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+    return { success: false, value: null, errors: [{
+      domain: "archetype", kind: "parameter", severity: "error",
+      archetype: producer, axis: "producer", path: "producer", value: producer,
+      expected: "a published archetype producer",
+      reason: `The installed @automovie/archetypes has no producer named ${producer}`,
+      fix: "Choose a producer from the installed gallery.",
+      feasible: null, location: { subject },
+    }] };
   }
 
   /** Identify an archetype finding from a producer. */
@@ -684,9 +695,14 @@ export namespace ArchetypeRegistry {
    * @throws {Error} When the producer has no native vehicle trajectory.
    */
   export function trajectoryExpression(id: string): string {
-    if (!Object.hasOwn(TRAJECTORY_EXPRESSIONS, id))
-      throw new Error(`"${id}" does not supply a vehicle trajectory.`);
-    return TRAJECTORY_EXPRESSIONS[id]!;
+    const expression = findTrajectoryExpression(id);
+    if (expression === undefined) throw new Error(`"${id}" does not supply a vehicle trajectory.`);
+    return expression;
+  }
+
+  /** The trajectory expression available to a scene excerpt, if present. */
+  export function findTrajectoryExpression(id: string): string | undefined {
+    return Object.hasOwn(TRAJECTORY_EXPRESSIONS, id) ? TRAJECTORY_EXPRESSIONS[id] : undefined;
   }
 
   /**

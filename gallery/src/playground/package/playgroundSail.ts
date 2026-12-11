@@ -16,6 +16,7 @@ import { AutoMovieMotionSail } from "@automovie/motions";
 
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityLaw } from "../structures/IPlaygroundEntityLaw";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 type Sailing = Extract<IPlaygroundEntityLaw, ISailLawName>;
 
@@ -25,13 +26,16 @@ export function playgroundSail(
   model: SceneArchetype.Model,
   placement: IAutoMovieRigidTransform,
   displayEnd: number,
-): IAutoMovieResult<IAutoMovieMotionEntityPlan, IAutoMovieConstraintError> {
-  const hull = SceneArchetype.physical(model);
-  const { beam, length } = hull.dimensions;
-  if (beam === undefined || length === undefined)
-    throw new Error(`${law.name} needs the stock sailing hull's beam and length`);
-  const entity = AutoMovieEngineEntity.fromModel(hull);
-  const mass: number = hull.properties.mass;
+): IAutoMovieResult<IAutoMovieMotionEntityPlan, IAutoMovieConstraintError, IAutoMovieMotionEntityPlan | null> {
+  const { beam, length } = model.dimensions;
+  if (!SceneArchetype.physical(model) || beam === undefined || length === undefined)
+    return PlaygroundConstraintRefusal.unavailable(
+      law.subject, "entityMotion.laws.subject", model.id,
+      `${law.name} needs the stock sailing hull's beam and length.`,
+      "Place a stock sailing hull that declares beam, length and mass.",
+    );
+  const entity = AutoMovieEngineEntity.fromModel(model);
+  const mass: number = model.properties.mass;
   const place = AutoMovieEngineRigidTransform.prepareCompose(placement);
   const attitude = AutoMovieEngineQuaternion.prepareFromEuler();
   const rad: number = AutoMovieEngineQuaternion.DEG2RAD;
@@ -46,9 +50,6 @@ export function playgroundSail(
       pose: (time: number): IAutoMovieMotionPose => pose(Math.max(0, Math.min(end, time))),
       rate: () => null,
     };
-  }
-  function hold(): IAutoMovieMotionEntityPlan {
-    return plan(displayEnd, () => ({ root: placement, links: {}, travels: {} }));
   }
   function pose(
     position: IAutoMovieVector3,
@@ -82,7 +83,7 @@ export function playgroundSail(
     case "AutoMovieMotionSail.steady": {
       const { end, ...input } = law.params;
       const result = AutoMovieMotionSail.steady(sailing(input));
-      if (!result.success) return { ...result, value: hold() };
+      if (!result.success) return { ...result, value: null };
       const steady = result.value;
       const { heel, boom } = steady;
       const { x, z } = velocity(steady, input.heading);
@@ -96,7 +97,7 @@ export function playgroundSail(
     case "AutoMovieMotionSail.plane": {
       const { end, payload, ...input } = law.params;
       const result = AutoMovieMotionSail.plane({ ...input, beam, mass: mass + payload });
-      if (!result.success) return { ...result, value: hold() };
+      if (!result.success) return { ...result, value: null };
       const { rise, trim } = result.value;
       return {
         ...result,
@@ -107,7 +108,7 @@ export function playgroundSail(
     }
     case "AutoMovieMotionSail.turn": {
       const result = AutoMovieMotionSail.turn({ ...law.params, before: sailing(law.params.before) });
-      if (!result.success) return { ...result, value: hold() };
+      if (!result.success) return { ...result, value: null };
       const turn = result.value;
       const { crossing, at } = turn;
       const end: number = Math.min(displayEnd, turn.end);

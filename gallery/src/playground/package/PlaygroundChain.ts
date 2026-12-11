@@ -17,8 +17,8 @@ import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 
 /** Bind the playground's saved action names to the templates played by the SDK. */
 export namespace PlaygroundChain {
-  /** The named action has no binding in this installation. */
-  export const MISSING_ACTION_PATH: string = "action.name";
+  /** The saved action's registered binding is missing. */
+  export const MISSING_ACTION_PATH = PlaygroundConstraintRefusal.MISSING_ACTION_PATH;
 
   export function build(
     data: IPlaygroundComposition,

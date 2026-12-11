@@ -23,48 +23,91 @@ export function takeEntityMotion(
   observe?: (prepared: number, sampled: number, packed: number) => void,
 ): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
   const started: number = observe === undefined ? 0 : performance.now();
-  if (composition.performers.length > 0 || composition.mutuals.length > 0)
-    throw new Error("An entity study cannot contain a human chain");
-  if (!(motion.end > 0 && motion.end < Infinity) ||
-      (motion.laws.length === 0 && (motion.groups?.length ?? 0) === 0 &&
-        (motion.water?.length ?? 0) === 0 && motion.cloth === undefined))
-    throw new Error("An entity study needs a finite positive end and at least one law");
-
-  const objects: IPlaygroundComposition.IObject[] = composition.objects ?? [];
-  const bySubject: Map<string, IPlaygroundComposition.IObject> = new Map(
-    objects.map((object) => [object.subject, object]),
-  );
-  if (bySubject.size !== objects.length)
-    throw new Error("Each entity study object needs a unique subject");
-  const plans: Map<string, playgroundEntityLaw.IPlan> = new Map();
-  const models: Map<string, SceneArchetype.Model> = new Map();
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  for (const object of objects) {
-    const built = SceneArchetype.prepare(object);
+  if (composition.performers.length > 0 || composition.mutuals.length > 0)
+    errors.push(PlaygroundConstraintRefusal.finding(
+      "composition", "performers", composition.performers.map(({ subject }) => subject),
+      "An entity study cannot contain a human chain.",
+      "Place human chains in a separate composition.",
+    ));
+  if (composition.water !== undefined)
+    errors.push(PlaygroundConstraintRefusal.finding(
+      "composition", "water", composition.water,
+      "An entity study declares its water with its entity laws.",
+      "Move the water law into entityMotion.water.",
+    ));
+  if (!(motion.end > 0 && motion.end < Infinity))
+    return { success: false, value: null, errors: [...errors, PlaygroundConstraintRefusal.finding(
+      "composition", "entityMotion.end", motion.end,
+      "An entity study needs a finite positive end.",
+      "Set a finite positive study duration in seconds.",
+    )] };
+  if (motion.laws.length === 0 && (motion.groups?.length ?? 0) === 0 &&
+      (motion.water?.length ?? 0) === 0 && motion.cloth === undefined)
+    errors.push(PlaygroundConstraintRefusal.finding(
+      "composition", "entityMotion.laws", motion.laws,
+      "An entity study needs at least one law.",
+      "Supply an entity, group, water or cloth law.",
+    ));
+
+  const placed = new Map<string, IPlaygroundComposition.IObject>();
+  const duplicates = new Set<string>();
+  for (const object of composition.objects ?? []) {
+    if (!placed.has(object.subject)) placed.set(object.subject, object);
+    else if (!duplicates.has(object.subject)) {
+      duplicates.add(object.subject);
+      errors.push(PlaygroundConstraintRefusal.finding(
+        object.subject, "objects.subject", object.subject,
+        "Each entity study object needs a unique subject.",
+        "Give each object a distinct subject.",
+      ));
+    }
+  }
+  const plans: Map<string, playgroundEntityLaw.IPlan> = new Map();
+  const admitted = new Map<string, IPlacedEntity>();
+  for (const [subject, object] of placed) {
+    if (duplicates.has(subject)) continue;
+    const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), subject);
     warnings.push(...(built.warnings ?? []));
-    if (built.success) models.set(object.subject, built.value);
+    if (built.success) admitted.set(subject, { object, model: built.value });
     else errors.push(...built.errors);
   }
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  const objects = [...admitted.values()].map(({ object }) => object);
+  const objectIndices = new Map(objects.map(({ subject }, index) => [subject, index]));
   const tracks: IPlaygroundTimeline.ITrack[] = [];
   const fractures: ITake.IFracture[] = [];
-  function objectFor(subject: string): IPlaygroundComposition.IObject {
-    const object: IPlaygroundComposition.IObject | undefined = bySubject.get(subject);
-    if (object === undefined) throw new Error(`No placed entity named ${subject}`);
-    return object;
+  const displayed = new Set<string>();
+  function entityFor(subject: string, path: string): IPlacedEntity | undefined {
+    if (!placed.has(subject))
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, path, subject, `No placed entity is named ${subject}.`,
+        "Name a placed object in the entity study.",
+      ));
+    return admitted.get(subject);
   }
-  function modelFor(subject: string): SceneArchetype.Model {
-    const present: SceneArchetype.Model | undefined = models.get(subject);
-    if (present !== undefined) return present;
-    throw new Error(`No model was prepared for ${subject}`);
+  function available(subject: string, path: string): boolean {
+    if (!displayed.has(subject)) return true;
+    errors.push(PlaygroundConstraintRefusal.finding(
+      subject, path, subject, `Entity ${subject} has more than one displayed law.`,
+      "Keep one displayed law per subject.",
+    ));
+    return false;
+  }
+  function withinStudy(name: string, subject: string, plan: playgroundEntityLaw.IPlan): boolean {
+    errors.push(...(plan.errors ?? []));
+    warnings.push(...(plan.warnings ?? []));
+    if (plan.start < motion.end) return true;
+    errors.push(PlaygroundConstraintRefusal.finding(
+      subject, "entityMotion.end", plan.start, `${name} starts at or after the end of its study.`,
+      "Extend the study or start the law earlier.",
+    ));
+    return false;
   }
   function register(name: string, subject: string, plan: playgroundEntityLaw.IPlan): void {
-    if (plans.has(subject)) throw new Error(`Entity ${subject} has more than one law`);
-    if (plan.start >= motion.end)
-      throw new Error(`${name} starts after the end of its study`);
+    displayed.add(subject);
     plans.set(subject, plan);
-    addTrack(name, subject, plan.start, plan.end, plan.instants);
+    if (plan.unrealized !== true) addTrack(name, subject, plan.start, plan.end, plan.instants);
   }
   function addTrack(
     name: string,
@@ -87,77 +130,99 @@ export function takeEntityMotion(
       }],
     });
   }
-  for (const law of motion.laws) {
-    const object: IPlaygroundComposition.IObject = objectFor(law.subject);
-    const model = modelFor(law.subject);
+  for (const [index, law] of motion.laws.entries()) {
+    const path = `entityMotion.laws[${index}].subject`;
+    const entity = entityFor(law.subject, path);
+    if (entity === undefined || !available(law.subject, path)) continue;
+    const { object, model } = entity;
     if (law.name === "AutoMovieMotionProp.fracture") {
       const { plan, fracture } = playgroundFracture(law, object, model, motion.end, composition.seed);
+      if (!withinStudy(law.name, law.subject, plan)) continue;
       register(law.name, law.subject, plan);
       if (fracture !== undefined) fractures.push(fracture);
-    } else register(law.name, law.subject, playgroundEntityLaw(law, object, model, motion.end));
+    } else {
+      const plan = playgroundEntityLaw(law, object, model, motion.end);
+      if (withinStudy(law.name, law.subject, plan)) register(law.name, law.subject, plan);
+    }
   }
-  for (const law of motion.groups ?? []) {
-    const preparedGroup = playgroundEntityGroupLaw(
-      law,
-      law.subjects.map(modelFor),
-    );
+  for (const [index, law] of (motion.groups ?? []).entries()) {
+    const inputs: SceneArchetype.Model[] = [];
+    const subjects = new Set<string>();
+    for (const [member, subject] of law.subjects.entries()) {
+      const path = `entityMotion.groups[${index}].subjects[${member}]`;
+      const entity = entityFor(subject, path);
+      if (subjects.has(subject)) {
+        errors.push(PlaygroundConstraintRefusal.finding(
+          subject, path, subject,
+          `The group names ${subject} more than once.`,
+          "Name each member exactly once.",
+        ));
+        continue;
+      }
+      subjects.add(subject);
+      if (entity !== undefined && available(subject, path)) inputs.push(entity.model);
+    }
+    if (inputs.length !== law.subjects.length) continue;
+    const preparedGroup = playgroundEntityGroupLaw(law, inputs);
     warnings.push(...(preparedGroup.warnings ?? []));
     if (!preparedGroup.success) errors.push(...preparedGroup.errors);
     if (preparedGroup.value === null) continue;
     const group = preparedGroup.value;
-    if (group.length !== law.subjects.length)
-      throw new Error(`${law.name} did not prepare one plan per subject`);
-    group.forEach((plan, index): void => register(law.name, law.subjects[index]!, plan));
-  }
-  for (const plan of plans.values()) {
-    errors.push(...(plan.errors ?? []));
-    warnings.push(...(plan.warnings ?? []));
-  }
-  if (errors.length > 0 && !preview)
-    return { success: false, value: null, errors, warnings };
-  const clothSetup =
-    motion.cloth === undefined ? undefined : playgroundClothExchange(
-      objectFor(motion.cloth.subject),
-      objectFor(motion.cloth.capsule),
-      motion.cloth.velocity,
-      motion.end,
-    );
-  if (clothSetup !== undefined) {
-    warnings.push(...(clothSetup.warnings ?? []));
-    if (!clothSetup.success) errors.push(...clothSetup.errors);
-  }
-  const cloth = clothSetup?.value ?? undefined;
-  if (cloth !== undefined && motion.cloth !== undefined) {
-    if (plans.has(motion.cloth.subject))
-      throw new Error(`Entity ${motion.cloth.subject} has more than one displayed law`);
-    register(motion.cloth.name, motion.cloth.capsule, cloth.prop);
-    addTrack(motion.cloth.name, motion.cloth.subject, cloth.prop.start, cloth.prop.end);
-  }
-  const surfaceSubjects: Set<string> = new Set(
-    motion.cloth === undefined ? [] : [motion.cloth.subject],
-  );
-  for (const law of motion.water ?? []) {
-    if (surfaceSubjects.has(law.subject) || plans.has(law.subject))
-      throw new Error(`Entity ${law.subject} has more than one displayed law`);
-    surfaceSubjects.add(law.subject);
-  }
-  const waterReaders: IWaterReader[] = [];
-  for (const law of motion.water ?? []) {
-    const pool = objectFor(law.subject);
-    if (law.name !== "AutoMovieMotionSail.prepareWake") {
-      const water = playgroundWaterLaw(law, pool, motion.end);
-      warnings.push(...(water.warnings ?? []));
-      if (water.success) waterReaders.push({ read: water.value, name: law.name });
-      else errors.push(...water.errors);
+    if (group.length !== law.subjects.length) {
+      errors.push(PlaygroundConstraintRefusal.finding(
+        law.subjects[0] ?? "composition", `entityMotion.groups[${index}].subjects`, law.subjects,
+        `${law.name} prepared ${group.length} plans for ${law.subjects.length} subjects.`,
+        "Place one subject for every member that the group describes.",
+      ));
       continue;
     }
-    const hull: IPlaygroundComposition.IObject = objectFor(law.params.hull);
-    const length: number | undefined = modelFor(hull.subject).dimensions.length;
-    const plane = motion.laws.find((candidate) =>
-      candidate.name === "AutoMovieMotionSail.plane" && candidate.subject === hull.subject,
-    );
+    const usable = group.map((plan, member) => plan === null || withinStudy(law.name, law.subjects[member]!, plan));
+    if (usable.every(Boolean))
+      group.forEach((plan, member) => {
+        if (plan !== null) register(law.name, law.subjects[member]!, plan);
+      });
+  }
+  let cloth: NonNullable<ReturnType<typeof playgroundClothExchange>["value"]> | undefined;
+  if (motion.cloth !== undefined) {
+    const { subject, capsule, name, velocity } = motion.cloth;
+    const textile = entityFor(subject, "entityMotion.cloth.subject");
+    const tip = entityFor(capsule, "entityMotion.cloth.capsule");
+    const clothFree = available(subject, "entityMotion.cloth.subject");
+    const capsuleFree = available(capsule, "entityMotion.cloth.capsule");
+    if (textile !== undefined && tip !== undefined && clothFree && capsuleFree) {
+      const setup = playgroundClothExchange(textile, tip, velocity, motion.end);
+      warnings.push(...(setup.warnings ?? []));
+      if (!setup.success) errors.push(...setup.errors);
+      if (setup.value !== null && withinStudy(name, capsule, setup.value.prop)) {
+        cloth = setup.value;
+        displayed.add(subject);
+        register(name, capsule, cloth.prop);
+        addTrack(name, subject, cloth.prop.start, cloth.prop.end);
+      }
+    }
+  }
+  const waterReaders: IWaterReader[] = [];
+  for (const [index, law] of (motion.water ?? []).entries()) {
+    const path = `entityMotion.water[${index}]`;
+    const pool = entityFor(law.subject, `${path}.subject`);
+    if (pool === undefined || !available(law.subject, `${path}.subject`)) continue;
+    if (law.name !== "AutoMovieMotionSail.prepareWake") {
+      const water = playgroundWaterLaw(law, pool.object, motion.end, undefined, undefined, pool.model);
+      warnings.push(...(water.warnings ?? []));
+      if (water.success) {
+        waterReaders.push({ read: water.value, name: law.name });
+        displayed.add(law.subject);
+      } else errors.push(...water.errors);
+      continue;
+    }
+    const member = entityFor(law.params.hull, `${path}.params.hull`);
+    if (member === undefined) continue;
+    const hull = member.object;
+    const length: number | undefined = member.model.dimensions.length;
+    const plane = motion.laws.find((candidate) => candidate.subject === hull.subject);
+    const hullPlan = plans.get(hull.subject);
     if (plane?.name !== "AutoMovieMotionSail.plane" || plane.params.speed !== law.params.speed ||
-        hull.rotation !== undefined || length === undefined) {
+        hull.rotation !== undefined || length === undefined || hullPlan === undefined) {
       errors.push(PlaygroundConstraintRefusal.finding(
         law.subject, "water.wake", law.params,
         "A straight-run wake needs a planing hull at the declared speed and heading.",
@@ -166,13 +231,15 @@ export function takeEntityMotion(
       continue;
     }
 
-    if ((plans.get(hull.subject)?.errors?.length ?? 0) > 0) continue;
-    const water = playgroundWaterLaw(law, pool, motion.end, { length, heading: hull.yaw });
+    if ((hullPlan.errors?.length ?? 0) > 0) continue;
+    const water = playgroundWaterLaw(law, pool.object, motion.end, { length, heading: hull.yaw }, undefined, pool.model);
     warnings.push(...(water.warnings ?? []));
-    if (water.success) waterReaders.push({ read: water.value, name: law.name, hull: objects.indexOf(hull) });
-    else errors.push(...water.errors);
+    if (water.success) {
+      waterReaders.push({ read: water.value, name: law.name, hull: objectIndices.get(hull.subject)! });
+      displayed.add(law.subject);
+    } else errors.push(...water.errors);
   }
-  if (errors.length > 0 && !preview)
+  if (errors.length > 0 && (!preview || objects.length === 0))
     return { success: false, value: null, errors, warnings };
 
   const readers: ((seconds: number) => SceneTrack.IPlacement[])[] = objects.map((object) => {
@@ -253,6 +320,12 @@ export function takeEntityMotion(
   return errors.length === 0
     ? { success: true, value: take, warnings }
     : { success: false, value: take, errors, warnings };
+}
+
+/** A placed object paired with the model its producer admitted. */
+interface IPlacedEntity {
+  object: IPlaygroundComposition.IObject;
+  model: SceneArchetype.Model;
 }
 
 /** A displayed water reader and the hull sample it may follow. */

@@ -42,15 +42,12 @@ export namespace GalleryArchetype {
    *
    * @param request The subject, its variant, the seed and the articulations'
    *   state.
-   * @returns The archetype and its listing.
-   * @throws The construction findings when the producer cannot build the model.
-   * @throws {Error} When the producer is missing or an articulation travel is invalid.
+   * @returns The archetype and its listing, or the construction and articulation findings.
    */
   export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieArchetypeError, IBuilt | null> {
     const producer: GalleryCatalogue.IProducer | undefined =
       GalleryCatalogue.producer(request.subject);
-    if (producer === undefined)
-      throw new Error(`No archetype producer is named ${request.subject}`);
+    if (producer === undefined) return ArchetypeRegistry.missingProducer(request.subject);
 
     const key: string = GalleryCatalogue.variants(producer).key;
     // A dispatcher inherits the selected factory's reference only. A dog's

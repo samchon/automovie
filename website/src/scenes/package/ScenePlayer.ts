@@ -7,13 +7,14 @@ import {
   AutoMovieRenderSceneResource,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
-import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
 import {
   SceneTrack,
   SceneArchetype,
+  playgroundRefusal,
   scenePracticalLight,
 } from "@automovie/gallery";
 import type {
@@ -87,7 +88,7 @@ export namespace ScenePlayer {
       }
       if (signal?.aborted === true)
         throw new DOMException("The view stopped waiting.", "AbortError");
-      if (read !== null) return { success: true, value: build(scene, read) };
+      if (read !== null) return build(scene, read);
     }
     const result: TakeClient.Result = await computeSceneTake(
       scene,
@@ -95,18 +96,14 @@ export namespace ScenePlayer {
       signal,
       preview,
     );
-    if (result.kind === "take") return { success: true, value: build(scene, result.take) };
-    return {
-      success: false,
-      value: preview === true && result.value !== null
-        ? build(scene, result.value, result.refusal)
-        : null,
-      refusal: result.refusal,
-    };
+    if (result.kind === "take") return build(scene, result.take);
+    return preview === true && result.value !== null
+      ? build(scene, result.value, result.refusal)
+      : { success: false, value: null, refusal: result.refusal };
   }
 
   /** Build the scene of a computed take. */
-  function build(record: IScene, take: ITake, refusal?: IPlaygroundRefusal): IScenePlayer {
+  function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IReader = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
@@ -207,6 +204,13 @@ export namespace ScenePlayer {
       bindSceneWater(scene, take, disposers);
     const fractures = new Map(take.fractures?.map((fracture) => [fracture.subject, fracture]));
     const replacements: ((seconds: number) => void)[] = [];
+    const lightErrors: IAutoMovieError[] = [];
+    const lightsByProp = new Map<string, IScene.IPracticalLight[]>();
+    for (const light of record.practicalLights ?? []) {
+      const entries = lightsByProp.get(light.prop);
+      if (entries === undefined) lightsByProp.set(light.prop, [light]);
+      else entries.push(light);
+    }
     const props: IScenePlaybackProp[] = take.props.map(
       (subject: string, i: number): IScenePlaybackProp => {
         const placed: IPlaygroundComposition.IObject | undefined = objects.find(
@@ -244,11 +248,12 @@ export namespace ScenePlayer {
           }
           group.add(model.object);
           bindings = bindScenePropTargets(order, offset, group, model.parts);
-          for (const light of record.practicalLights ?? [])
-            if (light.prop === subject)
-              lights.push(
-                scenePracticalLight(group, archetype, take.timeline, light),
-              );
+          for (const light of lightsByProp.get(subject) ?? []) {
+            const binding = scenePracticalLight(group, archetype, take.timeline, light);
+            if (binding.success) lights.push(binding.value);
+            else lightErrors.push(...binding.errors);
+          }
+          lightsByProp.delete(subject);
           disposers.push(
             AutoMovieRenderSceneResource.createSubtreeRetirement(model.object),
           );
@@ -257,6 +262,14 @@ export namespace ScenePlayer {
         return { bindings, lights };
       },
     );
+    for (const prop of lightsByProp.keys())
+      lightErrors.push({
+        domain: "constraint", kind: "type", severity: "error",
+        path: "practicalLights.prop", value: prop, location: { subject: prop },
+        expected: "a placed prop with a supported emitter",
+        reason: `No displayed prop named "${prop}" can host this practical light`,
+        fix: "Choose a displayed prop with a fixed emitter.",
+      });
 
     // One workspace row for every prop entry a seek decodes.
     const propTransform: SceneTrack.ITransform = {
@@ -394,14 +407,21 @@ export namespace ScenePlayer {
     }
     frame(record.camera.view);
 
-    const errors = refusal?.errors ?? [];
-    const warnings = take.warnings ?? refusal?.warnings ?? [];
+    const warnings = take.warnings ?? prior?.warnings ?? [];
+    const errors = [...(prior?.errors ?? []), ...lightErrors];
+    const refusal = lightErrors.length === 0 ? prior : prior === undefined
+      ? playgroundRefusal(lightErrors, warnings)
+      : {
+          ...prior,
+          message: `${prior.message}\n${playgroundRefusal(lightErrors).message}`,
+          errors,
+        };
     const overlay = [...errors, ...warnings].some(({ location }) => location?.point !== undefined)
       ? AutoMovieRenderInspectionOverlay.createDiagnosticOverlay()
       : undefined;
     if (overlay !== undefined) disposers.push(overlay.dispose);
 
-    return {
+    const value: IScenePlayer = {
       scene,
       camera,
       duration: take.duration,
@@ -427,5 +447,6 @@ export namespace ScenePlayer {
         AutoMovieRenderSceneRenderMode.restoreState(disposers);
       }),
     };
+    return refusal === undefined ? { success: true, value } : { success: false, value, refusal };
   }
 }

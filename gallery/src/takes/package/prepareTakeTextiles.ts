@@ -1,5 +1,7 @@
 import { AutoMovieEngineSoftBody } from "@automovie/engine";
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
 
+import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
 import type { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
@@ -8,14 +10,21 @@ import type { ITake } from "../structures/ITake";
 export function prepareTakeTextiles(
   built: PlaygroundPerformance.IBuilt,
   objects: readonly IPlaygroundComposition.IObject[],
-): ITextileSampler {
-  const readers = (built.textiles ?? []).map(({ subject, soft }) => {
-    if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
+): IAutoMovieResult<ITextileSampler, IAutoMovieConstraintError> {
+  const errors: IAutoMovieConstraintError[] = [];
+  const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
+    if (soft === undefined) return [];
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const columns = "lattice" in soft ? soft.lattice.columns : undefined;
     const cordRadius = columns === 1 ? soft.contact?.thickness : undefined;
-    if (columns === 1 && cordRadius === undefined)
-      throw new Error(`Soft cord ${subject} has no physical radius`);
+    if (columns === 1 && cordRadius === undefined) {
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, "soft.contact.thickness", cordRadius,
+        `Soft cord ${subject} has no physical radius.`,
+        "Supply a physical cord with a contact radius.",
+      ));
+      return [];
+    }
     const project = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(soft);
     const read = built.performance.soft(subject);
     const track: ITake.ITextile = {
@@ -27,7 +36,7 @@ export function prepareTakeTextiles(
       ...(staff === undefined ? {} : { staff }),
       ...(cordRadius === undefined ? {} : { cordRadius }),
     };
-    return {
+    return [{
       track,
       sample(seconds: number): void {
         const step = Math.floor(seconds / soft.solver.fixedStepDuration);
@@ -36,14 +45,15 @@ export function prepareTakeTextiles(
           track.topology = { indices: mesh.indices, uvs: mesh.uvs };
         track.frames.push({ ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } });
       },
-    };
+    }];
   });
-  return {
+  const value: ITextileSampler = {
     tracks: readers.map(({ track }) => track),
     sample(seconds): void {
       for (const reader of readers) reader.sample(seconds);
     },
   };
+  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
 }
 
 interface ITextileSampler {

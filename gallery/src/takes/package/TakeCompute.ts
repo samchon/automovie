@@ -18,10 +18,9 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { PlaygroundBodies } from "../../playground/package/PlaygroundBodies";
-import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { PlaygroundConstraintRefusal } from "../../playground/package/PlaygroundConstraintRefusal";
-import { PlaygroundMotionRefusal } from "../../playground/package/PlaygroundMotionRefusal";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
+import { playgroundRefusal } from "../../playground/package/playgroundRefusal";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
@@ -88,7 +87,7 @@ export namespace TakeCompute {
         const report = verdicts(request.composition);
         return {
           response: !report.success && report.value === null
-            ? { kind: "refusal", id: request.id, value: null, refusal: admissionRefusals(report.errors, report.warnings) }
+            ? { kind: "refusal", id: request.id, value: null, refusal: playgroundRefusal(report.errors, report.warnings) }
             : { kind: "verdicts", id: request.id, verdicts: report.value },
           transfer: [],
         };
@@ -174,8 +173,6 @@ export namespace TakeCompute {
   ): ITake | IRefusedTake {
     if (composition.entityMotion !== undefined) {
       try {
-        if (composition.water !== undefined)
-          throw new Error("An entity study declares its water with its entity laws");
         const entity = takeEntityMotion(
           composition,
           composition.entityMotion,
@@ -188,7 +185,7 @@ export namespace TakeCompute {
         );
         if (!entity.success)
           return {
-            refusal: admissionRefusals(entity.errors, entity.warnings),
+            refusal: playgroundRefusal(entity.errors, entity.warnings),
             value: entity.value,
           };
         return entity.value;
@@ -209,7 +206,7 @@ export namespace TakeCompute {
     const sampleErrors: IAutoMovieError[] = [];
     const sampleWarnings: IAutoMovieError[] = [];
     const refuse = (): IRefusedTake => ({
-      refusal: admissionRefusals([...errors, ...sampleErrors], [...warnings, ...sampleWarnings]),
+      refusal: playgroundRefusal([...errors, ...sampleErrors], [...warnings, ...sampleWarnings]),
       value: null,
     });
     const sample: PlaygroundConstraintRefusal.ObserveSample =
@@ -238,9 +235,16 @@ export namespace TakeCompute {
       const objects: IPlaygroundComposition.IObject[] = (composition.objects ?? []).filter(
         (object: IPlaygroundComposition.IObject): boolean => built.models.has(object.subject),
       );
-      const textiles = built.textiles === undefined
+      const textileSetup = built.textiles === undefined
         ? undefined
         : prepareTakeTextiles(built, objects);
+      if (textileSetup !== undefined && !textileSetup.success) {
+        errors.push(...textileSetup.errors);
+        if (!preview) return refuse();
+      }
+      const textiles = textileSetup?.value;
+      if (errors.length > 0 && objects.length === 0 && built.figures.length === 0)
+        return refuse();
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built.performance, built.models, sample));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
@@ -280,7 +284,9 @@ export namespace TakeCompute {
       }
       const water: ITake.IWater[] = [];
       for (const { law, object, surface } of oceans.values()) {
-        const preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface);
+        const model = built.models.get(object.subject);
+        if (model === undefined) continue;
+        const preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model);
         warnings.push(...(preparedWater.warnings ?? []));
         if (!preparedWater.success) {
           errors.push(...preparedWater.errors);
@@ -493,7 +499,7 @@ export namespace TakeCompute {
 
   /** Convert a failed preparation or structural exception to an editor refusal. */
   function refusal(error: unknown, operation: string): IPlaygroundRefusal {
-    if (ArchetypeRegistry.isArchetypeError(error)) return admissionRefusals([error]);
+    if (ArchetypeRegistry.isArchetypeError(error)) return playgroundRefusal([error]);
     return {
       kind: "error",
       message: describeThrown(error, operation),
@@ -508,35 +514,6 @@ export namespace TakeCompute {
       ...(error instanceof Error && error.stack !== undefined
         ? { stack: error.stack }
         : {}),
-    };
-  }
-
-  /** Preserve every emitted SDK finding and the first finding's editor fields. */
-  function admissionRefusals(
-    errors: readonly IAutoMovieError[],
-    warnings?: readonly IAutoMovieError[],
-  ): IPlaygroundRefusal {
-    const error = errors[0]!;
-    const feasible = "feasible" in error ? error.feasible : null;
-    return {
-      kind: error.domain === "constraint" && error.path === PlaygroundChain.MISSING_ACTION_PATH
-        ? "dependency"
-        : error.kind,
-      message: errors.map((finding) =>
-        finding.domain === "motion" ? PlaygroundMotionRefusal.describe(finding)
-          : finding.domain === "archetype" ? ArchetypeRegistry.describeError(finding)
-            : `${finding.path}: ${finding.reason}. ${finding.fix}`,
-      ).join("\n"),
-      performer: error.domain === "motion" ? error.performer : error.location?.subject ?? "",
-      act: error.domain === "motion" ? error.act : error.location?.act ?? "",
-      instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
-      axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,
-      value: error.value,
-      feasible: feasible == null ? null : error.expected,
-      alternatives: feasible?.kind === "alternatives" ? [...feasible.values] : [],
-      fix: error.fix,
-      errors,
-      ...(warnings === undefined ? {} : { warnings }),
     };
   }
 

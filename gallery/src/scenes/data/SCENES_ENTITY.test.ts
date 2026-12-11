@@ -134,6 +134,41 @@ test("a malformed road names its car and both authored constraints", (): void =>
   );
 });
 
+test("a missing model and subject preserve an independent road take", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-vehicle-drift")?.composition;
+  const motion = composition?.entityMotion;
+  const law = motion?.laws[0];
+  const car = composition?.objects?.find(({ subject }) => subject === law?.subject);
+  assert(composition && motion && car && law?.name === "AutoMovieMotionVehicle.drift");
+  const broken = "missing-producer-prop";
+  const absent = "absent-car";
+  const original = TakeCompute.answer({ kind: "take", id: 40, fps: 12, composition }).response;
+  assert(original.kind === "take");
+  const request: IComputeTakeRequest = {
+    kind: "take",
+    id: 41,
+    fps: 12,
+    composition: {
+      ...composition,
+      objects: [car, { ...car, subject: broken, producer: "unpublished-vehicle-producer" }],
+      entityMotion: { ...motion, laws: [law, { ...law, subject: broken }, { ...law, subject: absent }] },
+    },
+  };
+  const strict = TakeCompute.answer(request).response;
+  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  assert(strict.kind === "refusal" && strict.value === null);
+  assert(preview.kind === "refusal" && preview.value !== null);
+  assert.deepEqual(preview.refusal, strict.refusal);
+  assert.deepEqual(preview.refusal.errors?.map(({ path, location }) => [path, location?.subject]), [
+    ["producer", broken],
+    ["entityMotion.laws[2].subject", absent],
+  ]);
+  assert.deepEqual(preview.value.props, [car.subject]);
+  assert.deepEqual(SceneTrack.sample(preview.value.track, 1)[0], SceneTrack.sample(original.take.track, 1)[0]);
+  assert.deepEqual(preview.value.timeline, original.take.timeline);
+  assert.deepEqual(transfer, [preview.value.track.values.buffer]);
+});
+
 /** Authoring still draws the certified first flight leg and reports its stop. */
 test("a refused aircraft course plays its reachable prefix only in preview", (): void => {
   const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;

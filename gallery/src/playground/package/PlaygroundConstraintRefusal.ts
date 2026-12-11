@@ -7,6 +7,9 @@ import type {
 
 /** Carry SDK constraints across strict gallery operations. */
 export namespace PlaygroundConstraintRefusal {
+  /** The saved action has no binding in this installation. */
+  export const MISSING_ACTION_PATH: string = "action.name";
+
   /** Record a finding at the first displayed frame where it occurs. */
   export type ObserveSample = (finding: IAutoMovieError) => void;
 

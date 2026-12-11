@@ -34,6 +34,27 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(finding.location?.subject, "unknown-seat");
     assert.equal(finding.value, "unpublished-seat-form");
   });
+
+  test("a missing wearer preserves the prop at its authored placement", (): void => {
+    const prop = SceneBuild.object("loose-prop", "createSeat", "dining", 2, 1);
+    const result = PlaygroundObjects.props([{
+      ...prop,
+      worn: {
+        subject: "missing-wearer",
+        bone: "hips",
+        offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    }], []);
+    assert(!result.success);
+    const [placed] = result.value.props ?? [];
+    assert.equal(placed?.subject, prop.subject);
+    assert.equal(placed?.worn, undefined);
+    assert(result.value.models.has(prop.subject));
+    assert.deepEqual(
+      result.errors.map(({ path, location, value }) => ({ path, location, value })),
+      [{ path: "worn.subject", location: { subject: prop.subject }, value: "missing-wearer" }],
+    );
+  });
   /**
    * A costume piece fitted to its wearer is built to that wearer's body and
    * worn on the part it covers.

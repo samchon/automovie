@@ -320,12 +320,14 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
 
   const light: IScene.IPracticalLight = office.practicalLights![0]!;
   const group: Group = new Group();
-  const seekLight: (seconds: number) => void = scenePracticalLight(
+  const lighting = scenePracticalLight(
     group,
     SceneArchetype.model(object(composition, light.prop)),
     take.timeline,
     light,
   );
+  assert(lighting.success);
+  const seekLight = lighting.value;
   const bulb: Object3D | undefined = group.children[0];
   assert(bulb instanceof PointLight);
   seekLight(pressed - 1e-6);

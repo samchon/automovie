@@ -17,13 +17,8 @@ export namespace SceneArchetype {
   /** A scene prop, including the native articulation of its generated model. */
   export type Model = ArchetypeRegistry.Model;
 
-  /** Require the mass and contact properties consumed by a physical law. */
-  export function physical(model: Model): AutoMovieArchetype<string, string> {
-    if (hasBody(model)) return model;
-    throw new Error(`${model.id} needs a physical archetype with mass and contacts`);
-  }
-
-  function hasBody(model: Model): model is AutoMovieArchetype<string, string> {
+  /** Whether a model has the mass and contacts that physical laws consume. */
+  export function physical(model: Model): model is AutoMovieArchetype<string, string> {
     return model.body !== null && model.properties !== null;
   }
 
@@ -37,7 +32,6 @@ export namespace SceneArchetype {
    *   subject its model id; read only for such a piece.
    * @returns The model its producer builds.
    * @throws The construction findings when the producer cannot build the model.
-   * @throws {Error} When the producer or a required body measure is missing.
    */
   export function model(
     object: IPlaygroundComposition.IObject,
@@ -53,15 +47,17 @@ export namespace SceneArchetype {
   ): IAutoMovieResult<Model, IAutoMovieArchetypeError, null> {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
-    if (producer === undefined)
-      throw new Error(
-        `The installed @automovie/archetypes has no producer named ${object.producer}`,
-      );
-    const fitted: boolean = fits(object);
+    if (producer === undefined) return ArchetypeRegistry.missingProducer(object.producer, object.subject);
+    const fitted = fits(object);
     if (fitted && measure === undefined)
-      throw new Error(
-        `${object.subject} is fitted to ${object.worn!.subject}, whose body measure was not given`,
-      );
+      return { success: false, value: null, errors: [{
+        domain: "archetype", kind: "parameter", severity: "error",
+        archetype: object.producer, axis: "worn.subject", path: "worn.subject", value: object.worn.subject,
+        expected: "a placed wearer with a body measure",
+        reason: `${object.subject} is fitted to ${object.worn.subject}, whose body measure was not given`,
+        fix: "Supply the placed wearer's body measure.",
+        feasible: null, location: { subject: object.subject },
+      }] };
 
     // Saved compositions store the selector under `kind`.
     const key: string = producer.variant.key || "kind";

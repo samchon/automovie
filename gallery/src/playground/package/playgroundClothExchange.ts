@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionCloth } from "@automovie/motions";
 
-import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
@@ -29,27 +29,37 @@ interface IClothExchange {
 
 /** Stage the fabric panel against its authored contact fixture. */
 export function playgroundClothExchange(
-  cloth: IPlaygroundComposition.IObject,
-  capsule: IPlaygroundComposition.IObject,
+  textile: IPlacedModel,
+  fixture: IPlacedModel,
   velocity: IAutoMovieVector3,
   end: number,
 ): IAutoMovieResult<IClothExchange, IAutoMovieError, null> {
+  const cloth = textile.object;
+  const capsule = fixture.object;
   if (cloth.producer !== "createCloth" || cloth.kind !== "towel")
-    throw new Error("The cloth exchange needs a stock towel panel");
-  const panel = SceneArchetype.prepare(cloth);
-  if (!panel.success) return panel;
-  const propModel = SceneArchetype.prepare(capsule);
-  if (!propModel.success) return propModel;
-  const record = panel.value.record as AutoMovieArchetypeCloth.IRecord;
-  const model = propModel.value;
+    return PlaygroundConstraintRefusal.unavailable(
+      cloth.subject, "entityMotion.cloth.subject", cloth.subject,
+      "The cloth exchange needs a stock towel panel.",
+      "Place a createCloth towel as the cloth subject.",
+    );
+  const record = textile.model.record as AutoMovieArchetypeCloth.IRecord;
+  const model = fixture.model;
   const tip = model.parts.find((part) => part.id === "ornament");
   if (tip?.geometry.type !== "primitive" || tip.geometry.shape.type !== "capsule" ||
       tip.transform === null || tip.material === null)
-    throw new Error("The cloth exchange needs a stock rounded capsule tip");
+    return PlaygroundConstraintRefusal.unavailable(
+      capsule.subject, "entityMotion.cloth.capsule", capsule.subject,
+      "The cloth exchange needs a stock rounded capsule tip.",
+      "Name a placed stock prop whose ornament is a rounded capsule.",
+    );
   const modelEntity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
   const body = modelEntity.bodies[0];
   if (modelEntity.bodies.length !== 1 || body === undefined)
-    throw new Error("The stock rounded tip needs one rigid root body");
+    return PlaygroundConstraintRefusal.unavailable(
+      capsule.subject, "entityMotion.cloth.capsule", capsule.subject,
+      "The stock rounded tip needs one rigid root body.",
+      "Use a stock rigid capsule fixture.",
+    );
   const { height, radius } = tip.geometry.shape;
   const prop: IAutoMovieEntity = {
     ...modelEntity,
@@ -120,4 +130,10 @@ export function playgroundClothExchange(
     },
   };
   return { ...attempt, value };
+}
+
+/** A placed fixture and the native model prepared for it. */
+interface IPlacedModel {
+  object: IPlaygroundComposition.IObject;
+  model: SceneArchetype.Model;
 }

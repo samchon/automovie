@@ -9,7 +9,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieError, IAutoMovieResult, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
-import { SceneArchetype } from "../../scenes/package/SceneArchetype";
+import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
@@ -19,21 +19,33 @@ import { playgroundLeggedMove } from "./playgroundLeggedMove";
 export function playgroundEntityGroupLaw(
   law: IPlaygroundEntityGroupLaw,
   models: readonly SceneArchetype.Model[],
-): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly playgroundEntityLaw.IPlan[] | null> {
+): IAutoMovieResult<readonly playgroundEntityLaw.IPlan[], IAutoMovieError, readonly (playgroundEntityLaw.IPlan | null)[] | null> {
   switch (law.name) {
     case "AutoMovieMotionVehicle.tow": {
       if (models.length !== 2)
-        throw new Error("A tow needs a harnessed leader followed by one cart");
+        return PlaygroundConstraintRefusal.unavailable(
+          law.subjects[0] ?? "composition", "entityMotion.groups.subjects", law.subjects,
+          "A tow needs a harnessed leader followed by one cart.",
+          "Name the leader first and one towed cart second.",
+        );
       const horse = models[0]!;
       const towed = models[1]!;
+      if (!playgroundEntityLaw.quadruped(horse))
+        return PlaygroundConstraintRefusal.unavailable(
+          law.subjects[0]!, "entityMotion.groups.subjects[0]", horse.id,
+          "The tow leader needs a physical quadruped with its native gait.",
+          "Use a harnessed quadruped as the first subject.",
+        );
       const walking = playgroundLeggedMove.prepare(
-        SceneArchetype.physical(horse), law.params.trajectory, law.subjects[0]!,
+        horse, law.params.trajectory, law.subjects[0]!,
       );
       if (!walking.success) return walking;
       const { plan, prepared, restLinks } = walking.value;
+      const leader = playgroundEntityLaw.bind(horse, plan, prepared, restLinks);
       const cart = towed as Parameters<typeof AutoMovieArchetypeCart.towed>[0];
       const vehicle = PlaygroundConstraintRefusal.located(AutoMovieArchetypeCart.towed(cart), law.subjects[1]!);
-      if (!vehicle.success) return vehicle;
+      const warnings = [...(walking.warnings ?? []), ...(vehicle.warnings ?? [])];
+      if (!vehicle.success) return { ...vehicle, value: [leader, null], warnings };
       const result = PlaygroundConstraintRefusal.located(AutoMovieMotionVehicle.tow({
         entity: AutoMovieEngineEntity.fromModel(cart),
         vehicle: vehicle.value,
@@ -42,11 +54,12 @@ export function playgroundEntityGroupLaw(
         start: plan.start,
         end: plan.end,
       }), law.subjects[1]!);
-      if (!result.success) return { ...result, value: null };
-      return { ...result, value: [
-        playgroundEntityLaw.bind(horse, plan, prepared, restLinks),
-        playgroundEntityLaw.bind(cart, result.value),
-      ] };
+      warnings.push(...(result.warnings ?? []));
+      if (!result.success) return {
+        ...result, warnings,
+        value: [leader, result.value === null ? null : playgroundEntityLaw.bind(cart, result.value)],
+      };
+      return { ...result, warnings, value: [leader, playgroundEntityLaw.bind(cart, result.value)] };
     }
     case "AutoMovieMotionFlock.plan": {
       const { goal, ...params } = law.params;
@@ -89,7 +102,11 @@ export function playgroundEntityGroupLaw(
     case "AutoMovieMotionRail.train": {
       const { cars, path, run } = law.params;
       if (cars.length !== models.length)
-        throw new Error("A train needs one set of dimensions per subject");
+        return PlaygroundConstraintRefusal.unavailable(
+          law.subjects[0] ?? "composition", "entityMotion.groups.params.cars", cars,
+          "A train needs one set of dimensions per subject.",
+          "Supply car dimensions in the same order as the placed subjects.",
+        );
       const track = PlaygroundConstraintRefusal.located(
         AutoMovieEngineMotionPath.prepare(path),
         law.subjects[0] ?? "train",
@@ -129,8 +146,13 @@ export function playgroundEntityGroupLaw(
     }
     case "AutoMovieMotionTraffic.street": {
       const { lanes, vehicles, ...rest } = law.params;
-      if (vehicles.some((vehicle, index): boolean => vehicle.id !== law.subjects[index]))
-        throw new Error("Traffic drivers must name the subjects in their input order");
+      if (vehicles.length !== law.subjects.length ||
+          vehicles.some((vehicle, index): boolean => vehicle.id !== law.subjects[index]))
+        return PlaygroundConstraintRefusal.unavailable(
+          law.subjects[0] ?? "composition", "entityMotion.groups.params.vehicles", vehicles.map(({ id }) => id),
+          "Traffic drivers must name the subjects in their input order.",
+          "Give each placed subject one vehicle with the same id, in matching order.",
+        );
       const planned: Parameters<typeof AutoMovieMotionTraffic.street>[0]["lanes"][number][] = [];
       for (const [index, { trajectory, ...lane }] of lanes.entries()) {
         const route = PlaygroundConstraintRefusal.located(
@@ -150,8 +172,14 @@ export function playgroundEntityGroupLaw(
       }));
       return { ...admitted, value };
     }
-    default:
-      throw new Error(`Unknown entity group law: ${JSON.stringify(law)}`);
+    default: {
+      const saved = law as { name: string; subjects: string[] };
+      return PlaygroundConstraintRefusal.unavailable(
+        saved.subjects[0] ?? "composition", "entityMotion.groups.name", saved.name,
+        "The saved group law is unavailable in this gallery.",
+        "Choose an installed group law for these subjects.",
+      );
+    }
   }
 }
 
