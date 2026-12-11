@@ -103,11 +103,9 @@ export function estimateRecoveryCameraScene(
         checkpoint,
       );
     if (!scene.success)
-      return {
-        ...scene,
-        operator,
-        type: scene.value?.registeredViews.length ? "partial" : "refused",
-      };
+      return scene.value !== null && scene.value.registeredViews.length > 0
+        ? { ...scene, value: scene.value, operator, type: "partial" }
+        : { ...scene, operator, type: "refused" };
     const value: IAutoMovieRecoveryCameraSceneEstimate = scene.value;
     checkpoint("camera-scene-ready", 1, 1);
     return completeRecovery(
