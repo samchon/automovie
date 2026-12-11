@@ -9,15 +9,16 @@ import type {
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
-import { motionManner } from "../phase-clock/motionManner";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Prepare the surface stroke from the displayed entry and water plane. The
@@ -28,37 +29,34 @@ export function prepareSurfaceStroke(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
   inPlace?: { cycles: number },
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
-  const prepared = readHumanValidation(context, () => planStroke(context, inPlace));
-  return prepared.success ? prepared.value : prepared;
-}
-
-function planStroke(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-  inPlace: { cycles: number } | undefined,
-): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
   const { body, params } = context;
   const { kind, count, turn, manner }: IAutoMovieMotionHumanSwim.IParams =
     params;
   const stationary: boolean = inPlace !== undefined;
-  const cycles: number =
-    inPlace?.cycles ??
-    HumanMotionBound.whole(
-      "count",
-      count ?? (kind === "falter" ? 1 : 3),
+  const requested: number = count ?? (kind === "falter" ? 1 : 3);
+  const cycles: number = inPlace?.cycles ?? Math.round(requested);
+  if (!Number.isInteger(cycles) || cycles < 1)
+    return createHumanRangeRefusal("count", requested, {
+      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
+    }, (finding): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+      refuseHumanMotion({ ...finding, performer: context.subject }, context.offset, context.entry.posture.root),
     );
-  if (!stationary && kind === "falter")
-    HumanMotionBound.within("count", cycles, 1, 1);
-  const trajectoryTurn: number = HumanMotionBound.within(
-    "turn",
-    turn ?? 0,
-    kind === "dogPaddle" ? -90 : 0,
-    kind === "dogPaddle" ? 90 : 0,
-    "deg",
-  );
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    manner,
-  );
+  if (!stationary && kind === "falter") {
+    const single: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("count", cycles, {
+      kind: "range", minimum: 1, maximum: 1, unit: "",
+    });
+    if (!single.success) return single;
+  }
+  const turned: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("turn", turn ?? 0, {
+    kind: "range",
+    minimum: kind === "dogPaddle" ? -90 : 0,
+    maximum: kind === "dogPaddle" ? 90 : 0,
+    unit: "deg",
+  });
+  if (!turned.success) return turned;
+  const styled: ReturnType<typeof readMotionManner> = readMotionManner(context, manner);
+  if (!styled.success) return styled;
+  const modifiers: IAutoMovieMotionManner.IModifiers = styled.value;
   const { entry, connect } = prepareSurfaceSwimTransfer(
     context,
     modifiers.tempo,
@@ -72,7 +70,7 @@ function planStroke(
       water,
       cycles,
       tempo: modifiers.tempo,
-      turn: trajectoryTurn,
+      turn: turned.value,
       falter: kind === "falter",
       stationary,
     }) };
@@ -86,7 +84,7 @@ function planStroke(
       modifiers,
     });
   else
-    plan = { success: true, value: swimStrokePlan(
+    plan = swimStrokePlan(
       {
         body,
         entry,
@@ -97,8 +95,11 @@ function planStroke(
         stationary,
       },
       SURFACE_SWIM_CYCLE_CLEAR,
-    ) };
-  const value = plan.value;
-  if (value === null) return noHumanMotionValue(plan);
-  return { ...plan, value: planHumanAction(connect(value), context) };
+    );
+  const warningList: IAutoMovieMotionError[] = [...(styled.warnings ?? []), ...(plan.warnings ?? [])];
+  const value: IAutoMovieMotionHumanActionPlan | null = plan.value;
+  const result: ReturnType<typeof prepareSurfaceStroke> = value === null
+    ? noHumanMotionValue(plan)
+    : { ...plan, value: planHumanAction(connect(value), context) };
+  return warningList.length === 0 ? result : { ...result, warnings: warningList };
 }

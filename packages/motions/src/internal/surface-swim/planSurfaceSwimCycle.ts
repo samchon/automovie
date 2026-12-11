@@ -1,11 +1,13 @@
 import type {
   IAutoMovieMotionClockInstant,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -63,12 +65,14 @@ export function planSurfaceSwimCycle(
   const duration: number = cycles * period;
   // The chosen manner already set the period. The phase holds that duration;
   // cycle cues keep their absolute seconds in the act's named events.
-  const phases: IAutoMovieMotionHumanPhases<"surface" | "start" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"surface" | "start" | "end">, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "surface", length: duration, fixed: true, event: false },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<"surface" | "start" | "end"> = clock.value;
   const primitives: IAutoMovieMotionHumanPrimitive[] = [
     {
       channels: ["root", "trunk"],
@@ -115,12 +119,15 @@ export function planSurfaceSwimCycle(
       }),
     ),
   ];
-  const composed = composeMotionHumanAction({
+  const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base: humanBaseStill(phases.end, entry),
     clock: phases.clock,
     primitives,
   });
-  if (!composed.success) return composed;
+  const warnings: IAutoMovieMotionError[] = [...(clock.warnings ?? []), ...(composed.warnings ?? [])];
+  const notices: Pick<typeof composed, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (composed.value === null) return { ...composed, ...notices };
+  const visible: NonNullable<typeof composed.value> = composed.value;
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [
     ...(phases.uses ?? []),
     cycle.use,
@@ -129,6 +136,11 @@ export function planSurfaceSwimCycle(
   ];
   return {
     ...composed,
-    value: { ...composed.value, events, ...(variations.length === 0 ? {} : { variations }) },
+    value: {
+      ...visible,
+      events: composed.success ? events : events.filter((event: IAutoMovieMotionEvent): boolean => event.time <= visible.end),
+      ...(variations.length === 0 ? {} : { variations }),
+    },
+    ...notices,
   };
 }

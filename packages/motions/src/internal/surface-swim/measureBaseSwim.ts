@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSwim,
-  IAutoMovieMotionManner,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { motionManner } from "../phase-clock/motionManner";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readMotionManner } from "../phase-clock/readMotionManner";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
@@ -19,24 +20,27 @@ export function measureBaseSwim(
   props: IAutoMovieMotionHumanBase.IMeasureSwim,
 ): IAutoMovieMotionHumanBase.ISwimMeasure {
   if (props.path !== undefined) {
-    const prepared = prepareBaseSwimPath(context, props, props.path);
-    return prepared.success ? { ...prepared, value: prepared.value.measure } : prepared;
+    const prepared: ReturnType<typeof prepareBaseSwimPath> = prepareBaseSwimPath(context, props, props.path);
+    return prepared.success ? { ...prepared, value: prepared.value.measure } : noHumanMotionValue(prepared);
   }
-  return readHumanValidation(context, () => {
-    const { cycles } = admitSurfaceSwim(props);
-    const { tempo }: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      undefined,
-    );
-    const kind: IAutoMovieMotionHumanSwim.Kind = props.stroke;
-    const period: number =
-      kind === "treadWater" || kind === "frontCrawl"
-        ? readSurfaceSwimPeriod(context, kind === "frontCrawl").value * tempo
-        : kind === "dogPaddle"
-          ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo
-          : kind === "falter"
-            ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
-            : swimStrokePeriod(kind, tempo);
-    return { cycles, duration: cycles * period };
-  });
+  const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(props);
+  if (!admitted.success) return admitted;
+  const cycles: number = admitted.value.cycles;
+  const styled: ReturnType<typeof readMotionManner> = readMotionManner(context, undefined);
+  if (!styled.success) return styled;
+  const tempo: number = styled.value.tempo;
+  const kind: IAutoMovieMotionHumanSwim.Kind = props.stroke;
+  const period: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+    kind === "treadWater" || kind === "frontCrawl"
+      ? { success: true, value: readSurfaceSwimPeriod(context, kind === "frontCrawl").value * tempo }
+      : kind === "dogPaddle"
+        ? { success: true, value: PLAN_SWIM_SURFACE_PADDLE_CYCLE.paddle * tempo }
+        : kind === "falter"
+          ? { success: true, value: PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo }
+          : swimStrokePeriod(kind, tempo);
+  const warnings: IAutoMovieMotionError[] = [...(styled.warnings ?? []), ...(period.warnings ?? [])];
+  const result: IAutoMovieMotionHumanBase.ISwimMeasure = period.success
+    ? { success: true, value: { cycles, duration: cycles * period.value } }
+    : period;
+  return warnings.length === 0 ? result : { ...result, warnings };
 }

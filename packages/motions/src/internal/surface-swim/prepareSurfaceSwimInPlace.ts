@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,7 +18,7 @@ import { prepareBaseSwim } from "./prepareBaseSwim";
 export function prepareSurfaceSwimInPlace(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanAquatic.ISurfaceInPlace>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const entered = admitSurfaceSwimEntry(context);
+  const entered: ReturnType<typeof admitSurfaceSwimEntry> = admitSurfaceSwimEntry(context);
   if (!entered.success) return entered;
   const { kind, water, cycles }: AutoMovieMotionHumanAquatic.ISurfaceInPlace = context.params;
   const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
@@ -24,10 +26,10 @@ export function prepareSurfaceSwimInPlace(
     water,
     ...(cycles === undefined ? {} : { cycles }),
   };
-  const measured = measureBaseSwim(context, request);
+  const measured: IAutoMovieMotionHumanBase.ISwimMeasure = measureBaseSwim(context, request);
   if (!measured.success) return measured;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<"start" | "surface" | "end">, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "surface",
@@ -37,7 +39,11 @@ export function prepareSurfaceSwimInPlace(
         },
       ],
     });
-  const stroke = prepareBaseSwim(context, {
+  const warnings: IAutoMovieMotionError[] = [...(measured.warnings ?? []), ...(clock.warnings ?? [])];
+  if (!clock.success)
+    return warnings.length === 0 ? clock : { ...clock, warnings };
+  const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> = clock.value;
+  const stroke: ReturnType<typeof prepareBaseSwim<"start" | "surface" | "end">> = prepareBaseSwim(context, {
       ...request,
       cycles: measured.value.cycles,
       phases,
@@ -46,8 +52,8 @@ export function prepareSurfaceSwimInPlace(
   });
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: measured.warnings === undefined ? stroke : {
-      ...stroke, warnings: [...measured.warnings, ...(stroke.warnings ?? [])],
+    base: warnings.length === 0 ? stroke : {
+      ...stroke, warnings: [...warnings, ...(stroke.warnings ?? [])],
     },
     parts: [],
     family: "swim",

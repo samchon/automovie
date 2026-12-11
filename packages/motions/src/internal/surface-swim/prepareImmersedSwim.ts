@@ -60,7 +60,7 @@ export function prepareImmersedSwim(
   });
   if (!densityRange.success) return densityRange;
 
-  const keys: IAutoMovieMotionHumanActionPlan = swimStrokePlan({
+  const planned: ReturnType<typeof swimStrokePlan> = swimStrokePlan({
     body,
     entry: entry.posture,
     stroke: stroke ?? "float",
@@ -69,6 +69,8 @@ export function prepareImmersedSwim(
     stationary: true,
     tempo: 1,
   });
+  if (!planned.success) return planned;
+  const keys: IAutoMovieMotionHumanActionPlan = planned.value;
   const shape: IAutoMovieMotionHumanPosture = keys.posture(0);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =

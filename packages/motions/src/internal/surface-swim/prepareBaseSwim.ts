@@ -14,16 +14,17 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit strokes and their cues in the authored window, holding the entry before it. */
 export function prepareBaseSwim<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISwim<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const prepared = readHumanValidation(context, () => place(context, props));
+  const prepared: IAutoMovieResult<ReturnType<typeof prepareBaseSwim<Instant>>, IAutoMovieMotionError, null> =
+    readHumanValidation(context, () => place(context, props));
   return prepared.success ? prepared.value : prepared;
 }
 
@@ -32,22 +33,23 @@ function place<Instant extends string>(
   props: IAutoMovieMotionHumanBase.ISwim<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { stroke: kind } = props;
-  let cycles: number;
+  let cycles: number | undefined;
   let planned: ReturnType<typeof prepareSurfaceStroke>;
   if (props.path === undefined) {
     const admitted: ReturnType<typeof admitSurfaceSwim> = admitSurfaceSwim(
       props,
     );
-    cycles = admitted.cycles;
+    if (!admitted.success) return admitted;
+    cycles = admitted.value.cycles;
     planned = prepareSurfaceStroke(
-      { ...context, params: { kind, water: admitted.water } },
+      { ...context, params: { kind, water: admitted.value.water } },
       { cycles },
     );
   } else {
     const prepared: ReturnType<typeof prepareBaseSwimPath> =
       prepareBaseSwimPath(context, props, props.path);
-    if (!prepared.success) return prepared;
-    cycles = prepared.value.measure.cycles;
+    if (prepared.value === null) return noHumanMotionValue(prepared);
+    if (prepared.success) cycles = prepared.value.measure.cycles;
     planned = { ...prepared, value: prepared.value.motion };
   }
   if (planned.value === null) return noHumanMotionValue(planned);
@@ -55,9 +57,10 @@ function place<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const earliest: number = start + motion.end;
-  if (end < earliest - 1e-9)
-    throw createHumanMotionAbort({
+  if (end < earliest - 1e-9) {
+    const failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = refuseHumanMotion({
       kind: "parameter",
+      performer: context.subject,
       axis: "to",
       value: props.end,
       feasible: {
@@ -66,15 +69,21 @@ function place<Instant extends string>(
         maximum: null,
         unit: "s",
       },
-      reason: `${cycles} cycles from ${start.toFixed(3)} s need until ${earliest.toFixed(3)} s`,
+      reason: `${cycles === undefined ? "the admitted stroke" : `${cycles} cycles`} from ${start.toFixed(3)} s need until ${earliest.toFixed(3)} s`,
       fix: "end the swim later",
-    });
-  const duration: number = props.phases.end;
+    }, context.offset + start, context.entry.posture.root);
+    return {
+      ...failure,
+      errors: planned.success ? failure.errors : [...planned.errors, ...failure.errors],
+      ...(planned.warnings === undefined ? {} : { warnings: planned.warnings }),
+    };
+  }
+  const duration: number = planned.success ? props.phases.end : earliest;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const { preparePosture }: IHumanPlan = motion;
   const names: Set<string> = new Set(motion.events.map(({ name }) => name));
   const events: IAutoMovieMotionEvent[] = [...motion.events];
-  for (let i: number = 0; planned.success && i < cycles; i++) {
+  for (let i: number = 0; planned.success && cycles !== undefined && i < cycles; i++) {
     const name: string = `stroke${i + 1}`;
     if (!names.has(name)) events.push({ name, time: (i * motion.end) / cycles });
   }
@@ -91,7 +100,9 @@ function place<Instant extends string>(
       ? {}
       : { preparePosture: (channels) => inWindow(preparePosture(channels)) }),
   });
-  return { ...planned, value };
+  if (planned.success) return { ...planned, value };
+  const retained: IAutoMovieMotionHumanPreparedPart & { end: number } = { ...value, end: duration };
+  return { ...planned, value: retained };
 
   function inWindow(
     read: IAutoMovieMotionHumanActionPlan.Read,
