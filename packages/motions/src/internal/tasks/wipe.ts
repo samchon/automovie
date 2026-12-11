@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
@@ -198,16 +199,19 @@ export function wipe(
     }),
     strokeEnd,
   );
-  if (!withdrawal.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [withdrawal] });
-  const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.value;
-  const balance: ReturnType<typeof readHumanValidation<ReturnType<typeof balanced>>> = readHumanValidation(context, (): ReturnType<typeof balanced> => balanced(context, phases, arm));
+  const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.success ? withdrawal.value : approached;
+  const remaining: ReturnType<typeof readHumanValidation<ReturnType<typeof balanced>>> = withdrawal.success
+    ? readHumanValidation(context, (): ReturnType<typeof balanced> => balanced(context, phases, arm))
+    : withdrawal;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
       { ...stroke, value: arm },
       prepareHumanPart({
+        ...(withdrawal.success ? {} : {
+          events: phases.events().filter(({ time }: IAutoMovieMotionEvent): boolean => time <= strokeEnd),
+        }),
         defaults: [
           ...(counted === undefined ? [] : [counted.use]),
           radius.use,
@@ -223,7 +227,7 @@ export function wipe(
           },
         ],
       }),
-      ...(balance.success ? balance.value : [balance]),
+      ...(remaining.success ? remaining.value : [remaining]),
     ],
     decisive: "strokeStart",
     overlay: true,
