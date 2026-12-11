@@ -58,9 +58,10 @@ import { baseTravel } from "../internal/base/baseTravel";
 import { prepareBaseFreeCoast } from "../internal/body-kinematics/prepareBaseFreeCoast";
 import { measureBaseClimb } from "../internal/climbing/measureBaseClimb";
 import { prepareEnteredBase } from "../internal/entry-support/prepareEnteredBase";
-import { requireStandingEntry } from "../internal/entry-support/requireStandingEntry";
+import { admitStandingEntry } from "../internal/entry-support/requireStandingEntry";
 import { prepareBaseCrawlDescent } from "../internal/floor-support/crawl/prepareBaseCrawlDescent";
 import { prepareHumanCrawl } from "../internal/floor-support/crawl/prepareHumanCrawl";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { measureBaseKneel } from "../internal/floor-support/kneeling/measureBaseKneel";
 import {
   prepareBaseKneelDown,
@@ -747,7 +748,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStand<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return baseStand(context, props);
+    return requireHumanValidation(baseStand(context, props));
   }
 
   /**
@@ -773,8 +774,10 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence.
    * @internal
    */
-  export function requireStanding(context: IAutoMovieMotionHumanActionContext): void {
-    return requireStandingEntry(context);
+  export function requireStanding(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+    return admitStandingEntry(context);
   }
 
   /**

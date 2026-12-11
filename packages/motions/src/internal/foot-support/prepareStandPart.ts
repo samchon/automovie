@@ -33,6 +33,7 @@ import { joints } from "./joints";
 import { leg } from "./leg";
 import { preparePoseStand } from "./preparePoseStand";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { prepareStandSurface } from "./prepareStandSurface";
 import { root } from "./root";
 import { settleStand } from "./settleStand";
 
@@ -64,10 +65,10 @@ export function prepareStandPart(
   const settle: number = Math.min(STAND_SETTLE, end);
   const floor: ReturnType<ReturnType<typeof prepareRequireStandFloor>> = prepareRequireStandFloor(context, stand)(settle);
   if (!floor.success) return floor;
+  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
+  if (!surface.success) return surface;
   const frame: IAutoMovieRigidTransform | undefined =
-    stand.on === undefined
-      ? undefined
-      : context.prop(stand.on.prop).frame(context.offset);
+    surface.value?.frame(context.offset);
   const swaying: ReturnType<typeof prepareSwayStand> = prepareSwayStand(context, stand, props.side ?? "right");
   if (!swaying.success) return swaying;
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(

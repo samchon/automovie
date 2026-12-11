@@ -13,6 +13,7 @@ import type { IHumanStandSettle } from "./IHumanStandSettle";
 import type { IStandKeys } from "./IStandKeys";
 import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandClock } from "./prepareStandClock";
+import { prepareStandSurface } from "./prepareStandSurface";
 import { settleStand } from "./settleStand";
 
 /**
@@ -29,19 +30,20 @@ export function prepareStandKeys(
   });
   const timed: ReturnType<ReturnType<typeof prepareStandClock>> = prepareStandClock(context, stand)(duration);
   if (!timed.success) return timed;
+  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
+  if (!surface.success) return surface;
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
   );
+  let carry: ReturnType<typeof prepareStandCarry>;
   return { ...timed, value: {
     supports: stand.supports,
     entry: (): IAutoMovieMotionHumanPosture =>
       prepareHumanArmSwing(context.body, SIDES)(pose(0, NO_SWAY)),
-    settled: (): IAutoMovieMotionHumanPosture =>
-      pose(
-        1,
-        NO_SWAY,
-        prepareStandCarry(context, stand.on)?.(context.offset + duration),
-      ),
+    settled: (): IAutoMovieMotionHumanPosture => {
+      carry ??= prepareStandCarry(surface.value, context.offset);
+      return pose(1, NO_SWAY, carry?.(context.offset + duration));
+    },
   } };
 }

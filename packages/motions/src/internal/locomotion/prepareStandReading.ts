@@ -16,6 +16,7 @@ import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/huma
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import { preparePoseStand } from "../foot-support/preparePoseStand";
 import { prepareStandClock } from "../foot-support/prepareStandClock";
+import { prepareStandSurface } from "../foot-support/prepareStandSurface";
 import { settleStand } from "../foot-support/settleStand";
 import { SIDES } from "../reference-frames/SIDES";
 import type { IPrepareStandReading as IStandReading } from "./IPrepareStandReading";
@@ -29,7 +30,8 @@ export function prepareStandReading(
   side: AutoMovieHumanSide,
 ): (duration: number) => IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> {
   const stand: IHumanStandSettle = settleStand(context);
-  const { on }: IHumanStandSettle = stand;
+  const surface: ReturnType<typeof prepareStandSurface> = prepareStandSurface(context, stand.on);
+  if (!surface.success) return (): typeof surface => surface;
   const settleAt: ReturnType<typeof prepareStandClock> =
     prepareStandClock(context, stand);
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
@@ -47,14 +49,14 @@ export function prepareStandReading(
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carry: ReturnType<typeof humanSupportCarryPrepareOf> | undefined =
+    prepareStandCarry(surface.value, context.offset);
   return (duration: number): IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> => {
     const timed: ReturnType<typeof settleAt> = settleAt(duration);
     if (!timed.success) return timed;
     const settle: number = timed.value;
     const displacement: ((t: number) => IAutoMovieVector3) | undefined =
       prepared?.value(duration);
-    const carry: ReturnType<typeof humanSupportCarryPrepareOf> | undefined =
-      prepareStandCarry(context, on);
     function write(t: number): IAutoMovieMotionHumanPosture {
       const inside: number = Math.min(duration, Math.max(0, t));
       return pose(

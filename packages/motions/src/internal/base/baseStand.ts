@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { requireStandingEntry } from "../entry-support/requireStandingEntry";
+import { admitStandingEntry } from "../entry-support/requireStandingEntry";
 import { prepareStandPart } from "../foot-support/prepareStandPart";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Stand quietly for the whole act: feet planted, the body settling upright
@@ -15,12 +16,13 @@ import { requireHumanValidation } from "../human-refusal-diagnostics/requireHuma
 export function baseStand(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IStand<string>,
-): IAutoMovieMotionHumanPreparedPart {
-  requireStandingEntry(context);
-  return requireHumanValidation(prepareStandPart(context, {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const admitted: ReturnType<typeof admitStandingEntry> = admitStandingEntry(context);
+  if (!admitted.success) return admitted;
+  return prepareStandPart(context, {
     end: props.phases.end,
     ...(props.side === undefined ? {} : { side: props.side }),
     ...(props.sway === undefined ? {} : { sway: props.sway }),
     ...(props.on === undefined ? {} : { on: props.on }),
-  }));
+  });
 }
