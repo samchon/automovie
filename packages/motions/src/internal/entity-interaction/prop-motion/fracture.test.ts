@@ -133,6 +133,7 @@ function props(reads: { poses: number } = { poses: 0 }): AutoMovieMotionProp.IFr
 /** The plan of an admitted fracture. */
 function admitted(result: ReturnType<typeof fracture>): AutoMovieMotionProp.IFracturePlan {
   if (!result.success) throw new Error(result.errors[0]!.fix);
+  assert.ok(result.value !== null);
   return result.value;
 }
 

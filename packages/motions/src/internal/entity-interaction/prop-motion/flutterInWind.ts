@@ -19,9 +19,10 @@ export function flutterInWind<Link extends string>(
   const { entity, motion, wind }: AutoMovieMotionProp.IWindFlutter<Link> = props;
   const field: ReturnType<typeof AutoMovieEngineWind.prepare> =
     AutoMovieEngineWind.prepare(wind);
-  return field.success
-    ? flutter({ entity, motion: { ...motion, wind: field.value.at } })
-    : bindPropResult(entity, "flutterInWind", field, motion.start, {
+  if (!field.success)
+    return bindPropResult(entity, "flutterInWind", { ...field, value: null }, motion.start, {
         filmTime: motion.start, point: motion.from.position,
       }, motion.from);
+  if (field.value === null) return { ...field, value: null };
+  return flutter({ entity, motion: { ...motion, wind: field.value.at } });
 }

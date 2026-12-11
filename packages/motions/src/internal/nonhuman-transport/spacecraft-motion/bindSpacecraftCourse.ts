@@ -12,11 +12,12 @@ export function bindSpacecraftCourse<Link extends string>(
   entry?: IAutoMovieError.ILocation,
   rotation?: () => IAutoMovieQuaternion,
 ): AutoMovieMotionSpacecraft.IResult<Link> {
-  if (motion.success) return { ...motion, value: bindEntityRootMotion(entity, motion.value).value };
   const value: IAutoMovieMotionEntityPlan<Link> | null =
-    entry?.point !== undefined && entry.filmTime !== undefined && rotation !== undefined
+    motion.value !== null ? bindEntityRootMotion(entity, motion.value).value
+      : entry?.point !== undefined && entry.filmTime !== undefined && rotation !== undefined
       ? holdEntityPlan(entity, { position: entry.point, rotation: rotation() }, entry.filmTime)
       : null;
+  if (motion.success) return { ...motion, value };
   return {
     ...motion, value,
     errors: motion.errors.map((error) => ({

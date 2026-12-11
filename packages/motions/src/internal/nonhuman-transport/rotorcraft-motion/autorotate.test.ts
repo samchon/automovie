@@ -73,6 +73,7 @@ describe("entity rotorcraft autorotation", () => {
     };
     const result = rotorcraftAutorotate(props);
     if (!result.success) throw new Error(result.errors[0]?.fix);
+    assert.ok(result.value !== null);
     const plan = result.value;
     equals<IAutoMovieMotionEntityPlan.IInstant[]>(
       "the body's cues and authored blade keys share a film clock",

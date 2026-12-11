@@ -84,9 +84,7 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** The displayed root plan or the available entry with the original course findings. */
-  export type IResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IError>;
+  export type IResult<Link extends string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IError>;
 
   /** The course constraint diagnosed by the orbit or transfer kernel. */
   export type IError = IAutoMovieEngineKernelError<AutoMovieEngineMotionOrbit.RefusalKind>;

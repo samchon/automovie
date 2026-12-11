@@ -63,13 +63,11 @@ export namespace AutoMovieMotionProp {
 
   /** A placed prop plan or the physical kernel's original refusal. */
   export type IRootResult<Link extends string, Cause extends string = AutoMovieEnginePhysicalProp.RefusalKind> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IAutoMovieMotionProp.IError<Cause>>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionProp.IError<Cause>>;
+    IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionProp.IError<Cause>>;
 
   /** A realized replacement, or available shard motion with the findings to repair. */
   export type IFractureResult<T, Cause extends string> =
-    | IAutoMovieResult.ISuccess<T, IAutoMovieMotionProp.IError<Cause>>
-    | IAutoMovieResult.IFailure<T | null, IAutoMovieMotionProp.IError<Cause>>;
+    IAutoMovieResult<T | null, IAutoMovieMotionProp.IError<Cause>>;
 
   /** Failed capture, release, or floor contact in a prepared fracture. */
   export type FractureFallCause = "source" | "floor" | "span"

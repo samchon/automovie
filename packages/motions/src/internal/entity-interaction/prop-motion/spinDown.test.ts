@@ -9,6 +9,7 @@ describe("spinDown", () => {
   test("binds the settling disc to the entity on the film clock, cueing flat", () => {
     const result = spinDown({ entity: ENTITY, motion: MOTION });
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     const plan: IAutoMovieMotionEntityPlan<"body"> = result.value;
     assert.equal(plan.entity, ENTITY);
     assert.equal(plan.start, 7);

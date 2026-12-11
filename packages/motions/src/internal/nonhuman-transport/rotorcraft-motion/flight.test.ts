@@ -54,6 +54,7 @@ describe("entity rotorcraft flight", () => {
     if (!prepared.success) throw new Error(prepared.errors[0]?.fix);
     const flight = rotorcraftFlight(props);
     if (!flight.success) throw new Error(flight.errors[0]?.fix);
+    assert.ok(prepared.value !== null && flight.value !== null);
     const plan = flight.value;
     equals(
       "hover cue names",
@@ -103,6 +104,7 @@ describe("entity rotorcraft flight", () => {
       },
     });
     if (!rising.success) throw new Error(rising.errors[0]?.fix);
+    assert.ok(rising.value !== null);
     const middle = rising.value.instants[1];
     predicate(
       "an intermediate local waypoint cues its film-time root pose",

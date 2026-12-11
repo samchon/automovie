@@ -56,7 +56,9 @@ describe("fractureSeparate", () => {
     if (!short.success) {
       assert.equal(short.errors[0]!.cause, "velocity-count");
       assert.equal(short.errors[0]!.axis, "velocities.length");
-      assert.equal(short.value, 1);
+      assert.equal(short.errors[0]!.value, 1);
+      assert.ok(short.value !== null);
+      assert.equal(short.value.end, split.instant.time);
       assert.deepEqual(
         [short.errors[0]!.feasible?.kind === "range" ? short.errors[0]!.feasible.minimum : undefined, short.errors[0]!.feasible?.kind === "range" ? short.errors[0]!.feasible.maximum : undefined],
         [2, 2],
@@ -138,12 +140,14 @@ function fractured(rotation: IAutoMovieQuaternion): AutoMovieMotionProp.IFractur
     geometry: { corners, sites: [{ x: 5 / 8, y: 1 / 2, z: 1 / 2 }, { x: 1 / 8, y: 1 / 2, z: 1 / 2 }] },
   });
   if (!split.success) throw new Error(split.errors[0]!.fix);
+  assert.ok(split.value !== null);
   return split.value;
 }
 
 /** The plan of an admitted separation. */
 function admitted(result: ReturnType<typeof fractureSeparate>): AutoMovieMotionProp.IFractureSeparationPlan {
   if (!result.success) throw new Error(result.errors[0]!.fix);
+  assert.ok(result.value !== null);
   return result.value;
 }
 

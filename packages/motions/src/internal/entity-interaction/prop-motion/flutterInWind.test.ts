@@ -14,6 +14,7 @@ describe("flutterInWind", () => {
       const reference = flutter({ entity: ENTITY, motion: { ...MOTION, wind: (): IAutoMovieVector3 => ({ ...mean }) } });
       if (!result.success) throw new Error(result.errors[0]!.fix);
       if (!reference.success) throw new Error(reference.errors[0]!.fix);
+      assert.ok(result.value !== null && reference.value !== null);
       const plan = result.value;
       assert.equal(plan.entity, ENTITY);
       assert.equal(plan.start, 9);

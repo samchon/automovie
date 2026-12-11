@@ -9,6 +9,7 @@ describe("slide", () => {
   test("binds the sliding object to the entity on the film clock, cueing rest", () => {
     const result = slide({ entity: ENTITY, motion: MOTION });
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     const plan: IAutoMovieMotionEntityPlan<"body"> = result.value;
     assert.equal(plan.entity, ENTITY);
     assert.equal(plan.start, 5);

@@ -17,10 +17,11 @@ export function orbitFromState<Link extends string>(
   const elements: ReturnType<typeof readElements> = readElements(state);
   if (!elements.success)
     return {
-      ...elements, errors: elements.errors.map((error) => ({
+      ...elements, value: null, errors: elements.errors.map((error) => ({
         ...error, location: { subject: entity.id, filmTime: epoch, point: state.position, ...error.location },
       })),
     };
+  if (elements.value === null) return { ...elements, value: null };
   const course = orbit({ entity, course: { epoch, mu, elements: elements.value } });
   return { ...course, warnings: [...(elements.warnings ?? []), ...(course.warnings ?? [])] };
 }

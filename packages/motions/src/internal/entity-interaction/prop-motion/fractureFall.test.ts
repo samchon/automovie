@@ -109,12 +109,14 @@ function fractured(rotation: IAutoMovieQuaternion): AutoMovieMotionProp.IFractur
     geometry: { corners, sites: [{ x: 5 / 8, y: 1 / 2, z: 1 / 2 }, { x: 1 / 8, y: 1 / 2, z: 1 / 2 }] },
   });
   if (!split.success) throw new Error(split.errors[0]!.fix);
+  assert.ok(split.value !== null);
   return split.value;
 }
 
 /** The plan of an admitted fall. */
 function admitted(result: ReturnType<typeof fractureFall>): AutoMovieMotionProp.IFractureFallPlan {
   if (!result.success) throw new Error(result.errors[0]!.fix);
+  assert.ok(result.value !== null);
   return result.value;
 }
 

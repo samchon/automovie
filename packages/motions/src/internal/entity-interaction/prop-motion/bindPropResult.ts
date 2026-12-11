@@ -10,9 +10,7 @@ import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 export function bindPropResult<Link extends string, Cause extends string>(
   entity: IAutoMovieEntity<Link>,
   act: string,
-  motion:
-    | IAutoMovieResult.ISuccess<IAutoMovieEngineMotionPlan, IAutoMovieEngineKernelError<Cause>>
-    | IAutoMovieResult.IFailure<IAutoMovieEngineMotionPlan | null, IAutoMovieEngineKernelError<Cause>>,
+  motion: IAutoMovieResult<IAutoMovieEngineMotionPlan | null, IAutoMovieEngineKernelError<Cause>>,
   time: number,
   origin: IAutoMovieError.ILocation,
   placement?: IAutoMovieRigidTransform,
@@ -21,12 +19,12 @@ export function bindPropResult<Link extends string, Cause extends string>(
     describePropMotionFinding(entity.id, act, warning.cause, warning, origin, "warning"),
   );
   const notices = warnings === undefined ? {} : { warnings };
-  if (motion.success)
-    return { ...bindEntityRootMotion(entity, motion.value), ...notices };
+  const value = motion.value !== null ? bindEntityRootMotion(entity, motion.value).value
+    : placement === undefined ? null : holdEntityPlan(entity, placement, time);
+  if (motion.success) return { success: true, value, ...notices };
   return {
     success: false,
-    value: motion.value !== null ? bindEntityRootMotion(entity, motion.value).value
-      : placement === undefined ? null : holdEntityPlan(entity, placement, time),
+    value,
     errors: motion.errors.map((error) => describePropMotionFinding(entity.id, act, error.cause, error, origin)),
     ...notices,
   };

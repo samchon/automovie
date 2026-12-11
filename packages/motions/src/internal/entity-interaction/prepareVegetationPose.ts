@@ -155,11 +155,12 @@ export function prepareVegetationPose<Link extends string>(
   const field: ReturnType<typeof AutoMovieEngineWind.prepare> =
     AutoMovieEngineWind.prepare(wind);
   if (!field.success)
-    return {
-      success: false,
-      value: holdEntityPlan(entity, placement, start),
-      errors: [...errors, ...field.errors.map((error) => describePropMotionFinding(entity.id, act, error.cause, error, { filmTime: start, point: root.position }))],
-    };
+    errors.push(...field.errors.map((error) =>
+      describePropMotionFinding(entity.id, act, error.cause, error, { filmTime: start, point: root.position })));
+  if (field.value === null) {
+    const value = holdEntityPlan(entity, placement, start);
+    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  }
   const travels: ITravel<Link>[] = [];
   for (const { link, branch, projection, path } of world) {
     const bend: ReturnType<typeof AutoMovieEngineWind.sway> =
@@ -170,9 +171,9 @@ export function prepareVegetationPose<Link extends string>(
         errors.push(describePropMotionFinding(entity.id, act, error.cause,
           { ...error, axis, path: `$input.${axis}` }, { filmTime: start, point: branch.base }));
       }
-      continue;
     }
-    const sway: (t: number) => AutoMovieEngineWind.IBend = bend.value;
+    const sway = bend.value;
+    if (sway === null) continue;
     travels.push({
       link,
       angle: (t: number): number => {

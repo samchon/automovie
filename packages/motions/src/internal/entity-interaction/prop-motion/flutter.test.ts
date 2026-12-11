@@ -9,6 +9,7 @@ describe("flutter", () => {
   test("binds the falling sheet to the entity on the film clock, cueing its landing", () => {
     const result = flutter({ entity: ENTITY, motion: MOTION });
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     const plan: IAutoMovieMotionEntityPlan<"body"> = result.value;
     assert.equal(plan.entity, ENTITY);
     assert.equal(plan.start, 9);

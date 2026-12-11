@@ -46,9 +46,7 @@ export namespace AutoMovieMotionRotorcraft {
   }
 
   /** The entity pose plan, including available playback alongside a refusal. */
-  export type IResult<Link extends string> =
-    | IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, IError>
-    | IAutoMovieResult.IFailure<IAutoMovieMotionEntityPlan<Link> | null, IError>;
+  export type IResult<Link extends string> = IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IError>;
 
   /** Findings from the flight kernel or the displayed blade binding. */
   export type IError =

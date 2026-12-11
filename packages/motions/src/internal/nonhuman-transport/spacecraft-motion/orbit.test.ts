@@ -388,6 +388,7 @@ describe("entity spacecraft plans", () => {
     result: AutoMovieMotionSpacecraft.IResult<"hull">,
   ): IAutoMovieMotionEntityPlan<"hull"> {
     if (!result.success) throw new Error(result.errors[0]?.fix);
+    assert.ok(result.value !== null);
     return result.value;
   }
 });
