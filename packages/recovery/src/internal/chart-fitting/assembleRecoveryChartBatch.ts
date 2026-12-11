@@ -62,7 +62,7 @@ export function* assembleRecoveryChartBatch(
             chart: null,
             fit: null,
             sharedBoundaryQualified: false,
-            networkMaximumPointChangeMm: 0,
+            networkMaximumPointChangeMm: null,
             diagnostics: network.diagnostics,
           },
           errors: [
@@ -97,6 +97,7 @@ export function* assembleRecoveryChartBatch(
       yield {
         success: true,
         value: {
+          type: "fitted",
           name: chart.name,
           chart: {
             ...chart,

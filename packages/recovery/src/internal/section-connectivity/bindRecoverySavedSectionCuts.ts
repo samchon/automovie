@@ -2,8 +2,6 @@ import type {
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySourceLineage,
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -16,7 +14,7 @@ import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceS
 export function bindRecoverySavedSectionCuts(
   input: IAutoMovieRecoverySavedSectionCutsBinding.IInput,
 ): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError> {
+  function refuse(reason: string): IAutoMovieRecoverySavedSectionCutsBinding.IResult {
     return {
       success: false,
       value: null,

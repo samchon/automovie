@@ -121,6 +121,8 @@ export function publishRecoveryAtlasObservation(
       continue;
     }
     const { fit, chart, name, sharedBoundaryQualified } = result.value;
+    if (fit === null || chart === null)
+      throw new Error("A fitted chart result omitted its chart or fit");
     fittedCharts.push({
       name,
       controlsMm: fit.controlsMm,
@@ -228,7 +230,7 @@ export function publishRecoveryAtlasObservation(
     });
     observe?.({
       phase: "common-network-chart-fit",
-      chart: result.name,
+      chart: name,
       representedCharts: charts.length,
       pendingCharts: pending.length,
       rows: fit.areaObservation.rows,

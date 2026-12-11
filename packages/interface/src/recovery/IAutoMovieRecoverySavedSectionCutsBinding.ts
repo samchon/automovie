@@ -38,7 +38,8 @@ export namespace IAutoMovieRecoverySavedSectionCutsBinding {
    * Result of the operation: Compare a complete saved lineage population with
    * one fresh raw section cut.
    */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IAutoMovieRecoverySlabs["sections"][number], IAutoMovieRecoveryError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError>;
+  export type IResult = IAutoMovieResult<
+    IAutoMovieRecoverySlabs["sections"][number] | null,
+    IAutoMovieRecoveryError
+  >;
 }

@@ -149,7 +149,8 @@ export function observeRecoverySlabs(
           checkpoint,
         });
       if (!bound.success)
-        return { ...bound, operator, type: "refused" };
+        return { ...bound, value: null, operator, type: "refused" };
+      if (bound.value === null) throw new Error("Saved section binding produced no section.");
       sections.push(bound.value);
       progress(
         "source-slab-cuts",

@@ -57,65 +57,30 @@ export namespace IAutoMovieRecoveryChartBatch {
   }
 
   /** The boundary and fit stage reached by one selected chart. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IFitted, IAutoMovieRecoveryError>
-    | IAutoMovieResult.IFailure<
-        INetworkRefused | IFitRefused,
-        IAutoMovieRecoveryError
-      >;
+  export type IResult = IAutoMovieResult<IValue, IAutoMovieRecoveryError>;
 
-  /** Registered chart with its computed fit. */
-  export interface IFitted extends IBoundaryEvidence {
-    /** Chart with refined boundary chords and physical vertex keys. */
-    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
+  /** The chart, fit and boundary measurements available for one input chart. */
+  export interface IValue {
+    /** The stage reached for this chart. */
+    type: "fitted" | "chart-fit-refused" | "boundary-network-refused";
 
-    /** Fit with its own qualification, independent of the boundary network. */
-    fit: IAutoMovieRecoveryChartSurface.IFitResult;
-  }
-
-  /** Registered chart whose local map or fit refused. */
-  export interface IFitRefused extends IBoundaryEvidence {
-    /** The local map or fit stopped. */
-    type: "chart-fit-refused";
-
-    /** Network chart before local chord refinement. */
-    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number];
-
-    /** Fitting did not produce a value. */
-    fit: null;
-  }
-
-  /** Chart that could not bind to a boundary network. */
-  export interface INetworkRefused extends IBoundaryEvidence {
-    /** The boundary network stopped before a chart was admitted. */
-    type: "boundary-network-refused";
-
-    /** No chart was registered. */
-    chart: null;
-
-    /** Fitting did not start. */
-    fit: null;
-
-    /** The shared network failed. */
-    sharedBoundaryQualified: false;
-
-    /** No displacement was measured for the refused chart. */
-    networkMaximumPointChangeMm: 0;
-  }
-
-  /** Boundary evidence retained alongside each chart outcome. */
-  export interface IBoundaryEvidence {
     /** Stable chart name supplied by the caller. */
     name: string;
+
+    /** Registered chart, or null if boundary registration produced none. */
+    chart: IAutoMovieRecoveryChartBoundaryNetwork.IResult["charts"][number] | null;
+
+    /** Computed fit with its own qualification, or null if fitting produced none. */
+    fit: IAutoMovieRecoveryChartSurface.IFitResult | null;
 
     /** Whether the shared boundary network succeeded for the selected batch. */
     sharedBoundaryQualified: boolean;
 
     /**
      * Largest measured displacement in the current boundary network, in
-     * millimetres.
+     * millimetres, or null if no boundary network was available for this chart.
      */
-    networkMaximumPointChangeMm: number;
+    networkMaximumPointChangeMm: number | null;
 
     /** Shared boundary diagnostics observed as the batch is consumed. */
     diagnostics: string[];

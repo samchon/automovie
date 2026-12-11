@@ -58,12 +58,7 @@ describe("assembleRecoveryChartBatch", (): void => {
       [valid, fitRefused, networkRefused, independent].map(
         (
           result: IAutoMovieRecoveryChartBatch.IResult | undefined,
-        ): string | undefined =>
-          result === undefined
-            ? undefined
-            : result.success
-              ? "fitted"
-              : result.value.type,
+        ): string | undefined => result?.value.type,
       ),
       ["fitted", "chart-fit-refused", "boundary-network-refused", "fitted"],
       "geometric and admission witnesses reach distinct states",
@@ -71,6 +66,7 @@ describe("assembleRecoveryChartBatch", (): void => {
     assert.equal(
       valid?.success === true &&
         valid.value.sharedBoundaryQualified &&
+        valid.value.fit !== null &&
         valid.value.fit.patches.length > 0 &&
         nclose(valid.value.fit.areaObservation.sourceAreaMm2 ?? NaN, 16),
       true,
@@ -79,7 +75,7 @@ describe("assembleRecoveryChartBatch", (): void => {
     assert.equal(
       fitRefused?.success === false &&
         fitRefused.value.type === "chart-fit-refused" &&
-        fitRefused.value.chart.name === square.name &&
+        fitRefused.value.chart?.name === square.name &&
         fitRefused.value.fit === null &&
         fitRefused.value.sharedBoundaryQualified &&
         fitRefused.errors[0]?.reason.startsWith("chart-map-or-fit: "),
@@ -91,10 +87,12 @@ describe("assembleRecoveryChartBatch", (): void => {
         networkRefused.value.type === "boundary-network-refused" &&
         networkRefused.value.chart === null &&
         networkRefused.value.fit === null &&
+        networkRefused.value.networkMaximumPointChangeMm === null &&
         !networkRefused.value.sharedBoundaryQualified &&
         networkRefused.errors[0]?.reason.startsWith("boundary-network: ") &&
         independent?.success === true &&
         !independent.value.sharedBoundaryQualified &&
+        independent.value.fit !== null &&
         independent.value.fit.patches.length > 0,
       true,
       "network refusal and an independently fitted sibling preserve their evidence",

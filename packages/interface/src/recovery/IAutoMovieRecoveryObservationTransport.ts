@@ -6,15 +6,16 @@ import type {
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
 
-/** Closed admitted or refused outcomes of geometric observation-chart transport. */
-export type IAutoMovieRecoveryObservationTransport =
-  | IAutoMovieResult.ISuccess<IAutoMovieRecoveryObservationTransport.ITransported, IAutoMovieRecoveryError>
-  | IAutoMovieResult.IFailure<IAutoMovieRecoveryObservationTransport.IUntransported, IAutoMovieRecoveryError>;
+/** Geometric observation-chart transport, with null when no row was produced. */
+export type IAutoMovieRecoveryObservationTransport = IAutoMovieResult<
+  IAutoMovieRecoveryObservationTransport.IValue | null,
+  IAutoMovieRecoveryError
+>;
 
-/** Chart transport data for the admitted and refused cases. */
+/** Data measured by geometric observation-chart transport. */
 export namespace IAutoMovieRecoveryObservationTransport {
   /** Admitted identity-ordered geometric transport. */
-  export interface ITransported {
+  export interface IValue {
     /** Output row in the retained canonical phase. */
     row: IAutoMovieRecoveryTransportedObservationRow;
 
@@ -41,11 +42,5 @@ export namespace IAutoMovieRecoveryObservationTransport {
 
     /** This operation observes no longitudinal source guide. */
     sourceGuideQualified: false;
-  }
-
-  /** A refusal leaves the source path with its caller. */
-  export interface IUntransported {
-    /** The original observations remain with the caller. */
-    originalPathRetainedByCaller: true;
   }
 }

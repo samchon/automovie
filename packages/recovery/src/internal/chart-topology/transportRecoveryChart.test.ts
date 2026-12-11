@@ -23,13 +23,14 @@ describe("transportRecoveryChart", (): void => {
   }
   function transported(
     result: IAutoMovieRecoveryObservationTransport,
-  ): IAutoMovieRecoveryObservationTransport.ITransported {
+  ): IAutoMovieRecoveryObservationTransport.IValue {
     assert.ok(result.success, result.success ? "" : result.errors.map(({ reason }) => reason).join("; "));
+    assert.ok(result.value !== null);
     return result.value;
   }
   function refusal(result: IAutoMovieRecoveryObservationTransport): string {
     assert.ok(!result.success);
-    assert.equal(result.value.originalPathRetainedByCaller, true);
+    assert.equal(result.value, null);
     return result.errors[0]!.reason;
   }
 

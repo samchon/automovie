@@ -7,8 +7,6 @@ import type {
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryObservationTangents,
   IAutoMovieRecoveryObservationTransport,
-  IAutoMovieRecoveryError,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { recoveryFinding } from "../operation-results/recoveryFinding";
@@ -24,13 +22,10 @@ export function transportRecoveryChart(
 ): IAutoMovieRecoveryObservationTransport {
   function refuse(
     reason: string,
-  ): IAutoMovieResult.IFailure<
-    IAutoMovieRecoveryObservationTransport.IUntransported,
-    IAutoMovieRecoveryError
-  > {
+  ): IAutoMovieRecoveryObservationTransport {
     return {
       success: false,
-      value: { originalPathRetainedByCaller: true },
+      value: null,
       errors: [recoveryFinding("transportChart", "chart-transport", reason)],
     };
   }
@@ -297,7 +292,7 @@ export function transportRecoveryChart(
     (entry: IAutoMovieRecoveryObservationEntry): number => entry.phase,
   );
   phase.push(1);
-  const value: IAutoMovieRecoveryObservationTransport.ITransported = {
+  const value: IAutoMovieRecoveryObservationTransport.IValue = {
     row: {
       name: current.name,
       pointsMm: entries.map(

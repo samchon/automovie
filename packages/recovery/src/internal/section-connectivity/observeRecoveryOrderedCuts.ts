@@ -132,6 +132,8 @@ export function observeRecoveryOrderedCuts(
       });
     if (!bound.success)
       throw new Error(bound.errors.map(({ reason }): string => reason).join("; "));
+    const section = bound.value;
+    if (section === null) throw new Error("Saved section binding produced no section.");
     const contours: IAutoMovieRecoveryOrderedContour[] = raw.map(
       (
         c: (typeof raw)[number],
@@ -175,7 +177,7 @@ export function observeRecoveryOrderedCuts(
           },
         );
         const lineage: IAutoMovieRecoverySourceLineage =
-          bound.value.sourceLineage[contourIndex]!;
+          section.sourceLineage[contourIndex]!;
         return {
           contourIndex,
           closed: c.closed,

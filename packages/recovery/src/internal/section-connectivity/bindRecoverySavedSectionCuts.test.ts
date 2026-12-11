@@ -59,7 +59,7 @@ describe("bindRecoverySavedSectionCuts", (): void => {
 
   test("binds the saved closed loop to the fresh cut's face support", (): void => {
     const result = bind([closed]);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const [lineage] = result.value.sourceLineage;
     assert.ok(lineage !== undefined);
     assert.deepEqual(
@@ -75,7 +75,7 @@ describe("bindRecoverySavedSectionCuts", (): void => {
 
   test("leaves a failed publication's closure uncompared", (): void => {
     const result = bind([{ ...closed, publication: { success: false, type: "failed", diagnostic: "fit refused" } }]);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.equal(result.value.rawContours[0]?.savedClosureCompared, false);
   });
 
