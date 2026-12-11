@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -20,29 +19,31 @@ export function prepareHumanPercussionStroke(
   prop: string,
   site: "edge" | "head",
   axis: "cymbal" | "drum",
-): IAutoMovieMotionHumanPrepared {
-  const { phases, arm }: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan =
-    AutoMovieMotionHumanInstrumentStroke.stickStroke(context, {
-      hand,
-      stick,
-      prop,
-      site,
-      axis,
-      height: PERCUSSION_STROKE_HEIGHT,
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke(context, {
+    hand,
+    stick,
+    prop,
+    site,
+    axis,
+    height: PERCUSSION_STROKE_HEIGHT,
+  });
+  if (!stroke.success && stroke.value === null) return { ...stroke, value: null };
+  const { phases } = stroke.value;
+  const custody = AutoMovieMotionHumanCustody.prepareCarry(context, {
+    phases,
+    prop: stick,
+    sides: [hand],
+    start: "start",
+    end: "end",
+  });
+  const arm = stroke.success
+    ? { ...stroke, value: stroke.value.arm }
+    : { ...stroke, value: null };
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      arm,
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: stick,
-        sides: [hand],
-        start: "start",
-        end: "end",
-      }),
-    ],
+    parts: arm.success ? [arm, custody] : [custody, arm],
     decisive: "contact1",
   });
 }

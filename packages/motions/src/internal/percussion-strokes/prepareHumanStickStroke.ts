@@ -2,12 +2,13 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
@@ -17,10 +18,13 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
  * Fit the permitted stick stroke against the level instrument surface.
@@ -30,29 +34,31 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareHumanStickStroke(
   context: IAutoMovieMotionHumanActionContext,
   { hand, stick, prop, site, axis, height: range }: AutoMovieMotionHumanInstrumentStroke.IStickStroke,
-): AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan {
-  AutoMovieMotionHumanEntry.held(context, {
+): IAutoMovieResult<
+  AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan,
+  IAutoMovieMotionError,
+  Pick<AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan, "phases"> | null
+> {
+  const grip = admitHumanEntryHeld(context, {
     prop: stick,
     side: hand,
     axis: "stick",
   });
-  requireHumanObjectCheck(
-    AutoMovieMotionHumanObject.check(context, {
-      prop: stick,
-      sites: ["grip", "face"],
-    }),
-    "stick",
-  );
-  requireHumanObjectCheck(
-    AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" }),
-    axis,
-  );
-  AutoMovieMotionHumanObject.site(context, {
+  if (!grip.success) return grip;
+  const stickCheck = AutoMovieMotionHumanObject.check(context, {
+    prop: stick,
+    sites: ["grip", "face"],
+  });
+  if (!stickCheck.success) return atInput(stickCheck, "stick");
+  const fixture = AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" });
+  if (!fixture.success) return atInput(fixture, axis);
+  const admittedSite = readHumanValidation(context, () => AutoMovieMotionHumanObject.site(context, {
     prop,
     site,
     axis,
     kinds: ["surface"],
-  });
+  }));
+  if (!admittedSite.success) return admittedSite;
   const surface: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -60,21 +66,20 @@ export function prepareHumanStickStroke(
     })(0),
   };
   if (!AutoMovieMotionHumanFrame.prepareLevel(context, { target: surface })(0))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "affordance",
       axis,
       value: prop,
       reason: `the ${site} must face up at the start of the stroke`,
       fix: `stage the ${axis} with its ${site} level`,
-    });
+    }]);
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range });
-  const clearance: number = HumanMotionBound.above(
-    "height",
-    height.value,
-    0,
-    "m",
-  );
+  const admittedHeight = admitHumanNumericRange("height", height.value, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+  });
+  if (!admittedHeight.success) return humanValidationFailure(context, admittedHeight.errors);
+  const clearance: number = admittedHeight.value;
   const raised: IAutoMovieMotionFrameTargetOffset = {
     type: "offset",
     of: surface,
@@ -88,49 +93,72 @@ export function prepareHumanStickStroke(
     prop: stick,
     site: "face",
   };
-  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const measured = readHumanValidation(context, () => AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: hand === "left" ? "leftArm" : "rightArm",
     side: hand,
     target: raised,
     effector: face,
-  })(0).travel;
-  const phases: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan["phases"] =
-    AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "raise",
-          length: { type: "transport", reach: travel },
-          event: false,
-        },
-        { name: "ready", length: { type: "transport", reach: clearance } },
-        { name: "contact1", length: { type: "transport", reach: clearance } },
-        { name: "recover", length: { type: "transport", reach: travel } },
-      ],
-    });
-  return {
-    phases: { ...phases, uses: [height.use, ...(phases.uses ?? [])] },
-    arm: AutoMovieMotionHumanReach.arm(context, {
-      phases,
-      side: hand,
-      stages: [
-        {
-          type: "goal",
-          start: "ready",
-          goal: { effector: face, target: raised, align: "contact" },
-        },
-        {
-          type: "goal",
-          start: "contact1",
-          touch: true,
-          goal: { effector: face, target: surface, align: "contact" },
-        },
-        {
-          type: "goal",
-          start: "recover",
-          goal: { effector: face, target: raised, align: "contact" },
-        },
-      ],
-      back: "end",
-    }),
+  })(0));
+  if (!measured.success) return measured;
+  const travel: number = measured.value.travel;
+  const clock = AutoMovieMotionHumanPhases.sequenceResult(context, {
+    phases: [
+      {
+        name: "raise",
+        length: { type: "transport", reach: travel },
+        event: false,
+      },
+      { name: "ready", length: { type: "transport", reach: clearance } },
+      { name: "contact1", length: { type: "transport", reach: clearance } },
+      { name: "recover", length: { type: "transport", reach: travel } },
+    ],
+  });
+  if (!clock.success) return clock;
+  const phases: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan["phases"] = {
+    ...clock.value,
+    uses: [height.use, ...(clock.value.uses ?? [])],
   };
+  const arm = AutoMovieMotionHumanReach.prepareArm(context, {
+    phases: clock.value,
+    side: hand,
+    stages: [
+      {
+        type: "goal",
+        start: "ready",
+        goal: { effector: face, target: raised, align: "contact" },
+      },
+      {
+        type: "goal",
+        start: "contact1",
+        touch: true,
+        goal: { effector: face, target: surface, align: "contact" },
+      },
+      {
+        type: "goal",
+        start: "recover",
+        goal: { effector: face, target: raised, align: "contact" },
+      },
+    ],
+    back: "end",
+  });
+  if (!arm.success) return { ...arm, value: { phases } };
+  return {
+    ...arm,
+    value: { phases, arm: joinHumanParts([...arm.value.base, arm.value.part]) },
+  };
+
+  function atInput(
+    checked: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+    input: string,
+  ): typeof checked {
+    if (checked.errors.some((error) => error.path === "prop"))
+      requireHumanValidation(checked, input, "prop");
+    return {
+      ...checked,
+      errors: checked.errors.map((error) => {
+        const path: string = checked.errors.length > 1 ? `${input}.${error.path}` : input;
+        return { ...error, axis: path, path, source: error.source ?? error };
+      }),
+    };
+  }
 }

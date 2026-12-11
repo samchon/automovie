@@ -32,13 +32,12 @@ import {
   AutoMovieMotionHumanPercussion,
   AutoMovieMotionHumanPosture,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("percussion full stroke plan", () => {
   /** One stock instrument and the public template that strikes its surface. */
@@ -49,7 +48,7 @@ describe("percussion full stroke plan", () => {
     prepare(
       context: IAutoMovieMotionHumanActionContext,
       hand: AutoMovieHumanSide,
-    ): IAutoMovieMotionHumanPrepared;
+    ): ReturnType<typeof AutoMovieMotionHumanPercussion.cymbalStrike>;
   }
 
   /**
@@ -168,10 +167,10 @@ describe("percussion full stroke plan", () => {
             props: [{ ...stick, frame: stickFrame }, prop],
           },
         );
-      const prepared: IAutoMovieMotionHumanPrepared = prepare(
+      const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(
         context(instrument),
         "right",
-      );
+      ));
       const cues: readonly IAutoMovieMotionEvent[] = prepared.events.filter(
         ({ name }) => name === "ready" || name === "contact1" || name === "recover",
       );
@@ -224,11 +223,13 @@ describe("percussion full stroke plan", () => {
         ["portable instrument", { ...instrument, fixed: false }, "right", axis],
         ["wrong hand", instrument, "left", "stick"],
       ] as const) {
-        const refusal: HumanMotionAbort | null = captureRefusal(
-          isHumanMotionAbort,
-          () => prepare(context(prop), hand),
+        const refused = prepare(context(prop), hand);
+        assert.equal(refused.success, false, `${axis} refuses ${label}`);
+        assert.deepStrictEqual(
+          [refused.errors[0]?.kind, refused.errors[0]?.axis],
+          ["affordance", refusalAxis],
+          `${axis} locates ${label}`,
         );
-        assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["affordance", refusalAxis], `${axis} refuses ${label}`);
       }
     }
   });

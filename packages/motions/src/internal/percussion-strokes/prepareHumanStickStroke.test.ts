@@ -18,7 +18,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 const IDENTITY: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -75,7 +75,7 @@ function fixedHeight(metres: number): IAutoMovieMotionHumanVariation.IRange {
 }
 
 test("delivers and rebounds over equal clearances, and raises and recovers over equal travels", async () => {
-  const { phases } = stroke(await stage());
+  const { phases } = requireMotionValue(stroke(await stage()));
   const ready: number = phases.time("ready");
   const contact: number = phases.time("contact1");
   const recover: number = phases.time("recover");
@@ -88,7 +88,7 @@ test("delivers and rebounds over equal clearances, and raises and recovers over 
 test("lengthens the strike spans for a higher stroke", async () => {
   const context = await stage();
   const span = (metres: number): number => {
-    const { phases } = stroke(context, "right", fixedHeight(metres));
+    const { phases } = requireMotionValue(stroke(context, "right", fixedHeight(metres)));
     return phases.time("contact1") - phases.time("ready");
   };
   assert.ok(span(0.15) < span(0.3));
@@ -96,14 +96,14 @@ test("lengthens the strike spans for a higher stroke", async () => {
 
 test("refuses a non-positive height, the free hand, a tilted head and a portable drum", async () => {
   const context = await stage();
-  const axis =
-    (name: string) =>
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) && error.axis === name;
-  assert.throws(() => stroke(context, "right", fixedHeight(0)), axis("height"));
-  assert.throws(() => stroke(context, "left"), axis("stick"));
+  const assertAxis = (result: ReturnType<typeof stroke>, name: string): void => {
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((error) => error.axis === name));
+  };
+  assertAxis(stroke(context, "right", fixedHeight(0)), "height");
+  assertAxis(stroke(context, "left"), "stick");
   const tilted = await stage({ tilt: 30 });
-  assert.throws(() => stroke(tilted), axis("drum"));
+  assertAxis(stroke(tilted), "drum");
   const portable = await stage({ fixed: false });
-  assert.throws(() => stroke(portable), axis("drum"));
+  assertAxis(stroke(portable), "drum");
 });

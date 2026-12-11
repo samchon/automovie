@@ -185,14 +185,15 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * `recover`. Each paired leg uses the same measured travel for its phase
    * length.
    *
-   * @throws {Error} For a missing grip or site, a
-   *   portable or nonlevel surface, nonpositive height, or an infeasible arm key.
+   * @returns The stroke or findings for a missing grip or site, a portable or
+   *   nonlevel surface, nonpositive height, or an infeasible arm key. An arm
+   *   fitting failure retains the clock for the existing grip.
    * @see https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf
    */
   export function stickStroke(
     context: IAutoMovieMotionHumanActionContext,
     props: IStickStroke,
-  ): IStickStrokePlan {
+  ): ReturnType<typeof prepareHumanStickStroke> {
     return prepareHumanStickStroke(context, props);
   }
 }
