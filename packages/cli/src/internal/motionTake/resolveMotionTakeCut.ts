@@ -35,6 +35,8 @@ export function resolveMotionTakeCut(
     throw new Error(
       `take-anchor: edit was refused ${JSON.stringify(cut.errors)}`,
     );
+  if (cut.value === null)
+    throw new Error("take-anchor: edit has no admitted cut sequence");
   const { sequence } = cut.value;
   const prepared: ReturnType<
     typeof AutoMovieEnginePlayback.preparePlaybackTimeline
