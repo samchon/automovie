@@ -31,7 +31,6 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../../authoring/AutoMovieMotionHumanRepeat";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
@@ -46,6 +45,7 @@ import { gripped } from "./gripped";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The touch's act: the phases, the entered base and the touching arms.
@@ -63,7 +63,7 @@ export function act(
     p.tracking !== undefined &&
     (p.target.kind !== "prop" || p.other !== undefined || p.prop !== undefined)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "tracking",
       value: p.tracking,
@@ -71,7 +71,7 @@ export function act(
       fix: "name a prop target and one bare hand or omit tracking",
     });
   if (p.clear !== undefined && p.clear <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "clear",
       value: p.clear,
@@ -88,7 +88,7 @@ export function act(
     p.hold === undefined ? drawn(context, kind, "hold", still ? 1.2 : 0.4) : { value: p.hold };
   const hold: number = dwell.value;
   if (!Number.isInteger(count) || count < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: count,
@@ -96,7 +96,7 @@ export function act(
       fix: "give a whole count of 1 or more",
     });
   if (hold < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "hold",
       value: hold,
@@ -144,7 +144,7 @@ export function act(
       ? undefined
       : AutoMovieMotionHumanDominance.hand(context);
   if (freeHand !== undefined && (p.hand ?? heldSide) === ownArm)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "hand",
       value: ownArm,

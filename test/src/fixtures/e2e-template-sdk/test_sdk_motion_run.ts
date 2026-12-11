@@ -29,7 +29,7 @@ import { sdkBody } from "./internal/sdkBody";
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
  * 3. A stand with a sway of -0.01 m is refused by the performance with an
- *    `AutoMovieMotionHumanRefusal` from the installed class, naming its kind,
+ *    `IAutoMovieMotionError` returned from preparation, naming its kind,
  *    axis and fix.
  */
 export function test_sdk_motion_run(): void {

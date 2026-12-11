@@ -32,7 +32,6 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
 import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
@@ -76,6 +75,7 @@ import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -185,7 +185,7 @@ export function planCatchObject(
     AutoMovieEngineVector3.subtract(meet, shoulders),
   );
   if (distance > arm + m.hand + m.shoulderHalfWidth)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: context.params.partner,
@@ -379,7 +379,7 @@ export function planCatchObject(
       side,
     )(radius);
     if (support === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "ball",
         value: context.params.ball,

@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IWalkStepsFootprintsHeading } from "../../walk-footprints/IWalkStepsFootprintsHeading";
 import { prepareWalkTurn } from "../../walk-footprints/prepareWalkTurn";
 import { unwrap } from "./unwrap";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The heading faced at a floor point, nearest the starting heading.
@@ -20,7 +20,7 @@ export function prepareFaced(
     if ((facing.keys?.length ?? 0) === 0) return (): number => faced;
     const knots: IWalkStepsFootprintsHeading[] = [{ time: 0, yaw: faced }];
     for (const [i, key] of facing.keys!.entries()) {
-      AutoMovieMotionHumanRefusal.Bound.above(
+      HumanMotionBound.above(
         "facing.keys[" + i + "].time",
         key.time,
         knots.at(-1)!.time,

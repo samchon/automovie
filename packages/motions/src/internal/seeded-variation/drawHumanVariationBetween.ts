@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Draw a bounded quantity evenly between its bounds, once per instance and
@@ -18,7 +18,7 @@ export function drawHumanVariationBetween(
   props: IAutoMovieMotionHumanVariation.IBetween,
 ): IAutoMovieMotionHumanVariation.IQuantified {
   if (!(props.maximum >= props.minimum))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "maximum",
       value: props.maximum,

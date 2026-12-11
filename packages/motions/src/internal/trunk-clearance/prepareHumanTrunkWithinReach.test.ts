@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAu
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTrunkWithinReach } from "./prepareHumanTrunkWithinReach";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanTrunkWithinReach", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -20,14 +20,14 @@ describe("prepareHumanTrunkWithinReach", async () => {
   });
 
   test("refuses an effector a hinge cannot carry, naming the ones it can", () => {
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () => within({ type: "foot", side: "left" } as IAutoMovieMotionHumanEffector, 0.4));
+    const refused = captureRefusal(isHumanMotionAbort, () => within({ type: "foot", side: "left" } as IAutoMovieMotionHumanEffector, 0.4));
     assert.equal(refused?.kind, "parameter");
     assert.equal(refused?.axis, "leans[0].goal.effector");
     assert.deepEqual(refused?.feasible, { kind: "alternatives", values: ["hand", "head", "held", "back", "chest"] });
   });
 
   test("refuses a goal no hinge within the hips' flexion brings into reach", () => {
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () => within({ type: "hand", side: "left" }, 4));
+    const refused = captureRefusal(isHumanMotionAbort, () => within({ type: "hand", side: "left" }, 4));
     assert.equal(refused?.kind, "reach");
     assert.equal(refused?.axis, "leans[0].goal.target");
   });

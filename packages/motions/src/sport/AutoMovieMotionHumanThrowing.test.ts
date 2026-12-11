@@ -35,7 +35,6 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanHousehold,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanThrowing as Throwing,
   AutoMovieMotionHumanVariation,
 } from "../index";
@@ -71,6 +70,8 @@ import {
 import {
   stockCourtBall,
 } from "../internal/test/motions/stockCourtBall";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 const RADIUS: number = 0.085;
 
@@ -857,7 +858,7 @@ describe("throwing release drop", () => {
           contact.support.kind === "prop" &&
           contact.support.subject === "ball",
       );
-    const cue: number = take.time({ of: "drop", event: "dropped" });
+    const cue: number = requireHumanValidation(take.time({ of: "drop", event: "dropped" }));
     assert.ok(grips.some(({ start }): boolean => start < drop.entryTime) &&
         grips.some(
           ({ start, end }): boolean =>
@@ -1028,14 +1029,14 @@ describe("sport throwing template plan", () => {
       },
     ] as const;
     for (const { params, fixture, kind, axis } of cases) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => pass(motionActionContext(body, params, fixture)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
     }
-    const overlay: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const overlay: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         pass({
           ...motionActionContext(body, implied, options),
@@ -1133,8 +1134,8 @@ describe("sport throwing a held prop", () => {
       [{ target, attitude: { kind: "turns" } }, held, "parameter", "attitude"],
     ] as const;
     for (const [params, options, kind, axis] of refusals) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => Throwing.throwObject(motionActionContext(body, params, options)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);

@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
@@ -31,6 +30,7 @@ import type { Goals } from "./Goals";
 import type { IDigitMiss } from "./IDigitMiss";
 import type { IInstrumentDigit } from "./IInstrumentDigit";
 import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the actual fitted tip or pad against its requested contact point. */
 export function prepare(
@@ -128,7 +128,7 @@ export function prepare(
     ): void {
       const [miss] = misses(pose, goals);
       if (miss === undefined) return;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: axis(miss.digit),
         value: miss.distance,

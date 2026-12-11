@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import { meetingMeshKey } from "../test/motions/meetingMeshKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireHumanMeetingMeshBone", () => {
   test("admits a joint the key pose resolves", async () => {
@@ -24,7 +24,7 @@ describe("requireHumanMeetingMeshBone", () => {
     assert.throws(
       () => requireHumanMeetingMeshBone(pose, "leftHand", "contacts[1].b", "follow"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "contacts[1].b" &&
         error.value === "leftHand" &&

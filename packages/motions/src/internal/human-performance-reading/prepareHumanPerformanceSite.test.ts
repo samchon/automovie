@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../index";
 import {
   prepareHumanPerformanceSite,
@@ -18,6 +18,7 @@ import { drivenDoorState } from "../test/motions/drivenDoorState";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { testAffordance } from "../test/motions/testAffordance";
 import { preparedCurve } from "../test/motions/preparedCurve";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * How far a site may stand from its closed form: a quarter turn of a metre, far
@@ -69,7 +70,7 @@ function refused(task: () => unknown, axis: string): boolean {
     return false;
   } catch (error) {
     return (
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.axis === axis &&
       error.kind === "affordance"
     );

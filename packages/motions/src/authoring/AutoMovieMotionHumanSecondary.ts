@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanSecondary {
    * @param props The phases, the chain, the driver, the frequency, the damping
    *   and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @throws {Error} `parameter`, as above.
    */
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *
    * @param options The resting rate and the bouts; a resting adult when absent.
    * @returns The layer, named `breath`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `rate` that is not
+   * @throws {Error} `parameter` on `rate` that is not
    *   positive, on `exertion.level` outside 0 to 1, on `exertion.recovery` that
    *   is not positive and on `exertion.end` before its `start`: give a positive
    *   rate and recovery, a level from 0 to 1 and an end after the start.
@@ -138,7 +138,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *
    * @param displays The displays, in any order.
    * @returns The layer, named `affect`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for a length
+   * @throws {Error} `parameter` on `duration` for a length
    *   the display does not fit in, with the least that fits: lengthen it.
    */
   export function affect(

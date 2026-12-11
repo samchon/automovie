@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -34,6 +33,7 @@ import { heldTip } from "./prepare-human-tool-trace/heldTip";
 import { prepareToolTraceElbow } from "./prepare-human-tool-trace/prepareToolTraceElbow";
 import { prepareToolTracePosition } from "./prepare-human-tool-trace/prepareToolTracePosition";
 import { prepareToolTraceTimes } from "./prepare-human-tool-trace/prepareToolTraceTimes";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a held material point, its distance clock and the arm's keys. */
 export function prepareHumanToolTrace(
@@ -46,7 +46,7 @@ export function prepareHumanToolTrace(
     ((frame.type === "root" || frame.type === "site") &&
       frame.entity === effector.prop)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "frame",
       value: frame,
@@ -54,7 +54,7 @@ export function prepareHumanToolTrace(
       fix: "express the course in the frame of a separate object or in the world",
     });
   if (effector.axis !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector.axis",
       value: effector.axis,
@@ -62,7 +62,7 @@ export function prepareHumanToolTrace(
       fix: "align the tool before the stroke and name just its material point",
     });
   if (props.path.type !== "polyline")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path",
       value: props.path.type,
@@ -84,7 +84,7 @@ export function prepareHumanToolTrace(
   const side: AutoMovieHumanSide = humanStrokeSideOf(context, effector);
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   if (context.body.chains[limb] === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "effector",
       value: effector.prop,

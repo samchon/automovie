@@ -10,8 +10,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanSelfAction } from "./planHumanSelfAction";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The roll's phases: 0.4 s to prepare, one second an orbit, a 0.15 s still
@@ -84,8 +84,8 @@ describe("planHumanSelfAction", () => {
 
   test("refuses a pump count that is not an integer", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => planHumanSelfAction(motionActionContext(body, { kind: "fistPump", count: 0 })),
     );
     assert.equal(refusal?.axis, "count");
@@ -93,8 +93,8 @@ describe("planHumanSelfAction", () => {
 
   test("refuses a count that is not an integer", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => planHumanSelfAction(motionActionContext(body, { kind: "neckRoll", count: 1.5 })),
     );
     assert.equal(refusal?.axis, "count");

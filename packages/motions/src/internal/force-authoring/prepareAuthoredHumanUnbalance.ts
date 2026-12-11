@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanForceExchangeStance } from "../force-exchange/IHumanForceExchangeStance";
 import { prepareHumanForceExchangeEdge } from "../force-exchange/prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangePartner } from "../force-exchange/prepareHumanForceExchangePartner";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
 import { prepareAuthoredHumanPull } from "./prepareAuthoredHumanPull";
 import { solveHumanForceBreakingLoad } from "./solveHumanForceBreakingLoad";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The pull that breaks a partner's base at a declared instant (kuzushi):
@@ -26,7 +26,7 @@ export function prepareAuthoredHumanUnbalance<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "until",
       value: props.end,

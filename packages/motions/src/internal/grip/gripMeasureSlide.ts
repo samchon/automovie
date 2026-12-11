@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Measure a staged slider's remaining stroke to rest or its forward stop.
@@ -27,7 +27,7 @@ export function gripMeasureSlide(
     slider.travel <= 0 ||
     !slider.parts?.length
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: props.axis,
       value: props.site,
@@ -40,7 +40,7 @@ export function gripMeasureSlide(
     slider.id,
   );
   if (current === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind",
       value: slider.id,

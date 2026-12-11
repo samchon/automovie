@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanDrill {
    *
    * @param context The standing entry with its bearing feet planted.
    * @returns The prepared drill with its cues and support windows.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding entry or an
+   * @throws {Error} `base` on a nonstanding entry or an
    *   unplanted bearing foot, `parameter` on an invalid count or negative
    *   hold, and the support fit's refusals.
    * @mechanics delegated

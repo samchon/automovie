@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Ride a moving elephant astride, with the seat and both thighs carried at
@@ -25,7 +25,7 @@ export function vehicleRidingRideElephant(
     phases: [
       {
         name: "riding",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "duration",
           duration,
           0,

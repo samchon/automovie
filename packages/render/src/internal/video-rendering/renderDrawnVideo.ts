@@ -9,6 +9,9 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
@@ -26,7 +29,6 @@ import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
 import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
@@ -35,6 +37,7 @@ import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
+import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /**
  * Draw and encode every native frame on the subject's clock.
@@ -52,7 +55,7 @@ import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
  */
 export async function renderDrawnVideo(
   props: IAutoMovieRenderDrawnVideoProps,
-): Promise<IAutoMovieDrawnVideoResult> {
+): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieVideoEncodingError, null>> {
   const { subject } = props.session;
   const spec: IAutoMovieRenderSpec = {
     ...props.spec,
@@ -70,14 +73,20 @@ export async function renderDrawnVideo(
       ? undefined
       : { lines: [], cues: [], speakers: [] });
   if (filmSound !== undefined && props.audio !== null)
-    throw new Error(
+    return refuseVideoEncoding(
+      "audio", "$input.audio", props.audio,
+      "One soundtrack owner per film.",
       `Subject "${subject.name}" declares both ${subject.sound === undefined ? "sound events" : "a sound list"} and the soundtrack "${props.audio}"; a film's sound comes from one of them.`,
+      "Choose either the subject's sound list or a supplied soundtrack.",
     );
   // A transparent layer carries no sound; the film it is composited into does.
   const transparent: boolean = props.background === "transparent";
   if (transparent && (props.controls?.passes.length ?? 0) !== 0)
-    throw new Error(
+    return refuseVideoEncoding(
+      "controls", "$input.controls.passes", props.controls?.passes,
+      "Control passes drawn over their own black background.",
       `Subject "${subject.name}" cannot draw control passes over a transparent background; guide passes keep their own black background`,
+      "Render the transparent layer without control passes.",
     );
   const soundtrack: string | null = transparent
     ? null
@@ -85,7 +94,7 @@ export async function renderDrawnVideo(
       ? props.audio
       : `${props.frameDir}/soundtrack.wav`;
   const streaming: boolean = props.streamEncode !== undefined;
-  const plan: ReturnType<typeof planVideoEncoding> = streaming
+  const planned: ReturnType<typeof planVideoEncoding> = streaming
     ? planVideoRawPipeEncoding({
         spec,
         durationSeconds: subject.durationSeconds,
@@ -101,13 +110,12 @@ export async function renderDrawnVideo(
         audio: soundtrack,
       });
 
+  if (!planned.success) return planned;
+  const plan: IAutoMovieVideoEncodingPlan = planned.value;
   // The sound list is mixed before any frame is drawn, so a refused receipt
   // or a missing file costs no drawing. A transparent layer writes no
   // soundtrack, but its figures still speak, so its lines are admitted alone.
-  const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = {
-    numerator: plan.frameRate[0],
-    denominator: plan.frameRate[1],
-  };
+  const frameRate: IAutoMovieMixFilmSound.IProps["frameRate"] = plan.frameRate;
   let mixed: IAutoMovieMixFilmSound.IResult | undefined;
   let speech: ISpeech | undefined;
   if (filmSound !== undefined) {
@@ -145,9 +153,9 @@ export async function renderDrawnVideo(
 
   // The cut is mapped onto the very instants the frames are drawn at, before
   // any is drawn, so a malformed cut costs no drawing.
-  const times: number[] = buildEncodedFrameTimes(
-    subject.fps,
-    subject.durationSeconds,
+  const times: number[] = Array.from(
+    { length: plan.frameCount },
+    (_: unknown, index: number): number => index / subject.fps,
   );
   const cut: IAutoMovieDeliveredCutEntry[] | undefined =
     subject.cut === undefined
@@ -358,7 +366,7 @@ export async function renderDrawnVideo(
           receipts: mixed.lines.map(
             (
               line: IAutoMovieMixFilmSound.ILine,
-            ): { line: string; pcmDigest: string } => ({
+            ): IAutoMovieDrawnVideoResult.IAudioReceipt => ({
               line: line.line.id,
               pcmDigest: line.receipt.pcmDigest,
             }),
@@ -386,7 +394,7 @@ export async function renderDrawnVideo(
   };
   if (stream !== undefined) await stream.end(drawn);
   else await props.encode(args, drawn);
-  return { ...drawn, args, frameRate: plan.frameRate };
+  return { success: true, value: { ...drawn, args, frameRate } };
 }
 
 interface IFrameClock {

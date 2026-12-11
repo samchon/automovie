@@ -1,10 +1,10 @@
 import type {
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** The target does not declare a finite bar. */
-export function missingHumanFrameBar(props: IAutoMovieMotionHumanFrame.IBarProps): IAutoMovieMotionHumanRefusal.IProps {
+export function missingHumanFrameBar(props: IAutoMovieMotionHumanFrame.IBarProps): IHumanMotionAbortProps {
   return {
     kind: "affordance",
     axis: "target",

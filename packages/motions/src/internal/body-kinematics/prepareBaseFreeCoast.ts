@@ -13,13 +13,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { humanPostureHeading } from "./humanPostureHeading";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareRailCatch } from "./prepareRailCatch";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare weightless drift and its optional fixed-rail arrest. */
 export function prepareBaseFreeCoast<Instant extends string>(
@@ -28,9 +29,9 @@ export function prepareBaseFreeCoast<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, entry } = context;
   const { end } = props.phases;
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, 0, "s");
+  HumanMotionBound.above("end", end, 0, "s");
   if (props.push !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "push",
       value: props.push,
@@ -38,7 +39,7 @@ export function prepareBaseFreeCoast<Instant extends string>(
       fix: "enter the coast already drifting",
     });
   if (entry.base.kind !== "airborne" && entry.base.kind !== "immersed")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -46,7 +47,7 @@ export function prepareBaseFreeCoast<Instant extends string>(
       fix: "enter airborne or immersed",
     });
   if ((context.beneath?.length ?? 0) !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,

@@ -38,6 +38,7 @@ import type {
 } from "@automovie/interface";
 import { flinch } from "../internal/human-reaction/contact-response/flinch";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /** A right fingertip touch reaches its own shoulder's nearest named patch. */
 describe("touch self shoulder", () => {
@@ -514,8 +515,8 @@ describe("touch hold rail", () => {
       });
 
     // 1. The digits on the bar, midway through the hold.
-    const ready: number = film.time({ of: "hold", event: "ready" });
-    const relax: number = film.time({ of: "hold", event: "relax" });
+    const ready: number = requireHumanValidation(film.time({ of: "hold", event: "ready" }));
+    const relax: number = requireHumanValidation(film.time({ of: "hold", event: "relax" }));
     const mid: number = (ready + relax) / 2;
     const radius: number = (bar.aperture ?? 0) / 2;
     const axis: { y: number; z: number } = {
@@ -684,14 +685,14 @@ describe("touch observed prop", () => {
       };
     }
     function contact(take: ITake): number {
-      return take.performance.time({ of: "reach", event: "strokeEnd" });
+      return requireHumanValidation(take.performance.time({ of: "reach", event: "strokeEnd" }));
     }
     function meetsSite(scene: ITake): boolean {
       return scene.gap(contact(scene)) <= CONTACT;
     }
     const baseline = take(undefined);
-    const start = baseline.performance.time({ of: "reach", event: "start" });
-    const ready = baseline.performance.time({ of: "reach", event: "ready" });
+    const start = requireHumanValidation(baseline.performance.time({ of: "reach", event: "start" }));
+    const ready = requireHumanValidation(baseline.performance.time({ of: "reach", event: "ready" }));
     const stationary = take("observed");
     assert.deepStrictEqual(contact(stationary), contact(baseline), "stationary contact");
     assert.deepStrictEqual(AutoMovieEngineVector3.distance(
@@ -711,7 +712,7 @@ describe("touch observed prop", () => {
       const scene: ITake = take("observed", cue, -0.06, undefined, (t) => {
         latestRead = Math.max(latestRead, t);
       });
-      assert.deepStrictEqual(scene.performance.time({ of: "reach", event: "ready" }), ready, "the moved prop does not retime the original approach");
+      assert.deepStrictEqual(requireHumanValidation(scene.performance.time({ of: "reach", event: "ready" })), ready, "the moved prop does not retime the original approach");
       const miss: number = scene.gap(contact(scene));
       if (miss > CONTACT) {
         const expected: IAutoMovieResolvedBone = baseline.wrist(
@@ -749,10 +750,10 @@ describe("touch observed prop", () => {
     }
 
     const earlyCut = take("observed", late, -1.1, "early");
-    assert.ok(earlyCut.performance.time({ of: "withdraw", event: "start" }) < late, "the early cut plays the withdrawal before the tote moves");
+    assert.ok(requireHumanValidation(earlyCut.performance.time({ of: "withdraw", event: "start" })) < late, "the early cut plays the withdrawal before the tote moves");
     assert.throws(() => contact(earlyCut), Error, "a cut discards the unplayed contact");
     const exact = take("observed", late, -0.06, "contact");
-    assert.deepStrictEqual(contact(exact), exact.performance.time({ of: "withdraw", event: "start" }), "the exact cut retains the contact");
+    assert.deepStrictEqual(contact(exact), requireHumanValidation(exact.performance.time({ of: "withdraw", event: "start" })), "the exact cut retains the contact");
     assert.ok(meetsSite(exact), "contact at the cut still lands");
     for (const cut of [undefined, "contact"] as const) {
       const refused: boolean = take("observed", late, -1.1, cut).performance.errors.some(

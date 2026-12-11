@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A refusal read in the mirror image, told in the author's world: every side
@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * to the other.
  */
 export function mirrorHumanArmRefusal(
-  refusal: AutoMovieMotionHumanRefusal,
-): AutoMovieMotionHumanRefusal {
+  refusal: HumanMotionAbort,
+): HumanMotionAbort {
   function swap(text: string): string {
     return text.replace(
       /(left)|(right)|(Left)|Right/g,
@@ -29,7 +29,7 @@ export function mirrorHumanArmRefusal(
               : "Left",
     );
   }
-  return new AutoMovieMotionHumanRefusal({
+  return createHumanMotionAbort({
     kind: refusal.kind,
     ...(refusal.performer === "" ? {} : { performer: refusal.performer }),
     ...(refusal.act === "" ? {} : { act: refusal.act }),

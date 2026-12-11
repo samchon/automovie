@@ -6,7 +6,6 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftCoefficientSource } from "../../geometry/AutoMovieEngineLoftCoefficientSource";
 import { AutoMovieEngineLoftFrameSource } from "../../geometry/AutoMovieEngineLoftFrameSource";
@@ -33,21 +32,14 @@ export function applyConstructionContinuation(
   // An already shared native boundary keeps both original density-specific
   // representations and every adjacent interval; copying rows cannot do so.
   if (host.order !== part.order) {
-    try {
-      const reason: string | null = constructionBoundary(
-        host,
-        hostEnd,
-        part,
-        partEnd,
-        signConstructionContinuation(hostEnd, partEnd),
-      );
-      return reason === null
-        ? { success: true, value: part }
-        : refuseGeometry("construction", reason);
-    } catch (error: unknown) {
-      if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-      return refuseGeometry("construction", `Continuation source of ${part.name}: ${error.message}`);
-    }
+    const boundary = constructionBoundary(
+      host,
+      hostEnd,
+      part,
+      partEnd,
+      signConstructionContinuation(hostEnd, partEnd),
+    );
+    return boundary.success ? { success: true, value: part } : boundary;
   }
   const source: IAutoMovieLoftChain.ILayer =
     hostEnd === "bottom"
@@ -80,12 +72,5 @@ export function applyConstructionContinuation(
     layer,
     field.value,
   );
-  try {
-    return {
-      success: true,
-      value: AutoMovieEngineLoftSectionConnect.finish({ ...part, layers }),
-    };
-  } catch (error: unknown) {
-    return refuseGeometry("construction", `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  return AutoMovieEngineLoftSectionConnect.finish({ ...part, layers });
 }

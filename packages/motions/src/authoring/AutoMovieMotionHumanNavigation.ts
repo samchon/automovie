@@ -20,7 +20,7 @@ export namespace AutoMovieMotionHumanNavigation {
   /** A continuous walking route that begins at a known floor point. */
   export interface IPath {
     origin: IAutoMovieVector3;
-    waypoints: readonly [IAutoMovieVector3, ...IAutoMovieVector3[]];
+    waypoints: readonly IAutoMovieVector3[];
   }
 
   /** The requested walk or the failure's real retained attempt. */

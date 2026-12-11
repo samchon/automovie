@@ -17,7 +17,6 @@ import type {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
@@ -28,6 +27,7 @@ import { refuse } from "./fit-authored-human-pose/refuse";
 import {
   prepareHumanBodyFitFit,
 } from "./prepareHumanBodyFitFit";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit an authored pose against its supports and measured relations. */
 export function fitAuthoredHumanPose(
@@ -35,7 +35,7 @@ export function fitAuthoredHumanPose(
   props: IAutoMovieMotionHumanPose.IFit,
 ): IAutoMovieMotionHumanPose.IFitted {
   if (props.holds.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "holds",
       value: 0,

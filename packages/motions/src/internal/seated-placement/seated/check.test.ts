@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanSeated } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { check } from "./check";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("check", () => {
   // Popliteal height 0.43 m; the band starts at 0.8 of it, 0.344 m.
@@ -15,7 +15,7 @@ describe("check", () => {
     }) as IAutoMovieMotionHumanSeated.ISeat;
   const refusedAt = (minimum: number) =>
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "reach" &&
       error.axis === "seat" &&
       error.feasible?.kind === "range" &&

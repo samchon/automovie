@@ -9,8 +9,8 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { chestPassSphere } from "./chestPassSphere";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -58,7 +58,7 @@ describe("chestPassSphere", () => {
     assert.throws(
       () => chestPassSphere(context, "balloon"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "prop" &&
         error.value === "balloon",

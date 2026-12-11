@@ -8,8 +8,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Hold the listener's displayed standing pose over the response window. */
 export function sceneResponseStill(
@@ -17,7 +17,7 @@ export function sceneResponseStill(
     Pick<IAutoMovieMotionHumanSceneStillResponse, "hold">
   >,
 ): IAutoMovieMotionHumanPrepared {
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const hold: number = HumanMotionBound.above(
     "hold",
     context.params.hold,
     0,

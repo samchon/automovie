@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanManoeuvre,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { count as humanFormationCount } from "../ensemble/human-formation/count";
 import { plan as humanManoeuvrePlan } from "../locomotion/human-manoeuvre/plan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan each member's move from one formation to another.
@@ -18,7 +18,7 @@ export function groupManoeuvre(
   for (const axis of ["from", "to"] as const) {
     const slots: number = humanFormationCount(props[axis]);
     if (slots !== count)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: slots,

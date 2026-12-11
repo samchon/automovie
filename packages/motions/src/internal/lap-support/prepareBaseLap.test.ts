@@ -7,10 +7,10 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareBaseLap } from "./prepareBaseLap";
 import { sitOnLap } from "./sitOnLap";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseLap", () => {
   function hostPartner(body: IAutoMovieMotionHumanBody, hipY: number) {
@@ -77,7 +77,7 @@ describe("prepareBaseLap", () => {
           times: { seated: "start" },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "seated",
+        isHumanMotionAbort(err) && err.axis === "seated",
     );
 
     assert.throws(
@@ -88,7 +88,7 @@ describe("prepareBaseLap", () => {
           times: { seated: "wrongSeated" },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "seated",
+        isHumanMotionAbort(err) && err.axis === "seated",
     );
   });
 });

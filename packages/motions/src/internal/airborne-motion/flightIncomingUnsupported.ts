@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-export function flightIncomingUnsupported(time: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function flightIncomingUnsupported(time: number): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "base",
     axis: "time",
     value: time,

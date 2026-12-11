@@ -19,8 +19,8 @@ import { beforeAll, describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanDroppedObject } from "./prepareHumanDroppedObject";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The tolerance of a phase sum, seconds, and of a composed point, metres. */
 const ROUNDING: number = 1e-9;
@@ -69,7 +69,7 @@ describe("prepareHumanDroppedObject", () => {
   test("refuses a hand without custody of the prop on its affordance", () => {
     assert.throws(
       (): unknown => drop(0.3, 0.45, "left"),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "affordance",
     );
   });
 });

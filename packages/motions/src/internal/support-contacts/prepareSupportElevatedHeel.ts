@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
@@ -32,6 +31,7 @@ import type { IElevatedHeel } from "./IElevatedHeel";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind one retained heel and its fixed receiving face before fitting stances. */
 export function prepareSupportElevatedHeel(
@@ -65,7 +65,7 @@ export function prepareSupportElevatedHeel(
         !stance.contacts.some((contact) => contact.identity === ground.identity),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "stances.heel",
       value: part,
@@ -73,7 +73,7 @@ export function prepareSupportElevatedHeel(
       fix: "keep the elevated heel and the opposite floor foot in every stance",
     });
   function refuseFace(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "stances.heel",
       value: target,
@@ -143,7 +143,7 @@ export function prepareSupportElevatedHeel(
         alignment > opposed ||
         onFace(shown.point) === undefined
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "stances.heel",
           value: { part, gap, alignment },

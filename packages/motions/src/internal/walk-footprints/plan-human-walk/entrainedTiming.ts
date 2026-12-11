@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanWalkTiming } from "./IHumanWalkTiming";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The step times an entrained walk keeps. Walkers holding hands fall into
@@ -26,7 +26,7 @@ export function entrainedTiming(
     if (event !== null) (event[1] === "ToeOff" ? lifts : lands).push(time);
   }
   if (lifts.length !== steps || lands.length !== steps)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "entrain",
       value: Math.min(lifts.length, lands.length),
@@ -40,7 +40,7 @@ export function entrainedTiming(
         !(lift < lands[i]!) || (i + 1 < steps && !(lands[i]! < lifts[i + 1]!)),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "entrain",
       value: lifts.length,

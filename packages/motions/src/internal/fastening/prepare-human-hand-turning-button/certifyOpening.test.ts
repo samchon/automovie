@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { certifyOpening } from "./certifyOpening";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
 // A 20 by 10 mm slot standing on its local origin in the plane z = 0.
@@ -64,7 +64,7 @@ function refused(run: () => void): void {
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "fastener.opening" &&
       error.value === "slot",

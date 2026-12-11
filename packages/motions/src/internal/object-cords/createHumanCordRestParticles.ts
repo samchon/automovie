@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { sagDirection } from "./create-human-cord-rest-particles/sagDirection";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Sample a two-leg rest cord in world space between endpoints using projected gravity. */
 export function createHumanCordRestParticles(
@@ -29,7 +29,7 @@ export function createHumanCordRestParticles(
       length,
     );
   if (length <= 0 || distance <= 0 || distance - length > precision)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "span",
       value: id,

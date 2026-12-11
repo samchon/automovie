@@ -1,16 +1,17 @@
 import type {
   IAutoMoviePhysicalJoint,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieSolvePhysicalArticulationTargets,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalSwingReference } from "../../physics/AutoMovieEnginePhysicalSwingReference";
-import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
 import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import {
   inverse,
   multiply,
@@ -37,7 +38,7 @@ export function preparePhysicalSwingReferencePose(
     AutoMovieEnginePhysicalSwingReference.IPoseInput,
     "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
   >,
-) => AutoMovieEnginePhysicalSwingReference.IPoseResult {
+) => IAutoMovieResult<AutoMovieEnginePhysicalSwingReference.IPoseResult, IAutoMoviePhysicalSimulationError, AutoMovieEnginePhysicalSwingReference.IPoseResult | null> {
   const { profile, chain, localPoint, iterations, tolerance } = fixed;
   const root: string = chain[0]!;
   const foot: string = chain[chain.length - 1]!;
@@ -69,11 +70,12 @@ export function preparePhysicalSwingReferencePose(
   );
   // A chain the profile's joints do not carry is refused when it is fitted.
   if (first === undefined || ankle === undefined)
-    return (): AutoMovieEnginePhysicalSwingReference.IPoseResult => {
-    throw new TypeError(
-      `Cannot read properties of undefined (reading '${first === undefined ? "parent" : "childFrame"}')`,
-    );
-  };
+    return () => refusePhysicalSimulation({
+      kind: "relationship", path: "$input.chain", value: chain,
+      expected: "a carried swing chain with a parent and a reachable ankle joint",
+      reason: "The swing chain cannot follow its declared physical profile.",
+      fix: "Select a complete parent-to-ankle chain from the profile.",
+    });
   const { parent } = first;
   const chainBones: ReadonlySet<string> = new Set(chain);
   const composeChain: IPhysicalSwingReferenceCompose = preparePhysicalSwingReferenceCompose(
@@ -104,27 +106,14 @@ export function preparePhysicalSwingReferencePose(
   const lacked: "x" | "y" | "z" | undefined =
     lacks.length === 1 ? lacks[0] : undefined;
   const above: string[] = chain.slice(0, -1);
-  let solve: ReturnType<
-    typeof AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets
-  >;
-  try {
-    solve = prepareSolvePhysicalArticulationTargets({
-      profile,
-      bones: above,
-    });
-  } catch (error) {
-    // Report an invalid forest after the pose's earlier reads, as before.
-    solve = () => {
-      throw error;
-    };
-  }
+  const solve = prepareSolvePhysicalArticulationTargets({ profile, bones: above });
   const endpoint: IAutoMovieVector3 = localPoint ?? { x: 0, y: 0, z: 0 };
   return (
     moment: Omit<
       AutoMovieEnginePhysicalSwingReference.IPoseInput,
       "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
     >,
-  ): AutoMovieEnginePhysicalSwingReference.IPoseResult => {
+  ): IAutoMovieResult<AutoMovieEnginePhysicalSwingReference.IPoseResult, IAutoMoviePhysicalSimulationError, AutoMovieEnginePhysicalSwingReference.IPoseResult | null> => {
   // Each joint's world pose from its parent's and a relative rotation: the
   // seed's on the chain, the authored one below the foot.
     const start: Record<string, IAutoMovieRigidTransform> = composeBelow(
@@ -142,7 +131,7 @@ export function preparePhysicalSwingReferencePose(
       rotateVector(moment.rotation, ankle.childFrame.position),
     );
   // The joints above the ankle bring the shank's ankle anchor to it.
-    const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
+    const solved = solve({
       targets: start,
       measure: (poses): number[] => {
         const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
@@ -151,8 +140,9 @@ export function preparePhysicalSwingReferencePose(
       iterations,
       tolerance,
     });
+    if (solved.value === null) return { ...solved, value: null };
     let out: Record<string, IAutoMovieRigidTransform> = {
-      ...solved.targets,
+      ...solved.value.targets,
     };
   // The leg's swivel about the hip-to-ankle line leaves the ankle's centre
   // where it is and turns the shank about it: the hip's orientation follows
@@ -247,7 +237,7 @@ export function preparePhysicalSwingReferencePose(
       ]),
     );
     const reached: IAutoMovieVector3 = tipOf(out[foot]!);
-    return {
+    const value: AutoMovieEnginePhysicalSwingReference.IPoseResult = {
       targets: result,
       residual: Math.hypot(
         reached.x - moment.goal.x,
@@ -255,5 +245,6 @@ export function preparePhysicalSwingReferencePose(
         reached.z - moment.goal.z,
       ),
     };
+    return solved.success ? { success: true, value } : { ...solved, value };
   };
 }

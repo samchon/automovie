@@ -3,13 +3,14 @@ import type {
   IAutoMovieMotionHumanGesture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GESTURE_STROKE_HANDS } from "./GESTURE_STROKE_HANDS";
 import type { GestureHands } from "./GestureHands";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
 import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import { BOW } from "./gesture-admit/BOW";
 import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A gesture's admitted counts and the hands it moves: its stroke count (the
@@ -22,7 +23,7 @@ import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
  * @param dominant The performer's dominant hand, the one hand that moves when
  * the author names none.
  * @returns The admitted counts and the moving sides.
- * @throws {AutoMovieMotionHumanRefusal} For a bad count, hold or depth, a point without a
+ * @throws {Error} For a bad count, hold or depth, a point without a
  * target, a fist pump without its count or pump or with a drop not above 0,
  * or an aim without a shape.
  */
@@ -31,15 +32,15 @@ export function gestureAdmit(
   rhythm: IGestureStrokeRhythm,
   dominant: AutoMovieHumanSide,
 ): IAdmittedGesture {
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const cycles: number = HumanMotionBound.whole(
     "count",
     p.count ?? rhythm.cycles,
   );
   const hold: number = p.hold ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   const depth: number = p.depth ?? BOW;
   if (p.kind === "bow")
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "depth",
       depth,
       0,
@@ -48,7 +49,7 @@ export function gestureAdmit(
       "minimum",
     );
   if (p.kind === "point" && p.target === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target",
       value: undefined,
@@ -57,7 +58,7 @@ export function gestureAdmit(
     });
   if (p.kind === "fistPump") {
     if (p.count === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "count",
         value: undefined,
@@ -65,14 +66,14 @@ export function gestureAdmit(
         fix: "give the fistPump gesture a count of pumps",
       });
     if (p.pump === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "pump",
         value: undefined,
         reason: "A fist pump has no measured place or drop of its own",
         fix: "give the fistPump gesture a pump with its place and drop",
       });
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "pump.drop",
       p.pump.drop,
       0,
@@ -80,7 +81,7 @@ export function gestureAdmit(
     );
   }
   if (p.aim !== undefined && p.shape === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "aim",
       value: p.aim,

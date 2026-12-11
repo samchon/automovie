@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeetingLink";
@@ -38,6 +37,8 @@ import { withReader } from "./prepare-human-meeting-link-pair/withReader";
 import { writesBearing } from "./prepare-human-meeting-link-pair/writesBearing";
 import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */
 export function prepareHumanMeetingLinkPair<Instant extends string>(
@@ -51,45 +52,45 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
   const opening: number = second.offset + start - first.offset;
   const release: number = second.offset + end - first.offset;
   if (first.subject === second.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant", axis: "pair", value: first.subject,
       reason: "both roles use the same performer", fix: "give each role its own performer",
     });
   if (start < 0 || end <= start || end > follower.phases.end || opening < 0 || release > leader.phases.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: { start, end },
       feasible: { kind: "range", minimum: Math.max(0, first.offset - second.offset),
         maximum: Math.min(follower.phases.end, first.offset + leader.phases.end - second.offset), unit: "s" },
       reason: "the hold must span positive time on both actors' clocks",
       fix: "give both actors an action that covers the whole hold",
     });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "compliance.delay",
     compliance.delay,
     0,
     Infinity,
     "s",
   );
-  AutoMovieMotionHumanRefusal.Bound.above(
+  HumanMotionBound.above(
     "compliance.damping",
     compliance.damping,
     0,
     "",
   );
-  AutoMovieMotionHumanRefusal.Bound.above(
+  HumanMotionBound.above(
     "compliance.frequency",
     compliance.frequency,
     0,
     "Hz",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "compliance.frequency",
     compliance.frequency,
     0,
     1 / (4 * HUMAN_KEY_FINEST),
     "Hz",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "restOffset.y",
     restOffset.y,
     0,

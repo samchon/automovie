@@ -1,16 +1,17 @@
+import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 import type { IAutoMovieErrorRange } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "./humanMotionAbort";
 
-import type { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Give numeric parameter failures one spelling and the exact rejected value. */
 export function createHumanRangeRefusal(
   axis: string,
   value: number,
   feasible: IAutoMovieErrorRange,
-  Refusal: typeof AutoMovieMotionHumanRefusal,
-): AutoMovieMotionHumanRefusal {
-  const accepted: string = Refusal.describe(feasible);
-  return new Refusal({
+  Refusal: typeof createHumanMotionAbort,
+): HumanMotionAbort {
+  const accepted: string = describeHumanRefusalFeasible(feasible);
+  return Refusal({
     kind: "parameter",
     axis,
     value,

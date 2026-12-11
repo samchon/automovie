@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindTreeClimbRoute } from "./bindTreeClimbRoute";
 import type { IHold } from "./tree-climb-route/IHold";
 import type { ITree } from "./tree-limbs/ITree";
 
 import { captureRefusal } from "../test/motions/captureRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 // The branch bears 600 N half its 2 m out, so 600·1/out newtons at `out`.
 const TREE: ITree = {
@@ -55,7 +55,7 @@ test("shares the weight evenly over the stance's holds against the branch's leve
   // Two holds carry 392 N each; at 1.2 m out the branch bears 500 N.
   assert.equal(bindTreeClimbRoute(BODY, TREE, [{ holds: [hold("leftFoot", 1.2), hold("rightFoot", 1.2)], event: "stand" }]).stances.length, 1);
   // One hold carries all 785 N; at 1.2 m out that exceeds the 500 N limit.
-  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  const refusal = captureRefusal(isHumanMotionAbort, () =>
     bindTreeClimbRoute(BODY, TREE, [{ holds: [hold("seat", 1.2)], event: "sit" }]),
   );
   assert.equal(refusal?.axis, "branch");

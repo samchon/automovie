@@ -38,7 +38,6 @@ import type {
   IAutoMovieMotionHumanPreparedProp,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionPropLaunch,
   IAutoMoviePhysicalShapeBox,
@@ -66,7 +65,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareReadPreparedVector,
@@ -92,6 +90,8 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * A hinged pole bends without changing the length of its links.
@@ -181,7 +181,7 @@ describe("custody bend", () => {
         AutoMovieEngineVector3.distance(point({ x: 0, y: top, z: 0 }), grip.position) <= AutoMovieEngineFilmTolerance.SITE,
       );
     }
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.bend(context, {
         ...props,
         plant: {
@@ -268,7 +268,7 @@ describe("custody carry", () => {
     assert.ok(hold.side === "right" && hold.prop === "tray" && hold.start === 0, "right hand holds the tray from the start");
     assert.deepEqual(turned.modifiers?.length ?? 0, 0, "no ride modifier");
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.carry(context, { ...props, sides: ["left"] }),
     );
     assert.ok(refusal?.kind === "affordance" && refusal.axis === "prop", "empty left hand is refused on prop");
@@ -427,7 +427,7 @@ describe("custody cradle", () => {
         holds: { right: infant.subject },
       },
     );
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.cradle(blank, props),
     );
     assert.ok(refused?.kind === "affordance" && refused.axis === "prop");
@@ -499,7 +499,7 @@ describe("custody depth", () => {
           site: "wear",
         }),
       ], [0, 0], "no solids along -Y gives zero");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.depth(context, { prop: "box", site: "missing" }),
     );
     assert.ok(refusal?.kind === "affordance" &&
@@ -868,21 +868,21 @@ describe("custody fixed held regrip", () => {
     assert.equal(twisted.holds[0]?.prop, cylinder.subject);
     assert.equal(twisted.holds[0]?.site, "near");
     assert.equal(twisted.holds[0]?.grip, "power");
-    const twist = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const twist = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "twist", axis: "near", angle: 161 },
       }),
     );
     assert.ok(twist?.kind === "reach" && twist.axis === "move.angle");
-    const roll = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const roll = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "near" } },
       }),
     );
     assert.ok(roll?.kind === "affordance" && roll.axis === "move.site");
-    const missingRadius = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missingRadius = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.regrip(fixture, {
         ...props,
         move: { type: "roll", site: { type: "site", site: "far" } },
@@ -1156,7 +1156,7 @@ describe("custody give receive", () => {
         recovered.holds[0]!.start * receiving.end,
         ceded.contacts[0]!.end * phases.end,
       ), "a take and release meet without a custody overlap");
-    const mismatched = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const mismatched = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.cede(
         { ...giver, prop: (): IAutoMovieMotionHumanPropReader => prior },
         { phases, prop: handle.subject, to: receiver.subject, time: "release" },
@@ -1185,7 +1185,7 @@ describe("custody give receive", () => {
     assert.ok(declined.tracks.length === 0 && declined.contacts.length === 0 &&
       declined.holds.length === 0 && declined.events.length === 0, "the decline leaves the receiving hand still and empty");
 
-    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const early = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.give(giver, {
         phases: clock(giver, 0.099),
         side: "right",
@@ -1194,7 +1194,7 @@ describe("custody give receive", () => {
     );
     assert.ok(early?.kind === "parameter" && early.axis === "phases" &&
       typeof early.value === "number" && near(early.value, 0.099), "a release at 0.699 s is too early");
-    const offClock = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const offClock = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.receive(receiver, {
         phases: receiving,
         side: "right",
@@ -1202,7 +1202,7 @@ describe("custody give receive", () => {
       }),
     );
     assert.ok(offClock?.kind === "parameter" && offClock.axis === "phases", "contact cannot leave the shared clock");
-    const occupied = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const occupied = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.receive(giver, {
         phases,
         side: "right",
@@ -1212,7 +1212,7 @@ describe("custody give receive", () => {
       }),
     );
     assert.ok(occupied?.kind === "affordance" && occupied.axis === "side", "the receiving hand must be free");
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.receive(receiver, {
         phases: receiving,
         side: "right",
@@ -1720,7 +1720,7 @@ describe("custody launch", () => {
         above.y,
         1e-5,
       ) && nclose(angled.velocity.x, 0, 1e-5), "passes through the target");
-    const tooFlat = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooFlat = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.launch(context, {
         phases,
         prop: "ball",
@@ -1802,7 +1802,7 @@ describe("custody launch", () => {
           { x: 0, y: 0, z: 0 },
           1e-12,
         ), "bounces back to the hand");
-    const noBounce = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const noBounce = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.launch(context, {
         phases,
         prop: "ball",
@@ -1812,7 +1812,7 @@ describe("custody launch", () => {
       }),
     );
     assert.ok(noBounce?.kind === "affordance" && noBounce.axis === "prop", "no restitution");
-    const noTime = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const noTime = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.launch(context, {
         phases,
         prop: "ball",
@@ -1832,7 +1832,7 @@ describe("custody launch", () => {
       }),
     );
     assert.ok(noTime?.kind === "parameter" && noTime.axis === "aim.seconds", "no flight time");
-    const noHold = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const noHold = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.launch(context, {
         phases,
         prop: "ball",
@@ -1910,7 +1910,7 @@ describe("custody move recourse", () => {
       ],
       upright: "raised",
     } as const;
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.move(context, { ...props, recourse: [] }),
     );
     assert.equal(refused?.kind, "reach");
@@ -2057,7 +2057,7 @@ describe("custody place hold", () => {
     }
     handoff(parts(), "contact");
     handoff(parts("release"), "release");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => parts("approach"))
+    assert.ok(captureRefusal(isHumanMotionAbort, () => parts("approach"))
         ?.kind === "parameter", "a release before contact fails");
   });
 });
@@ -2225,11 +2225,11 @@ describe("custody place rest", () => {
           (AutoMovieEngineQuaternion.angle(displayed.rotation, heading) * 180) /
             Math.PI <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE, `the box bottom is seated within the film bounds at ${time} s`);
     }
-    const badAttitude = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const badAttitude = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.place(context, { ...placement, attitude: -1 }),
     );
     assert.ok(badAttitude?.kind === "parameter" && badAttitude.axis === "attitude", "the attitude bound must be nonnegative");
-    const earlyRelease = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const earlyRelease = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.place(context, {
         ...placement,
         holdEnd: "start",
@@ -2496,8 +2496,8 @@ describe("custody push", () => {
     for (const [i, point] of displayed(middle, frame(0.5)).entries())
       assert.ok(error(point, first[i]!) < 1e-9, "the midpoint grip replays");
 
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanCustody.push(over, { ...props, end: "start" }),
     );
     assert.ok(refused?.axis === "end", "reversed travel refuses on end");
@@ -2528,8 +2528,8 @@ describe("custody push", () => {
     }
     gripsHandles(prepareDisplayed(setting), "set from the entry");
 
-    const late: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const late: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanCustody.push(over, { ...props, set: "release" }),
     );
     assert.ok(late?.kind === "parameter" && late.axis === "set", "a set after the start refuses on set");
@@ -2585,14 +2585,14 @@ describe("custody refusal", () => {
    */
   function refused(
     title: string,
-    kind: IAutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     call: () => void,
   ): void {
     try {
       call();
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal &&
+      assert.ok(isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis, `${title}: ${kind} on ${axis}`);
       return;
@@ -2745,11 +2745,11 @@ describe("custody regrip", () => {
    */
   function refused(
     title: string,
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     call: () => void,
   ): void {
-    const error = captureRefusal(AutoMovieMotionHumanRefusal, call);
+    const error = captureRefusal(isHumanMotionAbort, call);
     assert.ok(error?.kind === kind && error.axis === axis, title);
   }
 
@@ -3356,11 +3356,11 @@ describe("custody share", () => {
   function nearRefusal(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IShare,
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
   ): void {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanCustody.share(context, props),
     );
     assert.ok(refusal?.kind === kind && (axis.endsWith(".") ? refusal.axis.startsWith(axis) : refusal.axis === axis), `${kind} refusal on ${axis}`);
@@ -3821,20 +3821,20 @@ describe("custody strike", () => {
     assert.ok(nclose(angled.velocity.y, angled.velocity.z) && angled.velocity.z > 0 &&
         vclose(arrival(centre, angled.velocity, 4 / angled.velocity.z), endpoint), "angle and arrival of a 45-degree ball aim");
 
-    const fixed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const fixed = captureRefusal(isHumanMotionAbort, () =>
       prepare(
         { type: "velocity", velocity },
         motionActionContext(body, {}, { props: [{ ...ball, fixed: true }] }),
       ),
     );
-    const held = captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(
+    const held = captureRefusal(isHumanMotionAbort, () => prepare(
       { type: "velocity", velocity },
       motionActionContext(body, {}, { props: [ball], holds: { right: "ball" } }),
     ));
-    const instantaneous = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const instantaneous = captureRefusal(isHumanMotionAbort, () =>
       prepare({ type: "target", target, duration: 0 }),
     );
-    const tooFlat = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooFlat = captureRefusal(isHumanMotionAbort, () =>
       prepare({ type: "angle", target, elevation: 0 }),
     );
     assert.ok(fixed?.kind === "affordance" && fixed.axis === "prop", "fixed prop is refused");
@@ -3875,7 +3875,7 @@ describe("custody strike", () => {
       prepare({ type: "deflect", restitution: 0.6 }, tracked).launches[0]!;
     assert.ok(vclose(deflected.point, frame.position, 1e-10) &&
         vclose(deflected.velocity, vector({ x: 1.3, y: 1.2, z: 0.7 }), 1e-8), "reflection keeps tangent speed and returns sixty percent of normal speed");
-    const absent = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const absent = captureRefusal(isHumanMotionAbort, () =>
       prepare({ type: "deflect", restitution: 0.6 }),
     );
     assert.ok(absent?.kind === "reach" && absent.axis === "time", "a deflection needs an incoming flight");
@@ -3905,14 +3905,14 @@ describe("custody tool", () => {
    */
   function refused(
     title: string,
-    kind: IAutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     call: () => void,
   ): void {
     try {
       call();
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal &&
+      assert.ok(isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis, `${title}: ${kind} on ${axis}`);
       return;
@@ -4130,8 +4130,8 @@ describe("custody toss", () => {
     const rounding: number = 1e-9;
     const positionError: number = AutoMovieEngineFilmTolerance.REFINEMENT;
     assert.deepEqual(segment.motion.events.map(({ name }) => name), ["release", "recover"], "release and recovery cues");
-    assert.ok(nclose(take.time({ of: "underhand", event: "release" }), release, rounding) &&
-        nclose(take.time({ of: "underhand", event: "recover" }), recover, rounding) &&
+    assert.ok(nclose(requireHumanValidation(take.time({ of: "underhand", event: "release" })), release, rounding) &&
+        nclose(requireHumanValidation(take.time({ of: "underhand", event: "recover" })), recover, rounding) &&
         nclose(take.end, end, rounding) &&
         nclose(segment.motion.end, end, rounding), "release and recovery keep their seconds and the settled tail keeps its duration");
     const grips = segment.motion.contacts.filter(({ kind }) => kind === "grip");
@@ -4223,12 +4223,12 @@ describe("custody toss", () => {
       axis: string;
     }[];
     for (const { patch, axis } of refusals) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanCustody.toss(context, { ...request, ...patch }),
       );
       assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], axis);
     }
-    const empty = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const empty = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanCustody.toss(
         { ...context, entry: { ...context.entry, holds: {} } },
         request,
@@ -4418,7 +4418,7 @@ describe("compose human held", () => {
         },
       });
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       assert.deepEqual(error.kind, "affordance", "refusal kind");
       assert.deepEqual(error.axis, "point", "refusal axis");
       assert.deepEqual(error.value, "glass.spout", "refused point");
@@ -4600,7 +4600,7 @@ describe("sport defender possession playback", () => {
         flight && otherFlight && launch && bounce,
         "one flight and its impact play",
       );
-      assert.ok(nclose(take.time({ of: "release", event: "released" }), RELEASE, 1e-10) &&
+      assert.ok(nclose(requireHumanValidation(take.time({ of: "release", event: "released" })), RELEASE, 1e-10) &&
           nclose(launch.time, RELEASE, 1e-10) &&
           launch.subject === "defender" &&
           launch.velocity.y < 0, "release occurs on the authored cue with airborne custody");

@@ -17,9 +17,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { mimedHandToFacePhone } from "./mimedHandToFacePhone";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("brings the free hand to the ear on the native phone clock while seated", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -123,11 +123,11 @@ test("refuses another task, a real prop and a hand occupied at entry", async () 
     motionActionContext(body, params);
   assert.throws(
     () => mimedHandToFacePhone(makeContext({ kind: "drink" })),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind",
+    (error) => isHumanMotionAbort(error) && error.axis === "kind",
   );
   assert.throws(
     () => mimedHandToFacePhone(makeContext({ kind: "phone", prop: "phone" })),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "prop",
+    (error) => isHumanMotionAbort(error) && error.axis === "prop",
   );
   const occupied = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
     body,
@@ -136,7 +136,7 @@ test("refuses another task, a real prop and a hand occupied at entry", async () 
   );
   assert.throws(
     () => mimedHandToFacePhone(occupied),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "hand",
+    (error) => isHumanMotionAbort(error) && error.axis === "hand",
   );
 });
 

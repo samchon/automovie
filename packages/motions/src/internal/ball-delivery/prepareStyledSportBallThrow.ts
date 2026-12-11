@@ -10,9 +10,9 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDominance,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { prepareHeldThrow } from "./prepareHeldThrow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Compose a planted sport-ball delivery from a style and an aim point: the
@@ -31,7 +31,7 @@ export function prepareStyledSportBallThrow(
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     AutoMovieMotionHumanCustody.rigidSphere(prop.prop);
   if (sphere === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: ball,

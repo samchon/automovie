@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
 import { prepareReadHumanChainTip } from "./prepareReadHumanChainTip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A driven chain, its joints in the driver's frame as the window opens, its
@@ -63,7 +63,7 @@ export function prepareHumanFollowChain(
       step: HUMAN_KEY_FINEST,
     });
   if (result.success === false)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "chain",
       value: props.chain,

@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBowViolinParams } from "@automovie/interface"
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBowViolin } from "./prepareHumanBowViolin";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const PARAMS: IAutoMovieMotionHumanBowViolinParams = {
   bow: "bow",
@@ -22,7 +22,7 @@ describe("prepareHumanBowViolin", () => {
     assert.throws(
       () => prepareHumanBowViolin(motionActionContext(body, PARAMS)),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "bow",
+        isHumanMotionAbort(error) && error.axis === "bow",
     );
     assert.throws(
       () =>
@@ -32,7 +32,7 @@ describe("prepareHumanBowViolin", () => {
           }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "bow holders",
+        isHumanMotionAbort(error) && error.axis === "bow holders",
     );
     assert.throws(
       () =>
@@ -44,7 +44,7 @@ describe("prepareHumanBowViolin", () => {
           ),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "duration",
+        isHumanMotionAbort(error) && error.axis === "duration",
     );
     assert.throws(
       () =>
@@ -52,7 +52,7 @@ describe("prepareHumanBowViolin", () => {
           motionActionContext(body, PARAMS, { holds: { right: "bow" } }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "violin",
+        isHumanMotionAbort(error) && error.axis === "violin",
     );
   });
 });

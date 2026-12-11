@@ -27,7 +27,7 @@ export namespace AutoMovieMotionHumanMusic {
    *
    * @param context The held baton with its `tip` site, meter and music cues.
    * @returns A prepared figure with the first ictus decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable grip or tip,
+   * @throws {Error} For an unavailable grip or tip,
    *   a nonpositive opening, an invalid clock, or an unreachable trace key.
    * @mechanics delegated
    */
@@ -52,7 +52,7 @@ export namespace AutoMovieMotionHumanMusic {
    * @param context The entered grip, fixed violin, selected outer string
    *   and stroke direction and duration.
    * @returns A prepared reach, stroke and lift over the entered base.
-   * @throws {AutoMovieMotionHumanRefusal} For the wrong grip, a missing
+   * @throws {Error} For the wrong grip, a missing
    *   fixture, string or hair site, degenerate lengths, a nonpositive
    *   stroke or arm goals the performer cannot reach.
    * @see https://doi.org/10.3813/AAA.918314

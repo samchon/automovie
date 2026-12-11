@@ -8,9 +8,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBall } from "./IBall";
 import type { IPlaced } from "./IPlaced";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A ball as a law that meets it reads it: its centre and its radius, from the
@@ -35,7 +35,7 @@ export function preparePlaced(
     (a: IAutoMovieAffordance): boolean => a.id === "grip",
   );
   if (grip === undefined || (grip.aperture ?? 0) <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis,
       value: subject,

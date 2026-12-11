@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareLieOnSurfaceFits", () => {
   // A 1.7 m body whose shoulder joints stand 0.4 m apart, each arm 0.05 m in radius: lying takes
@@ -17,7 +17,7 @@ describe("prepareLieOnSurfaceFits", () => {
   const fits = prepareLieOnSurfaceFits(body, 0.05);
   function refused(axis: string, minimum: number) {
     return (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "reach" &&
       error.axis === axis &&
       error.feasible?.kind === "range" &&

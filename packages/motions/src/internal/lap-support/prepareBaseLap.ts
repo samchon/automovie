@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { sitOnLap } from "./sitOnLap";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the existing bilateral lap fit to its authored contact clock. */
 export function prepareBaseLap<Instant extends string>(
@@ -19,7 +19,7 @@ export function prepareBaseLap<Instant extends string>(
   const seated: number = phases.time(times.seated);
   const hold: number = phases.end - seated;
   if (seated <= 0 || hold < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "seated",
       value: seated,
@@ -41,7 +41,7 @@ export function prepareBaseLap<Instant extends string>(
       contact.end === 1,
     ),
   ))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "partner",
       value: partner,
@@ -59,7 +59,7 @@ export function prepareBaseLap<Instant extends string>(
       fitted !== undefined &&
       Math.abs(fitted - time) <= 16 * Number.EPSILON * Math.max(1, fitted, time)
     ) return;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: name,
       value: time,

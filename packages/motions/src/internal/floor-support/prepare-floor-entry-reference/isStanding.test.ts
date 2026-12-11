@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { isStanding } from "./isStanding";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("isStanding", () => {
   const entered = (
@@ -25,7 +25,7 @@ describe("isStanding", () => {
       assert.throws(
         () => isStanding(entered(kind), "inchworm"),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "base" &&
           error.axis === "base" &&
           error.value === kind &&

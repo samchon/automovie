@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ROOT: IAutoMovieVector3 = { x: 1, y: 1, z: 2 };
 const INCOMING: IAutoMovieVector3 = { x: 0, y: -2, z: 1 };
@@ -43,7 +43,7 @@ test("refuses an end no later than the bottom of the absorption", () => {
   const bottom: number = prepareOneFootLandingCourse(ROOT, INCOMING, START, 2, DEPTH, (r: number): number => r).bottom;
   assert.throws(
     () => prepareOneFootLandingCourse(ROOT, INCOMING, START, bottom, DEPTH, (r: number): number => r),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
   assert.doesNotThrow(() =>
     prepareOneFootLandingCourse(ROOT, INCOMING, START, bottom + 1e-6, DEPTH, (r: number): number => r),

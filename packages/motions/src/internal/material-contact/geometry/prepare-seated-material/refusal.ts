@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Geometric refusal shared by the ordinary seated actions.
@@ -7,8 +7,8 @@ export function refusal(
   axis: "seat" | "back",
   value: string | undefined,
   detail?: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis,
     value,

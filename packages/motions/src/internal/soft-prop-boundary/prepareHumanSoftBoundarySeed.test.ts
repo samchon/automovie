@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSoftBoundarySeed } from "./prepareHumanSoftBoundarySeed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const INDEXED_CLOTH: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth",
@@ -90,7 +90,7 @@ describe("prepareHumanSoftBoundarySeed", async () => {
           2,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "softSpan" &&
         error.value === "line",

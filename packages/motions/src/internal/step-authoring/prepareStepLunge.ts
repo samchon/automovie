@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSwingTiming } from "../foot-support/prepareHumanFootSwingTiming";
@@ -14,6 +13,7 @@ import { prepareMotionIntervalLinear } from "../phase-clock/prepareMotionInterva
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
 import { prepareStrikingAdvanceStance } from "../striking-travel/prepareStrikingAdvanceStance";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Carry and lower the pelvis as in StrikingAdvance.ts (eb9a001ca), with the
@@ -24,10 +24,10 @@ export function prepareStepLunge<Instant extends string>(
   { phases, side, travel, start, time, back }: IAutoMovieMotionHumanStep.ILunge<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   admitStepGround(context);
-  AutoMovieMotionHumanRefusal.Bound.above("travel", travel, 0, "m");
+  HumanMotionBound.above("travel", travel, 0, "m");
   const liftAt: number = phases.time(start);
   const land: number = phases.time(time);
-  AutoMovieMotionHumanRefusal.Bound.above("time", land, liftAt, "s");
+  HumanMotionBound.above("time", land, liftAt, "s");
   const out: (t: number) => number = phases.linear(start, time);
   const events: IAutoMovieMotionEvent[] = [
     { name: start, time: liftAt },
@@ -40,7 +40,7 @@ export function prepareStepLunge<Instant extends string>(
   let recover: ((t: number) => IAutoMovieMotionHumanPosture) | undefined;
   if (back !== undefined) {
     const returned: number = phases.time(back);
-    AutoMovieMotionHumanRefusal.Bound.above("back", returned, land, "s");
+    HumanMotionBound.above("back", returned, land, "s");
     const returnLift: number = Math.max(land, returned - (land - liftAt));
     const returning: (t: number) => number = prepareMotionIntervalLinear(
       returnLift,

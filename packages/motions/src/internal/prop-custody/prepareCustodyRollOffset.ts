@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { prepareHumanPostureSiteFrame } from "../reference-frames/prepareHumanPostureSiteFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a no-slip roll between the displayed index and little-finger pads. */
 export function prepareCustodyRollOffset(
@@ -29,7 +29,7 @@ export function prepareCustodyRollOffset(
 ): (progress: number) => IAutoMovieRigidTransform {
   const radius: number | undefined = site.radius;
   if (radius === undefined || radius <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "move.site",
       value: site.id,
@@ -82,7 +82,7 @@ export function prepareCustodyRollOffset(
       AutoMovieEngineVector3.scale(spin, (Math.sign(travel) * distance) / radius),
     ) > tolerance
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "move.site",
       value: site.id,

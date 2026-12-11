@@ -1,5 +1,5 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IReached } from "./prepare-human-touch-stance-reached/IReached";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A candidate's stance, or its reach refusal: Algorithm 1's try of one base
@@ -13,7 +13,7 @@ export function prepareHumanTouchStanceReached<Candidate, Stance>(
       return { stance: reach(candidate), refused: undefined };
     } catch (error: unknown) {
       if (
-        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        !(isHumanMotionAbort(error)) ||
         error.kind !== "reach"
       )
         throw error;

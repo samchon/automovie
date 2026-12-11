@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { HOVER as HUMAN_TYPING_PASSAGE_HOVER } from "./HOVER";
 import type { IKeyboardStroke } from "./IKeyboardStroke";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "./TRAVEL";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a keyboard's keys, which refuse at a time the covers that cross the
@@ -83,7 +83,7 @@ export function prepareKeyboardClearance(
             distance(stroke.from, stroke.to) < -roundoff,
         )
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "keyboard",
           value: read.prop.subject,

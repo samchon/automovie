@@ -14,7 +14,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare actuation and return while preserving the displayed tool grip. */
 export function prepareHeldToolWorkAction(
@@ -30,7 +30,7 @@ export function prepareHeldToolWorkAction(
         name: "approach",
         length: position === undefined
           ? 0
-          : AutoMovieMotionHumanRefusal.Bound.above(
+          : HumanMotionBound.above(
               "position.seconds",
               position.seconds,
               0,

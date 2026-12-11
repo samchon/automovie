@@ -125,11 +125,12 @@ export function plan(
 
   // A seat above the band with a foot off the floor is got off, not risen from over the feet.
   if (seatedPreparePerched(body)(context.entry, start, under)) {
-    humanPhysicsFixed(
+    const balance = humanPhysicsFixed(
       context.params,
       "perch dismounts require the seat and feet together to support the transfer",
       { balance: riseBalance },
     );
+    if (!balance.success) for (const finding of balance.errors) context.notice?.(finding);
     return humanMountOffPlan(context, start, r);
   }
   const rising: number =
@@ -417,6 +418,7 @@ export function plan(
     context.offset,
     { end: duration, events },
     context.time,
+    context.notice,
   );
   const window: IAutoMovieMotionHumanBalance.Window =
     requested?.by === "hips"

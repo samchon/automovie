@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICorrespondenceConstructionPortCurveLengthsLap } from "./ICorrespondenceConstructionPortCurveLengthsLap";
 import type { ICorrespondenceConstructionPortCurveLengthsNewellResult } from "./ICorrespondenceConstructionPortCurveLengthsNewellResult";
 import type { ICorrespondenceConstructionPortCurveLengthsRim } from "./ICorrespondenceConstructionPortCurveLengthsRim";
@@ -28,22 +29,15 @@ export function correspondenceConstructionPortCurveLengths(
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const turn: number = 2 * Math.PI;
   const samples: number = 8 * loop.length;
-  function at(psi: number): AutoMovieVector3Tuple {
-    const p: readonly number[] =
-      child.surface.point?.(
-        railAtConstructionSplitBand(child, psi),
-        psi,
-      ) ??
-      child.surface.jet(
-        railAtConstructionSplitBand(child, psi),
-        psi,
-      ).p;
-    return [p[0]!, p[1]!, p[2]!];
+  const ring: AutoMovieVector3Tuple[] = [];
+  for (let j: number = 0; j <= samples; ++j) {
+    const psi: number = (turn * j) / samples;
+    const station = railAtConstructionSplitBand(child, psi);
+    if (!station.success) return station;
+    const point = solidSurfacePoint(child.surface, station.value, psi);
+    if (!point.success) return point;
+    ring.push([...point.value]);
   }
-  const ring: AutoMovieVector3Tuple[] = Array.from(
-    { length: samples + 1 },
-    (_: unknown, j: number): AutoMovieVector3Tuple => at((turn * j) / samples),
-  );
   function newell(
     points: readonly AutoMovieVector3Tuple[],
   ): ICorrespondenceConstructionPortCurveLengthsNewellResult {

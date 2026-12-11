@@ -8,13 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { composeHumanPropSite } from "./composeHumanPropSite";
 import {
   prepareHumanObjectAffordance,
 } from "./prepareHumanObjectAffordance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** One named site, with each sample sharing a single articulation state. */
 export function prepareHumanPropSite(
@@ -74,7 +74,7 @@ export function prepareHumanPropSite(
       (external === undefined && sampled?.external !== true ? stated : undefined);
     if (translation === undefined) {
       if (fallback !== undefined) return fallback(t);
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "point",
         value: id,

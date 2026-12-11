@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
@@ -44,6 +43,7 @@ import { prepareTrackHumanArmHolds } from "./prepareTrackHumanArmHolds";
 import { prepareUnseededHumanArmTrajectory } from "./prepareUnseededHumanArmTrajectory";
 import { readHumanArmRestInside } from "./readHumanArmRestInside";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit, retime or repair a laid path. With no laid path, fit the constrained
@@ -103,7 +103,7 @@ export function planHumanArmTrajectory(
   // The span's first instant is fixed: the arm the trajectory leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is
   // refused at once, naming the instant: no path leaves it clear.
-  const inside: AutoMovieMotionHumanRefusal | undefined = readHumanArmRestInside(
+  const inside: HumanMotionAbort | undefined = readHumanArmRestInside(
     context,
     problem,
   );
@@ -146,10 +146,10 @@ export function planHumanArmTrajectory(
   const solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved> =
     prepareHumanArmTrajectorySolved(fine, bounded);
   const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
-  function paceRefusal(minimum: number | null, x: number[][][]): AutoMovieMotionHumanRefusal {
+  function paceRefusal(minimum: number | null, x: number[][][]): HumanMotionAbort {
     if (stretches && minimum !== null)
       told.state = { times: [...fine.times], x, penalty: 0 };
-    return new AutoMovieMotionHumanRefusal({
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "duration",
       value: span,
@@ -281,7 +281,7 @@ export function planHumanArmTrajectory(
     repairHumanArmTrajectory(fine, trajectory, solvedAt);
   if (repaired !== undefined) return repaired;
   const { axis, value, what }: IHumanArmTrajectoryModelEvaluation["placement"] = evaluation.placement;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis,
     value,

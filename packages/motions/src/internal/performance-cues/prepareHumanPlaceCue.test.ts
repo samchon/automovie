@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 
 import { prepareHumanPlaceCue } from "./prepareHumanPlaceCue";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("reads a named cue track and refuses an unknown one with the known tracks", async () => {
   const { state } = await standingPerformanceState();
@@ -14,7 +14,7 @@ test("reads a named cue track and refuses an unknown one with the known tracks",
     place("bell");
     assert.fail("expected a refusal");
   } catch (error) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.match(error.message, /bell/);
   }
 });

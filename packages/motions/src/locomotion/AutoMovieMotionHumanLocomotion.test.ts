@@ -43,7 +43,6 @@ import {
   AutoMovieMotionHumanNavigation,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionVehicle,
 } from "../index";
 import { motionHumanBody } from "../internal/test/human/motionHumanBody";
@@ -54,6 +53,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare each public locomotion variant and read its authored timing.
@@ -126,8 +126,8 @@ describe("locomotion template plan", () => {
     const attempted = AutoMovieMotionHumanLocomotion.navigate({
       ...context,
       params: { ...params, to: blocked },
-      notice: (finding, witness, severity) => {
-        findings.push([finding.kind, finding.axis, witness?.point, severity]);
+      notice: (finding) => {
+        findings.push([finding.kind, finding.axis, finding.location?.point, finding.severity]);
       },
     });
     assert.deepEqual(findings, [["reach", "to", blocked, "error"]]);
@@ -195,8 +195,8 @@ describe("locomotion template plan", () => {
 
   /** Read a propagated typed refusal without matching its message. */
   function refuses(label: string, axis: string, prepare: () => unknown): void {
-    const failure: AutoMovieMotionHumanRefusal | null =
-      captureRefusal(AutoMovieMotionHumanRefusal, prepare);
+    const failure: HumanMotionAbort | null =
+      captureRefusal(isHumanMotionAbort, prepare);
     assert.deepEqual([failure?.kind, failure?.axis], ["parameter", axis], label);
   }
 
@@ -663,8 +663,8 @@ describe("sport aquatic triathlon closeout", () => {
         supports: [],
       },
     );
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanLocomotion.travel(fromWater),
     );
     assert.deepEqual([refusal?.kind, refusal?.axis], ["base", "base"], "a run needs the intervening support transfer");
@@ -944,8 +944,8 @@ describe("locomotion body profile plan", () => {
       ["walk", 1.99, "age"],
       ["run", 2, "profile"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanLocomotion.travel(
             motionActionContext(body, {

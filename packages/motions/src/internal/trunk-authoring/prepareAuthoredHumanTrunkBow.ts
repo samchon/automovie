@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -16,13 +15,14 @@ import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip
 import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bows from the hips: the body above the hip joints pitches forward about
  * them, the hips move `back`, the legs keep their goals, and the head stays
  * on the trunk's line.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` when it is not
+ * @throws {Error} `parameter` on `angle` when it is not
  *   positive (fix: give a positive pitch), or when it passes the hip flexion
  *   the planted legs leave at the bow's opening, including any lead, with
  *   `feasible` that flexion (fix: bow less, or stand the feet nearer under
@@ -39,7 +39,7 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
   );
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   if (props.angle <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: props.angle,
@@ -59,7 +59,7 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
   const opening: IAutoMovieMotionHumanPosture = stance(influence.start);
   const room: number = prepareHumanTrunkPosePelvisRoom(body)(opening);
   if (props.angle * influence.peak > room)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: props.angle,

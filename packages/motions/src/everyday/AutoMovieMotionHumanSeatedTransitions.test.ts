@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSeatedTransitions,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
@@ -33,6 +32,8 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import {
   ankleCrossFixture,
 } from "../internal/test/motions/fixtures/ankleCrossFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Verify the seating rows' clocks, support transfers and cuts.
@@ -142,7 +143,7 @@ describe("everyday seated transitions plan", () => {
       assert.deepEqual(result.value.overlays(performer.subject).map(({ name }) => name), ["look", "headTilt"]);
       const display = result.value.frame({ people: [{ subject: performer.subject, contacts: true }] });
       assert.ok(display.success && display.value !== null);
-      const time: number = result.value.time({ of: "base", event: settled });
+      const time: number = requireHumanValidation(result.value.time({ of: "base", event: settled }));
       for (const offset of [0.4, 1.2, 1.95]) {
         const active = display.value(time + offset).people[0]!.contacts!.active;
         assert.ok(active.some(({ window }) => window.contact.part === bearing));
@@ -196,7 +197,7 @@ describe("everyday seated transitions plan", () => {
       });
       if (!staged.success) assert.fail(JSON.stringify(staged.errors));
       const take: AutoMovieMotionHumanPerformance = staged.value;
-      const cutAt: number = take.time({ of: anchor, event });
+      const cutAt: number = requireHumanValidation(take.time({ of: anchor, event }));
       const last = take.segments(subject).at(-1)!;
       assert.equal(last.entryTime, cutAt);
       assert.equal(last.context.entry.base.kind, "seated");
@@ -239,11 +240,11 @@ describe("everyday seated transitions plan", () => {
 
   /** Match a seating refusal by cause and input. */
   function refuses(
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
   ): (error: unknown) => boolean {
     return (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === kind &&
       error.axis === axis;
   }
@@ -576,13 +577,13 @@ describe("everyday seated transition outputs plan", () => {
     assert.equal(crossed.interrupts.rise?.[0]?.window.start, "footDown");
 
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanSeatedTransitions.rise(motionActionContext(body, rise)),
       )?.kind,
       "base",
     );
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee({
           ...cross,
           params: { hold: -0.01 },

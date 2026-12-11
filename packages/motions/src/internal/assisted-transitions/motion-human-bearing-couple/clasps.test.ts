@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
 
 import { captureRefusal } from "../../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { clasps } from "./clasps";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("clasps", () => {
   const place = { region: "sternum", offset: { out: 0, up: 0, forward: 0 } } as const;
@@ -30,7 +30,7 @@ describe("clasps", () => {
       [0, [{ grips: { type: "own", region: "wristLeft" }, place }, null], "wristRight"],
       [1, [null, { grips: { type: "own", region: "wristRight" }, place }], "wristLeft"],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => clasps(key(holds), "bearer", false, "key"));
+      const refusal = captureRefusal(isHumanMotionAbort, () => clasps(key(holds), "bearer", false, "key"));
       assert.ok(refusal !== null);
       assert.equal(refusal.axis, `key.holds[${i}].grips.region`);
       assert.deepEqual(refusal.feasible, { kind: "alternatives", values: [other] });
@@ -38,7 +38,7 @@ describe("clasps", () => {
   });
 
   test("refuses a clasp on another bearer when no second bearer is named", () => {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => clasps(key([null, bearerGrip("second")]), "bearer", false, "key"));
+    const refusal = captureRefusal(isHumanMotionAbort, () => clasps(key([null, bearerGrip("second")]), "bearer", false, "key"));
     assert.ok(refusal !== null);
     assert.equal(refusal.axis, "key.holds[1].grips");
     assert.equal(refusal.feasible, null);
@@ -46,7 +46,7 @@ describe("clasps", () => {
 
   test("refuses a paired bearer's clasp on their own role and offers the other", () => {
     for (const own of ["bearer", "second"] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => clasps(key([bearerGrip(own), null]), own, true, "secondKey"));
+      const refusal = captureRefusal(isHumanMotionAbort, () => clasps(key([bearerGrip(own), null]), own, true, "secondKey"));
       assert.ok(refusal !== null, own);
       assert.equal(refusal.axis, "secondKey.holds[0].grips");
       assert.deepEqual(refusal.feasible, { kind: "alternatives", values: [own === "bearer" ? "second" : "bearer"] });

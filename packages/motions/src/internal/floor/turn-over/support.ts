@@ -4,10 +4,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanTurnOver,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The surface the body lies on: the named prop's lying surface, or the floor
@@ -27,7 +25,7 @@ export function support(
         (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "surface",
       ) !== true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: id,

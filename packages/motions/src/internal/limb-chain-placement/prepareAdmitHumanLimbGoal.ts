@@ -4,10 +4,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Admit a limb goal into a fit only when its required point and bend are given
@@ -25,8 +23,8 @@ import {
 export function prepareAdmitHumanLimbGoal(
   limb: AutoMovieHumanLimb,
 ): (goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
-  function missing(field: string): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function missing(field: string): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "parameter",
       axis: `${limb}.${field}`,
       value: undefined,
@@ -39,8 +37,8 @@ export function prepareAdmitHumanLimbGoal(
     field: string,
     value: object,
     text: string,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "parameter",
       axis: `${limb}.${field}`,
       value,

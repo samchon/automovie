@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanWater {
    *
    * @param context The immersed swimmer, still water, duration and chosen act.
    * @returns A base with no rigid supports and cues on the action's clock.
-   * @throws {AutoMovieMotionHumanRefusal} For a dry entry, a busy hand, a
+   * @throws {Error} For a dry entry, a busy hand, a
    *   nonpositive duration or density, an invalid speed or a body its water
    *   cannot support.
    * @see https://doi.org/10.1299/jfst.2.56 Nakashima et al. (2007), section 2.
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanWater {
    * @param water The water plane and density.
    * @returns A stroke planner. Its result reads `[distance, signed speed]` in
    *   metres and m/s over local seconds from zero to the stroke duration.
-   * @throws {AutoMovieMotionHumanRefusal} When the planner receives a
+   * @throws {Error} When the planner receives a
    *   nonpositive duration.
    * @see https://doi.org/10.1299/jfst.2.56
    */

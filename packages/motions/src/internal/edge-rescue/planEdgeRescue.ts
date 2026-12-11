@@ -17,7 +17,7 @@ import { prepareEdgeRescueScene } from "./prepareEdgeRescueScene";
  *
  * @param context The performer's context.
  * @returns The role's plan.
- * @throws {AutoMovieMotionHumanRefusal} From the scene when the ledge, the load or the margin
+ * @throws {Error} From the scene when the ledge, the load or the margin
  * cannot stage the rescue.
  */
 export function planEdgeRescue(

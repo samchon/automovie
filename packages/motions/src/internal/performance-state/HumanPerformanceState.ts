@@ -23,7 +23,6 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import {
   createHumanPerformanceIndex,
@@ -83,6 +82,7 @@ import { listHumanTethersForProp } from "../tethered-props/listHumanTethersForPr
 import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Everything a performance resolves and its readers share: the people with
@@ -339,7 +339,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     for (const performer of input.performers) {
       const subject: string = performer.subject;
       if (indexed.people.has(subject))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
             kind: "participant",
             performer: subject,
             axis: "performers",
@@ -433,7 +433,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         : AutoMovieEngineSchedule.checkLegality(this.schedule, input.rules);
     if (violations.length !== 0)
       recordHumanRefusal(this,
-        new AutoMovieMotionHumanRefusal({
+        createHumanMotionAbort({
           kind: "rule",
           axis: "rules",
           value: violations.map(
@@ -456,9 +456,11 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       const preparedLayers: IAutoMovieMotionHumanSegment.ILayered[] = [];
       for (const { source } of layers) {
         try {
-          preparedLayers.push(prepareHumanLayerWindow(this, person, source));
+          const prepared = prepareHumanLayerWindow(this, person, source);
+          if (prepared.success) preparedLayers.push(prepared.value);
+          else this.diagnostics.push(...prepared.errors);
         } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          if (!(isHumanMotionAbort(error))) throw error;
           recordHumanRefusal(this, error);
         }
       }
@@ -469,14 +471,14 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     try {
       humanPerformanceBondsAttach(this);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(this, error);
     }
     let strikes: IAutoMovieMotionHumanPerformanceState.IStrike[] = [];
     try {
       strikes = arrestHumanStrikes(this);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(this, error);
     }
     this.strikes = strikes;
@@ -503,7 +505,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
         try {
           state.driven?.admit();
         } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          if (!(isHumanMotionAbort(error))) throw error;
           recordHumanRefusal(this, error);
         }
       }
@@ -516,7 +518,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
           try {
             HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
           } catch (error) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+            if (!(isHumanMotionAbort(error))) throw error;
             recordHumanRefusal(this, error);
           }
         }
@@ -526,7 +528,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       try {
         this.hits = prepareHumanPerformance(this);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(this, error);
         this.hits = [];
       }

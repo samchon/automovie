@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PATH_FINEST } from "../../action-preparation/HUMAN_PATH_FINEST";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -43,6 +42,7 @@ import type { ISwipeRest } from "./ISwipeRest";
 import type { ISwipeTracks } from "./ISwipeTracks";
 import { SWIPE_FACING } from "./SWIPE_FACING";
 import { SWIPE_TURNS } from "./SWIPE_TURNS";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit one in-plane wrist turn for the entire sweep. A key fit can return a
@@ -174,7 +174,7 @@ export function prepareSwipeTracks(
   })({ normal: screen.inward, forward: screen.forward });
   const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(normal);
-  let rejected: AutoMovieMotionHumanRefusal | undefined;
+  let rejected: HumanMotionAbort | undefined;
   let travelled: ISwipeCrossing | undefined;
   let fitted: boolean = false;
   for (const turn of SWIPE_TURNS) {
@@ -213,7 +213,7 @@ export function prepareSwipeTracks(
       });
     } catch (error: unknown) {
       if (
-        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        !(isHumanMotionAbort(error)) ||
         error.kind !== "reach"
       )
         throw error;
@@ -302,7 +302,7 @@ export function prepareSwipeTracks(
     return { arm, fingers };
   }
   if (travelled !== undefined) throw glassSide(travelled);
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "screen",
     value: `${props.screen.entity}.${props.screen.site}`,
@@ -367,8 +367,8 @@ export function prepareSwipeTracks(
     }
   }
 
-  function glassSide({ time, depth }: ISwipeCrossing): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function glassSide({ time, depth }: ISwipeCrossing): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "travel",
       value: time,

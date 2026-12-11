@@ -3,14 +3,14 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitHumanTrunkCrouchKnee", () => {
   const props = (extra: Partial<IAutoMovieMotionHumanTrunk.ICrouch<string>>): IAutoMovieMotionHumanTrunk.ICrouch<string> =>
     ({ depth: { type: "knee", degrees: 90 }, pitch: 0, ...extra }) as IAutoMovieMotionHumanTrunk.ICrouch<string>;
-  const refusal = (task: () => void): AutoMovieMotionHumanRefusal | null =>
-    captureRefusal(AutoMovieMotionHumanRefusal, task);
+  const refusal = (task: () => void): HumanMotionAbort | null =>
+    captureRefusal(isHumanMotionAbort, task);
 
   test("refuses a knee flexion that is not positive and admits the smallest positive one", () => {
     for (const degrees of [0, -10]) {

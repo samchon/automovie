@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanCustodyAngled } from "./humanCustodyAngled";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve an elevation at authoring and again from the displayed release. */
 export function aimHumanCustodyAngle(
@@ -17,7 +17,7 @@ export function aimHumanCustodyAngle(
   const nominal: IAutoMovieVector3 | undefined =
     humanCustodyAngled(origin, point, elevation, gravity);
   if (nominal === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "aim.elevation",
       value: elevation,

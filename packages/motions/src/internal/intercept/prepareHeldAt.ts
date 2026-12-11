@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
 import type { IHeld } from "./IHeld";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The goal the parts beneath hold for a hand at the meeting, or the refusal
@@ -22,7 +22,7 @@ export function prepareHeldAt(
   return (t: number): IHeld => {
     const beneath: IHumanLimbBeneath | undefined = held(t);
     if (beneath === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `sides[${index}]`,
         value: side,

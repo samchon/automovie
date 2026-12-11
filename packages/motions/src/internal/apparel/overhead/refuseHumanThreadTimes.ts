@@ -1,10 +1,10 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refusal for a clock with no room to reach the opening before the pass. */
 export function refuseHumanThreadTimes(
   opening: number,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis: "times",
     value: opening,

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanBallet } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { BALLET_STEP_TURNOUT } from "./BALLET_STEP_TURNOUT";
 import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a ballet step: a turnout within the hips' external rotation
@@ -12,7 +12,7 @@ import type { IBalletStepAdmitted } from "./IBalletStepAdmitted";
  * @param p The turnout, the position and the turns.
  * @param outward The hips' lesser external rotation, degrees.
  * @returns The admitted values.
- * @throws {AutoMovieMotionHumanRefusal} When a value lies outside its range.
+ * @throws {Error} When a value lies outside its range.
  */
 export function admitBalletStep(
   p: Pick<
@@ -23,7 +23,7 @@ export function admitBalletStep(
 ): IBalletStepAdmitted {
   const turnout: number = p.turnout ?? BALLET_STEP_TURNOUT;
   if (turnout < 0 || turnout > outward)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "turnout",
       value: turnout,
@@ -38,7 +38,7 @@ export function admitBalletStep(
     });
   const position: number = Math.round(p.position ?? 1);
   if (position < 1 || position > 5)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "position",
       value: position,
@@ -48,7 +48,7 @@ export function admitBalletStep(
     });
   const turns: number = p.turns ?? 1;
   if (!(turns === 1 || turns === 2))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "turns",
       value: turns,

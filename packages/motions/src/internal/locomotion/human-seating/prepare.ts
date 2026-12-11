@@ -25,7 +25,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { sitCarried } from "../../action-preparation/sitCarried";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
@@ -87,6 +86,8 @@ import { REACHING as HUMAN_SEATING_REACHING } from "./REACHING";
 import { admitCommit as humanSeatingAdmitCommit } from "./admitCommit";
 import { fitHeight as humanSeatingFitHeight } from "./fitHeight";
 import { seatFloor as humanSeatingSeatFloor } from "./seatFloor";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -155,7 +156,7 @@ export function prepare(
   const back: NonNullable<IAutoMovieMotionHumanSit.IParams["back"]> =
     context.params.back ?? "upright";
   if (back === "lean" && seat.back === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "back",
       value: "lean",
@@ -167,7 +168,7 @@ export function prepare(
     seat.yaw - context.entry.posture.yaw,
   );
   if (Math.abs(turn) > HUMAN_SEATING_FACING)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "seat",
       value: turn,
@@ -181,7 +182,7 @@ export function prepare(
       fix: `turn to within ${HUMAN_SEATING_FACING} degrees of facing away from the seat first, or turn the seat`,
     });
   if (timing !== undefined) {
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "end",
       timing.end,
       0,
@@ -189,7 +190,7 @@ export function prepare(
       "s",
       "minimum",
     );
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "seated",
       timing.seated,
       0,
@@ -238,8 +239,8 @@ export function prepare(
       ? HUMAN_SEATING_CONTACT * descent
       : timing.contact - prefix;
   if (timing !== undefined) {
-    AutoMovieMotionHumanRefusal.Bound.above("seated", descent, 0, "s");
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.above("seated", descent, 0, "s");
+    HumanMotionBound.within(
       "seatContact",
       contact,
       0,
@@ -255,7 +256,7 @@ export function prepare(
     timing === undefined
       ? (context.params.hold ?? 1)
       : timing.end - timing.seated;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   const duration: number = descent + hold;
   const yaw0: number = context.entry.posture.yaw;
   const start: IAutoMovieVector3 = seatedPrepareSocket(body)(
@@ -265,7 +266,7 @@ export function prepare(
   // Crossed at the ankles: once seated the left foot lifts and is set down ahead of the right ankle and across it, by shares of the feet's own spacing at rest (provisional).
   const crossed: boolean = context.params.legs === "crossed";
   if (crossed)
-    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, HUMAN_SEATING_CROSS, "s");
+    HumanMotionBound.least("hold", hold, HUMAN_SEATING_CROSS, "s");
   const apart: number = Math.abs(
     body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x - body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
   );
@@ -797,7 +798,7 @@ export function prepare(
         : compose(earlier.hanging, earlier.arms);
   } catch (error: unknown) {
     if (
-      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      !(isHumanMotionAbort(error)) ||
       error.kind !== "reach" ||
       (error.axis !== "region" && error.axis !== "duration") ||
       !optionalThighs

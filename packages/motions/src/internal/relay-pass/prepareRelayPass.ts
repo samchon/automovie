@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The upsweep's palm attitude in the runner's root frame: the palm's outward
@@ -43,7 +43,7 @@ const UPSWEEP = { x: 0, y: Math.SQRT1_2, z: -Math.SQRT1_2, w: 0 } as const;
  * @param context The overlaid occurrence, with the role, partner, second,
  *   palm, hand and zone bound.
  * @returns The prepared pass with `pass` decisive.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `baton` and `end` (a
+ * @throws {Error} `parameter` on `baton` and `end` (a
  *   worn baton has no public command yet), on `palm` when the outgoing role
  *   gives none, on `time` when the pass falls before the arm can reach it
  *   from the action's start, and on `zone` when the runner's root at `time`
@@ -55,7 +55,7 @@ export function prepareRelayPass(
   const params: IAutoMovieMotionHumanRelayPass.IParams = context.params;
   for (const axis of ["baton", "end"] as const)
     if (params[axis] !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: params[axis],
@@ -68,7 +68,7 @@ export function prepareRelayPass(
   const at: number = params.time - context.offset;
   const outgoing: boolean = params.role === "outgoing";
   if (outgoing && params.palm === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "palm",
       value: params.palm,
@@ -118,7 +118,7 @@ export function prepareRelayPass(
     target: 0,
   }).duration;
   if (at < reach)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: params.time,
@@ -195,7 +195,7 @@ function checkZone(
       lane,
     ) / AutoMovieEngineVector3.dot(lane, lane);
   if (along < 0 || along > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "zone",
       value: zone,

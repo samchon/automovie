@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A pull through grips on a partner, with the puller's lean that meets it. */
 export function prepareAuthoredHumanPull<Instant extends string>(
@@ -21,7 +21,7 @@ export function prepareAuthoredHumanPull<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,
@@ -36,7 +36,7 @@ export function prepareAuthoredHumanPull<Instant extends string>(
       fix: "name an end instant after the start",
     });
   if (props.force <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "force",
       value: props.force,

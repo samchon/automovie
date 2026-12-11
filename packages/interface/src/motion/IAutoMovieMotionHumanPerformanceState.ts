@@ -15,7 +15,7 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
 import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
-import type { IAutoMovieMotionHumanRefusal } from "../errors/IAutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
@@ -219,7 +219,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * may collect refusals of authored tracks whose start cannot be resolved.
      */
     writers: (
-      refuseTrack?: (error: IAutoMovieMotionHumanRefusal) => void,
+      refuseTrack?: (error: IAutoMovieMotionError) => void,
     ) => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
 
     /** Read the writers' travel, absent only for a prop with no writers. */

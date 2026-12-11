@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
   IAutoMovieMotionHumanVariationProfiled,
@@ -48,11 +47,9 @@ import {
   preparedMotion,
 } from "../internal/test/motions/preparedMotion";
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
-import {
   AutoMovieMotionHumanPhases,
 } from "./AutoMovieMotionHumanPhases";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanVariation.strike", () => {
   test("aims at the region's own point without a manner variation", async () => {
@@ -204,8 +201,8 @@ describe("variation fault", () => {
       try {
         run();
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal)
-          return (error as IAutoMovieMotionHumanRefusal).axis;
+        if (isHumanMotionAbort(error))
+          return (error as HumanMotionAbort).axis;
         throw error;
       }
       return undefined;
@@ -422,7 +419,7 @@ describe("variation mechanisms", () => {
       try {
         run();
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+        if (isHumanMotionAbort(error)) return error.axis;
         throw error;
       }
       return undefined;
@@ -526,8 +523,8 @@ describe("variation offset", () => {
       try {
         run();
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal)
-          return (error as IAutoMovieMotionHumanRefusal).axis;
+        if (isHumanMotionAbort(error))
+          return (error as HumanMotionAbort).axis;
         throw error;
       }
       return undefined;
@@ -831,8 +828,8 @@ describe("variation profile", () => {
       [{ kind: "obese", bmi: 29.99 }, "bmi", 29.99],
     ];
     for (const [input, axis, value] of refused) {
-      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const error: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanVariation.profile(context, input),
       );
       assert.ok(error?.kind === "parameter" &&

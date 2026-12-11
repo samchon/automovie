@@ -18,9 +18,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareSprintStart } from "./prepareSprintStart";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("prepares the sprint set with four load-bearing contacts through the gun", async () => {
   const body = await humanFixtureBody("m-average");
@@ -138,7 +138,7 @@ test("refuses invalid set and drive durations before trying to read blocks", asy
           ),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === axis,
     );

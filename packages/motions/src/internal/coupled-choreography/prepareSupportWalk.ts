@@ -10,13 +10,13 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import type { IPreparedSupportWalk } from "./IPreparedSupportWalk";
 import { SUPPORT_WALK_DURATION } from "./SUPPORT_WALK_DURATION";
 import { SUPPORT_WALK_SPEED } from "./SUPPORT_WALK_SPEED";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * One role's clock and walk in a supported walk. The arms are drawn and taken
@@ -32,7 +32,7 @@ import type { SupportWalkInstant } from "./SupportWalkInstant";
  * @param partners The other two roles.
  * @param need The seconds this role's arms need to reach their holds.
  * @returns The phases and the walk.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for no
+ * @throws {Error} `parameter` on `duration` for no
  *   positive seconds, and as `AutoMovieMotionHumanStep.prepareLocomote` refuses
  *   the walk.
  */
@@ -42,7 +42,7 @@ export function prepareSupportWalk(
   partners: readonly IAutoMovieMotionHumanActionContext.IPartner[],
   need: number,
 ): IPreparedSupportWalk {
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "duration",
     context.params.duration ?? SUPPORT_WALK_DURATION,
     0,

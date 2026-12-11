@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Require the hands to reach a wall's top from the first wall step.
@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * @param measure The body's heights and arm lengths in metres.
  * @param first The first wall step's toe height in multiples of hip height.
  * @param id The top's affordance id for the refusal.
- * @throws {AutoMovieMotionHumanRefusal} When the top is beyond reach.
+ * @throws {Error} When the top is beyond reach.
  */
 export function admitWallTop(
   worldHeight: number,
@@ -28,7 +28,7 @@ export function admitWallTop(
     measure.upperArm +
     measure.forearm;
   if (worldHeight > floor + reach)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "top",
       value: id,

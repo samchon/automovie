@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { key } from "./key";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** The ISO/IEC 9995 key pitch, metres. */
 const P: number = 0.01905;
@@ -45,7 +44,7 @@ describe("key", () => {
   test("refuses a key the letter rows have not", () => {
     assert.throws(
       () => key("1"),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "text",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "text",
     );
   });
 });

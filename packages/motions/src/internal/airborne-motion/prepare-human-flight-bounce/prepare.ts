@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFlight } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./IHumanFlightBounceSpan";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Measure the spring and projectile stages from AutoMovie
@@ -19,7 +19,7 @@ export function prepare(
   record?: (span: IPrepareHumanFlightBounceHumanFlightBounceSpan) => void,
 ): IAutoMovieMotionHumanFlight.IBounced {
   const { keep, push, apex, count, stiffness } = props;
-  const { above, within, integer } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, within, integer } = HumanMotionBound;
   within("keep", keep, 0, 1, "", "minimum");
   above("push", push, 0, "m");
   above("apex", apex, 0, "m");

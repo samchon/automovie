@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LANDING_EVENT } from "../../walk-step-schedule/WALK_LANDING_EVENT";
 import type { ICycleNextS } from "./ICycleNextS";
 import type { ICycleStrikesB } from "./ICycleStrikesB";
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";
 import { prepareTravelled } from "./prepareTravelled";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -41,7 +41,7 @@ import { prepareTravelled } from "./prepareTravelled";
  * @param from The film second the cycle is sought from.
  * @param samples How many phases; positive.
  * @returns The cycle.
- * @throws {AutoMovieMotionHumanRefusal} When no stepping action of the template holds a
+ * @throws {Error} When no stepping action of the template holds a
  * whole stride from `from`.
  */
 export function cycle(
@@ -82,7 +82,7 @@ export function cycle(
     next === undefined ||
     samples <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       performer: template,
       axis: "cycle",

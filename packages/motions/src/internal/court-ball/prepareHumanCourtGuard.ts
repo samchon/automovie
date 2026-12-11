@@ -21,26 +21,27 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SAMPLE } from "../ensemble/human-formation/SAMPLE";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
 import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
 export function prepareHumanCourtGuard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
 ): IAutoMovieMotionHumanPrepared {
   const { opponent, protect, gap, seconds, bias = 0, contest } = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("gap", gap, 0, "m");
-  AutoMovieMotionHumanRefusal.Bound.above("seconds", seconds, 0, "s");
+  HumanMotionBound.above("gap", gap, 0, "m");
+  HumanMotionBound.above("seconds", seconds, 0, "s");
   const reactionLag: number = context.params.reactionLag ??
     (0.22 - 0.04 * context.skill.axes.reaction);
-  AutoMovieMotionHumanRefusal.Bound.least("reactionLag", reactionLag, 0, "s");
+  HumanMotionBound.least("reactionLag", reactionLag, 0, "s");
   if (opponent === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "opponent",
       value: opponent,
@@ -54,7 +55,7 @@ export function prepareHumanCourtGuard(
   const count: number = Math.ceil(seconds / SAMPLE);
   // Both endpoints are used, and the resulting trajectory must fit in an array.
   if (count >= 2 ** 32 - 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       structural: true,
       kind: "parameter",
       axis: "seconds",
@@ -73,7 +74,7 @@ export function prepareHumanCourtGuard(
     const dz: number = target.z - attacker.z;
     const length: number = Math.hypot(dx, dz);
     if (length < gap)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "gap",
         value: gap,
@@ -121,7 +122,7 @@ export function prepareHumanCourtGuard(
       headings.find((heading): boolean =>
         Math.abs(AutoMovieEngineMath.wrapDegrees(heading.yaw - yaw)) > limit);
     if (misaligned !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "facing",
         value: { yaw, required: misaligned.yaw, time: misaligned.time },

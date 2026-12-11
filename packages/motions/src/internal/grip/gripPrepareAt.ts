@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanGrip,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { propOf } from "./propOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepares a hand holding a prop's affordance: where the wrist goes, how
@@ -58,7 +58,7 @@ export function gripPrepareAt(
       ([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0,
     ) as [string, number] | undefined;
     if (inside !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "affordance",
         value: props.target.site,

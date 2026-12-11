@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IGrip } from "./prepare-pole-vault-links/IGrip";
 import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the upper material hinge that carries each shaft grip, including unnamed grip positions. */
 export function preparePoleVaultLinks(
@@ -77,7 +77,7 @@ export function preparePoleVaultLinks(
         const found: IAutoMovieAffordance | undefined =
           links[slot] ?? posed?.[posedSlots[slot]!];
         if (found === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "affordance",
             axis: "pole",
             value: id,

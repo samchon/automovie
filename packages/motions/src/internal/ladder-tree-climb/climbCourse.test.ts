@@ -9,9 +9,9 @@ import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { climbCourse } from "./climbCourse";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbCourse", () => {
   test("places a ladder route on a fixed clock independent of performer tempo and ends hanging", async () => {
@@ -46,7 +46,7 @@ describe("climbCourse", () => {
           6.5,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "route.rungs",
+        isHumanMotionAbort(err) && err.axis === "route.rungs",
     );
   });
 

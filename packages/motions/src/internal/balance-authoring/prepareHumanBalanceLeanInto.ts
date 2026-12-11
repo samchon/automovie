@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -21,6 +20,7 @@ import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { prepareLeantHumanBalance } from "./prepareLeantHumanBalance";
 import { prepareTippedHumanBalance } from "./prepareTippedHumanBalance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Balance a sustained force's moment with planted feet.
@@ -29,7 +29,7 @@ import { prepareTippedHumanBalance } from "./prepareTippedHumanBalance";
  * Control of Human Movement, 4th ed., Table 4.1. Lateral lean follows Zhang,
  * Ye and Wang (2010), Comput Methods Biomech Biomed Engin 13:339.
  *
- * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
+ * @throws {Error} `base` on `force` when the lean the
  *   force needs at the window's opening is longer than the shift range,
  *   0.4 m (fix: brace with a step or take a smaller force).
  */
@@ -55,7 +55,7 @@ export function prepareHumanBalanceLeanInto<Instant extends string>(
   const needed: IAutoMovieVector3 = leant(influence.start);
   const length: number = Math.hypot(needed.x, needed.z);
   if (length > HUMAN_BALANCE_RANGE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "force",
       value: length,

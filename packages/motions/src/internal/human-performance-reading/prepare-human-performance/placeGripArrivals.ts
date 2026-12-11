@@ -3,10 +3,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { solveHumanHoldArrival } from "../../human-contact-windows/solveHumanHoldArrival";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place each exact set-down at the socket the receiving grip declares. */
 export function placeGripArrivals(
@@ -26,7 +26,7 @@ export function placeGripArrivals(
       });
       if (arrives !== undefined) grip.arrives = arrives;
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(self, error.locate({ performer: grip.subject, act: "", instance: 0 }), grip.end);
     }
   }

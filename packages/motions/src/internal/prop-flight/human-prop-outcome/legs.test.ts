@@ -11,8 +11,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { legs } from "./legs";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("legs", () => {
   test("re-enters every whole second under gravity and reads each midpoint in closed form", () => {
@@ -204,5 +204,5 @@ function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 
 function refusal(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+    isHumanMotionAbort(error) && error.axis === axis;
 }

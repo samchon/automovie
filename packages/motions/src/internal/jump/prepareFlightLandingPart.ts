@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -26,6 +25,7 @@ import { JUMP_LANDING_HEEL_ROLL } from "./JUMP_LANDING_HEEL_ROLL";
 import { admitFlightLegKeys } from "./admitFlightLegKeys";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { refuseFlightLanding } from "./refuseFlightLanding";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Adapt the existing swing's cubic landing absorption and minimum-jerk rise. */
 export function prepareFlightLandingPart(
@@ -34,8 +34,8 @@ export function prepareFlightLandingPart(
 ): IAutoMovieMotionHumanPreparedPart {
   const { start, end, clockEnd, posture, speed, feet, depth }: IFlightLanding = landing;
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  if (depth !== undefined) AutoMovieMotionHumanRefusal.Bound.within("depth", depth, 0, 130, "deg");
-  AutoMovieMotionHumanRefusal.Bound.least("speed", speed, 0, "m/s");
+  if (depth !== undefined) HumanMotionBound.within("depth", depth, 0, 130, "deg");
+  HumanMotionBound.least("speed", speed, 0, "m/s");
   const standing: IAutoMovieVector3 = prepareStandRoot(body)(
     { left: feet.left.ankle, right: feet.right.ankle },
     posture.yaw,
@@ -64,7 +64,7 @@ export function prepareFlightLandingPart(
       : (end - start) / 2
     : (3 * sink) / speed;
   const lowest: number = start + compression;
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, lowest, "s");
+  HumanMotionBound.above("end", end, lowest, "s");
   const ascentRate: number = 1 / (end - lowest);
   const compressionRate: number = compression === 0 ? 0 : 1 / compression;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();

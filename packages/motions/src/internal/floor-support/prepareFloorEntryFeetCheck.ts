@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Require both feet to bear before a law whose first phase crouches on them.
@@ -13,7 +13,7 @@ export function prepareFloorEntryFeetCheck(
 ): (left: boolean, right: boolean) => void {
   return (left: boolean, right: boolean): void => {
     if (left && right) return;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: "not on both feet",

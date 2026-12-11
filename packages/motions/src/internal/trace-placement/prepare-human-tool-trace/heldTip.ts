@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the prop's material point on the displayed entry, including a posed site. */
 export function heldTip(
@@ -27,7 +27,7 @@ export function heldTip(
     (candidate: IAutoMovieAffordance): boolean => candidate.id === site,
   );
   if (point === undefined && affordance === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "effector.site",
       value: site,

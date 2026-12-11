@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 type IAutoMovieReachOpening = IAutoMovieMotionHumanReach.IThreadOpening;
 
@@ -27,7 +27,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 /** Whether a call refuses the opening with the given value. */
 function refused(value: (value: unknown) => boolean): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "affordance" &&
     error.axis === "opening" &&
     value(error.value);

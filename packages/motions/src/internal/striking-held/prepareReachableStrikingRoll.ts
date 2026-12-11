@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
 import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 import { prepareStrikingWristReach } from "./prepareStrikingWristReach";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a decisive tool frame only within straight-arm reach and the fitted 10
@@ -36,7 +36,7 @@ export function prepareReachableStrikingRoll(
   ): void => {
     const { distance, limit }: IStrikingWristReach = wrist(frame, posture);
     if (distance > limit)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "target",
         value: distance,
@@ -46,7 +46,7 @@ export function prepareReachableStrikingRoll(
       });
     const missed: number = miss(frame, posture);
     if (missed > STRIKING_ROLL_LIMITS.MISS)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "grasp",
         value: missed,

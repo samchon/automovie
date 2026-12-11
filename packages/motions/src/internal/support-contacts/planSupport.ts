@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSupportAssist } from "../body-kinematics/prepareSupportAssist";
 import { type ISupportStepKey } from "../locomotion/ISupportStepKey";
 import { type ISupportStepped } from "../locomotion/ISupportStepped";
@@ -40,6 +39,8 @@ import { prepareSupportStep } from "./prepareSupportStep";
 import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a support sequence.
@@ -79,7 +80,7 @@ export function planSupport(
           ],
     );
   if (stances.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "stances",
       value: 0,
@@ -95,7 +96,7 @@ export function planSupport(
   for (let i: number = first; i < stances.length; ++i) {
     const { duration }: ISupportContactStance = stances[i]!;
     if (duration !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.above(
+      HumanMotionBound.above(
         "seconds",
         duration,
         0,
@@ -181,7 +182,7 @@ export function planSupport(
         context.offset + (c.target.kind === "prop" ? t : 0),
       ).point;
     if (on === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "on",
         value: c.part,

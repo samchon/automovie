@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTetherSpan } from "./prepareHumanTetherSpan";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function socket(id: string, x: number, y: number, z: number): IAutoMovieAffordance {
   return {
@@ -75,7 +75,7 @@ describe("prepareHumanTetherSpan", async () => {
     assert.throws(
       () => prepareHumanTetherSpan(state, "rod", "missing"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "tether" &&
         error.value === "missing",
     );

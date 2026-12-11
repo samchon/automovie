@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowering } from "../../bend-lowering/bend/prepareLowering";
 import { prepareBendLowerFold } from "../../bend-lowering/prepareBendLowerFold";
 import { prepareBendLowerLateralTilt } from "../../bend-lowering/prepareBendLowerLateralTilt";
@@ -23,6 +22,7 @@ import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchSt
 import { pickUpPostureLeaned } from "../pickUpPostureLeaned";
 import type { IStance as IPickUpPostureStance } from "./IStance";
 import type { Lowering as PickUpPostureLowering } from "./Lowering";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -71,7 +71,7 @@ export function lowered(
   const shoulder: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, side);
   if (context.entry.base.kind !== "standing")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: context.entry.base.kind,
@@ -117,7 +117,7 @@ export function lowered(
       )(upright, grip, reach, undefined, undefined, lateral);
     const folded: number = fold(upright, lateral, candidate);
     if (folded > AutoMovieEngineFilmTolerance.SELF)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "prop",
         value: folded,
@@ -139,8 +139,8 @@ export function lowered(
       IAutoMovieMotionHumanBendLower.ISolved
     >({ candidates: ["auto", "squat"], reach: lowering });
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    if (!(isHumanMotionAbort(error))) throw error;
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: grip.y,

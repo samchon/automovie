@@ -1,4 +1,5 @@
 import {
+  type IAutoMovieResult,
   IAutoMovieMotion,
   type IAutoMovieHumanoidRetargetProps,
   type IAutoMovieHumanoidRetargetResult,
@@ -92,9 +93,10 @@ export namespace AutoMovieEngineMotionRetargeting {
    */
   export function retargetChains(
     props: IAutoMovieEngineMotionRetargetChains.IProps,
-  ): IAutoMovieEngineKernelError.IResult<
+  ): IAutoMovieResult<
     IAutoMovieEngineMotionRetargetChains.IPrepared,
-    IAutoMovieEngineMotionRetargetChains.RefusalKind
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionRetargetChains.RefusalKind>,
+    null,
   > {
     return admitKernelResult(prepareRetargetChains(props));
   }

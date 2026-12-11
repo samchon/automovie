@@ -12,13 +12,13 @@ import { beforeAll, describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareStandingExercise } from "./prepareStandingExercise";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 let body: IAutoMovieMotionHumanBody;
 beforeAll(async (): Promise<void> => {
@@ -161,7 +161,7 @@ describe("prepareStandingExercise", () => {
             motionActionContext<IAutoMovieMotionHumanExercise.IParams>(body, params, { props: [box()] }),
           ),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );

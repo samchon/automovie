@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { captureRefusal } from "../../../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { Note } from "./Note";
 import { prepare as prepareAt } from "./prepare";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 const KEYS: IAutoMovieMotionHumanHand.IVoiceInstrument = { type: "keys", prop: "piano", travel: 0.01 };
 const PLUCKED: IAutoMovieMotionHumanHand.IVoiceInstrument = {
@@ -21,8 +21,8 @@ function prepare(instrument: IAutoMovieMotionHumanHand.IVoiceInstrument, notes: 
   return prepareAt(instrument, notes, 0);
 }
 
-function refusal(instrument: IAutoMovieMotionHumanHand.IVoiceInstrument, notes: Note[]): AutoMovieMotionHumanRefusal | null {
-  return captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(instrument, notes));
+function refusal(instrument: IAutoMovieMotionHumanHand.IVoiceInstrument, notes: Note[]): HumanMotionAbort | null {
+  return captureRefusal(isHumanMotionAbort, () => prepare(instrument, notes));
 }
 
 describe("prepare (hand voice timing)", () => {

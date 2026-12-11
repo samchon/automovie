@@ -15,11 +15,11 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { motionHumanGetUp } from "./motionHumanGetUp";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("motionHumanGetUp", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -72,8 +72,8 @@ describe("motionHumanGetUp", async () => {
   });
 
   test("refuses a standing entry on its base and a route not ending stood", () => {
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => rise(motionActionContext(body, {}), route))?.axis, "base");
-    const short = captureRefusal(AutoMovieMotionHumanRefusal, () => rise(context, route.slice(0, 2)));
+    assert.equal(captureRefusal(isHumanMotionAbort, () => rise(motionActionContext(body, {}), route))?.axis, "base");
+    const short = captureRefusal(isHumanMotionAbort, () => rise(context, route.slice(0, 2)));
     assert.deepEqual([short?.kind, short?.axis, short?.value], ["parameter", "route", "squat"]);
   });
 });

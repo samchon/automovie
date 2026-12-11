@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Build a world-space soft-body cord from a model span and tether its particles along the declared length. */
 export function createHumanObjectCord(
@@ -34,7 +34,7 @@ export function createHumanObjectCord(
     declaration.length === null ||
     declaration.length <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "span",
       value: id,
@@ -42,7 +42,7 @@ export function createHumanObjectCord(
       fix: "name a span with a positive rest length",
     });
   if (props.links < 2 || props.links >= AutoMovieEngineSoftMaxParticles)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "links",
       value: props.links,
@@ -57,7 +57,7 @@ export function createHumanObjectCord(
       fix: "choose a link count within the engine's particle budget",
     });
   if (props.subject === props.owner.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "subject",
       value: props.subject,
@@ -139,7 +139,7 @@ export function createHumanObjectCord(
   const validation: IAutoMovieConstraintValidation =
     AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
   if (!validation.success)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "cord",
       value: props.subject,

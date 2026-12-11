@@ -15,9 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
@@ -36,6 +33,7 @@ import { planCrabWalkContacts } from "./planCrabWalkContacts";
 import { prepareCrabWalkBoundsHeight } from "./prepareCrabWalkBoundsHeight";
 import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
 import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a crab walk.
@@ -58,7 +56,7 @@ export function planHumanCrabWalk<Instant extends string>(
   const settled: number = params.phases.time(params.settled);
   const arrived: number = params.phases.time(params.arrived);
   if (settled <= start || arrived <= settled)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "arrived",
       value: params.arrived,

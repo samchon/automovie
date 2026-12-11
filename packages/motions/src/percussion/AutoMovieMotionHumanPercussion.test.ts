@@ -31,7 +31,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPercussion,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
@@ -39,6 +38,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("percussion full stroke plan", () => {
   /** One stock instrument and the public template that strikes its surface. */
@@ -224,8 +224,8 @@ describe("percussion full stroke plan", () => {
         ["portable instrument", { ...instrument, fixed: false }, "right", axis],
         ["wrong hand", instrument, "left", "stick"],
       ] as const) {
-        const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-          AutoMovieMotionHumanRefusal,
+        const refusal: HumanMotionAbort | null = captureRefusal(
+          isHumanMotionAbort,
           () => prepare(context(prop), hand),
         );
         assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["affordance", refusalAxis], `${axis} refuses ${label}`);

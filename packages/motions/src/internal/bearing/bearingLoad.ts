@@ -12,9 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Measure the share of body weight assigned to the bearing contact. */
 export function bearingLoad(
@@ -24,7 +25,7 @@ export function bearingLoad(
 ): number {
   const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
   if (load.type === "segments") {
-    const share: number = AutoMovieMotionHumanRefusal.Bound.within(
+    const share: number = HumanMotionBound.within(
       "load.share",
       load.share,
       0,
@@ -36,7 +37,7 @@ export function bearingLoad(
       0,
     );
     if (mass === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "load.segments",
         value: load.segments,
@@ -75,5 +76,5 @@ export function bearingLoad(
     trunk.y > 0
       ? ((upperMass / model.mass) * Math.hypot(trunk.x, trunk.z)) / trunk.y
       : Infinity;
-  return AutoMovieMotionHumanRefusal.Bound.within("load", share, 0, 1);
+  return HumanMotionBound.within("load", share, 0, 1);
 }

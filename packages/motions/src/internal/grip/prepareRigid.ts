@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IGrasp } from "./IGrasp";
 import { OPPOSED } from "./OPPOSED";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A later stage's goal on the prop just gripped, as a goal of the gripping
@@ -38,7 +38,7 @@ export function prepareRigid(
     socket === undefined ||
     gripped === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `stages[${i}].goal.effector`,
       value: effector.type,

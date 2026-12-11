@@ -14,10 +14,10 @@ import {
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRepeat,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
 import { PUMPS } from "./PUMPS";
 import { SIGNS } from "./SIGNS";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Pump a fist three times, then show a selected rock-paper-scissors sign.
@@ -28,13 +28,13 @@ export function playRockPaperScissors(
   const { side, sign, flexion, pump } = context.params;
   AutoMovieMotionHumanEntry.base(context, ["standing", "seated"]);
   AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-  const beat: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const beat: number = HumanMotionBound.above(
     "beat",
     context.params.beat,
     0,
     "s",
   );
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const hold: number = HumanMotionBound.above(
     "hold",
     context.params.hold,
     0,

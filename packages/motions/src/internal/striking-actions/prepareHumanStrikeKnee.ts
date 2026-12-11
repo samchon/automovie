@@ -47,13 +47,11 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import {
   KNEE_DELIVERY_SHARE,
 } from "./prepare-human-strike-knee/KNEE_DELIVERY_SHARE";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepares a staged knee action against the admitted target. */
 export function prepareHumanStrikeKnee(
@@ -61,7 +59,7 @@ export function prepareHumanStrikeKnee(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanKnee.IParams = context.params;
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: p.at.kind,

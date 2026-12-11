@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
@@ -28,6 +27,7 @@ import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
 import { UPPER } from "./prepare-human-over-head-route/UPPER";
 import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the shell, the two side walls and the receiver's displayed crown.
@@ -119,7 +119,7 @@ function prepareRoute(
     const minimum: number = -AutoMovieEngineFilmTolerance.RIGID;
     clearsOverheadOriginSpan(from, to, sweep, minimum,
       (ratio: number, gap: number): never => {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "prop",
           value: { prop: props.prop, phase, ratio, gap },

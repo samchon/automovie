@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
 import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 import { prepareStand } from "./prepareStand";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A travel that stands on a frame at an instant (`ITravel.pass`): the entry
@@ -41,7 +41,7 @@ export function planHumanTravelPassing<Instant extends string>(
   const one: number = first.end;
   const two: number = second.end;
   if (at - start < one - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "pass.at",
       value: pass.time,
@@ -50,7 +50,7 @@ export function planHumanTravelPassing<Instant extends string>(
       fix: "pass the frame later, or size its phase by AutoMovieMotionHumanBase.route with pass (its first leg)",
     });
   if (end - at < two - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,

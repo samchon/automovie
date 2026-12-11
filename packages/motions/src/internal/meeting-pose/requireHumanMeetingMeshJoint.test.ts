@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { meetingMeshKey } from "../test/motions/meetingMeshKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireHumanMeetingMeshJoint", () => {
   const index: ReadonlyMap<string, number> = new Map([
@@ -24,7 +24,7 @@ describe("requireHumanMeetingMeshJoint", () => {
       () =>
         requireHumanMeetingMeshJoint({ role: "third", bone: "head" }, "contacts[2].a", index, []),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "contacts[2].a.role" &&
         error.value === "third" &&
         JSON.stringify(error.feasible) ===
@@ -37,7 +37,7 @@ describe("requireHumanMeetingMeshJoint", () => {
     assert.throws(
       () => requireHumanMeetingMeshJoint({ role: "lead", bone: "leftHand" }, "contacts[0].a", index, keys),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "contacts[0].a.bone" &&
         error.value === "leftHand" &&
         error.reason.includes('"lead"'),

@@ -2,15 +2,15 @@ import type {
   IAutoMovieMotionHumanCrowd,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanGroup,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { steer as humanCrowdSteer } from "../gait-admission/human-crowd/steer";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Steer members to their goals around one another and fixed obstacles.
@@ -19,8 +19,8 @@ export function groupCrowd(
   props: IAutoMovieMotionHumanGroup.ICrowd,
 ): IAutoMovieMotionHumanGroup.ICrowdResult {
   const diagnostics: IAutoMovieMotionError[] = [];
-  function report(finding: IAutoMovieMotionHumanRefusal.IProps): void {
-    recordHumanRefusal({ diagnostics }, new AutoMovieMotionHumanRefusal(finding), props.start);
+  function report(finding: IHumanMotionAbortProps): void {
+    recordHumanRefusal({ diagnostics }, createHumanMotionAbort(finding), props.start);
   }
   if (props.end <= props.start)
     report({

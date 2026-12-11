@@ -4,15 +4,15 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import type { IStir } from "./prepare-human-tool-stir/IStir";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place the stirring circle between the vessel floor and rim. */
 export function prepareHumanToolStir(stir: IStir): IHumanToolWork {
   const { subject, inside, rim, frame } = stir;
   if ((inside.width ?? 0) <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: subject,
@@ -24,7 +24,7 @@ export function prepareHumanToolStir(stir: IStir): IHumanToolWork {
   const top: number = place(rim.frame.translation).y;
   const depth: number = (top - floor.y) / 2;
   if (stir.length <= depth)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: stir.length,

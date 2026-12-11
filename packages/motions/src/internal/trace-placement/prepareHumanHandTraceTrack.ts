@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
@@ -45,6 +44,7 @@ import { traceElbowRefusal } from "./prepare-human-hand-trace-track/traceElbowRe
 import { traceRefusal } from "./prepare-human-hand-trace-track/traceRefusal";
 import { traceTrack } from "./prepare-human-hand-trace-track/traceTrack";
 import { traceWristAim } from "./prepare-human-hand-trace-track/traceWristAim";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit and admit a displayed hand point on its timed course.
@@ -116,7 +116,7 @@ export function prepareHumanHandTraceTrack(
     elbows.set(time, rule);
     return rule;
   }
-  let rejected: AutoMovieMotionHumanRefusal | undefined;
+  let rejected: HumanMotionAbort | undefined;
 
   function prepareLay(
     track: IAutoMovieMotionHumanPreparedLimb,
@@ -267,8 +267,8 @@ export function prepareHumanHandTraceTrack(
                 tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
               }).seed;
         } catch (error: unknown) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-          throw new AutoMovieMotionHumanRefusal({
+          if (!(isHumanMotionAbort(error))) throw error;
+          throw createHumanMotionAbort({
             kind: error.kind,
             axis: `keys[${index}].${error.axis}`,
             value: error.value,
@@ -278,7 +278,7 @@ export function prepareHumanHandTraceTrack(
           });
         }
         if (seed === null)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: `keys[${index}].goal`,
             value: previous === undefined ? worldGoal.point : goal.point,
@@ -514,7 +514,7 @@ export function prepareHumanHandTraceTrack(
         }
       }
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+      if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
         throw error;
       rejected ??= error;
       return undefined;
@@ -548,7 +548,7 @@ export function prepareHumanHandTraceTrack(
       ...(rule === undefined ? {} : { elbow: "placed" }),
     }, []).pose;
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
       throw error;
     throw rejected ?? error;
   }

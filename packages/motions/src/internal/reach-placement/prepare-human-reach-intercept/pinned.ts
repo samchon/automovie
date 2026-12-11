@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanIntercept,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IArm } from "./IArm";
 import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";
 import { meeting } from "./meeting";
 import { meets } from "./meets";
 import { span } from "./span";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export function pinned(
   t: number,
@@ -19,7 +19,7 @@ export function pinned(
   partner: string | undefined,
 ): IAutoMovieMotionHumanIntercept.IIntercept {
   if (t < flight.start || t > flight.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: t,
@@ -56,7 +56,7 @@ export function pinned(
     );
     const short: number = -nearest.reading.slack;
     const anchoredMiss: boolean = short > 0 && partner !== undefined;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: anchoredMiss ? "partner" : "at",
       value: anchoredMiss ? partner : t,

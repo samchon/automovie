@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanArmPlannedChoice } from "../arm-pose-planning/motionHumanArmPlannedChoice";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the first admitted chain at the planner's ordered choice. Each
@@ -49,7 +49,7 @@ export function prepareHumanArmTransportChoice<
         return undefined;
       return complete(true);
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       if (preferred && prepare !== undefined) preferredRefusal = completed;
       return undefined;
     }

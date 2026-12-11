@@ -351,3 +351,7 @@ export namespace IAutoMovieMotionHumanSegment {
     offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
   }
 }
+  */
+    offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
+  }
+}

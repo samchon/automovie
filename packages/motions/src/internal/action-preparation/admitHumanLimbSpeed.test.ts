@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("admits the exact vector speed limit and diagnoses a faster later segment", () => {
   const position: IAutoMovieMotionHumanPreparedCurve = {
@@ -42,7 +42,7 @@ test("admits the exact vector speed limit and diagnoses a faster later segment",
   assert.throws(
     () => admitHumanLimbSpeed(limb, 5),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "reach");
       assert.equal(error.axis, "duration");
       assert.equal(error.value, 3);

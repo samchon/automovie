@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the placement window before laying out its trajectory and keys. */
 export function readFallClock<Instant extends string>(
@@ -11,6 +11,6 @@ export function readFallClock<Instant extends string>(
   start: number,
 ): IAutoMovieMotionInterval {
   const end: number = window.phases.time(window.end);
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
+  HumanMotionBound.above("end", end, start, "s");
   return { start, end };
 }

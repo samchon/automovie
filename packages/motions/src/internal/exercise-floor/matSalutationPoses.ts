@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import { MAT_POSES } from "./MAT_POSES";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Pose = IAutoMovieMotionHumanLieDown.IPose;
 
@@ -38,7 +38,7 @@ type Pose = IAutoMovieMotionHumanLieDown.IPose;
  *
  * @param limits The performer's joint ranges.
  * @returns The four postures.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `body` when the body
+ * @throws {Error} `parameter` on `body` when the body
  *   leaves free a range these postures reach the end of: a free range has no
  *   end (`IAutoMovieMotionHumanLimits`: an absent bone, or `-Infinity` to
  *   `Infinity`).
@@ -53,7 +53,7 @@ export function matSalutationPoses(limits: IAutoMovieMotionHumanLimits): {
   const end = (bone: AutoMovieHumanoidBone, side: "maximum" | "minimum"): number => {
     const value: number | undefined = limits.joints[bone]?.flexion[side];
     if (value === undefined || value === Infinity || value === -Infinity)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "body",
         value: bone,

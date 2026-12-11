@@ -9,9 +9,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { ORIGIN } from "../reference-frames/ORIGIN";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Keep both wheel grips on the same axial withdrawal and installation. */
 export function prepareHumanWheelReseat(
@@ -19,14 +20,14 @@ export function prepareHumanWheelReseat(
 ): IAutoMovieMotionHumanPrepared {
   const { hub, wheel, lead, support } = context.params;
   if (hub.entity === wheel.entity)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "hub.entity",
       value: hub.entity,
       reason: "the wheel and its receiving hub are separate props",
       fix: "name the separate hub supporting that wheel",
     });
-  const { above, least } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, least } = HumanMotionBound;
   const clearance: number = above("clearance", context.params.clearance, 0, "m");
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "bracing" | "supported" | "removed" | "returning" | "mounted" | "handsClear" | "end"

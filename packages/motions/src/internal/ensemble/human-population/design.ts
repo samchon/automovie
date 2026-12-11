@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPopulation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { count as humanFormationCount } from "../human-formation/count";
 import { prepare as humanFormationPrepare } from "../human-formation/prepare";
 import type { IDesignOrigin } from "./IDesignOrigin";
 import type { IDesignResult } from "./IDesignResult";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An ensemble's formation as one formation design: its blocks as the design's
@@ -23,7 +23,7 @@ import type { IDesignResult } from "./IDesignResult";
  * @param props The design's id and model group, and the film second its frame
  * is read at.
  * @returns The design.
- * @throws {AutoMovieMotionHumanRefusal} When the ensemble has no formation or no population
+ * @throws {Error} When the ensemble has no formation or no population
  * member.
  */
 export function design(
@@ -37,7 +37,7 @@ export function design(
       m.detail === "population",
   ).length;
   if (formation === undefined || population === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${ensemble.input.id}.detail`,
       value: population,

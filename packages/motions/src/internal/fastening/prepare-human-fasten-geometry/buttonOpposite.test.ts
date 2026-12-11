@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { buttonOpposite } from "./buttonOpposite";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
 const RADIUS: number = 0.004;
@@ -86,7 +86,7 @@ function refusal(
   value: (value: unknown) => boolean,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "affordance" &&
     error.axis === axis &&
     value(error.value);

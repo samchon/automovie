@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanPhasesBeats,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(
@@ -21,13 +21,13 @@ export function prepareHumanBeatSequence(
       count: props.count,
     },
   );
-  const first: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const first: number = HumanMotionBound.above(
     "first beat",
     times[0]!,
     0,
     "s",
   );
-  const lead: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const lead: number = HumanMotionBound.within(
     "lead",
     props.lead,
     0,

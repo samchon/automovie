@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionPropLaunch,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A strike's contact speed: the stated speed, or the released prop's launch
@@ -22,7 +22,7 @@ export function prepareStrikeSpeed(
     return (t: number): number => {
       const launch: IAutoMovieMotionPropLaunch | undefined = prop.launchAt?.(t);
       if (launch === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "drive",
           value: drive.prop,
@@ -33,7 +33,7 @@ export function prepareStrikeSpeed(
     };
   }
   if (drive.speed <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "drive.speed",
       value: drive.speed,

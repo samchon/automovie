@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanTraceKeySeconds } from "../../trace-timing/admitHumanTraceKeySeconds";
 import { humanTraceRatioTimes } from "../../trace-timing/humanTraceRatioTimes";
 import type { IToolTraceClock } from "./IToolTraceClock";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Distance selects the segment and its progress. Cumulative length follows
@@ -29,7 +29,7 @@ export function prepareToolTraceTimes(
   const length: number = distances[distances.length - 1]!;
   if (clock.type === "pace") {
     if (clock.speed <= 0)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "speed",
           value: clock.speed,
@@ -38,7 +38,7 @@ export function prepareToolTraceTimes(
         });
     end = start + length / clock.speed;
     if (end > clock.limit)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "end",
           value: end,

@@ -12,10 +12,10 @@ import type {
 import { prepareHumanBowHair } from "./prepareHumanBowHair";
 
 import type { AutoMovieMotionHumanInstrumentStroke } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -85,9 +85,9 @@ test("tilts the hair about the string's axis", async () => {
 test("refuses a bow without both hair ends, an unmeasured string, or bounds the stroke cannot meet", async () => {
   const context: IAutoMovieMotionHumanActionContext = await stage();
   const refusal = (axis: string) => (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+    isHumanMotionAbort(error) && error.axis === axis;
   const tipless: IAutoMovieMotionHumanActionContext = await stage([testAffordance("hairFrog", "handle", { x: 0, y: 0, z: 0 })]);
-  assert.throws(() => prepareHumanBowHair(tipless, HAIR), AutoMovieMotionHumanRefusal);
+  assert.throws(() => prepareHumanBowHair(tipless, HAIR), isHumanMotionAbort);
   const unmeasured: IAutoMovieMotionHumanActionContext = await stage(undefined, 0);
   assert.throws(() => prepareHumanBowHair(unmeasured, HAIR), refusal("string.length"));
   for (const [change, axis] of [

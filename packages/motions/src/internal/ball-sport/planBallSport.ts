@@ -21,9 +21,6 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
-import {
   AutoMovieMotionHumanCourt,
 } from "../../sport/AutoMovieMotionHumanCourt";
 import {
@@ -70,6 +67,7 @@ import { RELEASE } from "./plan-ball-sport/RELEASE";
 import { SET_HAND } from "./plan-ball-sport/SET_HAND";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -140,12 +138,12 @@ export function planBallSport(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "count",
     p.count ?? 4,
   );
   const hold: number = p.hold ?? HOLD;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     p.manner,

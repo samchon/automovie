@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAlignHumanHandSurface,
 } from "../../hand-kinematics/prepareAlignHumanHandSurface";
@@ -36,6 +35,7 @@ import { prepareBetween } from "./prepare-overhead-path/prepareBetween";
 import { prepareFallArc } from "./prepare-overhead-path/prepareFallArc";
 import { preparePivot } from "./prepare-overhead-path/preparePivot";
 import { settledFall } from "./prepare-overhead-path/settledFall";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the loop to the partner's fixed receiving frames before adding the
@@ -122,7 +122,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
   // that clearance when level cannot be lowered onto the chest by hand.
   const levelGap: number = gap(0);
   if (levelGap <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: levelGap + REST + props.clearance,
@@ -214,7 +214,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
     const lowered: IAutoMovieRigidTransform = atFall(0);
     const lifted: boolean | undefined = admit?.("lift", start, apex.frame,
       (surface: string, ratio: number, gap: number, minimum: number): never => {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "prop",
           value: { phase: "lift", surface, ratio, gap },
@@ -223,7 +223,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
         });
       });
     if (lifted === false)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "prop",
         value: "lift",
@@ -279,7 +279,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
                 )
               : undefined;
         if (carrierFall === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "prop",
             value: handGap.shoulders(atFall(0)),

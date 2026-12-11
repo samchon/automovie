@@ -7,13 +7,13 @@ import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
 import type { HumanTravelClock } from "./HumanTravelClock";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Plan low walking on the prescribed route and recover the final stance. */
 export function prepareHumanCrouchedTravel(
@@ -27,7 +27,7 @@ export function prepareHumanCrouchedTravel(
     pace,
     ...route
   }: AutoMovieMotionHumanLocomotion.ICrouchWalk = context.params;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "pelvis",
     pelvis,
     -Infinity,

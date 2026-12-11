@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import type {
   AutoMovieMotionHumanEntry,
 } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Require a named performer other than the acting subject. */
 export function requireHumanEntryPartner(
@@ -12,7 +12,7 @@ export function requireHumanEntryPartner(
 ): string {
   if (props.partner !== undefined && props.partner !== context.subject)
     return props.partner;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "participant",
     axis: props.axis,
     value: props.partner ?? null,

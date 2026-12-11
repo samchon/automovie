@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
@@ -43,7 +45,7 @@ export namespace IAutoMovieSolidJoin {
      * Read host-first and part-last boundary ribbons at radian parameter t;
      * null means no rail.
      */
-    column(t: number): IAutoMovieSolidJoin.IColumn | null;
+    column(t: number): IAutoMovieResult<IAutoMovieSolidJoin.IColumn | null, IAutoMovieGeometryError, null>;
 
     /**
      * Sample the host chart loop at count uniform radian parameters from the
@@ -119,7 +121,7 @@ export namespace IAutoMovieSolidJoin {
      */
     toward?: (
       point: IAutoMovieSolidIntersection.IPoint,
-    ) => IAutoMovieSolidRail.IToward | null;
+    ) => IAutoMovieResult<IAutoMovieSolidRail.IToward | null, IAutoMovieGeometryError, null>;
 
     /**
      * Width laws in the curve's parameter: chords from the curve to each rail,
@@ -183,6 +185,9 @@ export namespace IAutoMovieSolidJoin {
 
     /** Diagnostics observed by this execution path, in order. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+
+    /** Unchanged findings from refused source reads. */
+    errors?: readonly IAutoMovieGeometryError[];
   }
 
   /** The result of `IJoin.widths`. */

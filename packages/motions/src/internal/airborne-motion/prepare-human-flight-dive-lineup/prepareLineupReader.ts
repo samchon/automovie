@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -25,6 +24,7 @@ import type { ISpan as IPrepareHumanFlightDiveLineupSpan } from "./ISpan";
 import type { PlaceLineup as PrepareHumanFlightDiveLineupPlaceLineup } from "./PlaceLineup";
 import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
 import { jointTravel as prepareHumanFlightDiveLineupJointTravel } from "./jointTravel";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind a measured flight to a preparer of dry line-up parts. */
 export function prepareLineupReader(
@@ -38,8 +38,8 @@ export function prepareLineupReader(
   return prepareLineup;
 
   function prepareLineup(end: number, keys: readonly IPrepareHumanFlightDiveLineupShapeKey[] = [], placedHips?: IAutoMovieVector3): IAutoMovieMotionHumanPreparedPart {
-    const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-      AutoMovieMotionHumanRefusal.Bound;
+    const bound: typeof HumanMotionBound =
+      HumanMotionBound;
     bound.within("line-up", end, release, entryTime, "s", "both");
     const hips: IAutoMovieVector3 = placedHips ?? hipsAt(end);
     certify?.(hips, end);

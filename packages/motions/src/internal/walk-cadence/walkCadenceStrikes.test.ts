@@ -7,10 +7,10 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
 import { walkCadenceStrikes } from "./walkCadenceStrikes";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -92,7 +92,7 @@ describe("walkCadenceStrikes", () => {
           STRIKES,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "cadence",
+        isHumanMotionAbort(error) && error.axis === "cadence",
     );
   });
 

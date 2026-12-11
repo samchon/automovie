@@ -25,13 +25,13 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Household actions place their cues and retain or release the entering grip.
@@ -339,14 +339,14 @@ describe("daily household plan", () => {
     assert.ok(drop.launches.length === 1 && launch !== undefined &&
         launch.prop === prop.subject && nclose(launch.time, 0.3, 1e-9) &&
         vclose(launch.point, origin) && vclose(launch.velocity, { x: 0, y: 0, z: 0 }), "the stationary grip supplies one launch at its entry point");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHousehold.dropObject(held({ ...dropParams, side: "left" })),
       )?.kind, "affordance", "a hand without custody cannot drop the prop");
 
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHousehold.washDish(held({ ...scrub, side: "left" })),
       )?.kind, "affordance", "the working hand must enter with the sponge");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHousehold.washDish(held({ ...scrub, approachSeconds: -0.4 })),
       )?.axis, "phases[0].length", "a negative scrub approach refuses beside the admitted positive one");
   });

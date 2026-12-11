@@ -6,7 +6,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IExternalSubject } from "./IExternalSubject";
@@ -20,6 +19,7 @@ import { prepareFramedSubjects } from "./prepareFramedSubjects";
 import { prepareMeasuredPart } from "./prepareMeasuredPart";
 import { preparePartExternal } from "./preparePartExternal";
 import { readFramedSubjects } from "./readFramedSubjects";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare signed shape distances in part and subject declaration order. */
 export function prepareHumanClearanceQuery(
@@ -59,7 +59,7 @@ export function prepareHumanClearanceQuery(
         const segments: readonly IMeasuredPlacement[] =
           measured.segments(bones);
         if (segments.length === 0)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: "parts",
             value: measured.part,

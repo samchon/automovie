@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { tossFlight } from "./tossFlight";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("tossFlight", () => {
   test("lands at the chest height after the rise and fall of y = vy t - g t^2 / 2", () => {
@@ -20,7 +20,7 @@ describe("tossFlight", () => {
     for (const [vy, fall] of [[0, 1], [-1, 1], [1, -1]] as const)
       assert.throws(
         () => tossFlight("pat", vy, fall),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.value === "pat",
+        (error: unknown): boolean => isHumanMotionAbort(error) && error.value === "pat",
       );
   });
 });

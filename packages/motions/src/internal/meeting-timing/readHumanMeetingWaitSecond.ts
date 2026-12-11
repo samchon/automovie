@@ -8,7 +8,7 @@ import type {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the other action's or entity's event on the entering action clock. */
 export function readHumanMeetingWaitSecond(
@@ -33,7 +33,7 @@ export function readHumanMeetingWaitSecond(
       props.event,
     );
     if (time === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: "partner",
         value: props.event,
@@ -47,7 +47,7 @@ export function readHumanMeetingWaitSecond(
       candidate.name === props.event,
   );
   if (event === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: props.event,

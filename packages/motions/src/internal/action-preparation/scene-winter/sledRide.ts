@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { span } from "./span";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A seated ride on a runner sled: the sit follows the sled's authored trajectory
@@ -26,7 +26,7 @@ export function sledRide(
     context.params;
   const carrier: string | undefined = seated.seat.carrier;
   if (carrier === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "seat",
       value: null,
@@ -45,7 +45,7 @@ export function sledRide(
       context.body.measure.thighRadius);
   const across: number = surface === undefined ? 0 : span(surface);
   if (surface === undefined || across < hips)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "deck",
       value: deck,
@@ -65,7 +65,7 @@ export function sledRide(
     {};
   for (const side of grip ?? []) {
     if (context.entry.holds[side] !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "grip",
         value: side,
@@ -76,7 +76,7 @@ export function sledRide(
       `${side}Rail`,
     )(context.offset);
     if (rail === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "grip",
         value: `${side}Rail`,

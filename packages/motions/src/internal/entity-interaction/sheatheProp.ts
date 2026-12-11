@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AXIS } from "./sheatheProp-operations/AXIS";
 import { ENTRY } from "./sheatheProp-operations/ENTRY";
 import { SEAT } from "./sheatheProp-operations/SEAT";
@@ -17,6 +16,7 @@ import { SLIDE } from "./sheatheProp-operations/SLIDE";
 import { SLIDER } from "./sheatheProp-operations/SLIDER";
 import { find } from "./sheatheProp-operations/find";
 import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat
@@ -33,7 +33,7 @@ export function sheatheProp(
   const tip: IAutoMovieAffordance = find(blade, params.tip, "tip");
   find(blade, params.handle, "handle");
   if (params.clearance <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "clearance",
       value: params.clearance,
@@ -52,7 +52,7 @@ export function sheatheProp(
     blade.motion !== undefined ||
     blade.fixed === true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "blade",
       value: blade.subject,
@@ -68,7 +68,7 @@ export function sheatheProp(
     1 / reach,
   );
   if (reach <= 0 || Math.acos(Math.min(1, along.y)) > AXIS)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "tip",
       value: params.tip,

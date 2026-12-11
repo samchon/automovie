@@ -12,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { motionClockPhrase } from "./motionClockPhrase";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it
@@ -55,7 +55,7 @@ export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       );
       const theirs: string | undefined = parry.motion.wields?.prop;
       if (theirs === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           axis: "against",
           value: p.against,
@@ -67,7 +67,7 @@ export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       const end: number =
         until.offset + until.motion.end - context.offset;
       if (end <= 0)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           axis: "until",
           value: p.until ?? p.against,

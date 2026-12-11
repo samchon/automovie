@@ -4,6 +4,7 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
@@ -279,9 +280,9 @@ export function prepareTrackPhysicalBody(
       body.mode.kind === "kinematic" ||
       target.dynamicSegments !== undefined ||
       hasPhysicalHandoff(bound.handoffs[at]);
-      let goals: typeof authoredGoals = played
-        ? spanPose(authoredGoals, played)
-        : { ...authoredGoals };
+      const span = played ? spanPose(authoredGoals, played) : undefined;
+      if (span?.success === false) return located(span);
+      let goals: typeof authoredGoals = span?.value ?? { ...authoredGoals };
     // The root's intent, an owned copy of its authored goal: the trackers
     // write into it.
       const intent: IAutoMovieSamplePhysicalTarget.IResult =
@@ -434,10 +435,11 @@ export function prepareTrackPhysicalBody(
           state: assessment.state,
           ...(assessment.swing ? { path: assessment.swing } : {}),
         });
-        bound.planned[at] = lowering.planned;
-        Object.assign(goals, lowering.goals);
-        rootIntent.pose.position.y -= lowering.rootDrop;
-        rootIntent.velocity.y -= lowering.rootDropVelocity;
+        if (!lowering.success) return located(lowering);
+        bound.planned[at] = lowering.value.planned;
+        Object.assign(goals, lowering.value.goals);
+        rootIntent.pose.position.y -= lowering.value.rootDrop;
+        rootIntent.velocity.y -= lowering.value.rootDropVelocity;
       }
       const gravity: IAutoMoviePhysicalGravityTorques.IResult =
       gravityTorques?.(segments) ?? { joints: [], root: { x: 0, y: 0, z: 0 } };
@@ -573,6 +575,18 @@ export function prepareTrackPhysicalBody(
       gravity,
     }));
       return observed(left);
+
+      function located(
+        failure: IAutoMovieResult.IFailure<unknown, IAutoMoviePhysicalSimulationError>,
+      ): IAutoMovieResult.IFailure<null, IAutoMoviePhysicalSimulationError> {
+        return {
+          ...failure, value: null,
+          errors: failure.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+            ...error,
+            location: { ...error.location, subject: body.id, filmTime: t },
+          })),
+        };
+      }
     };
   };
 }

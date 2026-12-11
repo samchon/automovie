@@ -3,15 +3,15 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanSurface } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitSnowGlide } from "./admitSnowGlide";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The axis a refused transfer names, or undefined when it is admitted. */
 function refusal(duration: number, transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer): string | undefined {
   try {
     admitSnowGlide(duration, transfer);
   } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+    if (isHumanMotionAbort(error)) return error.axis;
     throw error;
   }
   return undefined;

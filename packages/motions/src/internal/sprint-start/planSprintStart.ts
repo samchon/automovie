@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
@@ -42,6 +41,8 @@ import { athleticsClock } from "./athleticsClock";
 import { athleticsSetPrimitives } from "./athleticsSetPrimitives";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSet } from "./sprintStartSet";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The sprint start's crouch into the set position and its hold until the gun :
@@ -97,9 +98,9 @@ export function planSprintStart(
   const p: IAutoMovieMotionHumanAthletics.IParams = context.params;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const hold: number = p.hold ?? 1.5;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   if (p.drive !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.above("drive", p.drive, 0, "s");
+    HumanMotionBound.above("drive", p.drive, 0, "s");
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     p.manner,
@@ -112,7 +113,7 @@ export function planSprintStart(
   // The centre of mass behind the line is measured by sex, and no quantity of
   // the mass model gives the stratum: the body carries it.
   if (body.sex === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "sex",
       value: "absent",

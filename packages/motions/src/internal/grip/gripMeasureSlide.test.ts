@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { gripMeasureSlide } from "./gripMeasureSlide";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Context = Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">;
 
@@ -116,7 +116,7 @@ test("refuses a site that is not an articulated slider with travel and parts, be
     assert.throws(
       (): unknown => gripMeasureSlide(context, { ...forward, site }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "opening" &&
         error.value === site,
@@ -130,7 +130,7 @@ test("refuses a state that does not determine one travel", () => {
   assert.throws(
     (): unknown => gripMeasureSlide(context, forward),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "kind",
   );

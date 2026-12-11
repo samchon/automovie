@@ -13,12 +13,13 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { KEYS } from "./turn-over/KEYS";
 import { QUARTER } from "./turn-over/QUARTER";
 import { TURNS } from "./turn-over/TURNS";
 import { support } from "./turn-over/support";
 import { toward } from "./turn-over/toward";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A turn over's act: the quarter turns' keys over the lying base, resting on
@@ -32,14 +33,14 @@ export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     p.hold ?? 0,
     0,
     "s",
   );
   if (context.entry.base.kind !== "lying")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "to",
       value: p.to,

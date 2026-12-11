@@ -10,7 +10,6 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
@@ -20,6 +19,7 @@ import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyOffer } from "../prop-custody/prepareCustodyOffer";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Hands a held prop to another performer at a shared meeting, the giver's
@@ -35,7 +35,7 @@ export function custodyGive<Instant extends string>(
       ? context.entry.holds.left
       : context.entry.holds.right);
   if (prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.side,
@@ -53,7 +53,7 @@ export function custodyGive<Instant extends string>(
     "handover.overlap",
   );
   if (outcome === "transfer" && dwell < overlap.value - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "phases",
       value: dwell,
@@ -71,7 +71,7 @@ export function custodyGive<Instant extends string>(
   const at: number = handoverContact(props.phases, contact, props.meeting);
   const motionEnd: number = props.phases.end;
   if (opens < at || opens >= motionEnd)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "phases",
       value: opens,

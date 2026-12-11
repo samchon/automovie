@@ -34,7 +34,7 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The phases, the chest site, the pressing contact, the depth
    *   and the window.
    * @returns One compression track and its `compress.limit` default use.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `depth` or `end` for
+   * @throws {Error} `parameter` on `depth` or `end` for
    *   a nonpositive depth or empty window, `reach` on `depth` above the
    *   body's compression limit, or `participant` on `by` for a missing contact.
    */
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The body part, the surface, the window, the supports it
    *   replaces and the load.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, `reach`, `affordance`,
+   * @throws {Error} `base`, `reach`, `affordance`,
    *   `participant` or `parameter`, as above.
    */
   export function bear<Instant extends string>(
@@ -239,7 +239,7 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The role, the performers, the keys, the extra load and the
    *   window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, `participant` or
+   * @throws {Error} `parameter`, `participant` or
    *   `reach`, as above.
    */
   export function couple<Instant extends string>(

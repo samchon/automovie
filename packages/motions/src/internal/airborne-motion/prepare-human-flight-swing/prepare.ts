@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
@@ -24,6 +23,7 @@ import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "../../rope/r
 import { ropeSwingTrajectory } from "../../rope/ropeSwingTrajectory";
 import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "./IHumanSwingFlight";
 import type { IRelease as IPrepareHumanFlightSwingRelease } from "./IRelease";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Time the forward half swing and ballistic release from AutoMovie
@@ -53,7 +53,7 @@ export function prepare(
   )(start);
   const reach: number = Math.hypot(anchor.x - hips.x, anchor.z - hips.z);
   if (anchor.y <= hips.y || reach <= AutoMovieEngineFilmTolerance.REFINEMENT)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "anchor",
       value: anchor,
@@ -113,7 +113,7 @@ export function prepare(
     if (refined.miss < (best?.miss ?? Infinity)) best = refined;
   }
   if (best === undefined || best.miss > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "landing",
       value: landing.position,

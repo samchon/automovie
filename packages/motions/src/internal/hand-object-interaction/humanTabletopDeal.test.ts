@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTabletopDeal } from "./humanTabletopDeal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanTabletopDeal", () => {
   test("deals each card round the seats in turn, lifted 4 cm", () => {
@@ -25,7 +25,7 @@ describe("humanTabletopDeal", () => {
     assert.throws(
       () => humanTabletopDeal(chain, { cards: ["c1"], seats: [] }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "seats",
+        isHumanMotionAbort(error) && error.axis === "seats",
     );
     assert.deepEqual(played, []);
   });

@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanStrikingRoll,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 import { prepareStrikingWristReach } from "./prepareStrikingWristReach";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Choose within the authored freedoms by physical fit. A named pose refusal
@@ -48,7 +48,7 @@ export function prepareStrikingChosenRoll(
             if (reach.distance > reach.limit) return [Infinity];
             return [miss(posed, current)];
           } catch (error) {
-            if (error instanceof AutoMovieMotionHumanRefusal) return [Infinity];
+            if (isHumanMotionAbort(error)) return [Infinity];
             throw error;
           }
         },

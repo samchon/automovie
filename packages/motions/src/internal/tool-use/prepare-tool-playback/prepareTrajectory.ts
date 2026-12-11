@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
 import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
 import { motionHumanArmBase } from "../../arm-motion-phrases/motionHumanArmBase";
@@ -35,6 +34,7 @@ import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHuma
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lay the native trajectory and refine only intervals with a measured face miss.
@@ -96,7 +96,7 @@ export function prepareTrajectory(
   function at(time: number): IWaypoint {
     const goal = goalOf(postureAt(time, body.projection).limbs);
     if (goal === undefined || goal.on !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "on",
         value: time,
@@ -151,7 +151,7 @@ export function prepareTrajectory(
     ]);
     if (!laid.admitted) {
       const worst = laid.read.evaluation!.worst;
-      const refusal = new AutoMovieMotionHumanRefusal({
+      const refusal = createHumanMotionAbort({
         kind: "reach",
         axis: worst.axis,
         value: worst.value,
@@ -199,7 +199,7 @@ export function prepareTrajectory(
   if (checked.unsupported === true) return undefined;
   const unresolved = checked.uncertain;
   if (unresolved !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "on",
       value: unresolved.time,

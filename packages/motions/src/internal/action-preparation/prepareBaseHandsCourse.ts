@@ -27,7 +27,6 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -39,6 +38,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.
@@ -55,7 +55,7 @@ export function prepareBaseHandsCourse(
 ): IHumanPlan {
   AutoMovieMotionHumanEntry.base(context, ["hanging"]);
   if (route.holds.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "route.holds", value: route.holds.length,
       reason: "a hand-over-hand course requires at least two holds",
       fix: "give the first grip and at least one next hold",
@@ -83,7 +83,7 @@ export function prepareBaseHandsCourse(
     handhold.frame.position,
   );
   if (miss > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "route.holds[0]", value: miss,
       feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
       reason: "the displayed entry grip does not meet the first hold",
@@ -107,7 +107,7 @@ export function prepareBaseHandsCourse(
       angle: Math.atan2(halfSpan, drop) / AutoMovieEngineQuaternion.DEG2RAD,
     });
   if (!prepared.success)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: prepared.type === "mode" || prepared.type === "reach" ? "reach" : "affordance",
       axis: prepared.axis.startsWith("holds") ? `route.${prepared.axis}` : "route.holds",
       value: prepared.value,
@@ -284,7 +284,7 @@ function bindHold(
       };
     }
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: `route.holds[${i}]`,
     value: target,
@@ -307,7 +307,7 @@ function admitStationary(
     tracks === undefined && (articulate === undefined || hasArticulations === false)
   );
   if (fixed) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "route.holds",
     value: subject,
@@ -322,7 +322,7 @@ function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold
   for (const side of ["left", "right"] as const) {
     if (entered(side, ({ subject, point }) => subject === first.subject && point === first.site)) return side;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "route.holds[0]",
     value: first.site,

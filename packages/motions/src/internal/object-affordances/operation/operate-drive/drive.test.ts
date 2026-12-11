@@ -1,3 +1,4 @@
+import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -56,7 +57,7 @@ function nested(): void {
   function articulate(
     state: Readonly<Record<string, number>>,
   ): IAutoMovieMotionHumanProp.IPosed {
-    const frames = project(new Map(Object.entries(state)));
+    const frames = requireArchetypeFixture(project(new Map(Object.entries(state))));
     return {
       affordances: affordances.map(
         (a: IAutoMovieAffordance): IAutoMovieAffordance => ({

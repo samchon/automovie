@@ -5,9 +5,9 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { readMartialArtQuantity } from "../readMartialArtQuantity";
 import { plan } from "./plan";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("martial-art plan", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -41,12 +41,12 @@ describe("martial-art plan", async () => {
     assert.throws(
       () => plan(motionActionContext(body, { kind: "chokuZuki" as const, count: 0.4 })),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "count",
+        isHumanMotionAbort(err) && err.axis === "count",
     );
     assert.throws(
       () => plan(motionActionContext(body, { kind: "horseStance" as const, hold: -0.2 })),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "hold",
+        isHumanMotionAbort(err) && err.axis === "hold",
     );
   });
 });

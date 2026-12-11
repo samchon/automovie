@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Keep the supine support while the partner raises the straight leg through two authored angles. */
 export function preparePnfHamstring(
@@ -19,13 +20,13 @@ export function preparePnfHamstring(
 ): IAutoMovieMotionHumanPrepared {
   AutoMovieMotionHumanEntry.base(context, ["lying"]);
   if (!context.entry.supports.some(({ part }) => part === "back"))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: context.entry.base,
       reason: "the contract-relax stretch starts with the back supported",
       fix: "lie supine before raising the stretched leg",
     });
   const { side, initial, relaxed, raise, acquire, contract, deepen, hold, release } = context.params;
-  const { above } = AutoMovieMotionHumanRefusal.Bound;
+  const { above } = HumanMotionBound;
   above("initial", initial, 0, "deg");
   above("relaxed", relaxed, initial, "deg");
   for (const [key, seconds] of Object.entries({ raise, acquire, contract, deepen, hold, release }))

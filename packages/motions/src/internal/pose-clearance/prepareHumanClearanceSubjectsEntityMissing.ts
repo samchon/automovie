@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-export function prepareHumanClearanceSubjectsEntityMissing(id: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function prepareHumanClearanceSubjectsEntityMissing(id: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "participant",
     axis: "subjects",
     value: id,

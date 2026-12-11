@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -24,6 +23,7 @@ import { siteOf } from "./siteOf";
 import { supportOf } from "./supportOf";
 import { windowKind } from "./windowKind";
 import { windowPart } from "./windowPart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Put a body part on a surface and let it carry weight there over a window:
@@ -62,7 +62,7 @@ export function bearingBear<Instant extends string>(
           released.includes(support.part),
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "replaces",
         value: props.replaces,
@@ -83,7 +83,7 @@ export function bearingBear<Instant extends string>(
         : props.align !== undefined
           ? "align"
           : "exact";
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: props[axis],
@@ -106,7 +106,7 @@ export function bearingBear<Instant extends string>(
       props.elbow !== undefined ||
       props.recourse !== undefined)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis:
         props.margin !== undefined

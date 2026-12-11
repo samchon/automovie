@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_DRILL_CADENCES } from "./HUMAN_DRILL_CADENCES";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 import type { IHumanGaitRegulatedResult as IRegulatedResult } from "./IHumanGaitRegulatedResult";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A march's cadence and step in metres: its regulation's time and pace, or TC
@@ -26,7 +26,7 @@ export function HumanGaitRegulated(
     ([name]: [string, number]): boolean => name === time,
   )?.[1];
   if (cadence === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: time,

@@ -10,7 +10,8 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { prepareHandstand } from "../internal/gymnastics/prepareHandstand";
 import { prepareTumblingCourse } from "../internal/gymnastics/prepareTumblingCourse";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Gymnastics skills on the floor, borne on the hands.
@@ -45,7 +46,7 @@ export namespace AutoMovieMotionHumanGymnastics {
    *
    * @param context The occurrence, with the hold and manner bound.
    * @returns The prepared handstand with `inverted` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is
+   * @throws {Error} `parameter` on `hold` when it is
    *   negative; the support plan's refusals, such as a stance no posture
    *   within the joints' ranges balances.
    * @mechanics delegated
@@ -67,7 +68,7 @@ export namespace AutoMovieMotionHumanGymnastics {
    *
    * @param context The athlete, named skill, contact frames and posture keys.
    * @returns The fitted course and its hand, flight and landing cues.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing entry plant, nonpositive
+   * @throws {Error} For a missing entry plant, nonpositive
    *   beat, non-inverted two-palm key or refused support and flight fit.
    * @mechanics delegated
    */
@@ -87,7 +88,7 @@ export namespace AutoMovieMotionHumanGymnastics {
    *
    * @param context The hanging athlete, entered holds, draw and cycle count.
    * @returns The prepared swing on the same bar through the final turning point.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid draw timing or cycle
+   * @throws {Error} For invalid draw timing or cycle
    *   count, or when the pendulum refuses the amplitude, entry or grips.
    * @mechanics delegated
    */
@@ -96,14 +97,14 @@ export namespace AutoMovieMotionHumanGymnastics {
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanGymnastics.IBarSwing = context.params;
     if (!Number.isSafeInteger(p.count) || p.count < 1)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "count",
         value: p.count,
         reason: "a bar swing needs at least one whole cycle",
         fix: "give a positive whole count",
       });
-    const draw: number = AutoMovieMotionHumanRefusal.Bound.above("draw", p.draw, 0, "s");
+    const draw: number = HumanMotionBound.above("draw", p.draw, 0, "s");
     const pendulum: AutoMovieMotionHumanBase.IPreparedSwing =
       AutoMovieMotionHumanBase.prepareSwing(context, p);
     const phases = AutoMovieMotionHumanPhases.sequence(context, {

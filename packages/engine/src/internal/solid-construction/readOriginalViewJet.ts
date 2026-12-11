@@ -3,7 +3,6 @@ import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureR
 import type {
   IAutoMovieResult,
   IAutoMovieAxis,
-  IAutoMovieLoftSectionJet,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieLoftWorldJetWorld,
@@ -46,24 +45,22 @@ export function readOriginalViewJet(
     return refuseGeometry("construction", `Original view world2 has no axis2 at station ${station} mm.`);
   const rows: number[][] = readOriginalViewJetFrameRows(frame);
 
-  // Preparation owns the station's scalars, while frame rows come from this read.
-  try {
-    const sample: (phase: number) => IAutoMovieLoftSectionJet =
-      AutoMovieEngineLoftSectionNative.jet(inputs.value);
-    const local: IAutoMovieLoftSectionJet = sample(phase);
-    const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(local, rows);
-    return {
-      success: true,
-      value: {
-        p: world.p,
-        u: world.s,
-        v: world.t,
-        uu: world.ss,
-        uv: world.st,
-        vv: world.tt,
-      },
-    };
-  } catch (error: unknown) {
-    return refuseGeometry("construction", `Original view world2: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const sampler = AutoMovieEngineLoftSectionNative.jet(inputs.value);
+  if (!sampler.success)
+    return mapGeometryFailureReason(sampler, (reason) => `Original view world2: ${reason}`);
+  const local = sampler.value(phase);
+  if (!local.success)
+    return mapGeometryFailureReason(local, (reason) => `Original view world2: ${reason}`);
+  const world: IAutoMovieLoftWorldJetWorld = loftWorldJet(local.value, rows);
+  return {
+    success: true,
+    value: {
+      p: world.p,
+      u: world.s,
+      v: world.t,
+      uu: world.ss,
+      uv: world.st,
+      vv: world.tt,
+    },
+  };
 }

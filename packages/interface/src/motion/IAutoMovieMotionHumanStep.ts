@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -620,7 +621,7 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /** `measureLocomote`'s result. */
-  export type ILocomoteMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanStepLocomoted>;
+  export type ILocomoteMeasure = IAutoMovieResult<IAutoMovieMotionHumanStepLocomoted, IAutoMovieMotionError, null>;
 
   /** A foot schedule prepared before the surrounding clock is placed. */
   export interface IPreparedLocomotion {

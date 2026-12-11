@@ -14,7 +14,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Stage the held pen's approach, stroke and lift in the named surface frame. */
 export function prepareHeldToolWritingAction(
@@ -32,8 +32,8 @@ export function prepareHeldToolWritingAction(
     approach,
     lift,
   } = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("ready.y", ready.y, 0, "m");
-  AutoMovieMotionHumanRefusal.Bound.above("lifted.y", lifted.y, 0, "m");
+  HumanMotionBound.above("ready.y", ready.y, 0, "m");
+  HumanMotionBound.above("lifted.y", lifted.y, 0, "m");
   const stroke: readonly IAutoMovieMotionHumanPhases.IPhase[] = segments.map(
     (
       { seconds }: AutoMovieMotionHumanHeldTool.IWriteSegment,
@@ -50,7 +50,7 @@ export function prepareHeldToolWritingAction(
       phases: [
         {
           name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
+          length: HumanMotionBound.above(
             "approach",
             approach,
             0,
@@ -62,7 +62,7 @@ export function prepareHeldToolWritingAction(
         ...stroke,
         {
           name: "strokeEnd",
-          length: AutoMovieMotionHumanRefusal.Bound.above("lift", lift, 0, "s"),
+          length: HumanMotionBound.above("lift", lift, 0, "s"),
           fixed: true,
         },
       ],

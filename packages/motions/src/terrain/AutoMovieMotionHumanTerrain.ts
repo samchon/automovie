@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * @param context The standing entry, floor route and media.
    * @returns The prepared walk with its foot cues and terminal cuts.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanStep.locomote},
+   * @throws {Error} As {@link AutoMovieMotionHumanStep.locomote},
    *   including `parameter` on `medium.depth` outside the stated ranges or
    *   `medium.friction` when a friction coefficient is given.
    * @see https://doi.org/10.1371/journal.pone.0138105
@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * @param context The entry and the stances with their support targets.
    * @returns The support sequence on the base command's clock.
-   * @throws {AutoMovieMotionHumanRefusal} When a stance is empty, a required
+   * @throws {Error} When a stance is empty, a required
    *   support is absent, or a contact cannot reach its target.
    * @mechanics delegated
    */
@@ -90,7 +90,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * @param context The entry facing the ledge and its reachable top edge.
    * @returns The ledge ascent row of {@link support}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link support}.
+   * @throws {Error} As {@link support}.
    * @mechanics delegated
    */
   export function scramble(
@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * @param context The seated entry facing away from the edge and its support
    *   target.
    * @returns The seated descent row of {@link support}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link support}.
+   * @throws {Error} As {@link support}.
    * @mechanics delegated
    */
   export function slideOff(
@@ -169,7 +169,7 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * @param context The occurrence, with its authored steps and terrain.
    * @returns The prepared traversal, with `arrived` as the decisive instant.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an unplanted entry foot,
+   * @throws {Error} `base` for an unplanted entry foot,
    *   `reach` for an unreachable footfall, or `parameter` for a nonpositive
    *   step or hold, invalid lift, or slide that changes the sole's height.
    *   The frame reader also refuses an unresolved support or contact target.
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanTerrain {
    * @param context The occurrence, with the flight, the pattern, the lead, the
    *   prop, the rail and the manner bound.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanStep.climbing`
+   * @throws {Error} As `AutoMovieMotionHumanStep.climbing`
    *   and `AutoMovieMotionHumanStep.climb` refuse the stairs or a rail out of
    *   reach.
    * @mechanics delegated

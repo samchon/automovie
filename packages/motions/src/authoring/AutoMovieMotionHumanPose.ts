@@ -334,7 +334,7 @@ export namespace AutoMovieMotionHumanPose {
    * @param props The phases, the keys, the channels, the support and the
    *   pivot.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
+   * @throws {Error} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].lying` for a key that states a
@@ -375,7 +375,7 @@ export namespace AutoMovieMotionHumanPose {
    * @param context The performer, displayed entry and staged prop readers.
    * @param props Keys and optional supports and load, on one action clock.
    * @returns Prepared tracks, contact windows and the retained hold.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for invalid key timing,
+   * @throws {Error} `parameter` for invalid key timing,
    *   a free curve outside its joint range or an invalid support window.
    *   `reach` or `base` for an infeasible support fit. `affordance` when the
    *   hand does not hold the load at entry. `participant` for a missing hand.
@@ -483,7 +483,7 @@ export namespace AutoMovieMotionHumanPose {
    *   angle.
    * @param props The phases, the window and the angles.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
+   * @throws {Error} `parameter`, as the phases'
    *   influence refuses its window: on `end` when it does not follow `start`, on
    *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
    *   to 1 (fix: close the window after it opens, with ramps that fit and a
@@ -527,7 +527,7 @@ export namespace AutoMovieMotionHumanPose {
    *   frame.
    * @param props The phases, the keys and the frame.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
+   * @throws {Error} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
    *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].velocity` for a velocity that
@@ -609,7 +609,7 @@ export namespace AutoMovieMotionHumanPose {
    *   seeds the solve.
    * @param props The holds, the angles, the centre, the seed and the hands.
    * @returns The fitted posture and its draws.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   * @throws {Error} `parameter` or `reach`, as above.
    */
   export function fit(
     context: IAutoMovieMotionHumanActionContext,

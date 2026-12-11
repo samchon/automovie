@@ -14,7 +14,8 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fit both plants around a split step's airborne change of stance. */
 export function prepareRacketSplitStep(
@@ -23,7 +24,7 @@ export function prepareRacketSplitStep(
   const p: IAutoMovieMotionHumanRacket.IParams = context.params;
   const split: IAutoMovieMotionHumanRacket.ISplitStep | undefined = p.split;
   if (split === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "split",
       value: split,
@@ -37,7 +38,7 @@ export function prepareRacketSplitStep(
       ["touchdown", "absorb"], ["absorbed", "settle"],
     ] as const).map(([name, key]) => ({
       name,
-      length: AutoMovieMotionHumanRefusal.Bound.above(`split.${key}.seconds`, split[key].seconds, 0, "s"),
+      length: HumanMotionBound.above(`split.${key}.seconds`, split[key].seconds, 0, "s"),
       fixed: true,
       event: name === "takeoff" || name === "touchdown",
     })),

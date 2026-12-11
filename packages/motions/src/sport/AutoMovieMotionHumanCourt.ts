@@ -26,7 +26,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The defender, target, spacing and duration.
    * @returns A prepared stepping action and its realized footfalls.
-   * @throws {AutoMovieMotionHumanRefusal} When a distance or duration is outside
+   * @throws {Error} When a distance or duration is outside
    *   its range, the defended line has insufficient space or the route cannot
    *   be stepped from the entry.
    * @mechanics delegated
@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The standing performer, ball in one or both hands and aim.
    * @returns The prepared delivery with `stroke` decisive and one launch.
-   * @throws {AutoMovieMotionHumanRefusal} For an overlay or unsupported base,
+   * @throws {Error} For an overlay or unsupported base,
    *   an occupied supporting hand, an unsuitable ball, a nonpositive flight
    *   duration, or a delivery pose the arms cannot reach.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-level-manuals-level-1-eng.pdf#page=188
@@ -114,7 +114,7 @@ export namespace AutoMovieMotionHumanCourt {
    * @param context The ball, hand, count, period, contact, palm place and
    *   stroke.
    * @returns The prepared dribble.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `over` for a carrier that
+   * @throws {Error} `base` on `over` for a carrier that
    *   stands on a prop, and on `base` for a dribble entered other than
    *   standing with no carrier. `affordance` on `ball` when the dribbling hand
    *   does not hold the ball. `parameter` on `hand` when both hands hold it, on
@@ -181,7 +181,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The receiver, launch anchor, ball, hand and flight time.
    * @returns The prepared reception with `contact` decisive and a captured hold per hand.
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported base or grip,
+   * @throws {Error} For an unsupported base or grip,
    *   a missing or ambiguous launch, an interception too early to prepare,
    *   or a flight that the selected hand cannot take at that time. A ball
    *   beyond arm reach is a `reach` refusal on `partner`.
@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The entering defender, optional aim point and manner.
    * @returns The contest's prepared motion, decisive at `stroke`.
-   * @throws {AutoMovieMotionHumanRefusal} For inadmissible manner or when an
+   * @throws {Error} For inadmissible manner or when an
    *   arm cannot fit the palm targets with the entry footing.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-level-2-eng.pdf#page=89
    * @mechanics delegated

@@ -124,8 +124,8 @@ export function prepareHumanLookAt<Instant extends string>(
     hanging.length === 0
       ? undefined
       : prepareHumanArmSwing(context.body, hanging);
-  const fitted: Map<number, IFitted & { base: IAutoMovieMotionHumanPosture }> = new Map();
-  function fit(t: number): IFitted & { base: IAutoMovieMotionHumanPosture } {
+  const fitted: Map<number, IFitted & IFittedGazeBase> = new Map();
+  function fit(t: number): IFitted & IFittedGazeBase {
     const known: ReturnType<typeof fit> | undefined = fitted.get(t);
     if (known !== undefined) return known;
     const entry: IAutoMovieMotionHumanPosture = beneath(t);
@@ -182,10 +182,13 @@ export function prepareHumanLookAt<Instant extends string>(
   const additive: readonly AutoMovieHumanoidBone[] =
     turnsTrunk ? ["spine", "chest"] : [];
   const value = (bone: AutoMovieHumanoidBone, key: ReturnType<typeof fit>): IAutoMovieVector3 => {
-    const to: readonly [number, number, number] = key.posture.joints[bone] ?? ZERO;
-    const from: readonly [number, number, number] =
-      additive.includes(bone) ? (key.base.joints[bone] ?? ZERO) : ZERO;
-    return { x: to[0] - from[0], y: to[1] - from[1], z: to[2] - from[2] };
+    const to = key.posture.joints[bone];
+    const from = additive.includes(bone) ? key.base.joints[bone] : undefined;
+    return {
+      x: (to?.[0] ?? 0) - (from?.[0] ?? 0),
+      y: (to?.[1] ?? 0) - (from?.[1] ?? 0),
+      z: (to?.[2] ?? 0) - (from?.[2] ?? 0),
+    };
   };
   const keys: readonly ReturnType<typeof fit>[] = frozen === undefined
     ? prepareHumanLiveGazeKeys([...absolute, ...additive], times, fit, value)
@@ -246,4 +249,9 @@ export function prepareHumanLookAt<Instant extends string>(
     defaults: read.uses,
     variations: quiet.variations,
   });
+}
+
+/** A fitted gaze key paired with its underlying posture. */
+interface IFittedGazeBase {
+  base: IAutoMovieMotionHumanPosture;
 }

@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HandlesInstant } from "./HandlesInstant";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -42,7 +42,7 @@ export function HumanHoldHandles(
     transition,
   } = context.params;
   if (transition <= 0 || 2 * transition >= duration)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "transition",
       value: transition,
@@ -57,7 +57,7 @@ export function HumanHoldHandles(
       fix: "give a transition above 0 and shorter than half the duration",
     });
   if (context.carrier === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "carrier",
       value: context.entry.base.kind,

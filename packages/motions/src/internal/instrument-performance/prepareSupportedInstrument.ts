@@ -16,13 +16,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanMaterialContactBody } from "../material-contact/geometry/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IWornInstrumentVoice } from "./IWornInstrumentVoice";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit the displayed attachment and its real material contacts before playing. */
 export function prepareSupportedInstrument(
@@ -45,7 +45,7 @@ export function prepareSupportedInstrument(
     reason: string,
     fix: string,
   ): never => {
-    throw new AutoMovieMotionHumanRefusal({ kind: "affordance", axis, value, reason, fix });
+    throw createHumanMotionAbort({ kind: "affordance", axis, value, reason, fix });
   };
   function exactWear(reader: IAutoMovieMotionHumanPropReader): void {
     const wear = reader.wearerAt === undefined ? reader.prop.worn : reader.wearerAt(film);

@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The standing performer, contact frame, tilt and phase lengths.
    * @returns The prepared lean with its bearing window and standing exit.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry outside standing
+   * @throws {Error} `base` for an entry outside standing
    *   or without both feet planted, `affordance` on `effector.side` when the
    *   bearing arm's hand is occupied, `parameter` on a nonpositive angle or
    *   phase length, or the refusals from {@link AutoMovieMotionHumanBase.support}.
@@ -93,7 +93,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, force source, kind of brace and total duration.
    * @returns The prepared brace with its `set` event and foot contacts.
-   * @throws {AutoMovieMotionHumanRefusal} When the entry or balance request is inadmissible.
+   * @throws {Error} When the entry or balance request is inadmissible.
    * @mechanics delegated
    */
   export function brace(
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, support, kneeling style and hold.
    * @returns The prepared kneel and its settling events.
-   * @throws {AutoMovieMotionHumanRefusal} When the entry, support, or hold cannot be admitted.
+   * @throws {Error} When the entry, support, or hold cannot be admitted.
    * @mechanics delegated
    */
   export function kneel(
@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, free hand, target frame and cue lengths.
    * @returns The pointing phrase on the entry supports.
-   * @throws {AutoMovieMotionHumanRefusal} An occupied or supporting hand, a
+   * @throws {Error} An occupied or supporting hand, a
    *   nonpositive phase length, or a target or pose refused by `Reach.point`.
    * @mechanics delegated
    */
@@ -159,7 +159,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, gesture kind, effort and optional target.
    * @returns The prepared gesture and its named stroke boundaries.
-   * @throws {AutoMovieMotionHumanRefusal} When the gesture's count, hold, bow
+   * @throws {Error} When the gesture's count, hold, bow
    *   depth, target or aimed hand shape is inadmissible, or a hand path fails.
    * @mechanics delegated
    */
@@ -177,7 +177,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, seat, requested back, legs and hold.
    * @returns The prepared sit, ending on the seated base.
-   * @throws {AutoMovieMotionHumanRefusal} When the seat, entry, supports or
+   * @throws {Error} When the seat, entry, supports or
    *   limb paths cannot admit the requested sit.
    * @mechanics delegated
    */
@@ -196,7 +196,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, keyboard, text and optional pause.
    * @returns The prepared typing posture, supports and key events.
-   * @throws {AutoMovieMotionHumanRefusal} When the text or pause is invalid,
+   * @throws {Error} When the text or pause is invalid,
    *   the keyboard is out of reach or a cover crosses the fingertip path.
    * @mechanics delegated
    */
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The performer, screen, endpoints and three phase durations.
    * @returns The prepared hand tracks, touch window and recovery cut.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid seconds, an occupied hand,
+   * @throws {Error} For invalid seconds, an occupied hand,
    *   an unsuitable screen, an unreachable pad position or a hand crossing the glass.
    * @see https://doi.org/10.1080/00140139.2017.1313457
    * @mechanics delegated
@@ -264,7 +264,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @param side The side that signs lateral sway, the right when absent; the
    *   left mirrors only the lateral sway on the same seed.
    * @returns The prepared stand.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` or `sway`
+   * @throws {Error} `parameter` on `hold` or `sway`
    *   (positive seconds, nonnegative metres); `base` on `base` from a seated
    *   or lying entry, or a body entering too far above the floor to settle.
    * @mechanics delegated
@@ -294,7 +294,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @see https://doi.org/10.1007/BF00986881
    * @param context The occurrence, with the roll, duration and manner bound.
    * @returns The prepared tilt.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` when `degrees` is
+   * @throws {Error} `parameter` when `degrees` is
    *   outside [-20, 20] or the duration is below 0.6 s.
    * @mechanics delegated
    */
@@ -332,7 +332,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @param context The occurrence, with the target, recruit, cue and duration
    *   bound.
    * @returns The prepared look.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` when an uncued
+   * @throws {Error} `parameter` on `yaw` when an uncued
    *   target lies outside the attended field, or on `duration` when it is not
    *   positive.
    * @mechanics delegated
@@ -364,7 +364,7 @@ export namespace AutoMovieMotionHumanEveryday {
    *
    * @param context The occurrence, with the distance and timing bound.
    * @returns The prepared shift.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` when a time or the
+   * @throws {Error} `parameter` when a time or the
    *   distance is out of range or the shifted centre leaves the feet; `base`
    *   when the entry is not standing.
    * @mechanics delegated
@@ -409,7 +409,7 @@ export namespace AutoMovieMotionHumanEveryday {
    * @param context The occurrence, with the depth, heels, hold and manner
    *   bound.
    * @returns The prepared crouch.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is
+   * @throws {Error} `parameter` on `hold` when it is
    *   negative; as `AutoMovieMotionHumanTrunk.crouch` refuses a depth the
    *   hip's range leaves no room for.
    * @mechanics delegated

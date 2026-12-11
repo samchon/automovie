@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { early } from "./anchor-human-performance-layers/early";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Preplace anchors that use film seconds or declared cue tracks. Windows that
@@ -31,7 +31,7 @@ export function anchorHumanPerformanceLayers(
         findHumanLayer({ layered }, scheduled.anchor) !== undefined ||
         self.cues[scheduled.anchor] !== undefined
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           performer: subject,
           axis: "layers",

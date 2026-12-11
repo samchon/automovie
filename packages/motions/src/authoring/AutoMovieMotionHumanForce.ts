@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
@@ -271,7 +272,7 @@ export namespace AutoMovieMotionHumanForce {
   export function impulse(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IImpulseProps,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceImpulsed> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError, null> {
     return readHumanPushImpulse(context, props);
   }
 
@@ -294,7 +295,7 @@ export namespace AutoMovieMotionHumanForce {
   export function direction(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IDirectionProps,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceDirected> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanForceDirected, IAutoMovieMotionError, null> {
     return readHumanForceDirection(context, props);
   }
 

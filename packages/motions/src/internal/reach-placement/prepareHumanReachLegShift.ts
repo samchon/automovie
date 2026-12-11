@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
@@ -26,6 +25,7 @@ import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegSh
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
 import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(
@@ -73,7 +73,7 @@ export function prepareHumanReachLegShift(
       );
       if (AutoMovieEngineVector3.distance(hips[side], goal) > reach) {
         if (!foot.planted || plant === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "base",
             axis: "shift",
             value: standing,
@@ -95,7 +95,7 @@ export function prepareHumanReachLegShift(
             ? undefined
             : nearestInDiscs(reaching, support);
         if (move === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "shift",
             value: { time, goal },

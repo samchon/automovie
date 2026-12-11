@@ -28,7 +28,7 @@ export interface IPrepared {
    * @param t Film seconds.
    * @param read Reads the guide's placed root, for a guide frame.
    * @returns The origin, world metres, and the heading, degrees.
-   * @throws {AutoMovieMotionHumanRefusal} When a guide frame is read without a reader.
+   * @throws {Error} When a guide frame is read without a reader.
    */
   frame(
     t: number,
@@ -81,7 +81,7 @@ export interface IPrepared {
    * distance.
    * @returns The slot of each member at film seconds `t`; `read` reads the
    * guide's placed root, for a guide frame.
-   * @throws {AutoMovieMotionHumanRefusal} When there are more members than slots.
+   * @throws {Error} When there are more members than slots.
    */
   assign(
     members: readonly IAutoMovieVector3[],

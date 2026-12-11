@@ -6,8 +6,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCycleSpanSeconds } from "./prepareCycleSpanSeconds";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function span(start: number, end: number): IAutoMovieMotionPhasesCycleSpan {
   return { type: "cycle", entity: "wheel", cycle: "turn", start, end };
@@ -54,7 +54,7 @@ test("refuses a cycle that stops before the span closes", () => {
   assert.throws(
     (): unknown => prepareCycleSpanSeconds("phases[2].length", span(0, 0.5), stopped)(0),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "participant" &&
       error.axis === "phases[2].length",
   );

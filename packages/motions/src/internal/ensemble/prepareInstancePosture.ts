@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_POSTURE_LIMBS as LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import type { IInput as IPrepareInstancePostureInput } from "./prepare-instance-posture/IInput";
 import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-posture/Reader";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare one member as a phase-shifted rigid copy of its template.
@@ -29,7 +29,7 @@ export function prepareInstancePosture<Body extends object>(
   const readable: PrepareInstancePostureReader | undefined =
     template.posture?.bind(template);
   if (readable === undefined || template.body !== props.body)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "of",
       value: name,
@@ -52,7 +52,7 @@ export function prepareInstancePosture<Body extends object>(
       AutoMovieEngineMath.wrapDegrees(yaw - first.yaw),
     );
     if (turned > turnLimit)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: "of",
         value: name,
@@ -105,7 +105,7 @@ export function prepareInstancePosture<Body extends object>(
       const goal: IAutoMovieHumanLimbGoal | undefined = source.limbs[limb];
       if (goal === undefined) continue;
       if (goal.clear !== undefined || goal.rests !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           axis: "of",
           value: name,

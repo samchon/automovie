@@ -41,11 +41,9 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { CLOSE_TURN } from "./prepare-human-close-strike/CLOSE_TURN";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepares the selected close-range staged action and recovery. */
 export function prepareHumanCloseStrike(
@@ -53,7 +51,7 @@ export function prepareHumanCloseStrike(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "feint",
       value: p.feint,
@@ -62,7 +60,7 @@ export function prepareHumanCloseStrike(
       fix: "give a feint share between 0 and 1",
     });
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: p.at.kind,

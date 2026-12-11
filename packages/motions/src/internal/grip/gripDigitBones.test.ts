@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { gripDigitBones } from "./gripDigitBones";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("keeps the full grip when no digits are selected", () => {
   assert.equal(gripDigitBones("left", "precision", undefined), undefined);
@@ -17,6 +17,6 @@ test("refuses no digit, a repeated digit or one the grip kind does not close", (
   for (const digits of [[], ["Index", "Index"], ["Little"]] as const)
     assert.throws(
       () => gripDigitBones("left", "precision", digits as never),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "digits.close",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "digits.close",
     );
 });

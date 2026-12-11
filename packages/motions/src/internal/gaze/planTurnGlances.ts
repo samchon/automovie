@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GLANCE_LISTENING } from "./GLANCE_LISTENING";
 import { GLANCE_SPEAKING } from "./GLANCE_SPEAKING";
 import type { IGlanceDraws } from "./IGlanceDraws";
@@ -13,6 +12,7 @@ import type { IGlanceMeans } from "./IGlanceMeans";
 import type { IGlancesPlanned } from "./IGlancesPlanned";
 import { drawAversion } from "./drawAversion";
 import { glanceAway } from "./glanceAway";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * One turn's glances on the partner's face and away, until the turn ends, after
@@ -25,7 +25,7 @@ export function planTurnGlances(
   before: number,
 ): IGlancesPlanned {
   // A span must end: its glances are drawn until its end.
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "turns.end",
     turn.end,
     turn.start,

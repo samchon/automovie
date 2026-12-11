@@ -14,11 +14,11 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
 import type { INeed } from "./INeed";
 import { limbOf } from "./limbOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Chooses the base pose for a set of goals: the first candidate, in the order
@@ -105,7 +105,7 @@ export function stepStance(
         },
       };
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "goals",
     value: props.goals.length,

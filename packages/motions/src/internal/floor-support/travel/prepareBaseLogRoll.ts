@@ -11,12 +11,12 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { HALF } from "./HALF";
 import { LOG } from "./LOG";
 import { admit } from "./admit";
 import { count } from "./count";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the original floor template's long-axis keys on its occurrence clock. */
 export function prepareBaseLogRoll(
@@ -24,7 +24,7 @@ export function prepareBaseLogRoll(
   props: IAutoMovieMotionHumanLogRoll,
 ): IAutoMovieMotionHumanLogRoll.IPrepared {
   if (context.entry.base.kind !== "lying")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "toward",
       value: props.toward,
@@ -56,7 +56,7 @@ export function prepareBaseLogRoll(
   })(0).position;
   const halves: number = count(p, from.turn, step, pelvis, travel);
   if (!Number.isSafeInteger(halves) || halves < 1 || halves >= 0xffff_ffff)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "halfTurns",
       value: halves,

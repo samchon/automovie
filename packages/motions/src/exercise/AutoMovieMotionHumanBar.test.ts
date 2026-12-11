@@ -20,12 +20,12 @@ import {
   AutoMovieMotionHumanBar,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -275,8 +275,8 @@ describe("AutoMovieMotionHumanBar", () => {
         bar: { type: "site", entity: "bar", site: "bar" },
         count,
       });
-      const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refused: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanBar.pullUp(context),
       );
       assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "count"], `count ${count}`);

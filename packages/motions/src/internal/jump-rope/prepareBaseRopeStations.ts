@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
 import type { IBaseRopeStation } from "./IBaseRopeStation";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lay the changing hand stations of an upright rope climb in world metres.
@@ -21,7 +21,7 @@ export function prepareBaseRopeStations(
   if (rise === 0) return [];
   const lower: number = upper - stride;
   if (stride <= 0 || lower === upper)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "rope.step",
       value: stride,

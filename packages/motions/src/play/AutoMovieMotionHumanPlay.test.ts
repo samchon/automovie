@@ -10,13 +10,13 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPlay,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("play rock paper scissors plan", () => {
   /**
@@ -83,16 +83,16 @@ describe("play rock paper scissors plan", () => {
       side: "right",
       sign: "rock",
     };
-    const occupied: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const occupied: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanPlay.rockPaperScissors(
           motionActionContext(body, params, { holds: { right: "cup" } }),
         ),
     );
     assert.deepStrictEqual([occupied?.kind, occupied?.axis], ["affordance", "side"], "hand occupied");
-    const zero: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const zero: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanPlay.rockPaperScissors(
           motionActionContext(body, { ...params, beat: 0 }),

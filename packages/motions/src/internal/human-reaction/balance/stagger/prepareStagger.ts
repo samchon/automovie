@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanStagger,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { PERTURB_ACTION_ACCEPTS } from "../../contact-response/perturb/PERTURB_ACTION_ACCEPTS";
@@ -16,6 +15,7 @@ import { STAGGER_MAX_STEPS } from "../stagger-bounds/STAGGER_MAX_STEPS";
 import type { IAdmittedStagger } from "../stagger-recovery/IAdmittedStagger";
 import { staggerRecovery } from "../staggerRecovery";
 import { planRecoveredStagger } from "./planRecoveredStagger";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a stagger as an action of its own: the push its parameters state,
@@ -28,7 +28,7 @@ import { planRecoveredStagger } from "./planRecoveredStagger";
  *
  * @param context The stagger's context.
  * @returns The prepared recovery.
- * @throws {AutoMovieMotionHumanRefusal} When the speed is not positive, the
+ * @throws {Error} When the speed is not positive, the
  *   manner is out of range or no steps catch the push.
  */
 export function prepareStagger(
@@ -75,7 +75,7 @@ export function prepareStagger(
       }).low,
       unit: "m/s",
     };
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: speed,

@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanGuardStep } from "./prepareHumanGuardStep";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A guarded step opens the stance by its length before the other foot
@@ -49,7 +49,7 @@ describe("prepareHumanGuardStep", () => {
     assert.throws(
       () => step(longest + 0.01),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "length" &&
         error.feasible?.kind === "range" &&
         error.feasible.maximum !== null &&

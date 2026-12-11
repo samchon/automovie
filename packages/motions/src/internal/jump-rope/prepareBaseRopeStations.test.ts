@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Binary64 rounding of a few stride sums at these magnitudes. */
 const ROUNDING: number = 1e-12;
@@ -71,6 +71,6 @@ test("refuses a stride that does not separate the hands", () => {
     assert.throws(
       () => prepareBaseRopeStations(2, stride, 0.5),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "rope.step",
+        isHumanMotionAbort(error) && error.axis === "rope.step",
     );
 });

@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { prepareHumanArmTargetSurfaceGoal } from "../../arm-targeting/prepareHumanArmTargetSurfaceGoal";
@@ -49,6 +48,7 @@ import { key as humanTypingPassageKey } from "./key";
 import { placeBoard as humanTypingPassagePlaceBoard } from "./placeBoard";
 import { prepareKeyboardClearance } from "./prepareKeyboardClearance";
 import { prepareTypingJointTracks } from "./prepareTypingJointTracks";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Typing a text on a keyboard from the posture the performer is in (seated at a
@@ -98,7 +98,7 @@ import { prepareTypingJointTracks } from "./prepareTypingJointTracks";
  * @param context The typing's entry and variation streams.
  * @param props The keyboard, text, pause, hands and placement.
  * @returns The measured duration and prepared part.
- * @throws {AutoMovieMotionHumanRefusal} When the text, pause or keyboard
+ * @throws {Error} When the text, pause or keyboard
  *   cannot be admitted.
  */
 export function prepare(
@@ -119,7 +119,7 @@ export function prepare(
     context.offset,
   );
   if (text.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "text",
       value: text,
@@ -157,7 +157,7 @@ export function prepare(
       ? (shoulders.left.y + shoulders.right.y) / 2
       : shoulders[only].y) - m.upperArm;
   if (Math.abs(keyboard.at.y - elbow) > HUMAN_TYPING_PASSAGE_HEIGHT)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "keyboard",
       value: keyboard.at.y,
@@ -184,7 +184,7 @@ export function prepare(
         HUMAN_TYPING_PASSAGE_REACH * (m.upperArm + m.forearm + m.hand),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "keyboard",
       value: null,

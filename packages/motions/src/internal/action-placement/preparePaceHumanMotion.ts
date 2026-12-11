@@ -1,17 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IRefusedGroup } from "./IRefusedGroup";
 import type { ISource } from "./ISource";
 import type { ISpan } from "./ISpan";
 import { REPLANS } from "./REPLANS";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
-import type { INotice } from "./prepare-pace-human-motion/INotice";
 import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
 import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
 import { results as preparePaceHumanMotionResults } from "./prepare-pace-human-motion/results";
 import { span } from "./span";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A motion prepared at the time it needs: a motion that moves a hand faster
@@ -63,22 +62,15 @@ export function preparePaceHumanMotion<Motion>(
           },
         );
       try {
-        let notices: INotice[] | undefined;
+        let notices: IAutoMovieMotionError[] | undefined;
         const motion: Motion = prepare({
           ...paced,
           handover,
           ...(paced.notice === undefined ? {} : {
-            notice: (finding, witness, severity): void => {
-              (notices ??= []).push({
-                finding,
-                ...(witness === undefined ? {} : { witness }),
-                ...(severity === undefined ? {} : { severity }),
-              });
-            },
+            notice: (finding): void => { (notices ??= []).push(finding); },
           }),
         });
-        for (const { finding, witness, severity } of notices ?? [])
-          paced.notice?.(finding, witness, severity);
+        for (const finding of notices ?? []) paced.notice?.(finding);
         return {
           context: paced,
           motion,
@@ -100,7 +92,7 @@ export function preparePaceHumanMotion<Motion>(
         const replans: number = last?.replans ?? 0;
         if (replans >= REPLANS) {
           const total: number = (tempo / first) * factor;
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "duration",
             value: total,

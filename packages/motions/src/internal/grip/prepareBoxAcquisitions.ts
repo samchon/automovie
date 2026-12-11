@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSelectiveSetDownPinch } from "../grasp/prepareSelectiveSetDownPinch";
 import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
 import { readGripSocket } from "./readGripSocket";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
@@ -40,7 +40,7 @@ export function prepareBoxAcquisitions<Instant extends string>(
     pinch = prepareSelectiveSetDownPinch(context.body, props.side, shape);
   } catch (error) {
     if (
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "item"
     )

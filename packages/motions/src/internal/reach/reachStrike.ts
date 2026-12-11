@@ -19,7 +19,6 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
@@ -43,6 +42,7 @@ import { prepareStaged } from "./prepareStaged";
 import { prepareStrikeChamber } from "./prepareStrikeChamber";
 import { prepareStrikePosition } from "./prepareStrikePosition";
 import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strike: a goal met at a speed along `through` (a boundary velocity at
@@ -57,7 +57,7 @@ export function reachStrike<Instant extends string>(
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.time(props.end);
   if (time <= start || end <= time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "start",
       value: `${props.start} ${props.time} ${props.end}`,
@@ -72,7 +72,7 @@ export function reachStrike<Instant extends string>(
       (i > 0 && unit.start <= units[i - 1]!.start),
   );
   if (invalid !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "corrections",
       value: `${invalid.start} to ${invalid.end}`,
@@ -170,7 +170,7 @@ export function reachStrike<Instant extends string>(
   const windup: number = time - profile.before;
   const through: number = time + profile.after;
   if (through >= end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "follow",
       value: props.follow,
@@ -184,7 +184,7 @@ export function reachStrike<Instant extends string>(
       fix: "shorten the follow-through, or move the return later",
     });
   if (windup <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "start",
       value: props.start,

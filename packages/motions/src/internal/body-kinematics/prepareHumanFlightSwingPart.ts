@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanSwingFlight as IPrepareHumanFlightSwingHumanSwingFlight } from "../airborne-motion/prepare-human-flight-swing/IHumanSwingFlight";
@@ -47,6 +46,8 @@ import {
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a virtual pivoted rope, the attached performer and the landing. */
 export function prepareHumanFlightSwingPart<Instant extends string>(
@@ -68,7 +69,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
   const expectedRelease: number = start + swing.timing.release;
   const roundoff: number = 16 * Number.EPSILON * Math.max(1, end, earliest);
   if (Math.abs(release - expectedRelease) > roundoff)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "release",
       value: release,
@@ -77,7 +78,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       fix: "use the release second from swung",
     });
   if (end + roundoff < earliest)
-    AutoMovieMotionHumanRefusal.Bound.least("end", end, earliest, "s");
+    HumanMotionBound.least("end", end, earliest, "s");
 
   const support: IAutoMovieMotionHumanContactWindow.ISupport = landingSupport();
   const ropeFrame: IAutoMovieRigidTransform = admitRope();
@@ -277,7 +278,7 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
           };
       }
     }
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "landing",
       value: props.landing,
@@ -347,8 +348,8 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     return frame;
   }
 
-  function ropeRefusal(reason: string): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function ropeRefusal(reason: string): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "rope",
       value: rope,

@@ -10,9 +10,9 @@ import {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { reachPoint } from "./reachPoint";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -73,7 +73,7 @@ describe("reachPoint", async () => {
           times: { point: "relaxAt", relax: "pointAt" },
           target: { type: "world", transform: { position: targetPoint, rotation: identity } },
         }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "times",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "times",
     );
 
     assert.throws(
@@ -87,7 +87,7 @@ describe("reachPoint", async () => {
             transform: { position: { x: 0, y: 1.3, z: -0.5 }, rotation: identity },
           },
         }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "target",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "target",
     );
   });
 });

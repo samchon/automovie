@@ -7,20 +7,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareMachineRide } from "./prepareMachineRide";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Drive the machine's two sliders on one catch, drive, finish and recovery clock. */
 export function prepareMachineRowing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IRowing>,
 ): IAutoMovieMotionHumanPrepared {
   const { count, ready, legs, pull, handsAway, recover, seat, hands, seatTravel, handleTravel, seatStroke, handleStroke } = context.params;
-  const { above, integer } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, integer } = HumanMotionBound;
   for (const [name, seconds] of Object.entries({ ready, legs, pull, handsAway, recover })) above(name, seconds, 0, "s");
   above("seatStroke", seatStroke, 0, "m");
   above("handleStroke", handleStroke, seatStroke, "m");
   if (seatTravel === handleTravel)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "handleTravel", value: handleTravel,
       reason: "the handle and seat use separate slides",
       fix: "name the independent seat and handle axes on the ergometer",

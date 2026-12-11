@@ -19,7 +19,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
@@ -39,6 +38,7 @@ import {
   type IHumanStagePropBeatPose,
   type IHumanStagePropBeatVector,
 } from "./humanStagePropBeat";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A held digital prop display law. `stroke` is the authored screen beat,
@@ -80,7 +80,7 @@ function plan(
   const other: AutoMovieHumanSide = hand === "left" ? "right" : "left";
   const duration: number = params.duration ?? beat.duration;
   if (duration <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "duration",
       value: duration,
@@ -269,7 +269,7 @@ function supportGrip(
   const site: string | undefined = context.params.support;
   if (context.entry.holds[other] !== held.prop) {
     if (site === undefined) return null;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "support",
       value: site,
@@ -278,7 +278,7 @@ function supportGrip(
     });
   }
   if (site === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "support",
       value: other,

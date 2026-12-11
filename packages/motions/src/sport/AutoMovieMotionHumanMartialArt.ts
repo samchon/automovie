@@ -48,7 +48,7 @@ export namespace AutoMovieMotionHumanMartialArt {
    *
    * @param context The occurrence, with the kind, count, hold and lead bound.
    * @returns The prepared technique.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a count that is not
+   * @throws {Error} `parameter` on a count that is not
    *   a positive whole number or a negative hold; `reach` as
    *   `AutoMovieMotionHumanReach.arm` refuses a place beyond the arm.
    * @mechanics local the forms' keyed timing and size draws, their authored

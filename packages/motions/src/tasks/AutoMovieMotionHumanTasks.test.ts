@@ -26,7 +26,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTasks,
 } from "../index";
 import { ZERO } from "../internal/reference-frames/ZERO";
@@ -35,6 +34,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Work and craft templates preserve their staged bases, contacts and cues.
@@ -757,8 +757,8 @@ describe("tasks work craft plans", () => {
 
   /** Read the public refusal kind and axis. */
   function refusal(read: () => IAutoMovieMotionHumanPrepared): readonly string[] {
-    const error: AutoMovieMotionHumanRefusal | null =
-      captureRefusal(AutoMovieMotionHumanRefusal, read);
+    const error: HumanMotionAbort | null =
+      captureRefusal(isHumanMotionAbort, read);
     return error === null ? [] : [error.kind, error.axis];
   }
 

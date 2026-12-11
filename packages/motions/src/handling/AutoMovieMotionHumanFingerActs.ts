@@ -36,7 +36,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The entered wrists, touchscreen and timed taps.
    * @returns The entered base with a keyed digit sequence for each thumb.
-   * @throws {AutoMovieMotionHumanRefusal} A phase refuses negative timing.
+   * @throws {Error} A phase refuses negative timing.
    *   `AutoMovieMotionHumanHand.sequence` refuses a missing thumb's keys,
    *   coincident keys for one thumb, unreachable goals or a screen contact
    *   that cannot stay stationary relative to the wrist through release.
@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The supported book, operating hand, angle and phase times.
    * @returns The page grip, drive and release, with `pageTurned` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} Negative phase times or the timed
+   * @throws {Error} Negative phase times or the timed
    *   grip drive's refusals for unordered boundaries, unreachable wrists or a
    *   swing outside the page hinge's remaining range.
    * @see https://api.repository.cam.ac.uk/server/api/core/bitstreams/4d1c1392-b98d-4319-b8ce-cb00bee54afa/content
@@ -85,7 +85,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The entered card grip, fixed destination and phase lengths.
    * @returns The placement and release, with `cardDealt` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid timing,
+   * @throws {Error} For absent custody, invalid timing,
    *   or a destination the card cannot meet within the placement bounds.
    * @see https://github.com/shlomif/PySolFC/blob/0d48f10c96a1040a432f2f3bf6697d1a340e01f4/pysollib/stack.py#L1728-L1740
    * @mechanics delegated
@@ -105,7 +105,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The entered grip, fixed destination and phase lengths.
    * @returns The placement and release, with `pieceCounted` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid timing,
+   * @throws {Error} For absent custody, invalid timing,
    *   or a destination the piece cannot meet within the placement bounds.
    * @mechanics delegated
    */
@@ -133,7 +133,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    *
    * @param context The held object, its hand, the move and its length.
    * @returns The entered base with the object's in-hand move.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for a
+   * @throws {Error} `parameter` on `duration` for a
    *   move of no positive length. `AutoMovieMotionHumanCustody.regrip` refuses
    *   a hand that does not hold the object, a twist beyond the forearm's arc, a
    *   site of another entity, a rolled site without a radius, and a move
@@ -167,12 +167,7 @@ export namespace AutoMovieMotionHumanFingerActs {
     /** The free wrist's target in the screen frame, reached at the first tap. */
     wrist: IAutoMovieRigidTransform;
     /** An optional movement of the prop from entry to the last tap. */
-    move?: {
-      /** The reference frame in which the final pose is authored. */
-      frame: IAutoMovieMotionFrameTarget;
-      /** The prop's final pose in that frame. */
-      pose: IAutoMovieRigidTransform;
-    };
+    move?: IHeldFingerTarget;
   }
 
   /** One contact with a touchscreen key and the lift that follows it. */
@@ -254,5 +249,14 @@ export namespace AutoMovieMotionHumanFingerActs {
 
     /** Positive time from entry to the closed new grip, seconds. */
     duration: number;
+  }
+
+
+  /** The desired held prop pose in its authored reference frame. */
+  interface IHeldFingerTarget {
+    /** The reference frame in which the final pose is authored. */
+    frame: IAutoMovieMotionFrameTarget;
+    /** The prop's final pose in that frame. */
+    pose: IAutoMovieRigidTransform;
   }
 }

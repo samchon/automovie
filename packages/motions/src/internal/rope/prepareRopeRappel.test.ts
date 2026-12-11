@@ -8,11 +8,11 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { upright } from "./rope-support/upright";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareRopeRappel", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -104,7 +104,7 @@ describe("prepareRopeRappel", () => {
     assert.throws(
       () => prepareRopeRappel(twoBrakesCtx, twoBrakesCtx.params),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "hand",
+        isHumanMotionAbort(err) && err.axis === "hand",
     );
   });
 });

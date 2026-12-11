@@ -3,8 +3,8 @@ import { test } from "vitest";
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanGap } from "./humanGap";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Measure = Pick<
   IAutoMovieBodyMeasure,
@@ -45,7 +45,7 @@ test("passes a positive metre request through and refuses one that is not", () =
   for (const request of [0, -1])
     assert.throws(
       (): number => humanGap(request, person),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
 });
 
@@ -78,6 +78,6 @@ test("refuses a handover whose palms cannot meet ahead of the chests", () => {
   const short: Measure = { ...person, upperArm: 0.05, forearm: 0.05, hand: 0.05 };
   assert.throws(
     (): number => humanGap("handing", short),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
 });

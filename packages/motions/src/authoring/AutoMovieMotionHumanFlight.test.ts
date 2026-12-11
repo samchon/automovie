@@ -49,7 +49,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareHumanFlightFeetFirstWaterEntry,
@@ -64,6 +63,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pins Flight's terminal descent, timed inflation and touchdown.
@@ -226,8 +226,8 @@ describe("fall", () => {
     );
     assert.ok(!missed.success && missed.errors[0]?.kind === "reach" && missed.errors[0]?.path === "land" &&
       !tooLow.success && tooLow.errors[0]?.kind === "parameter" && tooLow.errors[0]?.path === "canopy.height", "measure returns the landing miss and low-opening refusals");
-    const badOpen: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const badOpen: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanFlight.fall(high, {
           phases,
@@ -346,8 +346,8 @@ describe("flight", () => {
 
     // 3: the solve's refusals.
     function refusal(build: () => unknown): readonly [string, string] | null {
-      const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const caught: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         build,
       );
       return caught === null ? null : [caught.kind, caught.axis];
@@ -770,7 +770,7 @@ describe("flight dive lineup", () => {
       lined[wrist]!.worldPosition.y > water &&
       nclose(bones(entry.time)[wrist]!.worldPosition.y, water, 0.00001) && nclose(phases.time("stopped"), stop, 1e-10)
     ), "the terminal shape and leading wrist are shared with immersion");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => prepareLineup({ phases, end: "stopped" })) !== undefined, "a wet line-up is refused");
+    assert.ok(captureRefusal(isHumanMotionAbort, () => prepareLineup({ phases, end: "stopped" })) !== undefined, "a wet line-up is refused");
   });
 });
 
@@ -1023,10 +1023,10 @@ describe("flight feet first immersion", () => {
         (contact) => contact.start === 0 && nclose(contact.end * entry.time, release, tolerance),
       )
     ), "the composed part publishes the measured crossing and the named stop");
-    const tooLate = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooLate = captureRefusal(isHumanMotionAbort, () =>
       prepared.prepareImmersion({ phases, start: "late", stop: "stopped" }),
     );
-    const tooShallow = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooShallow = captureRefusal(isHumanMotionAbort, () =>
       prepared.prepareImmersion({ phases, start: "lined", stop: "shallow" }),
     );
     assert.deepEqual(reads, [offset], "dry and wet admissions do not read the launch support again");
@@ -1043,10 +1043,10 @@ describe("flight feet first immersion", () => {
         },
       },
     );
-    const offPatch = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const offPatch = captureRefusal(isHumanMotionAbort, () =>
       narrow.prepareImmersion({ phases, start: "lined", stop: "stopped" }),
     );
-    const tilted = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tilted = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.prepareFeetFirstWaterEntry(beneath, {
         ...props,
         support: {
@@ -1120,7 +1120,7 @@ describe("flight feet first immersion", () => {
  */
 describe("flight feet first water entry", () => {
   function refusal(run: () => unknown): string | undefined {
-    return captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis;
+    return captureRefusal(isHumanMotionAbort, run)?.axis;
   }
 
   /** Use the engine gate to supply the independent trajectory for the marker stage. */
@@ -1429,7 +1429,7 @@ describe("flight mat arrival", () => {
       Math.abs(normalSpeed + velocity.y) > 0.01 && nclose(propRate, normalSpeed, 0.003) &&
       nclose(shown(time).root.y - shown(time + elapsed).root.y, expected, 0.0001)
     ), "the shared response carries the off-axis material velocity");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanFlight.landOnMat(under, { ...props, mat: { ...props.mat, entity: "miss" } })) !== undefined, "the same fall misses a laterally displaced finite face");
+    assert.ok(captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanFlight.landOnMat(under, { ...props, mat: { ...props.mat, entity: "miss" } })) !== undefined, "the same fall misses a laterally displaced finite face");
   });
 });
 
@@ -1586,7 +1586,7 @@ describe("flight neutral", () => {
     const dt: number = 0.0001;
     assert.ok(read(time / 2).root.y < read(0).root.y && nclose((read(time).root.y - read(time - dt).root.y) / dt, velocity.y, 0.005), "the push crouches and the arc starts at its same terminal value and rate");
     assert.deepEqual([push.events[0], push.contacts.map((contact) => contact.kind)], [{ name: "takeoff", time }, ["plant", "pivot", "plant", "pivot"]], "only the floor plants and pivots precede takeoff");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.takeoff(context, { ...props, feet: "left" }),
     );
     assert.deepEqual(refused?.axis, "feet", "single-foot branch has a typed refusal");
@@ -1617,7 +1617,7 @@ describe("flight neutral", () => {
     const course: number = (broad.z * (time - bottom)) / 2.5;
     assert.ok(nclose(leap(time).root.z - read(time).root.z, course, 1e-6) && leap(time).root.y < read(time).root.y, "the hips release ahead of the feet by the least course, lower than a vertical push's");
     // A level speed whose course is longer than the legs refuses.
-    const far = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const far = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.takeoff(context, {
         ...props,
         velocity: { x: 0, y: 1, z: 20 },
@@ -1695,7 +1695,7 @@ describe("flight neutral", () => {
     const touch: number = cue.time("land");
     assert.ok(nclose(read(start + speed / g).root.y - read(start).root.y, speed ** 2 / (2 * g), 1e-10) &&
       nclose(read(touch).root.y, read(start).root.y, 1e-10) && impact.events[1]?.time === touch, "apex and touchdown share one ballistic arc from the delayed launch");
-    const staggered = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const staggered = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.land(falling, {
         phases,
         time: "start",
@@ -1703,7 +1703,7 @@ describe("flight neutral", () => {
         feet: "leftFirst",
       }),
     );
-    const back = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const back = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.impact(context, { ...input, land: "back" }),
     );
     assert.deepEqual([staggered?.axis, back?.axis], ["feet", "land"], "the unavailable contact alternatives are refused");
@@ -1794,7 +1794,7 @@ describe("flight neutral", () => {
       context,
       { seat: { ...seat, site: "wrong" }, time: start },
     );
-    const timing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const timing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.leap(context, { ...props, start: "hold" }),
     );
     assert.ok(!other.success && other.errors[0]?.path === "seat" && timing?.axis === "time", "a wrong support and conflicting cue are refused");
@@ -2014,10 +2014,10 @@ describe("flight one foot support", () => {
         airborne: true,
         released: true,
       }, "terminal handoff keeps pose and rate and releases the support");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanFlight.supportOneFoot(below, { ...props, height: height + 0.1 }),
       )?.axis, "heelRight", "an elevated receiving plane cannot catch the shown sole");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanFlight.supportOneFoot(below, {
           ...props, velocity: { x: 0.5, y: into.y, z: 0.9 },
         }),
@@ -2209,7 +2209,7 @@ describe("flight one foot transitions", () => {
       vclose(rate(launchRead, release, release + dt), departure, 0.003)
     ), "the takeoff and coast carry the same outgoing tangent");
     assert.deepEqual(captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanFlight.takeoff(bound, push),
     )?.axis, "feet", "a second bearing foot refuses a single-foot push");
 
@@ -2241,7 +2241,7 @@ describe("flight one foot transitions", () => {
       strideRead(release).root.z - strideRead(0).root.z > launchRead(release).root.z - launchRead(0).root.z
     ), "a running step enters at its approach rate, keeps its sole and travels further");
     assert.deepEqual(captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanFlight.takeoff({
         ...running,
         entry: {
@@ -2314,7 +2314,7 @@ describe("flight one foot transitions", () => {
       vclose(rate(landingRead, landingPhases.end - dt, landingPhases.end), { x: 0, y: 0, z: 0 }, 0.003)
     ), "landing retains the incoming rate, fixes its sole and stops");
     assert.deepEqual(captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanFlight.land(falling, { ...touch, target: { right: {
         ...target,
         transform: { ...target.transform, position: { ...sole, x: sole.x + 0.1 } },
@@ -2457,10 +2457,10 @@ describe("flight transitions", () => {
       ["rightFoot", "plant", { kind: "prop", subject: "bed" }],
     ], "both plants name the driven bed");
     assert.deepEqual(part.events.map((event): string => event.name), ["takeoff0", "apex0", "touchdown0", "takeoff1", "apex1", "touchdown1"], "each flight publishes three ordered events");
-    const shortened = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const shortened = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.bounced(context, { ...props, apex: 0.501 }),
     );
-    const fractional = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const fractional = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.bounced(context, { ...props, count: 1.5 }),
     );
     assert.deepEqual([shortened?.axis, fractional?.axis], ["apex", "count"], "the measured refusals identify the parameter");
@@ -2521,7 +2521,7 @@ describe("flight transitions", () => {
         nclose(y(caught + d) - 2 * y(caught + 2 * d) + y(caught + 3 * d), braking * d ** 2, 1e-12) &&
         nclose(y(stopped + hold / 2), stop, 1e-10) &&
         nclose(y(phases.end - d), 0, 1e-8), "the catch preserves speed, then the stopped root holds");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.arrest(context, {
         ...props,
         deceleration: braking / 2,
@@ -2699,7 +2699,7 @@ describe("flight transitions", () => {
           settled[index]!.worldPosition,
         ) <= 0.005;
       }), "the landing absorbs the descent while both feet keep their planted place");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.swung(context, {
         anchor: world(anchor),
         landing: world({ ...landing, z: landing.z + 1 }),
@@ -2817,7 +2817,7 @@ describe("flight transitions", () => {
     const last: IAutoMovieVector3 = angular(0.7 * phases.end);
     assert.ok(nclose(AutoMovieEngineVector3.length(first), measured.momentum, 0.03 * measured.momentum) &&
         AutoMovieEngineVector3.distance(first, last) <= 0.03 * measured.momentum, "the world angular momentum stays fixed through the tuck");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.rotate(context, {
         ...props,
         phases,
@@ -2853,7 +2853,7 @@ describe("flight transitions", () => {
     const still: IAutoMovieMotionHumanFlightRotated = requireHumanValidation(
       AutoMovieMotionHumanFlight.measureRotate(context, turning),
     );
-    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const early = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFlight.rotate(
         AutoMovieMotionHumanAuthoring.over(context, [launch(still.duration)]),
         { ...turning, phases: clock(still.duration), start: "flight", end: "end" },
@@ -3178,10 +3178,10 @@ describe("water entry", () => {
         motion.events.some((event): boolean =>
           event.name === "immersionStopped" && event.time === stop,
         ), "the composed events use the measured crossing and the named stop");
-    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const early = captureRefusal(isHumanMotionAbort, () =>
       prepared.prepareImmersion({ phases, start: "start", stop: "stopped" }),
     );
-    const short = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const short = captureRefusal(isHumanMotionAbort, () =>
       prepared.prepareImmersion({ phases, start: "linedUp", stop: "shallowStop" }),
     );
     assert.deepEqual([early?.axis, short?.axis], ["start", "immersion duration"], "line-up and minimum-depth refusals identify their axes");
@@ -3190,8 +3190,8 @@ describe("water entry", () => {
       offset,
     ], "the support is read once at film origin");
 
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const missing: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanFlight.prepareWaterEntry(context, {
           ...props,
@@ -3199,8 +3199,8 @@ describe("water entry", () => {
         }),
     );
     assert.deepEqual(missing?.axis, "support", "unknown support refusal");
-    const unreachable: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const unreachable: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanFlight.prepareWaterEntry(context, {
           ...props,
@@ -3465,7 +3465,7 @@ describe("perform flight rotation", () => {
 
     const to: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     assert.deepEqual(jumpLandingHeading({ to, rotation: { somersault: 1 } }, 0), 0, "a two-foot landing accepts a full turn");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       jumpLandingHeading({ to, rotation: { somersault: 0.5 } }, 0),
     );
     assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "turns"], "a half turn cannot plant upright");

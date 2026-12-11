@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHand,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The hand an effector names, or the refusal of any other effector.
@@ -12,7 +12,7 @@ export function handOf(
   effector: IAutoMovieMotionHumanEffector,
 ): IAutoMovieMotionHumanEffectorHand {
   if (effector.type === "hand") return effector;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "effector",
     value: effector.type,

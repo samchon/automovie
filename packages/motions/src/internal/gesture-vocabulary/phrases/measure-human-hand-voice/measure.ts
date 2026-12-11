@@ -6,8 +6,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { HumanMotionRefusals } from "../../../human-refusal-diagnostics/HumanMotionRefusals";
 import { SIDES as MEASURE_HUMAN_HAND_VOICE_SIDES } from "../../../reference-frames/SIDES";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import { prepare as prepareHumanHandVoiceTimingPrepare } from "../prepare-human-hand-voice-timing/prepare";
@@ -30,6 +28,8 @@ import { missing as measureHumanHandVoiceMissing } from "./missing";
 import { prepareApproach } from "./prepareApproach";
 import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
 import { transition as measureHumanHandVoiceTransition } from "./transition";
+import { createHumanMotionAborts, isHumanMotionAbort, type IHumanMotionAbortFinding } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Choose a path through simultaneous string/fret/finger states as in
@@ -43,13 +43,13 @@ export function measure(
   context: IAutoMovieMotionHumanActionContext,
   { instrument, notes, sides = MEASURE_HUMAN_HAND_VOICE_SIDES }: IAutoMovieMotionHumanHand.IMeasureVoice,
 ): IMeasureHumanHandVoiceHumanHandVoice {
-  const findings: HumanMotionRefusals.IFinding[] = [];
+  const findings: IHumanMotionAbortFinding[] = [];
   function inspect<T>(read: () => T, time?: number): T | undefined {
     try {
       return read();
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
-      if (error instanceof HumanMotionRefusals) findings.push(...error.findings);
+      if (!(isHumanMotionAbort(error)) || error.structural) throw error;
+      if (error.findings !== undefined) findings.push(...error.findings);
       else findings.push({ refusal: error, time });
       return undefined;
     }
@@ -67,9 +67,9 @@ export function measure(
     prepareHumanHandVoiceTimingPrepare(instrument, notes, context.offset),
   );
   if (instrument.type === "keys")
-    inspect(() => AutoMovieMotionHumanRefusal.Bound.above("instrument.travel", instrument.travel, 0, "m"));
+    inspect(() => HumanMotionBound.above("instrument.travel", instrument.travel, 0, "m"));
   if (instrument.type === "fretted") {
-    inspect(() => AutoMovieMotionHumanRefusal.Bound.integer(
+    inspect(() => HumanMotionBound.integer(
       "instrument.frets",
       instrument.frets,
     ));
@@ -97,7 +97,7 @@ export function measure(
       () => measureHumanHandVoiceMidi(`notes[${index}].pitch`, note.pitch),
       context.offset + Math.max(0, note.time),
     );
-  if (findings.length !== 0) throw new HumanMotionRefusals(findings);
+  if (findings.length !== 0) throw createHumanMotionAborts(findings);
   const reader: IAutoMovieMotionHumanPropReader = prop!;
   const clock: readonly IPrepareHumanHandVoiceTimingHumanVoiceTiming[] = timing!;
   const piano: boolean = instrument.type === "keys" && measureHumanHandVoiceIsUprightPiano(reader);

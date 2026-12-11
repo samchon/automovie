@@ -17,11 +17,11 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
 import { KICK_SWING } from "./KICK_SWING";
 import { UPRIGHT } from "./UPRIGHT";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a standing instep kick of a lying ball: the kicking foot's instep is
@@ -39,7 +39,7 @@ export function planKickBall(
   const p: IAutoMovieMotionHumanKickBall.IParams = context.params;
   for (const axis of ["backswing", "followThrough", "recovery"] as const)
     if (!(p[axis] > 0))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: p[axis],
@@ -54,7 +54,7 @@ export function planKickBall(
         fix: `give ${axis} in seconds above 0`,
       });
   if (p.speed !== undefined && !(p.speed > 0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: p.speed,
@@ -69,7 +69,7 @@ export function planKickBall(
       fix: "give a speed above 0, or omit it for a contact-only kick",
     });
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -85,7 +85,7 @@ export function planKickBall(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
@@ -131,7 +131,7 @@ export function planKickBall(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: p.target,

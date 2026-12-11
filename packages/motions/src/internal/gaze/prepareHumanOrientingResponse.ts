@@ -8,9 +8,9 @@ import type {
 import type { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareMeasureHumanGaze as prepareMeasure } from "./prepareMeasureHumanGaze";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind reaction, turn and seeded dwell to the orienting clock. */
 export function prepareHumanOrientingResponse(
@@ -24,7 +24,7 @@ export function prepareHumanOrientingResponse(
     ...(cue === undefined ? {} : { cue }),
   })(0);
   if (cue === undefined && field !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "yaw",
       shift.yaw,
       -field,
@@ -48,7 +48,7 @@ export function prepareHumanOrientingResponse(
     duration === undefined
       ? undefined
       : AutoMovieMotionHumanPhases.fit(
-          AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s"),
+          HumanMotionBound.above("duration", duration, 0, "s"),
           delay,
         );
   const turn: IAutoMovieMotionHumanPhases.IFittedDuration | undefined =

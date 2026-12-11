@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { capacity as humanFormationCapacity } from "./capacity";
 import { prepare as humanFormationPrepare } from "./prepare";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A formation checked: every block's count within its layout's capacity, every
@@ -10,14 +10,14 @@ import { prepare as humanFormationPrepare } from "./prepare";
  *
  * @param formation The formation.
  * @returns The same formation.
- * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal naming the block and the value
+ * @throws {Error} A `parameter` refusal naming the block and the value
  * at fault.
  */
 export function create(
   formation: IAutoMovieMotionHumanFormation,
 ): IAutoMovieMotionHumanFormation {
   if (formation.blocks.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "blocks",
       value: 0,
@@ -28,7 +28,7 @@ export function create(
     (block: IAutoMovieMotionHumanFormation.IBlock, b: number): void => {
       const capacity: number = humanFormationCapacity(block.layout);
       if (block.count <= 0 || block.count > capacity)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `blocks[${b}].count`,
           value: block.count,

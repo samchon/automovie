@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
@@ -25,6 +24,8 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IHumanGuardKey } from "./IHumanGuardKey";
 import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
 import { readHumanGuardStance } from "./readHumanGuardStance";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Keep the hands at their authored guard targets through the window. */
 export function prepareHumanGuardHold<Instant extends string>(
@@ -36,7 +37,7 @@ export function prepareHumanGuardHold<Instant extends string>(
   const ready: number =
     props.ready === undefined ? start : props.phases.time(props.ready);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,
@@ -50,10 +51,10 @@ export function prepareHumanGuardHold<Instant extends string>(
       reason: `the guard ends at ${end} s, not after it starts at ${start} s`,
       fix: "end the guard at an instant after the one it starts at",
     });
-  AutoMovieMotionHumanRefusal.Bound.within("ready", ready, start, end, "s");
+  HumanMotionBound.within("ready", ready, start, end, "s");
   const sides: readonly AutoMovieHumanSide[] = props.sides ?? ["left", "right"];
   if (sides.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "sides",
       value: sides,
@@ -120,7 +121,7 @@ export function prepareHumanGuardHold<Instant extends string>(
                     [],
                   );
                   if (fitted.seed === null)
-                    throw new AutoMovieMotionHumanRefusal({
+                    throw createHumanMotionAbort({
                       kind: "reach",
                       axis: "goal",
                       value: key.goals[limb].point,
@@ -134,8 +135,8 @@ export function prepareHumanGuardHold<Instant extends string>(
                     pose: fitted.pose,
                   };
                 } catch (error: unknown) {
-                  if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-                  throw new AutoMovieMotionHumanRefusal({
+                  if (!(isHumanMotionAbort(error))) throw error;
+                  throw createHumanMotionAbort({
                     kind: error.kind,
                     axis: `keys[${index}].${error.axis}`,
                     value: error.value,

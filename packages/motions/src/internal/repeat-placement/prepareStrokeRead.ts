@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { prepareHumanReachTrajectoryBlend } from "../reach-placement/prepareHumanReachTrajectoryBlend";
 import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
@@ -43,6 +42,7 @@ import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 import { turned } from "./turned";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the limb goal an arm stroke holds at a second.
@@ -177,7 +177,7 @@ export function prepareStrokeRead(
       const aim: ReturnType<typeof prepareAim> = prepareAim(point, axis);
       if (stroke.mode === "centered") {
         if (stroke.span <= 0 || stroke.span >= 180)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: "stroke.span",
             value: stroke.span,
@@ -237,7 +237,7 @@ export function prepareStrokeRead(
         prepareHumanStrokeTraceTimed(context)(closed);
       const nominal: number = (props.end - props.start) / props.count;
       if (nominal < timed.end)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "until",
           value: props.end,
@@ -312,7 +312,7 @@ export function prepareStrokeRead(
       });
     }
     case "joint":
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "stroke",
         value: stroke.type,

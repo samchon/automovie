@@ -16,7 +16,7 @@ import type {
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
 import { AutoMovieEngineSolidBlendChain } from "../../geometry/AutoMovieEngineSolidBlendChain";
 import { AutoMovieEngineSolidChain } from "../../geometry/AutoMovieEngineSolidChain";
-import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { correspondenceConstructionPortCurve } from "../construction-port/correspondenceConstructionPortCurve";
 import type { IConstructionSplitBandStripColumn } from "./IConstructionSplitBandStripColumn";
@@ -58,11 +58,11 @@ export function stripConstructionSplitBand(
   const childPhases: number[] = correspondenceResult.value;
   const columns: IConstructionSplitBandStripColumn[] = [];
   for (let k: number = 0; k < n; ++k) {
-    const station: number = railAtConstructionSplitBand(child, childPhases[k]!);
-    const far: IAutoMovieSolidSurface.IJet = child.surface.jet(
-      station,
-      childPhases[k]!,
-    );
+    const station = railAtConstructionSplitBand(child, childPhases[k]!);
+    if (!station.success) return station;
+    const sample = child.surface.jet(station.value, childPhases[k]!);
+    if (!sample.success) return sample;
+    const far: IAutoMovieSolidSurface.IJet = sample.value;
     const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
       far.p,
       loop[k]!,
@@ -91,10 +91,8 @@ export function stripConstructionSplitBand(
         });
       return start;
     }
-    const own: IAutoMovieBlendCrossJet = AutoMovieEngineSolidRibbon.of(
-      child.surface,
-      station,
-      childPhases[k]!,
+    const own: IAutoMovieBlendCrossJet = solidRibbonFromJet(
+      far,
       child.into,
       0,
       L / childSpeed,
@@ -249,8 +247,10 @@ export function stripConstructionSplitBand(
     scaled,
     outward,
   );
-  const flat: IAutoMovieSolidSurface | null =
-    plain === null ? null : AutoMovieEngineSolidChain.surface(plain.chain);
+  const flat = profiles.length === 0 || plain === null
+    ? null
+    : AutoMovieEngineSolidChain.surface(plain.chain);
+  if (flat?.success === false) return flat;
   const published: IConstructionSplitBandStripPublished | null =
     profiles.length === 0 || plain === null || flat === null
       ? plain
@@ -258,7 +258,7 @@ export function stripConstructionSplitBand(
           name,
           scaled,
           outward,
-          constructionSplitBandSections(flat, plain.length, n, profiles),
+          constructionSplitBandSections(flat.value, plain.length, n, profiles),
         );
   if (published === null) {
     const reason: string =
@@ -272,9 +272,8 @@ export function stripConstructionSplitBand(
       });
     return refuseGeometry("construction", reason);
   }
-  const surface: IAutoMovieSolidSurface | null =
-    AutoMovieEngineSolidChain.surface(published.chain);
-  if (surface === null) {
+  const preparedSurface = AutoMovieEngineSolidChain.surface(published.chain);
+  if (!preparedSurface.success) {
     const reason: string = "the strip chain carries no surface";
     if (trace !== undefined)
       emitConstructionSplitBandTrace(trace, {
@@ -283,11 +282,11 @@ export function stripConstructionSplitBand(
         reason,
         pass: null,
       });
-    return refuseGeometry("construction", reason);
+    return preparedSurface;
   }
   const value: IAutoMovieConstructionSplitBand.IStrip = {
     chain: published.chain,
-    surface,
+    surface: preparedSurface.value,
     length: published.length,
     loop: [...loop],
     childPhases,

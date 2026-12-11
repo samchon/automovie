@@ -37,7 +37,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -50,6 +49,8 @@ import {
 } from "../internal/hand-placement/human-hand/prepareFrame";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 test("crouch prepares its requested balance at the named hold", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -208,11 +209,11 @@ describe("everyday lean on plan", () => {
 
   /** Match an input refusal at the template boundary. */
   function refuses(
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
   ): (error: unknown) => boolean {
     return (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === kind &&
       error.axis === axis;
   }
@@ -578,11 +579,11 @@ describe("everyday look plan", () => {
       at: { x: 0, y: 1.6, z: -2 },
       frame: "world",
     };
-    let refused: AutoMovieMotionHumanRefusal | undefined;
+    let refused: HumanMotionAbort | undefined;
     try {
       look({ target: behind });
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       refused = error;
     }
     assert.ok(refused?.kind === "parameter" &&
@@ -677,8 +678,8 @@ describe("perform mutual gaze", () => {
 
     // 2. Both gazes land.
     const settled: number = Math.max(
-      performance.time({ of: "seeA", event: "settled" }),
-      performance.time({ of: "seeB", event: "settled" }),
+      requireHumanValidation(performance.time({ of: "seeA", event: "settled" })),
+      requireHumanValidation(performance.time({ of: "seeB", event: "settled" })),
     );
     const [aBones, bBones] = readers.map(({ bones }) => bones(settled));
     const miss = (bones: IAutoMovieResolvedBones, partner: IAutoMovieResolvedBones): number => {

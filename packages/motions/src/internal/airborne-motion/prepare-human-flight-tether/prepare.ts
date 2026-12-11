@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
 import type { ISpan as IPrepareHumanFlightTetherSpan } from "./ISpan";
@@ -15,6 +14,8 @@ import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
 import { prepareTether as prepareHumanFlightTetherPrepareTether } from "./prepareTether";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the theatrical cord's vertical root trajectory on the named clock. */
 export function prepare<Instant extends string>(
@@ -23,14 +24,14 @@ export function prepare<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "start",
     start,
     0,
     props.phases.end,
     "s",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "end",
     end,
     start,
@@ -65,7 +66,7 @@ export function prepare<Instant extends string>(
     const next: number = prepared.recapture(leaving);
     const caught: number = detached + next;
     if (detached <= cursor || caught <= detached)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: "stiffness", value: props.stiffness,
         reason: "slack and taut cannot be ordered on the action clock",
         fix: "use a slower virtual cord response",

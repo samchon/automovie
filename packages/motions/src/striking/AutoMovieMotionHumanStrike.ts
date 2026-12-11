@@ -160,7 +160,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the stance's `stance` (`orthodox` leads
    *   with the left foot; the entry's lead when absent), `facing` and `style`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `duration`) for a
+   * @throws {Error} `parameter` (axis `duration`) for a
    *   duration under the 0.6 s the stance takes; give 0.6 s or more.
    * @mechanics delegated
    */
@@ -214,7 +214,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the `kind`, the strike's anchor
    *   `against`, the forced `outcome` and the `manner`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `against`) for a
+   * @throws {Error} `parameter` (axis `against`) for a
    *   strike aimed at someone else, an action that is no strike, a strike with
    *   no contact, or a defence that opens after the strike's contact (with the
    *   contact as the latest second); `AutoMovieMotionHumanWeapon.defend`'s
@@ -252,7 +252,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the target `at` and the `leg` (`lead`
    *   or `rear`, the rear when absent).
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   * @throws {Error} `parameter` (axis `at`) for a target
    *   of kind `none`; aim the knee at a person, a prop or a point.
    * @mechanics local the hips' drive by what the knee lacks at the contact,
    *   to move to a primitive that admits a knee goal by the level root
@@ -301,7 +301,7 @@ export namespace AutoMovieMotionHumanStrike {
    *   `hand` (`rear` for an uppercut and `lead` otherwise when absent), the
    *   `accuracy` and a `feint` share.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a feint
+   * @throws {Error} `parameter` (axis `feint`) for a feint
    *   outside (0, 1); show part of the delivery, such as 0.4. Otherwise as
    *   `AutoMovieMotionHumanWeapon.strike` refuses.
    * @mechanics delegated
@@ -341,7 +341,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the `technique`, the target `at`, the
    *   `arm` (`lead` or `rear`, the rear when absent) and a `feint` share.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `feint`) for a
+   * @throws {Error} `parameter` (axis `feint`) for a
    *   share outside (0, 1), and (axis `at`) for a target of kind `none`; aim
    *   the strike at a person, a prop or a point.
    * @mechanics delegated
@@ -374,7 +374,7 @@ export namespace AutoMovieMotionHumanStrike {
    *   and the lead for a push kick when absent), the `accuracy` and a `feint`
    *   share.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   * @throws {Error} `parameter` (axis `at`) for a target
    *   of kind `none`; aim the kick at a person, a prop or a point. `parameter`
    *   (axis `feint`) for a share outside (0, 0.66]; show part of the chamber.
    * @mechanics delegated
@@ -411,7 +411,7 @@ export namespace AutoMovieMotionHumanStrike {
    * @param context The occurrence, with the `technique`, the target `at`, the
    *   `leg` (`lead` or `rear`, the rear when absent), `spin` and `jump`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) for a target
+   * @throws {Error} `parameter` (axis `at`) for a target
    *   of kind `none`; aim the strike at a person, a prop or a point.
    * @mechanics delegated
    */
@@ -426,7 +426,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared jab.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function jab(
@@ -440,7 +440,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared cross.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function cross(
@@ -454,7 +454,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared hook.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function leadHook(
@@ -468,7 +468,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared hook.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function rearHook(
@@ -482,7 +482,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared uppercut.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function leadUppercut(
@@ -496,7 +496,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared uppercut.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function rearUppercut(
@@ -511,7 +511,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared chain punch.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function chainPunch(
@@ -526,7 +526,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared chain punch.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function rearChainPunch(
@@ -541,7 +541,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared backfist.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function backfist(
@@ -556,7 +556,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared hammerfist.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function hammerfist(
@@ -571,7 +571,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the punch's target and options.
    * @returns The prepared palm-heel strike.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link punch}.
+   * @throws {Error} As {@link punch}.
    * @mechanics delegated
    */
   export function palmHeel(
@@ -586,7 +586,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared elbow.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function horizontalElbow(
@@ -601,7 +601,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared elbow.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function risingElbow(
@@ -616,7 +616,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared elbow.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function descendingElbow(
@@ -631,7 +631,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared elbow.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function spinningElbow(
@@ -647,7 +647,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared backfist.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function spinningBackfist(
@@ -662,7 +662,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the close strike's target and options.
    * @returns The prepared headbutt.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link closeStrike}.
+   * @throws {Error} As {@link closeStrike}.
    * @mechanics delegated
    */
   export function headbutt(
@@ -677,7 +677,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function sideKick(
@@ -692,7 +692,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function backKick(
@@ -707,7 +707,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function hookKick(
@@ -722,7 +722,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function crescentKick(
@@ -738,7 +738,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function meiaLuaDeFrente(
@@ -754,7 +754,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function armada(
@@ -769,7 +769,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function axeKick(
@@ -784,7 +784,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared stomp.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function stomp(
@@ -800,7 +800,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared sweep.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function legSweep(
@@ -815,7 +815,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function spinningHookKick(
@@ -830,7 +830,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the foot strike's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link footStrike}.
+   * @throws {Error} As {@link footStrike}.
    * @mechanics delegated
    */
   export function jumpingSideKick(
@@ -844,7 +844,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the kick's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link kick}.
+   * @throws {Error} As {@link kick}.
    * @mechanics delegated
    */
   export function roundKick(
@@ -859,7 +859,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the kick's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link kick}.
+   * @throws {Error} As {@link kick}.
    * @mechanics delegated
    */
   export function switchKick(
@@ -873,7 +873,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the kick's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link kick}.
+   * @throws {Error} As {@link kick}.
    * @mechanics delegated
    */
   export function pushKick(
@@ -888,7 +888,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the kick's target and options.
    * @returns The prepared kick.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link kick}.
+   * @throws {Error} As {@link kick}.
    * @mechanics delegated
    */
   export function teep(
@@ -902,7 +902,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the knee's target and options.
    * @returns The prepared knee.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link knee}.
+   * @throws {Error} As {@link knee}.
    * @mechanics delegated
    */
   export function leadKnee(
@@ -916,7 +916,7 @@ export namespace AutoMovieMotionHumanStrike {
    *
    * @param context The occurrence, with the knee's target and options.
    * @returns The prepared knee.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link knee}.
+   * @throws {Error} As {@link knee}.
    * @mechanics delegated
    */
   export function rearKnee(

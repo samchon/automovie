@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a hands-first dive from a platform (`IAutoMovieMotionHumanPlatformDive`).
@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  *
  * @param context The diver standing on the platform, and the dive.
  * @returns The prepared dive, decisive at the water entry.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `lineup` when it is
+ * @throws {Error} `parameter` on `lineup` when it is
  *   not shorter than the flight after release, on `stop` when it is not
  *   positive; and the refusals of `Flight.solve`, `takeoff` and `prepareDive`.
  */
@@ -32,7 +32,7 @@ export function aerialPlatformDive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPlatformDive.IParams = context.params;
-  const stop: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const stop: number = HumanMotionBound.within(
     "stop",
     p.stop,
     0,
@@ -82,7 +82,7 @@ export function aerialPlatformDive(
       release,
     },
   );
-  const lineup: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const lineup: number = HumanMotionBound.within(
     "lineup",
     p.lineup,
     0,

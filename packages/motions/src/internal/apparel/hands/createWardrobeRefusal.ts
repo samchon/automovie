@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Reject incomplete authorship or a geometric fit that the wearer cannot
@@ -8,8 +8,8 @@ export function createWardrobeRefusal(
   axis: string,
   value: unknown,
   reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind:
       axis === "opening"
         ? "affordance"

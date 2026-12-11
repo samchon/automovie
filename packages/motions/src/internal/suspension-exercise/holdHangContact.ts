@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
 import type { IHangStaged } from "./IHangStaged";
@@ -15,6 +14,7 @@ import { hangHoldPart } from "./hangHoldPart";
 import { hangStagedAt } from "./hangStagedAt";
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { stagedHangHoldName } from "./stagedHangHoldName";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A hang's hold as the support law's contact: its part, its place staged under
@@ -49,7 +49,7 @@ export function holdHangContact(
     };
   }
   if (anchor.entity === undefined || anchor.entity === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: anchor.site,

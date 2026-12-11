@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanLadder } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitLadderClimb } from "./admitLadderClimb";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function verticalLadder(
   z: number,
@@ -58,12 +58,12 @@ describe("admitLadderClimb", () => {
     assert.throws(
       () => admitLadderClimb(motionActionContext(body, {}, { yaw: 120 }), baseLadder, 1),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "facing",
+        isHumanMotionAbort(error) && error.axis === "facing",
     );
     assert.throws(
       () => admitLadderClimb(motionActionContext(body, {}), verticalLadder(1.5), 1),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "toes",
+        isHumanMotionAbort(error) && error.axis === "toes",
     );
     assert.throws(
       () =>
@@ -73,12 +73,12 @@ describe("admitLadderClimb", () => {
           1,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "beside",
+        isHumanMotionAbort(error) && error.axis === "beside",
     );
     assert.throws(
       () => admitLadderClimb(motionActionContext(body, {}), verticalLadder(0.22, 0.5, 4), 3),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "rungs",
+        isHumanMotionAbort(error) && error.axis === "rungs",
     );
     assert.throws(
       () =>
@@ -88,7 +88,7 @@ describe("admitLadderClimb", () => {
           1,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis.startsWith("rung-1."),
     );
   });

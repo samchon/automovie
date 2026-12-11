@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
 import type { IHumanGloveMaterialKey } from "../glove-fit/IHumanGloveMaterialKey";
@@ -53,6 +52,7 @@ import { refuse } from "./prepare-human-material-glove/refuse";
 import { vector } from "./prepare-human-material-glove/vector";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Insert one hand through a prior indexed glove solve into its common chamber.
@@ -75,7 +75,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   const side: AutoMovieHumanSide = limb === "leftArm" ? "left" : "right";
   if (context.carrier !== undefined || entry.base.kind !== "standing" ||
       !entry.feet.left.planted || !entry.feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "glove insertion requires both feet planted on the floor",
       fix: "enter from a stationary standing base",
@@ -287,9 +287,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     retainFittedWrist: true,
   };
   let nearest: IGloveGap | undefined;
-  let unreachable: AutoMovieMotionHumanRefusal | undefined;
-  let blockedStall: AutoMovieMotionHumanRefusal | undefined;
-  let blockedPassage: AutoMovieMotionHumanRefusal | undefined;
+  let unreachable: HumanMotionAbort | undefined;
+  let blockedStall: HumanMotionAbort | undefined;
+  let blockedPassage: HumanMotionAbort | undefined;
   for (const angle of [0, 180, 45, -45, 90, -90, 135, -135]) {
     const rotation: IAutoMovieQuaternion = rotate({
       fingers: axis,
@@ -407,7 +407,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         });
       if (nearest === undefined || blocked.gap > nearest.gap) nearest = blocked;
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) ||
+      if (!(isHumanMotionAbort(error)) ||
         (error.kind !== "reach" && (error.kind !== "affordance" || error.axis !== "opening")))
         throw error;
       if (assigned !== undefined && error.kind === "affordance") {

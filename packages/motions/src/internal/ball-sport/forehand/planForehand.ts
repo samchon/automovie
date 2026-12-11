@@ -20,9 +20,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../../law/index";
 import { FOREHAND_PEAK } from "./FOREHAND_PEAK";
 import { FOREHAND_TIMING } from "./FOREHAND_TIMING";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a one-handed forehand return of a live ball: the held racket's face is
@@ -42,7 +42,7 @@ export function planForehand(
 ): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanForehand.IParams = context.params;
   if (!(p.impact > FOREHAND_TIMING.swing))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "impact",
       value: p.impact,
@@ -57,7 +57,7 @@ export function planForehand(
       fix: `give the contact's second above ${FOREHAND_TIMING.swing}`,
     });
   if (!(p.recovery > 0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "recovery",
       value: p.recovery,
@@ -72,7 +72,7 @@ export function planForehand(
       fix: "give recovery in seconds above 0",
     });
   if (p.speed !== undefined && !(p.speed > 0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: p.speed,
@@ -87,7 +87,7 @@ export function planForehand(
       fix: "give a speed above 0, or omit it for a contact-only stroke",
     });
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -109,7 +109,7 @@ export function planForehand(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
@@ -154,7 +154,7 @@ export function planForehand(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: p.target,

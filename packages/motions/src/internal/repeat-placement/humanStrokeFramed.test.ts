@@ -6,8 +6,8 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeFramed } from "./humanStrokeFramed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanStrokeFramed", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -63,7 +63,7 @@ describe("humanStrokeFramed", () => {
           site: "missing",
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "effector.site",
+        isHumanMotionAbort(err) && err.axis === "effector.site",
     );
   });
 });

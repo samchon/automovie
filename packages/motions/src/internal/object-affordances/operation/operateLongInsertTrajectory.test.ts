@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanOperateState,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../../index";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
 import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
 import type { IResult as IOperateLongInsertTrajectoryResult } from "./operate-long-insert-trajectory/IResult";
 import type { ISegment as IOperateLongInsertTrajectorySegment } from "./operate-long-insert-trajectory/ISegment";
 import { prepare as operateStatePrepare } from "./operate-state/prepare";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 namespace part_operate_long_insert_trajectory {
   /** Rounding of a few sums, metres. */
@@ -89,7 +89,7 @@ namespace part_operate_long_insert_trajectory {
         trajectory(asked);
       } catch (error: unknown) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === "kind"
+          isHumanMotionAbort(error) && error.axis === "kind"
         );
       }
       return false;

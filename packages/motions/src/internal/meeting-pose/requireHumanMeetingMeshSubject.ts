@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require the performer placed in this mesh role. */
 export function requireHumanMeetingMeshSubject(
@@ -18,7 +18,7 @@ export function requireHumanMeetingMeshSubject(
       r.name === role,
   );
   if (present === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: `roles[${i}]`,
       value: role,

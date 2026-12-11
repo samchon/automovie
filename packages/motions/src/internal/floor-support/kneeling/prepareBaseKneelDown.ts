@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
@@ -19,6 +18,7 @@ import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { kneelThighHands } from "./kneelThighHands";
 import { planKneel } from "./planKneel";
 import { prepareBaseKneelRise } from "./prepareBaseKneelRise";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place the descent or a supported half-kneel rise on the authored clock. */
 export function prepareBaseKneelDown<Instant extends string>(
@@ -31,7 +31,7 @@ export function prepareBaseKneelDown<Instant extends string>(
   const settled: number = phases.time(times.settled);
   if (props.rise === true) {
     if (props.palm !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "rise",
         value: props.palm,
@@ -42,7 +42,7 @@ export function prepareBaseKneelDown<Instant extends string>(
   }
   if (contact <= 0 || settled < contact || phases.end <= settled ||
       (knees === "both" && contact === settled))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { contact, settled },
@@ -50,7 +50,7 @@ export function prepareBaseKneelDown<Instant extends string>(
       fix: "put contact and settled inside the phases, with settled after contact for both knees",
     });
   if (hands === "floor" && props.palm === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "hands",
       value: hands,
@@ -58,7 +58,7 @@ export function prepareBaseKneelDown<Instant extends string>(
       fix: "name the floor face, hand and arrival in palm",
     });
   if (hands !== "floor" && props.palm !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "palm",
       value: props.palm,

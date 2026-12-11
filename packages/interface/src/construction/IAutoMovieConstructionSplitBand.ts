@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieBlendColumn } from "./IAutoMovieBlendColumn";
 import type { IAutoMovieConstructionSplit } from "./IAutoMovieConstructionSplit";
@@ -32,10 +34,10 @@ export namespace IAutoMovieConstructionSplitBand {
     /**
      * The rail's station at phase psi in radians when the rail is a curve round
      * the face (a port's rails), mm; absent, station at every phase. railAt
-     * calls this synchronously without clamping, caching or catching
-     * exceptions. Keep the callback and source surface stable during a build.
+     * returns the station or the findings at that phase. Keep the callback
+     * and source surface stable during a build.
      */
-    along?: (psi: number) => number;
+    along?: (psi: number) => IAutoMovieResult<number, IAutoMovieGeometryError, null>;
   }
 
   /** What one band is built from. */

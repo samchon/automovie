@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recoveredCuts } from "./recoveredCuts";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Move a held object within or with its hand on the entered base. The move's
@@ -21,7 +21,7 @@ export function fingerActsRegrasp(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IRegrasp>,
 ): IAutoMovieMotionHumanPrepared {
   const { prop, side, move } = context.params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "duration",
     context.params.duration,
     0,

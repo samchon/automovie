@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedProp } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Refuse a prepared prop track the drive cannot place. */
 export function refuse(
@@ -8,7 +8,7 @@ export function refuse(
   reason: string,
   fix: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: `props.${track.prop}.track`,
     value: track.prop,

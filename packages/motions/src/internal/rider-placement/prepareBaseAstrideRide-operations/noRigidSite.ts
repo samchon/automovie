@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-export function noRigidSite(axis: string, target: IAutoMovieMotionFrameTargetSite): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function noRigidSite(axis: string, target: IAutoMovieMotionFrameTargetSite): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis,
     value: target,

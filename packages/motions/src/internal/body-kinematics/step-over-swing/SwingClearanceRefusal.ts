@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+import type { HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** A placed sole still needs clearance at a refinement probe. */
-export class SwingClearanceRefusal extends AutoMovieMotionHumanRefusal {
+export class SwingClearanceRefusal extends HumanMotionAbort {
   public constructor(
     public readonly side: AutoMovieHumanSide,
     public readonly time: number,

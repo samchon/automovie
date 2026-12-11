@@ -11,9 +11,9 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanInterceptCapture } from "../capture/prepareHumanInterceptCapture";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Take a spherical sporting ball out of flight with one hand.
@@ -29,7 +29,7 @@ export function interceptTake<Instant extends string>(
   }: IAutoMovieMotionHumanIntercept.ITake<Instant> = props;
   const time: number = phases.time(props.time);
   if (time !== meeting.time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: time,
@@ -44,7 +44,7 @@ export function interceptTake<Instant extends string>(
     });
   const start: number = phases.time(props.start);
   if (start >= time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "start",
       value: start,
@@ -54,7 +54,7 @@ export function interceptTake<Instant extends string>(
   const end: number =
     props.end === undefined ? phases.end : phases.time(props.end);
   if (end <= time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "until",
       value: end,
@@ -68,7 +68,7 @@ export function interceptTake<Instant extends string>(
       (side: AutoMovieHumanSide, i: number): boolean => sides.indexOf(side) !== i,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "sides",
       value: sides,
@@ -78,7 +78,7 @@ export function interceptTake<Instant extends string>(
   for (const [i, side] of sides.entries()) {
     const held: string | undefined = context.entry.holds[side];
     if (held !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "channel",
         axis: `sides[${i}]`,
         value: side,
@@ -90,7 +90,7 @@ export function interceptTake<Instant extends string>(
     props.stages ?? [];
   for (const [i, stage] of stages.entries())
     if (phases.time(stage.start) <= time)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `stages[${i}].start`,
         value: stage.start,

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { valued } from "./valued";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Replace defaults for one occurrence of an act, each with the study or
@@ -20,7 +20,7 @@ export function defaultsOverride(
   props.overrides.forEach(
     (item: IAutoMovieMotionHumanDefault.IOverride, i: number): void => {
       if (item.citation.trim() === "")
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `overrides[${i}].citation`,
           value: item.citation,
@@ -34,7 +34,7 @@ export function defaultsOverride(
             j < i && other.key === item.key,
         )
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `overrides[${i}].key`,
           value: item.key,

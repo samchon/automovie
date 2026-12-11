@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanRegripSite } from "./humanRegripSite";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Where a roll across the fingers leaves the prop, in the grip frame: carried
@@ -31,7 +31,7 @@ export function humanRegripRolled(
 ): IAutoMovieRigidTransform {
   const affordance: IAutoMovieAffordance = humanRegripSite(prop, id);
   if (affordance.radius === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "move.site",
       value: id,

@@ -12,12 +12,12 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ICoverFace } from "./ICoverFace";
 import { coverLane } from "./coverLane";
 import { coverTravel } from "./coverTravel";
 import { readCoverWall } from "./readCoverWall";
 import { refuseCoverWall } from "./refuseCoverWall";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pass a window crouched below its sill. The ordinary walk follows a lane on
@@ -60,7 +60,7 @@ export function coverWindow(
     body.measure.headHeight - (sillHeight - margin.value),
   );
   if (drop > deepest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "window",
       value: p.window,

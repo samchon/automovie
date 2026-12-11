@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";
@@ -20,6 +19,7 @@ import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { prepareCentre } from "./catch-object-approach/prepareCentre";
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -38,7 +38,7 @@ export function catchObjectApproach(
   const read: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
     placed.motion.launch;
   if (read === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: context.params.partner,

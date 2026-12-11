@@ -1,9 +1,8 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import { prepareSurfaceGlideClock } from "./prepareSurfaceGlideClock";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each distance has three bounded speed intervals below 8 m. Sixty-four
@@ -21,7 +20,7 @@ function refusal(run: () => unknown): string | undefined {
   try {
     run();
   } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+    if (isHumanMotionAbort(error)) return error.axis;
     throw error;
   }
   return undefined;

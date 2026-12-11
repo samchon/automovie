@@ -11,14 +11,14 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a one-leg reception against the raised thigh's collider. */
 export function prepareThighTrap(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
 ): IAutoMovieMotionHumanPrepared {
   const p = context.params;
-  const share = AutoMovieMotionHumanRefusal.Bound.within("share", p.share, 0, 1, "", "both");
+  const share = HumanMotionBound.within("share", p.share, 0, 1, "", "both");
   AutoMovieMotionHumanEntry.planted(context);
   const support: AutoMovieHumanSide = p.side === "left" ? "right" : "left";
   const beats = [
@@ -31,7 +31,7 @@ export function prepareThighTrap(
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: beats.map(([name, , key]) => ({
       name,
-      length: AutoMovieMotionHumanRefusal.Bound.above(`${key}.seconds`, p[key].seconds, 0, "s"),
+      length: HumanMotionBound.above(`${key}.seconds`, p[key].seconds, 0, "s"),
       fixed: true,
       event: name === "trap",
     })),

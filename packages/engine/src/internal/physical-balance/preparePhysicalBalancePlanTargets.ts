@@ -1,7 +1,8 @@
 import type {
   IAutoMovieFootfallPattern,
-  IAutoMoviePlanPhysicalFloorSupportTargets,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePlanPhysicalSupportTargets,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -15,7 +16,7 @@ import type { IPhysicalBalancePlanTargetsLimb } from "./IPhysicalBalancePlanTarg
 
 export function preparePhysicalBalancePlanTargets(
   fixed: AutoMovieEnginePhysicalBalance.IPlanTargetsFixed,
-): (moment: AutoMovieEnginePhysicalBalance.IPlanTargetsMoment) => IAutoMoviePlanPhysicalSupportTargets.IResult {
+): (moment: AutoMovieEnginePhysicalBalance.IPlanTargetsMoment) => IAutoMovieResult<IAutoMoviePlanPhysicalSupportTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalSupportTargets.IResult | null> {
   /*
    * Fit world support intent in the measured floating-base frame. Reach-derived
    * lowering remains a separate root motor request; no lowered virtual root is
@@ -50,7 +51,7 @@ export function preparePhysicalBalancePlanTargets(
   });
   return (
     input: AutoMovieEnginePhysicalBalance.IPlanTargetsMoment,
-  ): IAutoMoviePlanPhysicalSupportTargets.IResult => {
+  ): IAutoMovieResult<IAutoMoviePlanPhysicalSupportTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalSupportTargets.IResult | null> => {
     const original: IAutoMovieRigidTransform = input.targets[root]!;
     const targets: Record<string, IAutoMovieRigidTransform> = rebase(
       input.seed ?? input.targets,
@@ -67,7 +68,7 @@ export function preparePhysicalBalancePlanTargets(
       targets: rebase(input.targets, input.intent ?? original),
       goals,
     });
-    const fitted: IAutoMoviePlanPhysicalFloorSupportTargets.IResult = fit({
+    const fitted = fit({
       planted: input.planted,
       targets,
       goals,
@@ -78,6 +79,10 @@ export function preparePhysicalBalancePlanTargets(
         ]),
       ),
     });
-    return { targets: fitted.targets, residuals: fitted.residuals, rootDrop };
+    if (fitted.value === null) return { ...fitted, value: null };
+    const value: IAutoMoviePlanPhysicalSupportTargets.IResult = {
+      targets: fitted.value.targets, residuals: fitted.value.residuals, rootDrop,
+    };
+    return fitted.success ? { success: true, value } : { ...fitted, value };
   };
 }

@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require the local grip key to use the meeting's contact second. */
 export function handoverContact<Instant extends string>(
@@ -18,7 +18,7 @@ export function handoverContact<Instant extends string>(
     Math.abs(time - meeting.time) <= 1e-9
   )
     return time;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "phases",
     value: time,

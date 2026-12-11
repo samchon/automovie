@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -38,6 +37,7 @@ import { SIT_ON_LAP_THIGHS } from "./SIT_ON_LAP_THIGHS";
 import { bears } from "./bears";
 import { prepareLap } from "./prepareLap";
 import { preparePlaced } from "./preparePlaced";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -207,7 +207,7 @@ export function planSitOnLap(
         lift,
       );
       if (!bears(held) || !bears(last))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "partner",
           value: p.partner,

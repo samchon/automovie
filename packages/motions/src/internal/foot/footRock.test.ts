@@ -17,13 +17,13 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { footPivot } from "./footPivot";
 import { footRock } from "./footRock";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 interface IFootFrame {
   point: IAutoMovieVector3;
@@ -86,11 +86,11 @@ const rock = (point: "ball" | "heel", angle: number): IAutoMovieMotionHumanFoot.
   end: "off",
 });
 
-const refusal = (run: () => unknown): AutoMovieMotionHumanRefusal | undefined => {
+const refusal = (run: () => unknown): HumanMotionAbort | undefined => {
   try {
     run();
   } catch (error) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     return error;
   }
   return undefined;

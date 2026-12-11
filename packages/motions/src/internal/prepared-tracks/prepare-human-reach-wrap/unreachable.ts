@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Locate a failed flank or palm fit at the partner the caller can move. */
-export function unreachable(partner: string, value: unknown, reason: string, maximum?: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function unreachable(partner: string, value: unknown, reason: string, maximum?: number): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "partner",
     value,

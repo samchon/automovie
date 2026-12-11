@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The entered standing performer and the slip's staging.
    * @returns The prepared foot travel and balancing lean, decisive at `slipped`.
-   * @throws {AutoMovieMotionHumanRefusal} For unsupported feet, invalid timing
+   * @throws {Error} For unsupported feet, invalid timing
    *   or travel, a heel above the surface, or a destination outside leg reach.
    * @see AutoMovieMotionHumanFoot.slide
    * @see AutoMovieMotionHumanTrunk.lean
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The performer, impulse and the two staging intervals.
    * @returns The standing response, decisive when the disturbance arrives.
-   * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
+   * @throws {Error} On an unsupported entry, invalid
    *   timing, or an impulse beyond the feet's admitted capture range.
    * @see AutoMovieMotionHumanStep.capture
    * @mechanics delegated
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the threat `target`, the `intensity`
    *   (the manner's, or 1, when absent) and the `manner`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   * @throws {Error} `parameter` (axis `intensity`) for
    *   an intensity outside (0, 1]; give a share above 0 and at most 1.
    * @mechanics delegated
    */
@@ -155,7 +155,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the `hold`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `hold`) for a
+   * @throws {Error} `parameter` (axis `hold`) for a
    *   negative hold; give 0 or more.
    * @mechanics delegated
    */
@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with its forces, the outcome and the
    *   manner.
    * @returns The prepared response.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome`) for an
+   * @throws {Error} `parameter` (axis `outcome`) for an
    *   authored outcome the push does not produce, with the impulse range that
    *   produces it, or a push needing more than one capture step.
    * @mechanics delegated
@@ -216,7 +216,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the push's source, its speed and the
    *   manner.
    * @returns The prepared recovery.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `speed`) for a
+   * @throws {Error} `parameter` (axis `speed`) for a
    *   speed that is not positive, or a push no four steps catch, with the
    *   fastest push this body catches from this entry and direction (none from
    *   a one-foot entry); a manner out of its range.
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the shoving hand as `target`.
    * @returns The prepared recovery.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `stagger`.
+   * @throws {Error} Each refusal of `stagger`.
    * @mechanics delegated
    */
   export function shoved(
@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the contact's source, the part, the
    *   way and the intensity.
    * @returns The prepared give.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   * @throws {Error} `parameter` (axis `intensity`) for
    *   an intensity outside (0, 1].
    * @mechanics delegated
    */
@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the striking hand as `target`.
    * @returns The prepared reaction.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function slapped(
@@ -304,7 +304,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the grabbing hand as `target`.
    * @returns The prepared reaction.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function grabbed(
@@ -325,7 +325,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the pushing hand as `target`.
    * @returns The prepared reaction.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function pushed(
@@ -345,7 +345,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the threat as `target`.
    * @returns The prepared lean.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of `give`.
+   * @throws {Error} Each refusal of `give`.
    * @mechanics delegated
    */
   export function leanBack(
@@ -372,7 +372,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the attacker's two forearms as
    *   `target` and `other`.
    * @returns The prepared struggle.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanTouch.touch`.
    * @mechanics delegated
    */
@@ -420,7 +420,7 @@ export namespace AutoMovieMotionHumanReaction {
    *
    * @param context The occurrence, with the intensity.
    * @returns The prepared wince.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `intensity`) for
+   * @throws {Error} `parameter` (axis `intensity`) for
    *   an intensity outside (0, 1].
    * @mechanics delegated
    */
@@ -440,7 +440,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the crouch's optional heels, balance
    *   and manner.
    * @returns The prepared duck.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanEveryday.crouch`.
    * @mechanics delegated
    */
@@ -465,7 +465,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the lie-down's optional position and
    *   manner.
    * @returns The prepared dive.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFloor.lieDown`.
    * @mechanics delegated
    */
@@ -490,7 +490,7 @@ export namespace AutoMovieMotionHumanReaction {
    * @param context The occurrence, with the step's optional length, turn and
    *   guard.
    * @returns The prepared dodge.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanStrike.step`.
    * @mechanics delegated
    */

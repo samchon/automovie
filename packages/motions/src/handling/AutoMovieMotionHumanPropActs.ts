@@ -31,7 +31,7 @@ export namespace AutoMovieMotionHumanPropActs {
    *
    * @param context The occurrence, with the hand, prop or launch bound.
    * @returns The prepared release.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when the hand
+   * @throws {Error} `affordance` on `hand` when the hand
    *   holds nothing and no prop is loosed.
    * @mechanics delegated
    */
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanPropActs {
    * @param context The standing entry, the load and its named sites, plus the
    *   destination for travel or the dwell for stationary pressure.
    * @returns The prepared travel or press.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a missing destination
+   * @throws {Error} `parameter` on a missing destination
    *   or positive dwell, or a stationary drag. The custody and walk commands
    *   admit the terrain, force, material, and grips against the current body.
    * @mechanics delegated

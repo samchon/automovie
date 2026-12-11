@@ -1,14 +1,15 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
 export function footBounceDuration(count: number, rate: number): number {
-  const beats: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const beats: number = HumanMotionBound.integer(
     "count",
     count,
   );
   const duration: number = beats / rate;
   if (rate <= 0 || duration <= 0 || duration === Infinity)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "rate",
       value: rate,

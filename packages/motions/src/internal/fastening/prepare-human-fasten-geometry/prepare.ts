@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "./IHumanFastenGeometry";
 import { OPPOSITION as PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION } from "./OPPOSITION";
 import { X as PREPARE_HUMAN_FASTEN_GEOMETRY_X } from "./X";
@@ -25,6 +24,7 @@ import { fixedFastenProp } from "./fixedFastenProp";
 import { flatButtonIndex } from "./flatButtonIndex";
 import { flatButtonOpening } from "./flatButtonOpening";
 import { outward as prepareHumanFastenGeometryOutward } from "./outward";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Port the fixed button and zip admissions into the hand command. */
 export function prepare(
@@ -87,7 +87,7 @@ export function prepare(
       ? max
       : min;
   if (to < min || to > max || from < min || from > max)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "fastener.travel",
       value: to < min || to > max ? to : from,

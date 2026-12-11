@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The cues the placed actions give, in walk order: each cue at its action's
@@ -41,7 +41,7 @@ export function given(
               k: number,
             ): readonly IGiven[] => {
               if (!placed.includes(cue.entity))
-                throw new AutoMovieMotionHumanRefusal({
+                throw createHumanMotionAbort({
                   structural: true,
                   kind: "participant",
                   axis: `cues[${k}].entity`,

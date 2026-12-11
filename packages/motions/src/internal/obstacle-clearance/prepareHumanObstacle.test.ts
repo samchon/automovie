@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanObstacle } from "./prepareHumanObstacle";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
@@ -74,7 +74,7 @@ describe("prepareHumanObstacle", () => {
     assert.throws(
       () => prepareHumanObstacle(kerbContext([]), "kerb"),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "obstacle",
+        isHumanMotionAbort(err) && err.axis === "obstacle",
     );
     assert.throws(
       () =>
@@ -90,7 +90,7 @@ describe("prepareHumanObstacle", () => {
           "kerb",
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "obstacle",
+        isHumanMotionAbort(err) && err.axis === "obstacle",
     );
     assert.throws(
       () =>
@@ -113,7 +113,7 @@ describe("prepareHumanObstacle", () => {
           "kerb",
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "obstacle",
+        isHumanMotionAbort(err) && err.axis === "obstacle",
     );
   });
 });

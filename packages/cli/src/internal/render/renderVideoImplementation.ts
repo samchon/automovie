@@ -9,6 +9,7 @@ import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieLoudnessMeter,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
   IAutoMovieRenderDrawActivity,
@@ -82,7 +83,7 @@ import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 export async function renderVideoImplementation(
   props: AutoMovieCliRender.IRenderVideoInput,
   run: AutoMovieCliRender.RunFfmpeg = runFfmpeg,
-): Promise<AutoMovieCliRender.IRenderVideoResult> {
+): Promise<IAutoMovieResult<AutoMovieCliRender.IRenderVideoResult, IAutoMovieVideoEncodingError, null>> {
   const started: number = performance.now();
   const progress: IRenderProgress = {
     requested: null,
@@ -258,7 +259,35 @@ export async function renderVideoImplementation(
       progress.elapsedMilliseconds = performance.now() - started;
       await writeRenderReportJson(pendingReport, attempt);
     }
+    /** Publish a failed attempt while retaining the prior approved film. */
+    async function recordFailure(
+      failure: IDeliveryReportFailure,
+      cause: unknown,
+    ): Promise<void> {
+      accepting = false;
+      attempt.video = null;
+      if (attempt.status !== "blocked") attempt.status = "failed";
+      attempt.failure = failure;
+      const formerRefused: string = path.join(path.dirname(pendingReport), "previous-" + refused);
+      const keptFormer: boolean = await move(blockedVideo, formerRefused);
+      let installedRefused: boolean = false;
+      try {
+        if (attempt.status === "blocked" && attempt.source !== null)
+          installedRefused = await move(candidate, blockedVideo);
+        if (installedRefused) attempt.candidate = refused;
+        await writeReport();
+        await fs.rename(pendingReport, report);
+      } catch (reportFailure) {
+        if (installedRefused) await fs.rm(blockedVideo, { force: true });
+        if (keptFormer) await fs.rename(formerRefused, blockedVideo);
+        throw new AggregateError(
+          [cause, reportFailure],
+          "Render failed and could not publish " + report + ": " + failure.message,
+        );
+      }
+    }
     let phase: string = "mount";
+    let recordingRefusal: boolean = false;
     const soundtrack: string | null = transparent
       ? null
       : (intent?.audio?.path ?? null);
@@ -336,7 +365,7 @@ export async function renderVideoImplementation(
                 planDeliveryRawPipeDecode(
                   format.width,
                   format.height,
-                  format.frameRate,
+                  [format.frameRate.numerator, format.frameRate.denominator],
                   thresholds,
                   !format.transparent,
                 ),
@@ -423,7 +452,7 @@ export async function renderVideoImplementation(
       // The scratch and staging folders are ready; the draw observes its own
       // operations.
       acknowledge("prepare-render");
-      const result: IAutoMovieDrawnVideoResult =
+      const drawnResult =
         await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
           session,
           spec: PRODUCTION_RENDER_SPEC,
@@ -473,6 +502,19 @@ export async function renderVideoImplementation(
           },
         });
 
+      if (!drawnResult.success) {
+        recordingRefusal = true;
+        await recordFailure({
+          phase,
+          message: drawnResult.errors.map((finding: IAutoMovieVideoEncodingError): string => finding.reason).join("\n"),
+          findings: drawnResult.errors,
+        }, drawnResult.errors);
+        return drawnResult;
+      }
+      const result: IAutoMovieDrawnVideoResult = drawnResult.value;
+      const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
+        result.frameRate.numerator, result.frameRate.denominator,
+      ];
       phase = "audit";
       request("audit");
       const hash: ReturnType<typeof createHash> = createHash("sha256");
@@ -489,7 +531,7 @@ export async function renderVideoImplementation(
         attempt.sound?.loudness.intent ?? intent?.loudness ?? undefined;
       const expected: IAutoMovieDeliveryContentAudit.IPropsExpected = {
         frameCount: result.frames.length,
-        frameRate: result.frameRate,
+        frameRate: auditRate,
         audioRequired: transparent ? false : (intent?.audio?.required ?? false),
         contentRequired: intent !== undefined,
         ...(intent?.allowances === undefined
@@ -599,7 +641,7 @@ export async function renderVideoImplementation(
             path: candidate,
             width: session.subject.width,
             height: session.subject.height,
-            frameRate: result.frameRate,
+            frameRate: auditRate,
             audio:
               attempt.args.indexOf("-i", attempt.args.indexOf("-i") + 2) >= 0,
           });
@@ -644,7 +686,7 @@ export async function renderVideoImplementation(
           revision: attempt.revision,
           backend: attempt.backend,
           clock: {
-            frameRate: result.frameRate,
+            frameRate: auditRate,
             frameCount: result.frames.length,
             width: session.subject.width,
             height: session.subject.height,
@@ -671,40 +713,20 @@ export async function renderVideoImplementation(
       // The new report no longer names an earlier refused cut.
       await fs.rm(blockedVideo, { force: true });
       return {
-        video,
-        report,
-        frames: result.frames.length,
-        controls: controls === null ? null : controls.installed,
-        backend: session.backend,
+        success: true,
+        value: {
+          video,
+          report,
+          frames: result.frames.length,
+          controls: controls === null ? null : controls.installed,
+          backend: session.backend,
+        },
       };
     } catch (cause) {
-      accepting = false;
-      attempt.video = null;
-      if (attempt.status !== "blocked") attempt.status = "failed";
+      if (recordingRefusal) throw cause;
       const message: string =
         cause instanceof Error ? cause.message : String(cause);
-      attempt.failure = { phase, message };
-      // A blocked attempt keeps its encoded file for review in place of an
-      // earlier refused cut, and any other outcome leaves none, since its
-      // report names none. The earlier refused cut waits in staging, so a
-      // report that cannot be installed puts it back with the earlier report.
-      const formerRefused: string = path.join(staging, "previous-" + refused);
-      const keptFormer: boolean = await move(blockedVideo, formerRefused);
-      let installedRefused: boolean = false;
-      try {
-        if (attempt.status === "blocked" && attempt.source !== null)
-          installedRefused = await move(candidate, blockedVideo);
-        if (installedRefused) attempt.candidate = refused;
-        await writeReport();
-        await fs.rename(pendingReport, report);
-      } catch (reportFailure) {
-        if (installedRefused) await fs.rm(blockedVideo, { force: true });
-        if (keptFormer) await fs.rename(formerRefused, blockedVideo);
-        throw new AggregateError(
-          [cause, reportFailure],
-          "Render failed and could not publish " + report + ": " + message,
-        );
-      }
+      await recordFailure({ phase, message }, cause);
       throw new Error(
         "Render " + attempt.status + ": " + message + "\n" + report,
         { cause },
@@ -875,6 +897,7 @@ interface IDeliveryReportLayer {
 interface IDeliveryReportFailure {
   phase: string;
   message: string;
+  findings?: readonly IAutoMovieVideoEncodingError[];
 }
 
 interface IRenderProgress {

@@ -1,12 +1,12 @@
 import type { AutoMovieHumanLimb } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ITraceMiss } from "./ITraceMiss";
 import { courseDetail } from "./courseDetail";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Report the first wrist candidate's unresolved contact or timing bound. */
-export function traceRefusal(limb: AutoMovieHumanLimb, miss: ITraceMiss): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function traceRefusal(limb: AutoMovieHumanLimb, miss: ITraceMiss): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "path",
     value: miss.gap,

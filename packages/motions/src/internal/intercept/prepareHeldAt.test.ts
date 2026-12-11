@@ -11,9 +11,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHeld } from "./IHeld";
 import { prepareHeldAt } from "./prepareHeldAt";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHeldAt", () => {
   test("reads the limb goal held beneath on the requested arm inside its half-open window and refuses outside the window or on an unheld side", async () => {
@@ -53,7 +53,7 @@ describe("prepareHeldAt", () => {
     assert.throws(
       (): IHeld => readRight(0.8),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "sides[1]" &&
         err.value === "right",
@@ -63,7 +63,7 @@ describe("prepareHeldAt", () => {
     assert.throws(
       (): IHeld => readLeft(0.5),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "sides[0]" &&
         err.value === "left",

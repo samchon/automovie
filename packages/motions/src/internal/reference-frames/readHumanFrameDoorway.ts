@@ -7,13 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
 import { prepareHumanTravelDoorWay } from "../door-traversal/prepareHumanTravelDoorWay";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanDoorwayOpeningCorner } from "./IHumanDoorwayOpeningCorner";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
 export function readHumanFrameDoorway(
@@ -98,7 +98,7 @@ export function readHumanFrameDoorway(
       },
     };
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
+    if (!(isHumanMotionAbort(error)) || error.structural) throw error;
     return humanValidationFailure(context, [{
       kind: error.axis === "through" ? "participant" : error.kind,
       axis: error.axis === "through" ? "obstacle" : error.axis,

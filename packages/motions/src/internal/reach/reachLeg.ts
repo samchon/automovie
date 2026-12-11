@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanReachAnkleCross } from "../reach-placement/prepareHumanReachAnkleCross";
 import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
@@ -17,6 +16,7 @@ import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanR
 import type { ITrajectory } from "./ITrajectory";
 import { keyedLimb } from "./keyedLimb";
 import { stages } from "./stages";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A leg moved through its stages (a kick, a step onto a rung, a knee to a
@@ -37,7 +37,7 @@ export function reachLeg<Instant extends string>(
       (support: { part: string }): boolean => support.part === foot,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "side",
       value: props.side,
@@ -52,7 +52,7 @@ export function reachLeg<Instant extends string>(
     const minimum: number = range?.minimum ?? 0;
     const maximum: number = range?.maximum ?? 0;
     if (!(props.fold >= minimum && props.fold <= maximum))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "fold",
         value: props.fold,
@@ -68,7 +68,7 @@ export function reachLeg<Instant extends string>(
       },
     );
     if (!folds)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "fold",
         value: props.fold,

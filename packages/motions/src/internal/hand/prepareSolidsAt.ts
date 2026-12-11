@@ -16,7 +16,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { readProp } from "../grip/readProp";
@@ -25,6 +24,7 @@ import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostur
 import type { ISolids } from "./ISolids";
 import { digitBones } from "./digitBones";
 import { placed } from "./placed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 export function prepareSolidsAt(
   context: IAutoMovieMotionHumanActionContext,
@@ -69,7 +69,7 @@ export function prepareSolidsAt(
   if (prop !== undefined) {
     const shapes: readonly IAutoMoviePhysicalShape[] = prop.prop.shapes ?? [];
     if (shapes.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "target",
         value: entity,

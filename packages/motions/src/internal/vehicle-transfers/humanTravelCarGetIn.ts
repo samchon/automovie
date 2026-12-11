@@ -29,7 +29,6 @@ import type {
 
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -59,6 +58,7 @@ import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
 import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
 import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -77,7 +77,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
         context.params;
       const body: IAutoMovieMotionHumanBody = context.body;
       if (through.width < body.measure.chestBreadth)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "aperture",
           value: through.width,
@@ -501,7 +501,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
         read: undocked,
         bow: bowed,
         refuse: (t, excess) => {
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "aperture",
             value: through.height,

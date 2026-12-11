@@ -21,7 +21,7 @@ export function solidRailSolveSection(
   let x: [number, number] = [start[0], start[1]];
   for (let step: number = 0; step < steps; step++) {
     const j: IAutoMovieSolidSurface.IJet | null =
-      solidDomainJet(surface, x[0], x[1]);
+      solidDomainJet(surface, x[0], x[1]).value;
     if (j === null) return null;
     const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const f1: number = AutoMovieEngineSolidVector.dot(r, m);

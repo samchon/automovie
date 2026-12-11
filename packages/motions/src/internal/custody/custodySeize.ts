@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { transferEvent } from "./transferEvent";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Take a prop from a partner who does not give it: the taker's grip closes at
@@ -28,7 +28,7 @@ export function custodySeize<Instant extends string>(
     ? reader.prop.held?.subject
     : reader.holderAt(film)?.subject;
   if (holder !== props.from || props.from === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "from",
       value: props.from,
@@ -36,7 +36,7 @@ export function custodySeize<Instant extends string>(
       fix: "place the transfer while that partner holds the prop",
     });
   if (context.entry.holds[props.hand] !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "hand",
       value: props.hand,
@@ -54,7 +54,7 @@ export function custodySeize<Instant extends string>(
     (site: IAutoMovieAffordance): boolean => site.grip !== undefined,
   ) ?? sites[0];
   if (site === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,

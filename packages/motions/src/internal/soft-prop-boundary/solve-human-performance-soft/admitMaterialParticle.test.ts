@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { admitMaterialParticle } from "./admitMaterialParticle";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitMaterialParticle", () => {
   test("admits a free particle between the fixed ends", () => {
@@ -15,7 +15,7 @@ describe("admitMaterialParticle", () => {
       assert.throws(
         () => admitMaterialParticle(particle, 10, 2, new Set([4])),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === "particle" && error.value === particle,
+          isHumanMotionAbort(error) && error.axis === "particle" && error.value === particle,
         `particle ${particle}`,
       );
   });

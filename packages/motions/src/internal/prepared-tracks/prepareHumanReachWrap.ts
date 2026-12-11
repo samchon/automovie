@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
@@ -46,6 +45,7 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a rear embrace on a fixed partner's displayed chest. Use the neutral
@@ -97,7 +97,7 @@ export function prepareHumanReachWrap<Instant extends string>(
     throw unreachable(partner, clearance, "the requested gap uses the arm's entire reach", maximum);
   const heldProp: string | undefined = entry.holds[side];
   if (heldProp !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "sides",
       value: heldProp,
@@ -145,7 +145,7 @@ export function prepareHumanReachWrap<Instant extends string>(
         (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
     });
     if (moving)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: "partner",
         value: partner,
@@ -292,7 +292,7 @@ export function prepareHumanReachWrap<Instant extends string>(
       })),
     };
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach") throw error;
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach") throw error;
     throw unreachable(
       partner,
       error.value,

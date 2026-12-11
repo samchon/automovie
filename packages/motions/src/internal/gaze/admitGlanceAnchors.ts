@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanConversation } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Every anchor is nonempty and names one turn. */
 export function admitGlanceAnchors(
@@ -15,7 +15,7 @@ export function admitGlanceAnchors(
       anchor.length === 0 || anchors.indexOf(anchor) !== i,
   );
   if (refused !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "turns.anchor",
       value: refused,

@@ -13,10 +13,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import { prepareHumanReferenceUnderFace } from "./prepareHumanReferenceUnderFace";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const lateral = { x: 1, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -106,7 +106,7 @@ test("refuses a lap with only a vertical thigh direction", async (): Promise<voi
     delay: (film) => (film - 2) / 2,
   });
   assert.throws(() => read(4), (error) =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "base" && error.axis === "target.entity" &&
     error.value === "partner");
   assert.deepEqual(reads, [3]);
@@ -145,6 +145,6 @@ test("presents the forearm ahead of the root and requires a side", async (): Pro
     );
   assert.throws(
     () => prepareHumanFrameReader(base, { type: "place", name: "presented" })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.side",
+    (error) => isHumanMotionAbort(error) && error.axis === "target.side",
   );
 });

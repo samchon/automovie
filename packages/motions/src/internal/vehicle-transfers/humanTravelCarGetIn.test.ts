@@ -17,7 +17,7 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../index";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
@@ -25,6 +25,8 @@ import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Prepare the car-entry plan for playback on the plan's own clock. */
 function getIn(
@@ -102,11 +104,11 @@ describe("humanTravelCarGetIn", () => {
     }
 
     enter(door.height);
-    let refusal: AutoMovieMotionHumanRefusal | undefined;
+    let refusal: HumanMotionAbort | undefined;
     try {
       enter(0.3);
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       refusal = error;
     }
     const feasible = refusal?.feasible;
@@ -117,7 +119,7 @@ describe("humanTravelCarGetIn", () => {
         feasible.minimum < door.height, "an opening below the full duck is refused with the height it needs");
 
     const performance: AutoMovieMotionHumanPerformance = enter(1.12);
-    const key: number = performance.time({ of: "in", event: "leadIn" });
+    const key: number = requireHumanValidation(performance.time({ of: "in", event: "leadIn" }));
     const bonesAt = performance.preparePerformer("drv").prepareBones([
       "rightHand",
     ]);

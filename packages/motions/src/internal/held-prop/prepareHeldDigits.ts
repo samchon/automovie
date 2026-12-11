@@ -18,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The holding hand's digits kept on the moving contacts of a held prop's driven
@@ -79,7 +79,7 @@ export function prepareHeldDigits(
       site.rides !== d.articulation ||
       (joint.kind !== "hinge" && joint.kind !== "slider")
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "drive",
         value: d.by.site,

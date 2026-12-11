@@ -2,8 +2,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A site of the prop, refused with the sites it has when absent.
@@ -16,7 +16,7 @@ export function humanRegripSite(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "move",
       value: id,

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planGlances } from "./planGlances";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Check each turn's start when planning its gaze layers. */
 export function prepareHumanGlances(
@@ -14,7 +14,7 @@ export function prepareHumanGlances(
   return planGlances({
     ...props,
     partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
-      AutoMovieMotionHumanRefusal.Bound.least(
+      HumanMotionBound.least(
         "turns.start",
         turn.start,
         0,

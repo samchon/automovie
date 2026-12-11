@@ -28,13 +28,13 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanExpression,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("everyday expression plan", () => {
   /**
@@ -112,8 +112,8 @@ describe("everyday expression plan", () => {
         nclose(joint(plan, "head").angles.coefficients[0]!, row.head, EPSILON))(), `${kind} uses its own jaw and head angles`);
       assert.deepStrictEqual(handContacts(plan), [], `${kind} keeps the hands free`);
     }
-    const negative: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const negative: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.vocalize(
           motionActionContext(body, { kind: "shout" as const, hold: -0.001 }),
@@ -157,16 +157,16 @@ describe("everyday expression plan", () => {
         checkLowerBackContact(context, plan, side, contacts[0]!, release);
     }
     const params: AutoMovieMotionHumanExpression.IPainClutch = { site: "head" };
-    const busy: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const busy: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.painClutch(
           motionActionContext(body, params, { holds: { right: "bag" } }),
         ),
     );
     assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "an occupied right hand cannot clutch");
-    const bearing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const bearing: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.painClutch(
           motionActionContext(body, params, {
@@ -177,8 +177,8 @@ describe("everyday expression plan", () => {
         ),
     );
     assert.deepStrictEqual([bearing?.kind, bearing?.axis, bearing?.value], ["affordance", "hand", "rightHand"], "a supporting hand cannot clutch");
-    const negativeClutch: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const negativeClutch: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.painClutch(
           motionActionContext(body, { ...params, hold: -0.001 }),
@@ -213,8 +213,8 @@ describe("everyday expression plan", () => {
         (event, i) =>
           event.time > (sobs[i - 1]?.time ?? 0.625) && event.time < 4.625,
       ))(), "every sob peaks while the palm is at the cheek");
-    const busy: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const busy: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.cry(
           motionActionContext(body, {}, { holds: { right: "bag" } }),
@@ -272,8 +272,8 @@ describe("everyday expression plan", () => {
         ), [...bones], `${params.kind} acts only on the named joints`);
       assert.deepStrictEqual(handContacts(plan), [], `${params.kind} makes no hand contact`);
     }
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpression.selfAction(
           motionActionContext(body, { kind: "neckRoll", count: 0 }),

@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 import type {
   IHumanBendCarried as ICarried,
@@ -15,6 +14,7 @@ import { humanBendSearchStrained } from "./humanBendSearchStrained";
 import {
   prepareSearchHumanBendSearch,
 } from "./prepareSearchHumanBendSearch";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the arm and placed body before reading candidate wrist goals. */
 export function prepareHumanBendStrainSolver(
@@ -36,7 +36,7 @@ export function prepareHumanBendStrainSolver(
       if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
       if (hint !== undefined) return { ...hint };
       if (preset !== undefined) return preset(placed.posture);
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "elbow",
         value: side,

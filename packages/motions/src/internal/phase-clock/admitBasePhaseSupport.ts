@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import type { IBaseFootSupports } from "./IBaseFootSupports";
 import { admitBaseFootSupport } from "./admitBaseFootSupport";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit only supports that can retain world-space plants when time is remapped.
@@ -24,7 +24,7 @@ export function admitBasePhaseSupport(
 ): IBaseFootSupports {
   const { feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   if (!feet.left.planted || !feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: "unplanted foot",

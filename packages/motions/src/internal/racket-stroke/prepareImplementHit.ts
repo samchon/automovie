@@ -15,9 +15,10 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import { UP } from "../reference-frames/UP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Drive a held face through checked ball contact with both sporting grips. */
 export function prepareImplementHit(
@@ -25,12 +26,12 @@ export function prepareImplementHit(
 ): IAutoMovieMotionHumanPrepared {
   const p: AutoMovieMotionHumanSport.ImplementHit = context.params;
   AutoMovieMotionHumanEntry.planted(context);
-  const ready: number = AutoMovieMotionHumanRefusal.Bound.above("ready", p.ready, 0, "s");
-  const swing: number = AutoMovieMotionHumanRefusal.Bound.above("swing", p.swing, 0, "s");
-  const recovery: number = AutoMovieMotionHumanRefusal.Bound.above("recovery", p.recovery, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.above("velocity", AutoMovieEngineVector3.length(p.velocity), 0, "m/s");
+  const ready: number = HumanMotionBound.above("ready", p.ready, 0, "s");
+  const swing: number = HumanMotionBound.above("swing", p.swing, 0, "s");
+  const recovery: number = HumanMotionBound.above("recovery", p.recovery, 0, "s");
+  HumanMotionBound.above("velocity", AutoMovieEngineVector3.length(p.velocity), 0, "m/s");
   if (p.kind === "golfPutt" && p.velocity.y !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "velocity.y",
       value: p.velocity.y,
@@ -65,7 +66,7 @@ export function prepareImplementHit(
       share: "hips",
     }));
   if (p.kind !== "golfPutt") {
-    const finish: number = AutoMovieMotionHumanRefusal.Bound.within(
+    const finish: number = HumanMotionBound.within(
       "turn.finishAfter", p.turn.finishAfter, 0, recovery, "s", "both",
     );
     const turned: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(footing, parts);

@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
@@ -30,6 +29,7 @@ import type { IShape } from "./prepare-crossing-clearance/IShape";
 import { first } from "./prepare-crossing-clearance/first";
 import { overlap } from "./prepare-crossing-clearance/overlap";
 import { prepareBearing } from "./prepare-crossing-clearance/prepareBearing";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -61,7 +61,7 @@ export function prepareCrossingClearance(
       fixture.prop.hasArticulations === true ||
       !fixture.prop.shapes?.length
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "obstacle",
         value: subject,
@@ -182,7 +182,7 @@ export function prepareCrossingClearance(
         undefined,
       );
     if (collision !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "obstacle",
         value: collision.subject,

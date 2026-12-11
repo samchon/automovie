@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const cues: readonly IAutoMovieScheduleCue[] = [
   { name: "pulse", time: 9.5 },
@@ -106,7 +106,7 @@ describe("preparing a beat clock", () => {
   test("distinguishes invalid inputs from an absent cue track", () => {
     const cases: readonly [
       IAutoMovieMotionHumanPhases.IBeats,
-      AutoMovieMotionHumanRefusal["kind"],
+      HumanMotionAbort["kind"],
       string,
     ][] = [
       [{ source: { type: "tempo", bpm: 0 }, count: 1 }, "parameter", "source.bpm"],
@@ -121,7 +121,7 @@ describe("preparing a beat clock", () => {
       assert.throws(
         () => prepareHumanBeatClock(context, props),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis,
       );

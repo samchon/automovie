@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The mating sites, entered hand and authored turn.
    * @returns The prepared turn, decisive at `turned`.
-   * @throws {AutoMovieMotionHumanRefusal} If custody, travel, timing or reach refuses.
+   * @throws {Error} If custody, travel, timing or reach refuses.
    * @mechanics delegated
    */
   export function turnFastener(
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The jack handle, free hand, timing and signed travel.
    * @returns The prepared crank stroke, decisive at `turned`.
-   * @throws {AutoMovieMotionHumanRefusal} If the hand, hinge, travel, timing or reach refuses.
+   * @throws {Error} If the hand, hinge, travel, timing or reach refuses.
    * @mechanics delegated
    */
   export function crankJack(
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The two mating sockets, support site, axial clearance and timing.
    * @returns The prepared removal and installation, decisive at `mounted`.
-   * @throws {AutoMovieMotionHumanRefusal} If custody, layout, reach or timing refuses.
+   * @throws {Error} If custody, layout, reach or timing refuses.
    * @mechanics delegated
    */
   export function reseatWheel(
@@ -176,11 +176,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** Props and courses for a complete wheel-service chain. */
   export interface IWheelService {
     /** The wrench's mating site and pickup grip. */
-    wrench: {
-      site: Required<IAutoMovieMotionFrameTargetSite>;
-      grip: string;
-      rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
-    };
+    wrench: IWheelServiceWrench;
     /** The fastener's hinge-mounted contact. */
     fastener: Required<IAutoMovieMotionFrameTargetSite>;
     /** The handle that works the jack. */
@@ -188,27 +184,19 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     /** Staged kneeling base, retained for the work. */
     kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
     /** Authored arrivals when the jack and wheel need separate kneeling stations. */
-    stations?: {
-      /** Walk and kneel where the placed jack handle is reachable. */
-      jack: {
-        walk: IAutoMovieMotionHumanWalkParams;
-        kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
-      };
-      /** The walk back to the wheel station, where the entry kneel is repeated. */
-      wheel: IAutoMovieMotionHumanWalkParams;
-    };
+    stations?: IWheelServiceStations;
     /** The work hand for the wrench and jack. */
     hand: AutoMovieHumanSide;
     /** The lead wheel handle and the two-handed reseating course. */
-    wheel: IWheelReseat & { grip: string };
+    wheel: IWheelReseat & IWheelFastenerGrip;
     /** The loosening turn and wrench clearance. */
-    loosen: IWheelStroke & { clearance: number };
+    loosen: IWheelStroke & IWheelServiceClearance;
     /** The jack's raising turn. */
     raise: IWheelStroke;
     /** The jack's lowering turn. */
     lower: IWheelStroke;
     /** The tightening turn and wrench clearance. */
-    tighten: IWheelStroke & { clearance: number };
+    tighten: IWheelStroke & IWheelServiceClearance;
   }
 
   /**
@@ -222,7 +210,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The scissors, holding hand, moving ring and phase lengths.
    * @returns The prepared motion, decisive at `snipped`.
-   * @throws {AutoMovieMotionHumanRefusal} If the scissors are unheld, the
+   * @throws {Error} If the scissors are unheld, the
    *   ring does not ride a joint with travel, or the timing or digit fit fails.
    * @mechanics delegated
    */
@@ -242,7 +230,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The held pair, finger site and phase lengths.
    * @returns The prepared pinch, decisive at `pinched`.
-   * @throws {AutoMovieMotionHumanRefusal} If the pair is unheld, the site
+   * @throws {Error} If the pair is unheld, the site
    *   does not ride a joint with travel, or the timing or digit fit fails.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC6938489/
    * @mechanics delegated
@@ -264,7 +252,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The held utensils, blade site, course and stroke seconds.
    * @returns The prepared stroke, decisive at `cutEnd`.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, an invalid
+   * @throws {Error} For absent custody, an invalid
    *   course or duration, a missing blade site or an unreachable blade key.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3932548/
    * @mechanics delegated
@@ -286,7 +274,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The held spoon, course frame, poses and phase lengths.
    * @returns The prepared scoop, decisive at `scooped`.
-   * @throws {AutoMovieMotionHumanRefusal} If the named hand lacks custody or the clock or reach refuses the course.
+   * @throws {Error} If the named hand lacks custody or the clock or reach refuses the course.
    * @mechanics delegated
    */
   export function scoop(
@@ -316,12 +304,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     lifted: IAutoMovieRigidTransform;
 
     /** A staged portion that rides the spoon from the loading cue. */
-    food?: {
-      /** The portion's subject ID. */
-      prop: string;
-      /** The spoon's receiving site. */
-      point: string;
-    };
+    food?: ISpoonFoodPortion;
 
     /** Seconds from entry to the loading pose, positive. */
     scoopSeconds: number;
@@ -341,7 +324,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The shaft grips, fixed frame, poses and phase lengths.
    * @returns The prepared broom stroke, decisive at `swept`.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
+   * @throws {Error} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
@@ -362,7 +345,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The shaft grips, fixed frame, poses and phase lengths.
    * @returns The prepared push and pull, decisive at `pushed`.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
+   * @throws {Error} For invalid timing or course,
    *   missing grip sites or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
@@ -383,7 +366,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The handle grip, fixed frame, poses and phase lengths.
    * @returns The prepared vacuum pass, decisive at `forward`.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing or course,
+   * @throws {Error} For invalid timing or course,
    *   a missing grip site or custody, or an unreachable grip key.
    * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
    * @mechanics delegated
@@ -404,7 +387,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The lid and jar grips, fixed course and phase lengths.
    * @returns The prepared turn and lift, decisive at `opened`.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
+   * @throws {Error} For absent custody, invalid
    *   timing or frame, or an unreachable lid key.
    * @see https://pubmed.ncbi.nlm.nih.gov/28027044/
    * @mechanics delegated
@@ -424,7 +407,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The cap and bottle grips, fixed course and phase lengths.
    * @returns The prepared turn and lift, decisive at `opened`.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
+   * @throws {Error} For absent custody, invalid
    *   timing or frame, or an unreachable cap key.
    * @see https://pubmed.ncbi.nlm.nih.gov/21452681/
    * @mechanics delegated
@@ -445,7 +428,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The entered grip, frame, via pose and throw.
    * @returns The prepared wrench throw, decisive at `turned`.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, invalid
+   * @throws {Error} For absent custody, invalid
    *   timing or frame, or an unreachable wrench key.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/hand_tools/wrenches.html
    * @mechanics delegated
@@ -467,7 +450,7 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    *
    * @param context The held drill, trigger and bit sites, course and times.
    * @returns The prepared drill cycle, decisive at `fed`.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, a missing
+   * @throws {Error} For absent custody, a missing
    *   bit or driven trigger site, invalid timing, or an infeasible fit.
    * @see https://www.bosch-professional.com/binary/manualsmedia/o479476v21_160992A9WR_202408.pdf#page=12
    * @mechanics delegated
@@ -640,5 +623,45 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     withdrawSeconds: number;
     /** Positive seconds to release the trigger. */
     releaseSeconds: number;
+  }
+
+
+  /** The held wrench, its bite site and its storage place. */
+  interface IWheelServiceWrench {
+    site: Required<IAutoMovieMotionFrameTargetSite>;
+    grip: string;
+    rest: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">;
+  }
+
+  /** The authored approach stations for the jack and wheel. */
+  interface IWheelServiceStations {
+    /** Walk and kneel where the placed jack handle is reachable. */
+    jack: IJackServiceStation;
+    /** The walk back to the wheel station, where the entry kneel is repeated. */
+    wheel: IAutoMovieMotionHumanWalkParams;
+  }
+
+  /** The approach action and kneeling support at the jack. */
+  interface IJackServiceStation {
+    walk: IAutoMovieMotionHumanWalkParams;
+    kneel: Omit<IAutoMovieMotionHumanKneel.IParams, "rise">;
+  }
+
+  /** The grip used while reseating a fastener. */
+  interface IWheelFastenerGrip {
+    grip: string;
+  }
+
+  /** The clearance required for a wheel-service stroke. */
+  interface IWheelServiceClearance {
+    clearance: number;
+  }
+
+  /** The prepared food portion and its receiving site on the spoon. */
+  interface ISpoonFoodPortion {
+    /** The portion's subject ID. */
+    prop: string;
+    /** The spoon's receiving site. */
+    point: string;
   }
 }

@@ -1,6 +1,8 @@
 import type {
   IAutoMovieRenderAndSeeRequest,
   IAutoMovieRenderAndSeeResult,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { renderVideoSpec } from "./renderVideoSpec";
@@ -13,16 +15,21 @@ import { renderVideoSpec } from "./renderVideoSpec";
  */
 export async function renderVideoSpecAndSee(
   request: IAutoMovieRenderAndSeeRequest,
-): Promise<IAutoMovieRenderAndSeeResult> {
+): Promise<IAutoMovieResult<IAutoMovieRenderAndSeeResult, IAutoMovieVideoEncodingError, null>> {
+  const rendered = await renderVideoSpec(
+    request.spec,
+    request.durationSeconds,
+    request.frameDir,
+    request.outputPath,
+    request.adapters,
+  );
+  if (!rendered.success) return rendered;
   return {
-    spec: { ...request.spec },
-    durationSeconds: request.durationSeconds,
-    ...(await renderVideoSpec(
-      request.spec,
-      request.durationSeconds,
-      request.frameDir,
-      request.outputPath,
-      request.adapters,
-    )),
+    ...rendered,
+    value: {
+      spec: { ...request.spec },
+      durationSeconds: request.durationSeconds,
+      ...rendered.value,
+    },
   };
 }

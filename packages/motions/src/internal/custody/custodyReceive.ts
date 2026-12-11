@@ -10,13 +10,13 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { handoverContact } from "../partner-exchange/handoverContact";
 import { IDENTITY } from "./IDENTITY";
 import { defaulted } from "./defaulted";
 import { frameOf } from "./frameOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Takes a prop a partner hands over at a shared meeting, the receiver's half
@@ -73,7 +73,7 @@ export function custodyReceive<Instant extends string>(
       time: at,
     })
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "site",
       value: props.site ?? props.prop,
@@ -82,7 +82,7 @@ export function custodyReceive<Instant extends string>(
     });
   const occupied: string | undefined = context.entry.holds[props.side];
   if (occupied !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "side",
       value: props.side,
@@ -91,7 +91,7 @@ export function custodyReceive<Instant extends string>(
     });
   const offered: IAutoMovieMotionHumanProp = context.prop(props.prop).prop;
   if (offered.fixed === true || offered.motion !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,

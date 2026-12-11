@@ -16,8 +16,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { expressiveCoinVanishReveal } from "./expressiveCoinVanishReveal";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The left hand palms a coin. The empty right hand, entered with the middle
@@ -84,13 +84,13 @@ describe("expressiveCoinVanishReveal", () => {
   test("refuses a coin no hand holds and a displaying hand that holds it", async () => {
     const unheld = await context(false);
     const held = await context(true);
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const missing: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => expressiveCoinVanishReveal(unheld),
     );
     assert.deepEqual([missing?.kind, missing?.axis], ["affordance", "coin"]);
-    const occupied: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const occupied: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => expressiveCoinVanishReveal({ ...held, params: { ...PARAMS, side: "left" } }),
     );
     assert.deepEqual([occupied?.kind, occupied?.axis], ["affordance", "side"]);

@@ -1,14 +1,14 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** A heel rise the seated rocker or its toe cannot realize. */
 export function footLiftRefusal(
   side: AutoMovieHumanSide,
   lift: number,
   maximum?: number,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "lift",
     value: lift,

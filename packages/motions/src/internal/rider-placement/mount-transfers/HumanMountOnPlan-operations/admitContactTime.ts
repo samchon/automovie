@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** A requested event must agree with the fitted support transition. */
 export function admitContactTime(
@@ -7,7 +7,7 @@ export function admitContactTime(
   fitted: number,
 ): void {
   if (proposed === undefined || Math.abs(proposed - fitted) <= 1e-9) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis,
     value: proposed,

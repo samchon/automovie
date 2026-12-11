@@ -21,7 +21,7 @@ export function createConstructionSeedsNearest(
       const u: number = u0 + ((u1 - u0) * i) / CONSTRUCTION_SEEDS_GRID[0];
       const v: number = (period * j) / CONSTRUCTION_SEEDS_GRID[1];
       const at: IAutoMovieSolidSurface.IJet | null =
-        AutoMovieEngineSolidDomain.jet(surface, u, v);
+        AutoMovieEngineSolidDomain.jet(surface, u, v).value;
       if (at === null) continue;
       const d: number = AutoMovieEngineSolidVector.norm(
         AutoMovieEngineSolidVector.sub(at.p, p),

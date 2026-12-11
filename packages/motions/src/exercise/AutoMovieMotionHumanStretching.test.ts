@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStretching,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanStretching.stretch", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -163,7 +163,7 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
     assert.ok(touch !== undefined && touch.start === touch.end);
     const context = motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), { kind: "tree" }, { base: { kind: "seated" } });
     assert.throws(() => AutoMovieMotionHumanStretching.stretch(context),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.kind === "base" && error.axis === "entry");
+      (error: unknown) => isHumanMotionAbort(error) && error.kind === "base" && error.axis === "entry");
   });
 });
 

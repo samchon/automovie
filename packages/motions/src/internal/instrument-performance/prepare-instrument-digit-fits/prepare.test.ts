@@ -14,9 +14,9 @@ import type { IInstrumentDigit } from "./IInstrumentDigit";
 import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const INDEX_TIP: IInstrumentDigit = { digit: "rightIndex", surface: "indexTip" };
 
@@ -79,7 +79,7 @@ test("refuses a miss as a reach on the note's axis", async () => {
   assert.throws(
     () => fits.verify(pose, 1, { rightIndex: { surface: "tip", point: { ...tip, y: tip.y + 0.02 } } }, () => "notes[3]"),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "reach" && error.axis === "notes[3]",
+      isHumanMotionAbort(error) && error.kind === "reach" && error.axis === "notes[3]",
   );
 });
 

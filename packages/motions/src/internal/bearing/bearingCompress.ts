@@ -18,13 +18,13 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import { readHumanBodySurfaceFrame } from "../reference-frames/readHumanBodySurfaceFrame";
 import { siteOf } from "./siteOf";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Yield the chest wall along its surface normal under a moving contact.
@@ -34,7 +34,7 @@ export function bearingCompress<Instant extends string>(
   props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   if (props.depth <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "depth",
       value: props.depth,
@@ -52,7 +52,7 @@ export function bearingCompress<Instant extends string>(
     AutoMovieMotionHumanDefaults.number(context, { key: "compress.limit" });
   const most: number = limit.value * context.body.measure.chestDepth;
   if (props.depth > most)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "depth",
       value: props.depth,
@@ -70,12 +70,12 @@ export function bearingCompress<Instant extends string>(
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
   } catch (error: unknown) {
     if (
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind !== "participant" &&
       error.kind !== "affordance"
     )
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "by",
       value: props.by,

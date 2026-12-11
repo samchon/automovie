@@ -5,9 +5,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanKneel } from "@aut
 import { captureRefusal } from "../../test/motions/captureRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("planKneel", () => {
   async function seconds(params: IAutoMovieMotionHumanKneel.IParams): Promise<number> {
@@ -33,7 +33,7 @@ describe("planKneel", () => {
   test("admits a zero hold and refuses a negative one on the hold axis", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     assert.ok((await seconds({ hold: 0, rise: false })) > 0);
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       planKneel(motionActionContext(body, { hold: -0.01 }), "free"),
     );
     assert.equal(refusal?.kind, "parameter");

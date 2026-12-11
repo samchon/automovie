@@ -18,7 +18,6 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareFloat as humanWaterPrepareFloat } from "../aquatic-motion/human-water/prepareFloat";
 import { prepareStroke as humanWaterPrepareStroke } from "../aquatic-motion/human-water/prepareStroke";
@@ -27,6 +26,8 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare an immersed swim from prescribed shapes and still-water loads. */
 export function prepareImmersedSwim(
@@ -37,26 +38,26 @@ export function prepareImmersedSwim(
   AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "rightHand" });
   const { body, entry, params } = context;
   const { stroke, water } = params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "duration",
     params.duration,
     0,
     "s",
   );
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const speed: number = HumanMotionBound.least(
     "speed",
     params.speed ?? 0,
     0,
     "m/s",
   );
-  const density: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const density: number = HumanMotionBound.above(
     "water.density",
     water.density ?? AutoMovieEngineMotionHydrodynamics.WATER,
     0,
     "kg/m³",
   );
   if (stroke !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.within("speed", speed, 0, 0, "m/s");
+    HumanMotionBound.within("speed", speed, 0, 0, "m/s");
 
   const keys: IAutoMovieMotionHumanActionPlan = swimStrokePlan({
     body,
@@ -76,7 +77,7 @@ export function prepareImmersedSwim(
     bones,
   );
   if (lift === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "water.density",
       value: density,

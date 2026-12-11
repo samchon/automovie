@@ -19,13 +19,13 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
-const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
+const model: NonNullable<ReturnType<typeof AutoMovieArchetypeCar.create>["value"]> =
   requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
 const placement: IAutoMovieMotionHumanObject.IPlacement = {
   at: { x: 0, y: 0, z: 0 },
@@ -183,7 +183,7 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
           through: { ...params.through, width },
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "aperture" &&
         error.value === width &&

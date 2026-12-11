@@ -3,12 +3,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MEETING_COMFORT } from "../meeting-contacts/HUMAN_MEETING_COMFORT";
 import type { IMeetingClaspPalm } from "./IMeetingClaspPalm";
 import { meetingClaspCandidates } from "./meetingClaspCandidates";
 import { meetingClaspCost } from "./meetingClaspCost";
 import { prepareMeetingClaspClearance } from "./prepareMeetingClaspClearance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pick both palm turns at one fixed contact, keeping the pump reachable.
@@ -59,7 +59,7 @@ export function fitHumanMeetingClasp(
       best = { [first.role.name]: x.reach.turn, [second.role.name]: y.reach.turn };
     }
   if (best !== undefined) return best;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "roles",
     value: [first.role.subject, second.role.subject],

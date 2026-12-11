@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
@@ -54,6 +53,7 @@ import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plans footprints, stance timing and the pelvis path on one walk clock.
@@ -275,7 +275,7 @@ export function planWalkSteps(
           heading,
         ));
   if (requested !== undefined && lead !== requested)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "lead",
       value: requested,

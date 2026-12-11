@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanCut } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const walk: IAutoMovieMotionHumanCut.IRow = {
   target: "walk",
@@ -17,7 +17,7 @@ function refuses(
   maximum: number | null,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.feasible?.kind === "range" &&

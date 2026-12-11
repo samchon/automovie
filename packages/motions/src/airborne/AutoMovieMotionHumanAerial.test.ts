@@ -12,13 +12,13 @@ import type {
 
 import {
   AutoMovieMotionHumanAerial,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("sport canopy descent plan", () => {
   /**
@@ -112,8 +112,8 @@ describe("sport canopy descent plan", () => {
         ), "placement and seed preserve the local cues");
     assert.deepStrictEqual([plan.decisive, plan.ends?.kind, plan.contacts.length], ["touchdown", "airborne", 0], "airborne handoff");
 
-    const supported: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const supported: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanAerial.canopyDescent(
           motionActionContext(body, params, {
@@ -122,8 +122,8 @@ describe("sport canopy descent plan", () => {
           }),
         ),
     );
-    const tooLow: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const tooLow: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanAerial.canopyDescent(
           motionActionContext(

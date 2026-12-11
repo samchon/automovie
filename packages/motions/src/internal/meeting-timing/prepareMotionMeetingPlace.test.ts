@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { UP } from "../reference-frames/UP";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareMotionMeetingPlace } from "./prepareMotionMeetingPlace";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 
 /** `v` turned `yaw` degrees about the world's up. */
@@ -109,7 +109,7 @@ describe("prepareMotionMeetingPlace", () => {
     assert.throws(
       (): IAutoMovieMotionHumanTarget.IPlace => read({ root: ZERO, yaw: 0 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "contact" &&
         error.value === "fists" &&
         JSON.stringify(error.feasible) === JSON.stringify({ kind: "alternatives", values: ["palms"] }),

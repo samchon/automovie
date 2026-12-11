@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -1909,7 +1910,7 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwing`'s result. */
-  export type ISwingMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanBaseSwung>;
+  export type ISwingMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseSwung, IAutoMovieMotionError, null>;
 
   /**
    * A swing from a bar, rings or a trapeze (`AutoMovieMotionHumanBase.swing`).
@@ -1970,7 +1971,7 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanBaseClimbRope;
 
   /** `measureClimb`'s result. */
-  export type IClimbMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanBaseClimbed>;
+  export type IClimbMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseClimbed, IAutoMovieMotionError, null>;
 
   /**
    * A climb along a route (`AutoMovieMotionHumanBase.climb`).
@@ -2007,7 +2008,7 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwim`'s result. */
-  export type ISwimMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanBaseSwum>;
+  export type ISwimMeasure = IAutoMovieResult<IAutoMovieMotionHumanBaseSwum, IAutoMovieMotionError, null>;
 
   /**
    * A swim (`AutoMovieMotionHumanBase.swim`).

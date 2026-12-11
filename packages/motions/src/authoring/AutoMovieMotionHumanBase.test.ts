@@ -54,7 +54,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanRopeClimb,
   IAutoMovieMotionHumanRopeDescend,
   IAutoMovieMotionHumanRopeSwing,
@@ -113,12 +113,10 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { variationBand } from "../internal/test/motions/variationBand";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The base commands hold the base an act was entered on for the act's
@@ -233,8 +231,8 @@ describe("base", () => {
           kind === "seated" ? { kind: "seated" } : { kind };
         return { ...context, entry: { ...context.entry, base } };
       }
-      function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
-        return captureRefusal(AutoMovieMotionHumanRefusal, run);
+      function refusal(run: () => unknown): HumanMotionAbort | null {
+        return captureRefusal(isHumanMotionAbort, run);
       }
       const commands = [
         ["stand", "standing", AutoMovieMotionHumanBase.stand],
@@ -286,7 +284,7 @@ describe("base", () => {
           [0, 1, 2].every((axis) =>
             nclose(path.position.coefficients[axis * (path.position.degree + 1) + 1]!, 0, 1e-12),
           ), `${name}: settle leaves the entry at rest`);
-      const backwards: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+      const backwards: HumanMotionAbort | null = refusal(() =>
         AutoMovieMotionHumanBase.settle(context, {
           phases,
           posture,
@@ -371,7 +369,7 @@ describe("base", () => {
       for (const [command, accepted, build] of commands) {
         const other: IAutoMovieMotionHumanBase.Kind =
           accepted === "standing" ? "seated" : "standing";
-        const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+        const found: HumanMotionAbort | null = refusal(() =>
           build(on(other), { phases }),
         );
         assert.ok(found !== null &&
@@ -461,7 +459,7 @@ describe("base brace", () => {
         assert.ok(nclose(palm(pose).point.z - chest.z, advance, AutoMovieEngineFilmTolerance.SITE));
     }
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.brace(context, {
         phases,
         time: "hold",
@@ -684,7 +682,7 @@ describe("base brace bearing", () => {
       ),
     };
     for (const refused of [onStage(pointOnly, true), onStage(wall, false)]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanBase.brace(refused, {
           phases,
           time: "hold",
@@ -776,7 +774,7 @@ describe("base climb course admission", () => {
       assert.ok(!measure.success);
       assert.equal(measure.errors[0]!.kind, kind);
       assert.equal(measure.errors[0]!.axis, axis);
-      const refuse = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refuse = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanBase.climb(context, {
           ...props,
           phases,
@@ -949,8 +947,8 @@ describe("base climb descent", () => {
       const short = AutoMovieMotionHumanPhases.sequence(context, {
         phases: [{ name: "short", length: measure.value.duration / 2, fixed: true }],
       });
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanBase.climb(context, {
             route: down,
@@ -1441,7 +1439,7 @@ describe("base climb hands", () => {
         AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
     );
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.climb(hanging, put),
     );
     assert.equal(refusal?.axis, "route.holds[0]");
@@ -1615,7 +1613,7 @@ describe("base climb rope refuses incline", () => {
           start: "start",
           end: "end",
         }),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+        (error: unknown): boolean => isHumanMotionAbort(error) &&
           error.kind === measured.errors[0]!.kind && error.axis === measured.errors[0]!.axis &&
           error.reason === measured.errors[0]!.reason,
       );
@@ -1819,7 +1817,7 @@ describe("base climb rope translation", () => {
     for (const velocity of [{ ...rate, y: 0.1 }])
       assert.throws(
         () => AutoMovieMotionHumanBase.ropeTranslation({ frame: rope.frame, velocity }),
-        AutoMovieMotionHumanRefusal,
+        HumanMotionAbort,
       );
 
     const subject = "climber";
@@ -2190,11 +2188,11 @@ describe("base climb tree round trip", () => {
  */
 describe("base coast rail", () => {
   function checkRefusal(
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     run: () => unknown,
   ): void {
-    const error = captureRefusal(AutoMovieMotionHumanRefusal, run);
+    const error = captureRefusal(isHumanMotionAbort, run);
     assert.equal(error?.kind, kind);
     assert.equal(error?.axis, axis);
   }
@@ -2411,7 +2409,7 @@ describe("base dip", () => {
     }
     assert.equal(motion.events.find(({ name }) => name === "deepest")?.time, 0.5);
     assert.equal(motion.events.find(({ name }) => name === "upright")?.time, 1);
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.dip(context, {
         phases,
         times,
@@ -2566,13 +2564,13 @@ describe("base elevated heel", () => {
       motion: (time) => ({ ...fixture.frame, position: { x: time, y: 0, z: 0 } }),
     };
     for (const unsuitable of [{ ...fixture, affordances: [] }, moving]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanBase.support(scene(unsuitable), { stances }),
       );
       assert.equal(refusal?.kind, "affordance");
       assert.equal(refusal?.axis, "stances.heel");
     }
-    const replacement = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const replacement = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.support(context, {
         stances: [
           stances[0]!,
@@ -2590,7 +2588,7 @@ describe("base elevated heel", () => {
         frame: { ...face.frame, translation: entryHeel.point },
       })),
     };
-    const inherited = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const inherited = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.support(scene(inheritedFace, true), { stances }),
     );
     assert.equal(inherited?.kind, "reach");
@@ -2778,8 +2776,8 @@ describe("base fly", () => {
     function refusal<Instant extends string>(
       props: IAutoMovieMotionHumanBase.IFly<Instant>,
     ): readonly (string | undefined)[] {
-      const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const caught: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanBase.fly(airborne, props),
       );
       return [caught?.kind, caught?.axis];
@@ -2834,8 +2832,8 @@ describe("base footwork", () => {
   }
 
   function refusal(run: () => unknown): readonly (string | undefined)[] {
-    const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const caught: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     return [caught?.kind, caught?.axis];
@@ -3212,7 +3210,7 @@ describe("base glide", () => {
     })(1);
     assert.ok(nclose(carved.yaw, 45, 0.5));
     assert.ok(carved.roll < -20, "the edge banks into the +X turn");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       prepare(worn, { ...runner, speed: 0.5 }),
     );
     assert.equal(refused?.kind, "parameter");
@@ -3460,8 +3458,8 @@ describe("base hang", () => {
       stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[],
       axis: string,
     ): boolean {
-      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const error: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanBase.hang(context, { phases, stances }),
       );
       return error?.kind === "parameter" && error.axis === axis;
@@ -3596,8 +3594,8 @@ describe("base hang friction", () => {
     }
     assert.ok(AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(1000) })
         .tracks.length > 0, "a wide cone admits the wall step");
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanBase.hang(context, { phases, stances: wallStep(0.1) }),
     );
@@ -3794,7 +3792,7 @@ describe("base keyed support", () => {
   }
 
   function refusal(run: () => unknown): readonly (string | undefined)[] {
-    const error = captureRefusal(AutoMovieMotionHumanRefusal, run);
+    const error = captureRefusal(isHumanMotionAbort, run);
     return [error?.kind, error?.axis];
   }
 
@@ -4123,7 +4121,7 @@ describe("base kneel", () => {
     assert.equal(one.contact, 1);
     assert.equal(both.second, 1);
 
-    const blocked = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const blocked = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.kneelDown(context, {
         phases,
         times: { ...times, settled: "first" },
@@ -4132,7 +4130,7 @@ describe("base kneel", () => {
     );
     assert.equal(blocked?.kind, "parameter");
     assert.equal(blocked?.axis, "times");
-    const floor = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const floor = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.kneelDown(context, {
         phases,
         times,
@@ -4356,7 +4354,7 @@ describe("base kneel floor palm", () => {
       kind: string,
       axis: string,
     ): void {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanBase.kneelDown(entry, props),
       );
       assert.equal(refusal?.kind, kind);
@@ -4472,7 +4470,7 @@ describe("base kneel rise", () => {
     checkRise(noPredecessor, rise(noPredecessor));
 
     const props = riseProps(dwelled);
-    const wrongBase = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const wrongBase = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.kneelDown(standing, props),
     );
     assert.equal(wrongBase?.kind, "base");
@@ -4547,7 +4545,7 @@ describe("base kneel rise", () => {
           props,
         ),
     ]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, prepare);
+      const refusal = captureRefusal(isHumanMotionAbort, prepare);
       assert.equal(refusal?.kind, "affordance");
       assert.equal(refusal?.axis, "rise");
     }
@@ -4684,7 +4682,7 @@ describe("base lie down", () => {
         build();
       } catch (error: unknown) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "route"
         );
@@ -4792,7 +4790,7 @@ describe("base log roll", () => {
     assert.throws(
       () => AutoMovieMotionHumanBase.prepareLogRoll(standing, counted),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
+        isHumanMotionAbort(error) && error.kind === "base",
     );
     assert.throws(
       () =>
@@ -4801,7 +4799,7 @@ describe("base log roll", () => {
           halfTurns: 1.5,
         }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "halfTurns",
+        isHumanMotionAbort(error) && error.axis === "halfTurns",
     );
 
     function check(
@@ -4905,7 +4903,7 @@ describe("base lower", () => {
     });
     assert.ok(low.root.y + 0.15 * body.measure.shank < high.root.y);
 
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.lower(context, {
         phases,
         times,
@@ -5067,7 +5065,7 @@ describe("base nestle", () => {
       motion.contacts.find(({ support }) => support.kind === "person")?.start,
       0.5,
     );
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.nestle(
         motionActionContext(body, {}, options(0.25)),
         props,
@@ -5596,11 +5594,11 @@ describe("base neutral", () => {
   }
 
   function refuses(
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     task: () => unknown,
   ): void {
-    const failure = captureRefusal(AutoMovieMotionHumanRefusal, task);
+    const failure = captureRefusal(isHumanMotionAbort, task);
     assert.ok(failure);
     assert.equal(failure.kind, kind);
     assert.equal(failure.axis, axis);
@@ -5920,8 +5918,8 @@ describe("base ride", () => {
         leftSupport.kind === "prop" &&
         leftSupport.point === "left", "two moving foot sites carry the root at their midpoint");
     // 7. Foot sites need a standing body.
-    const refusedFeet: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusedFeet: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanBase.ride(apart, {
           phases,
@@ -6018,12 +6016,12 @@ describe("base seat transitions", () => {
 
   /** Verify a refusal at the authored input. */
   function refuses(
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     task: () => unknown,
   ): void {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       task,
     );
     assert.ok(refusal);
@@ -6602,7 +6600,7 @@ describe("base seated carrier", () => {
         );
       }
     }
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanBase.pump(grounded, {
         phases,
         seat,
@@ -7009,8 +7007,8 @@ describe("base travel", () => {
       ["armSwing", { armSwing: 3 }],
       ["elbows", { elbows: 31 }],
     ] as const) {
-      const out: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const out: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanBase.route(context, { target: far, ...props }),
       );
       assert.ok(out?.kind === "parameter" && out.axis === axis, `${axis} outside its range is refused on ${axis}`);
@@ -7103,13 +7101,13 @@ describe("base travel", () => {
       {},
       { base: { kind: "seated" } },
     );
-    const notStanding: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const notStanding: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => travel(seated, route, measured.duration, WAIT),
     );
     assert.ok(notStanding?.kind === "base" && notStanding.axis === "base", "a seated body is refused by base");
-    const short: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const short: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => travel(context, route, measured.duration - 1e-6, WAIT),
     );
     const shortTo: number = WAIT + measured.duration - 1e-6;
@@ -7117,14 +7115,14 @@ describe("base travel", () => {
         short.axis === "from" &&
         short.feasible?.kind === "range" &&
         nclose(short.feasible.maximum ?? NaN, shortTo - measured.duration, 1e-9), "a window shorter than the route is refused on from");
-    const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const hopeless: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => travel(context, route, measured.duration / 2, 0),
     );
     assert.ok(hopeless?.kind === "parameter" &&
         hopeless.axis === "from" &&
         hopeless.feasible === null, "a window no opening second can fit has no feasible from");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.ok(captureRefusal(isHumanMotionAbort, () =>
         travel(context, route, measured.duration, WAIT),
       ) === null, "a window exactly the route's seconds is accepted");
 
@@ -7268,8 +7266,8 @@ describe("base travel pass", () => {
     assert.ok(nclose(end.x, arrival.x, 1e-9) && nclose(end.z, arrival.z, 1e-9), "the second leg arrives on the target's floor point");
 
     // 3. Too early.
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => laid(-0.2),
     );
     assert.ok(refusal?.kind === "parameter" && refusal.axis === "pass.at", "a passed instant before the first leg's arrival is refused on pass.at");
@@ -7477,7 +7475,7 @@ describe("swim butterfly", () => {
       AutoMovieMotionHumanBase.swim(adjacent, request);
       assert.ok(false, "swim refuses the adjacent tempo");
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal && error.axis === "tempo", "swim raises the same tempo refusal");
+      assert.ok(isHumanMotionAbort(error) && error.axis === "tempo", "swim raises the same tempo refusal");
     }
   });
 });
@@ -7733,8 +7731,8 @@ describe("exercise beat footwork plan", () => {
             nclose(contacts[1]!.start, landing / finish, EPSILON) &&
             nclose(contacts[1]!.end, 1, EPSILON), `${row.source.type}: ${part} bears before lift and after landing`);
       }
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanBase.footwork(context, {
             ...props,
@@ -7900,11 +7898,11 @@ describe("rope fast slide", () => {
     ] as const)
       assert.throws(
         () => humanRopeRope({ ...slide.context, params: { ...params, ...changes } }),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+        (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis,
       );
     assert.throws(
       () => humanRopeRope({ ...mount.context, params }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "base",
     );
 
     function stations(t: number): IAutoMovieVector3[] {
@@ -8076,7 +8074,7 @@ describe("rope rappel terminal descent", () => {
     assert.throws(
       () =>
         humanRopeRope({ ...descent.context, params: { ...params, speed: 0 } }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "speed",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "speed",
     );
     assert.throws(
       () =>
@@ -8084,7 +8082,7 @@ describe("rope rappel terminal descent", () => {
           ...descent.context,
           params: { ...params, style: "fastRope", distance: 0.04 },
         }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "hands",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "hands",
     );
 
     function ground(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact {

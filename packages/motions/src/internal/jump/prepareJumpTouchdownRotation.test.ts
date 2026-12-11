@@ -3,10 +3,10 @@ import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { prepareJumpLanding } from "./prepareJumpLanding";
 import { prepareJumpTouchdownRotation } from "./prepareJumpTouchdownRotation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function aboutX(radians: number): IAutoMovieQuaternion {
   return { x: Math.sin(radians / 2), y: 0, z: 0, w: Math.cos(radians / 2) };
@@ -29,7 +29,7 @@ test("bounds the turn so the farthest landing point moves no more than the jump 
   // A turn about the centre moves a point at the radius by 2r·sin(θ/2).
   const edge: number = 2 * Math.asin(limit / (2 * radius));
   assert.doesNotThrow(() => touchdown.check({ about: centre, turn: aboutX(edge * 0.99) }));
-  assert.throws(() => touchdown.check({ about: centre, turn: aboutX(edge * 1.01) }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => touchdown.check({ about: centre, turn: aboutX(edge * 1.01) }), isHumanMotionAbort);
 });
 
 test("admits a moved pivot without a turn and refuses a pivot that drifts under one", async () => {
@@ -42,12 +42,12 @@ test("admits a moved pivot without a turn and refuses a pivot that drifts under 
   // Off the turn's axis, a pivot three radii away swings the centre by three times that.
   const moved: IAutoMovieVector3 = { x: centre.x, y: centre.y, z: centre.z + 3 * radius };
   assert.doesNotThrow(() => touchdown.check({ about: moved, turn: { x: 0, y: 0, z: 0, w: 1 } }));
-  assert.throws(() => touchdown.check({ about: moved, turn: half }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => touchdown.check({ about: moved, turn: half }), isHumanMotionAbort);
 });
 
 test("reports a turned landing and expects the heading's turn", async () => {
   const { centre, touchdown } = await prepared(90);
   assert.equal(touchdown.turnedLanding, true);
   // No turn at all is a quarter turn short of the expected heading.
-  assert.throws(() => touchdown.check({ about: centre, turn: { x: 0, y: 0, z: 0, w: 1 } }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => touchdown.check({ about: centre, turn: { x: 0, y: 0, z: 0, w: 1 } }), isHumanMotionAbort);
 });

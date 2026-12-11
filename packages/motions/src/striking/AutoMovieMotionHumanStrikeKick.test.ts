@@ -21,12 +21,12 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGuard,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** The leg segments, each from its bone's joint to the next one down. */
 const SEGMENTS = ["UpperLeg", "LowerLeg", "Foot"] as const;
@@ -191,8 +191,8 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         `accuracy ${accuracy ?? "absent"}: ${shown.join(", ")}`,
       );
     }
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanStrike.kick({
           ...context,

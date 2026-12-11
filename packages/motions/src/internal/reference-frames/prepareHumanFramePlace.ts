@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IEntityBinding } from "./IEntityBinding";
@@ -41,6 +40,7 @@ import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
 import { refuseHumanFrameSide } from "./refuseHumanFrameSide";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A default place, taken in the performer's floor frame at its entry: the
@@ -57,7 +57,7 @@ export function prepareHumanFramePlace(
     return (binding: IEntityBinding): IEntityReader =>
       readWorldFrameTarget(prepareHumanLapFrame(context, target.entity, binding));
   if (target.name === "presented") {
-    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(
+    const refusal: HumanMotionAbort | undefined = refuseHumanFrameSide(
       target,
     );
     if (refusal !== undefined)
@@ -72,7 +72,7 @@ export function prepareHumanFramePlace(
   }
   if (target.name === "boxCarry") {
     if (target.side !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target.side",
         value: target.side,
@@ -86,7 +86,7 @@ export function prepareHumanFramePlace(
     );
   }
   if (target.name === "shoulder" || target.name === "hipSeat") {
-    const refusal: AutoMovieMotionHumanRefusal | undefined = refuseHumanFrameSide(
+    const refusal: HumanMotionAbort | undefined = refuseHumanFrameSide(
       target,
     );
     if (refusal !== undefined)
@@ -112,7 +112,7 @@ export function prepareHumanFramePlace(
     // A place on the performer's own body rides it: read on the posture so
     // far at the second, and returned on the root, so the frame's motion is
     // the body's.
-    const refusal: AutoMovieMotionHumanRefusal | undefined =
+    const refusal: HumanMotionAbort | undefined =
       refuseHumanFrameSide(target);
     if (refusal !== undefined)
       return (): IEntityReader => {

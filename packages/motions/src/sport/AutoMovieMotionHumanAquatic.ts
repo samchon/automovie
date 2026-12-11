@@ -102,7 +102,7 @@ export namespace AutoMovieMotionHumanAquatic {
    *
    * @param context The swimmer and the selected technique, water and cycles.
    * @returns The prepared bout on the `swim` family clock.
-   * @throws {AutoMovieMotionHumanRefusal} For a nonimmersed entry, a busy hand,
+   * @throws {Error} For a nonimmersed entry, a busy hand,
    *   an undeclared water surface or an inadmissible cycle count.
    * @see https://doi.org/10.1055/s-2000-8855 Chollet, Chalies and Chatard (2000), front-crawl arm coordination.
    * @mechanics delegated
@@ -118,7 +118,7 @@ export namespace AutoMovieMotionHumanAquatic {
    *
    * @param context The immersed swimmer, water plane and optional cycle count.
    * @returns The treading row of {@link surfaceInPlace}, with `cycleN` cues.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link surfaceInPlace}.
+   * @throws {Error} As {@link surfaceInPlace}.
    * @mechanics delegated
    */
   export function treadWater(
@@ -132,7 +132,7 @@ export namespace AutoMovieMotionHumanAquatic {
    *
    * @param context The immersed swimmer, water plane and optional cycle count.
    * @returns The back-float row of {@link surfaceInPlace}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link surfaceInPlace}.
+   * @throws {Error} As {@link surfaceInPlace}.
    * @mechanics delegated
    */
   export function floating(

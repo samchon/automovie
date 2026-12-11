@@ -12,9 +12,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { INWARD } from "./present-hand/INWARD";
 import { PALM_DOWN } from "./present-hand/PALM_DOWN";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The hand's reach to the presented place, its hold and its return.
@@ -23,7 +23,7 @@ export function presentHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanPresentHand = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  HumanMotionBound.above("hold", params.hold, 0, "s");
   const side: AutoMovieHumanSide = params.side ?? "left";
   const measure: IAutoMovieMotionHumanBody["measure"] = context.body.measure;
   // In the entry's root frame: +X the performer's left, +Y up, +Z ahead; the

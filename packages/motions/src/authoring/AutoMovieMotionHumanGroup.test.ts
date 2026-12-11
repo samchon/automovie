@@ -32,13 +32,14 @@ import {
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Plays four seeded reactions against one moving focus and inspects their cues, displayed bones and rhythm findings.
@@ -90,10 +91,10 @@ test("a moving focus carries four distinct reactions and returns their arms to r
   assert.ok(display.value !== null);
   const onsets: number[] = [];
   const spans = performers.map(({ subject }, index) => {
-    const start: number = take.time({ of: subject, event: "reaction" });
-    const end: number = take.time({ of: subject, event: "reactionSettled" });
-    const strokeStart: number = take.time({ of: subject, event: "strokeStart" });
-    const strokeEnd: number = take.time({ of: subject, event: "strokeEnd" });
+    const start: number = requireHumanValidation(take.time({ of: subject, event: "reaction" }));
+    const end: number = requireHumanValidation(take.time({ of: subject, event: "reactionSettled" }));
+    const strokeStart: number = requireHumanValidation(take.time({ of: subject, event: "strokeStart" }));
+    const strokeEnd: number = requireHumanValidation(take.time({ of: subject, event: "strokeEnd" }));
     const stroke: number = (strokeStart + strokeEnd) / 2;
     assert.ok(start >= cue + 0.06 && start <= cue + 0.28, `${subject} starts within the seeded window`);
     onsets.push(start);
@@ -811,7 +812,7 @@ describe("ensemble human ensemble", () => {
     try {
       AutoMovieMotionHumanGroup.create(input);
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+      if (isHumanMotionAbort(error)) return error.axis;
       throw error;
     }
     return undefined;
@@ -854,7 +855,7 @@ describe("ensemble human ensemble", () => {
     try {
       build("cast", 0, 0);
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) axis = error.axis;
+      if (isHumanMotionAbort(error)) axis = error.axis;
     }
     assert.deepEqual(axis, "cast.count", "no members");
 

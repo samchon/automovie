@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Every tumbling form owns its ordered named contacts and unsupported intervals.
@@ -72,7 +72,7 @@ test("lays out the four tumbling courses with the correct palm and airborne wind
         ...first,
         inverted: neutral,
       })),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
+      (error: unknown) => isHumanMotionAbort(error) &&
         error.kind === "parameter" && error.axis === "inverted.posture",
     );
   } finally {

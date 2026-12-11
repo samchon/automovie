@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit strokes and their cues in the authored window, holding the entry before it. */
 export function prepareBaseSwim<Instant extends string>(
@@ -41,7 +41,7 @@ export function prepareBaseSwim<Instant extends string>(
   const end: number = props.phases.time(props.end);
   const earliest: number = start + motion.end;
   if (end < earliest - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,

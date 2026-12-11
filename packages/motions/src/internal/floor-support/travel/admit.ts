@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanLogRoll } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IRawInput } from "./IRawInput";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The authored destination as one tagged variant: saved vocabulary
@@ -23,7 +21,7 @@ export function admit(input: IRawInput): IAutoMovieMotionHumanLogRoll {
     (type === undefined || type === "to")
   )
     return { ...base, type: "to", to };
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "halfTurns",
     value: halfTurns ?? "none",

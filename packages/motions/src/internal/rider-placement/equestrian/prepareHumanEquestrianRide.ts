@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
@@ -29,6 +28,8 @@ import { prepareBounded } from "./prepareHumanEquestrianRide-operations/prepareB
 import { prepareStrideAt } from "./prepareHumanEquestrianRide-operations/prepareStrideAt";
 import { refuse } from "./prepareHumanEquestrianRide-operations/refuse";
 import { strideWindows } from "./prepareHumanEquestrianRide-operations/strideWindows";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare opt-in riding articulation from the support's film cues. Collected
@@ -60,7 +61,7 @@ export function prepareHumanEquestrianRide(
     context.params.equestrian;
   if (options === undefined) return undefined;
   if (saddle === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "seat",
       value: context.params.seat,
@@ -104,7 +105,7 @@ export function prepareHumanEquestrianRide(
       !context.entry.feet.right.planted ||
       context.params.rising !== undefined
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "equestrian.jump",
         value: options.jump,
@@ -136,7 +137,7 @@ export function prepareHumanEquestrianRide(
       "equestrian.lookBack.cue",
     );
     const length: number = options.lookBack.duration;
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "equestrian.lookBack.duration",
       length,
       0,

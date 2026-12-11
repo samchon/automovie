@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldStrokeMount } from "./prepareHeldStrokeMount";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A context whose only readable part is the receiving prop's contacts. */
 function context(ids: readonly string[]): IAutoMovieMotionHumanActionContext<object> {
@@ -71,7 +71,7 @@ test("refuses a contact the receiving prop lacks and lists the ones it has", () 
   assert.throws(
     () => prepareHeldStrokeMount(context(["rim"]), { prop: "egg", point: "face" }, "pan", 0),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "affordance");
       assert.equal(error.axis, "point");
       assert.deepEqual(error.feasible, { kind: "alternatives", values: ["rim"] });

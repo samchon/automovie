@@ -1,8 +1,7 @@
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Throw a hand voice refusal. */
-export function refuse(props: IAutoMovieMotionHumanRefusal.IProps): never {
-  throw new AutoMovieMotionHumanRefusal(props);
+export function refuse(props: IHumanMotionAbortProps): never {
+  throw createHumanMotionAbort(props);
 }

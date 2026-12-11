@@ -12,9 +12,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanForce } from "../../../authoring/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ResponseInstant } from "./ResponseInstant";
 import { fulcrum as humanForceResponseFulcrum } from "./fulcrum";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A partner's response to a pull through grips, the outcomes of `perturb` a
@@ -57,7 +57,7 @@ export function prepare(
   // An impulse at the start that already fells the body leaves nothing to
   // resist the pull with.
   if (chosen === "resist" && outcome.outcome === "fall")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: chosen,

@@ -24,14 +24,14 @@ export function constructionSplitRealizeRailOf(
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   count: number,
 ): IAutoMovieResult<IConstructionSplitRealizeRail, IAutoMovieGeometryError, null> {
-  const [first, last]: [number, number] = face.domain;
+  const [first, last] = face.domain;
   if (child.cut === undefined && derived === undefined) {
     const station: number =
       AutoMovieEngineLoftChain.station(face.chain, child.partEnd) +
       face.into * child.rail * CONSTRUCTION_VIEWS_SCALE;
     if (station <= first || station >= last)
       return refuseGeometry("construction", `the child face ${child.partFace}'s rail at station ${station} mm lies outside its domain [${first}, ${last}] mm`);
-    return { success: true, value: { station, at: (): number => station } };
+    return { success: true, value: { station, at: () => ({ success: true, value: station }) } };
   }
   let made: IAutoMovieConstructionSkinCut.ICut | undefined = derived;
   if (child.cut !== undefined) {
@@ -47,13 +47,16 @@ export function constructionSplitRealizeRailOf(
     made = own.value;
   }
   const rail: IAutoMovieConstructionSkinCut.ICut = made!;
-  if (rail.reach[0] <= first || rail.reach[1] >= last)
-    return refuseGeometry("construction", `the child face ${child.partFace}'s rail at stations ${rail.reach[0]} to ${rail.reach[1]} mm leaves its domain [${first}, ${last}] mm`);
+  if (rail.reach.minimum <= first || rail.reach.maximum >= last)
+    return refuseGeometry("construction", `the child face ${child.partFace}'s rail at stations ${rail.reach.minimum} to ${rail.reach.maximum} mm leaves its domain [${first}, ${last}] mm`);
   return {
     success: true,
     value: {
-      station: (rail.reach[0] + rail.reach[1]) / 2,
-      at: (psi: number): number => rail.at(psi)[0],
+      station: (rail.reach.minimum + rail.reach.maximum) / 2,
+      at(psi: number): ReturnType<IConstructionSplitRealizeRail["at"]> {
+        const root = rail.at(psi);
+        return root.success ? { ...root, value: root.value.station } : root;
+      },
       cut: rail,
     },
   };

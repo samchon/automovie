@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -16,9 +15,9 @@ import type {
 
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Read the prop a hand holds at an action's entry.
@@ -41,7 +40,7 @@ export function motionHumanHeld(
     ? context.entry.holds.left
     : context.entry.holds.right;
   if (held !== prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -53,8 +52,8 @@ export function motionHumanHeld(
       fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
     });
   // A body without that hand's bone has no frame to hold anything in.
-  function handless(): IAutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function handless(): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "participant",
       axis: "side",
       value: side,

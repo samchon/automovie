@@ -7,9 +7,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
 import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the follower on a complete leader walk before fitting its hands. */
 export function prepareHumanMeetingLinkedFollow<Instant extends string>(
@@ -19,7 +20,7 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
   end: number,
 ): IHumanMeetingLinkedFollow {
   if (props.anchor === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "role",
       value: props.role,
@@ -33,7 +34,7 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
         stimulus: `meeting.link.${props.partner}.${props.anchor}`,
       })
     : undefined;
-  const delay: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const delay: number = HumanMotionBound.within(
     "delay",
     props.delay ?? response!.delay,
     0,

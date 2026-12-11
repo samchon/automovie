@@ -27,9 +27,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../../law/AutoMovieMotionHumanRefusal";
-import {
   AutoMovieMotionHumanReaction,
 } from "../../../../reaction/AutoMovieMotionHumanReaction";
 import { planHumanAction } from "../../../action-preparation/planHumanAction";
@@ -80,6 +77,7 @@ import { SOCKETS } from "./prepare-perturb/SOCKETS";
 import { absorb } from "./prepare-perturb/absorb";
 import { prepareDecide } from "./prepare-perturb/prepareDecide";
 import { preparePerturbStepTime } from "./preparePerturbStepTime";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a perturbation.
@@ -237,7 +235,7 @@ export function preparePerturb(
   const asked: PlanAsked = requested;
   const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
   if (asked !== "auto" && asked !== outcome.outcome)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: asked,
@@ -340,7 +338,7 @@ export function preparePerturb(
   }
   if (chosen === "step") {
     if (outcome.steps.length > 1)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "outcome",
         value: "step",

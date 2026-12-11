@@ -1,15 +1,16 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
 import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve a subject-only crossing deck when its top is unambiguous. */
 export function readHumanFrameBeyondDeck(
@@ -17,7 +18,7 @@ export function readHumanFrameBeyondDeck(
   frame: IHumanFramePrepared,
   reader: IAutoMovieMotionHumanPropReader,
   axis: "obstacle" | "landing",
-): IAutoMovieMotionError.IResult<ICrossingSurfaceExtent> {
+): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> {
   const subject: string = reader.prop.subject;
   const sites: IAutoMovieAffordance[] = (reader.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
@@ -41,7 +42,7 @@ export function readHumanFrameBeyondDeck(
       }),
     };
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
+    if (!(isHumanMotionAbort(error)) || error.structural) throw error;
     return humanValidationFailure(context, [{
       kind: error.kind,
       axis,

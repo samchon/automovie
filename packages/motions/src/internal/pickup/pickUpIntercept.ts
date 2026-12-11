@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolve a mounted prop's closure frame and incoming translation before
@@ -35,7 +35,7 @@ export function pickUpIntercept(
    * Report what the authored closure could not intercept.
    */
   function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "closeAt",
       value: closeAt,

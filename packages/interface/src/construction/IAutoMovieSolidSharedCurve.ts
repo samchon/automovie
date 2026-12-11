@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieLoftContract } from "./IAutoMovieLoftContract";
 import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
@@ -100,7 +102,7 @@ export namespace IAutoMovieSolidSharedCurve {
      */
     toward: (
       point: IAutoMovieSolidIntersection.IPoint,
-    ) => IAutoMovieSolidRail.IToward | null;
+    ) => IAutoMovieResult<IAutoMovieSolidRail.IToward | null, IAutoMovieGeometryError, null>;
 
     /**
      * The arc a point of the curve lies on: `smooth` where the tangent planes
@@ -119,6 +121,9 @@ export namespace IAutoMovieSolidSharedCurve {
      * `one kept side`.
      */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];
+
+    /** Unchanged findings from refused source reads. */
+    errors?: readonly IAutoMovieGeometryError[];
   }
 
   /** The result of `Loop`. */

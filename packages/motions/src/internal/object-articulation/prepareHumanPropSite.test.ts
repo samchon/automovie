@@ -4,9 +4,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanPropSite", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -54,7 +54,7 @@ describe("prepareHumanPropSite", () => {
     assert.throws(
       () => readMissing(0),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "point",
+        isHumanMotionAbort(err) && err.axis === "point",
     );
   });
 });

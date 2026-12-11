@@ -129,7 +129,7 @@ import { TRANSPORT_SPEED as HUMAN_GESTURE_STROKE_TRANSPORT_SPEED } from "./TRANS
  *
  * @param context The action's context.
  * @returns The plan.
- * @throws {AutoMovieMotionHumanRefusal} On a missing pointing target, a count that is not a
+ * @throws {Error} On a missing pointing target, a count that is not a
  * positive whole number, a negative hold, or a bow outside (0,
  * `DEEPEST_BOW`] degrees.
  */
@@ -417,6 +417,7 @@ export function prepareStroke(
       context.offset,
       { end: phases.end, events },
       context.time,
+      context.notice,
     );
     if (window !== null && p.kind !== "bow")
       humanPhysicsUnsupported(

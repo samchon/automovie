@@ -9,17 +9,17 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCrossing } from "../../authoring/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place a one-foot launch, back-first turning flight and mat reception. */
 export function prepareFosburyFlop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.IFosburyFlop>,
 ): IAutoMovieMotionHumanPrepared {
   const p: AutoMovieMotionHumanSport.IFosburyFlop = context.params;
-  const push: number = AutoMovieMotionHumanRefusal.Bound.above("push", p.push, 0, "s");
-  const absorb: number = AutoMovieMotionHumanRefusal.Bound.above("absorb", p.absorb, 0, "s");
+  const push: number = HumanMotionBound.above("push", p.push, 0, "s");
+  const absorb: number = HumanMotionBound.above("absorb", p.absorb, 0, "s");
   const launch = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "push", length: push, fixed: true, event: false }],
   });

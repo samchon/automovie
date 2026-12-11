@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** A missing or physically incompatible working site. */
 export function fastenAffordance(axis: string, value: unknown, reason: string, fix: string): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis,
     value,

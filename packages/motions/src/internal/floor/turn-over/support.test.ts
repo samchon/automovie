@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTurnOver } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { support } from "./support";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("support", () => {
   const root = { x: 0.2, y: 0.45, z: -1 };
@@ -24,7 +24,7 @@ describe("support", () => {
   } as unknown as IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>;
   const on = (fields: object): IAutoMovieMotionHumanTurnOver.IOn => fields as IAutoMovieMotionHumanTurnOver.IOn;
   const refused = (value: string) => (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "affordance" &&
     error.axis === "on" &&
     error.value === value &&

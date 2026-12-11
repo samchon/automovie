@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ladderTreeClimbDropFromBranch } from "./ladderTreeClimbDropFromBranch";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("ladderTreeClimbDropFromBranch", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -75,7 +75,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
           }),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "base",
+        isHumanMotionAbort(err) && err.axis === "base",
     );
     assert.throws(
       () =>
@@ -83,7 +83,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
           hangingContext({ holdSeconds: -0.1, dropSeconds: 0.8, landingRootHeight: landingY }),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "holdSeconds",
+        isHumanMotionAbort(err) && err.axis === "holdSeconds",
     );
     assert.throws(
       () =>
@@ -91,7 +91,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
           hangingContext({ holdSeconds: 0, dropSeconds: 0, landingRootHeight: landingY }),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "dropSeconds",
+        isHumanMotionAbort(err) && err.axis === "dropSeconds",
     );
     assert.throws(
       () =>
@@ -102,7 +102,7 @@ describe("ladderTreeClimbDropFromBranch", async () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "entry.root.y",
+        isHumanMotionAbort(err) && err.axis === "entry.root.y",
     );
   });
 });

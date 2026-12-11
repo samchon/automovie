@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAvailableHumanReadTime } from "./prepareAvailableHumanReadTime";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("holds a group partner at the last placed end when placement cycles", async () => {
   const { state, person } = await waitingPerformer();
@@ -47,7 +47,7 @@ test("uses the known horizon during resolution and reports the last placed end",
   );
   assert.equal(read(5 + 1e-9), 5 + 1e-9);
   assert.throws(() => read(5 + 2e-9), (error: unknown): boolean => {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(error.kind, "participant");
     assert.equal(error.axis, "partner");
     assert.equal(error.value, "actor");

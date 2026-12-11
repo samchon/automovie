@@ -9,13 +9,13 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IDigitKey } from "./IDigitKey";
 import { digitTracks } from "./digitTracks";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Drives the hinge or slider of a held prop with the pad of one digit. Use it
@@ -44,7 +44,7 @@ export function handDriveHeld<Instant extends string>(
     joint.travel === undefined ||
     (joint.kind !== "hinge" && joint.kind !== "slider")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "by.site",
       value: by.site,
@@ -57,7 +57,7 @@ export function handDriveHeld<Instant extends string>(
   const release: number = phases.time(props.holdEnd);
   const end: number = phases.time(props.end);
   if (!(start < driven && driven <= release && release < end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: [start, driven, release, end],

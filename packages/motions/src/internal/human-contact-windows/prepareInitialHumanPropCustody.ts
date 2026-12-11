@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
 import type { IInitialHumanPropCustody } from "./IInitialHumanPropCustody";
 import type { IHeld } from "./prepare-initial-prop-holds/IHeld";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit initial hand authority before any prop reader binds its declaration. */
 export function prepareInitialHumanPropCustody(
@@ -24,7 +24,7 @@ export function prepareInitialHumanPropCustody(
   for (const prop of input.props ?? []) declared.set(prop.subject, prop);
   const props: readonly IAutoMovieMotionHumanProp[] = validateInitialPropMounts(
     [...declared.values()],
-    (error: AutoMovieMotionHumanRefusal): void => recordHumanRefusal(sink, error),
+    (error: HumanMotionAbort): void => recordHumanRefusal(sink, error),
   );
   const holds: Map<string, readonly IHeld[]> = new Map();
   if (!props.some(({ held }: IAutoMovieMotionHumanProp): boolean => held !== undefined))
@@ -40,7 +40,7 @@ export function prepareInitialHumanPropCustody(
     if (prop.held === undefined) continue;
     const subject: string = prop.held.subject;
     if (!people.has(subject))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         structural: true,
         kind: "participant",
         axis: `props.${prop.subject}.held.subject`,
@@ -60,7 +60,7 @@ export function prepareInitialHumanPropCustody(
       performer.body,
       subject,
       own,
-      (error: AutoMovieMotionHumanRefusal): void => recordHumanRefusal(
+      (error: HumanMotionAbort): void => recordHumanRefusal(
         sink,
         error.locate({ performer: subject, act: "initial", instance: 0 }),
         0,

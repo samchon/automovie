@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -37,6 +36,7 @@ import { prepareForceExchangeTurnIn } from "./prepareForceExchangeTurnIn";
 import { prepareHumanForceExchangeFrozen } from "./prepareHumanForceExchangeFrozen";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A drawn body's throw over a thrower's fulcrum from its break.
@@ -118,7 +118,7 @@ export function prepareHumanForceExchangeThrown(
     end: answered.span - (broken - answered.onset),
   });
   if (swing === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: "drawn",

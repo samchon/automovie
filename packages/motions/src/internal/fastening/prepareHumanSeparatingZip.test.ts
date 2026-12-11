@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { prepareHumanSeparatingZip } from "./prepareHumanSeparatingZip";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Instant = "start" | "first" | "transfer" | "finish";
 
@@ -143,7 +143,7 @@ function refused(axis: string, value: (value: unknown) => boolean, run: () => un
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === axis &&
       value(error.value),
@@ -163,7 +163,7 @@ describe("prepareHumanSeparatingZip", () => {
         (): unknown => zip({}, { phases: phases(times, end) }),
         (error: unknown): boolean => {
           if (
-            !(error instanceof AutoMovieMotionHumanRefusal) ||
+            !(isHumanMotionAbort(error)) ||
             error.kind !== "parameter" ||
             error.axis !== "times"
           )

@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Traverse terrain over authored footfalls, then hold the last stance.
@@ -36,7 +36,7 @@ export function terrainTraverse(
         ...movement,
         {
           name: "arrived",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
+          length: HumanMotionBound.above(
             "settle",
             settle,
             0,

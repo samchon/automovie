@@ -7,9 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import {
   prepareHumanShapeBlend,
@@ -22,6 +19,7 @@ import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareAnkleMid } from "./prepareAnkleMid";
 import { prepareHeight } from "./prepareHeight";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a roll.
@@ -41,7 +39,7 @@ export function planHumanRoll<Instant extends string>(
   const rollAt: number = props.phases.time(props.rolled);
   const riseAt: number = props.phases.time(props.risen);
   if (tuckAt <= fromAt || rollAt <= tuckAt || riseAt <= rollAt)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "risen",
       value: props.risen,

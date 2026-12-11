@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Report an unavailable opening at the supplied material pose. */
 export function refuse(value: number | null, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "opening",
     value,

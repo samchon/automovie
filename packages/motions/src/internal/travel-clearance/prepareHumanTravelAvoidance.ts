@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { half as shoulderRadius } from "../gait-admission/human-crowd/half";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "../locomotion/WALK_ROOT_SWAY";
@@ -26,6 +25,8 @@ import type { IPreparedHumanTravelAvoidance } from "./IPreparedHumanTravelAvoida
 import { measureHumanTravelClearance } from "./measureHumanTravelClearance";
 import { prepareHumanTravelDisc } from "./prepareHumanTravelDisc";
 import { prepareHumanTravelSolid } from "./prepareHumanTravelSolid";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Keep authored marks when their planned way is clear. Where it approaches
@@ -43,13 +44,13 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
   // Add a provisional passing margin of 12 cm beyond each shoulder.
   const margin: number = 0.12;
   const radius: number = avoid.clearance ?? shoulderRadius({ body }) + margin;
-  AutoMovieMotionHumanRefusal.Bound.above("avoid.clearance", radius, 0, "m");
+  HumanMotionBound.above("avoid.clearance", radius, 0, "m");
   // The prepared pelvis oscillates to either side of the footstep centreline.
   // Reserve its maximum sway in a route proposed to clear an obstacle.
   const steeringRadius: number = radius + WALK_ROOT_SWAY * body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP;
   const obstacles: IHumanTravelObstacle[] = [];
   for (const [i, obstacle] of (avoid.obstacles ?? []).entries()) {
-    AutoMovieMotionHumanRefusal.Bound.above(`avoid.obstacles[${i}].radius`, obstacle.radius, 0, "m");
+    HumanMotionBound.above(`avoid.obstacles[${i}].radius`, obstacle.radius, 0, "m");
     obstacles.push(prepareHumanTravelDisc(
       `obstacle ${i + 1}`, obstacle.radius, (): IAutoMovieVector3 => obstacle.at,
     ));
@@ -81,8 +82,8 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       prepare: (route: IAutoMovieMotionHumanActionContext<P>) => Plan,
       read: (plan: Plan) => IHumanTravelDisplay,
     ): Plan {
-      let best: { plan: Plan; shown: IHumanTravelClearance } | undefined;
-      let blocked: AutoMovieMotionHumanRefusal | undefined;
+      let best: IShownTravelPlan<Plan> | undefined;
+      let blocked: HumanMotionAbort | undefined;
       let witness: IHumanTravelClearance;
       try {
         const plan: Plan = prepare(context);
@@ -91,7 +92,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
         best = { plan, shown };
         witness = shown;
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || error.axis !== "path") throw error;
+        if (!(isHumanMotionAbort(error)) || error.axis !== "path") throw error;
         const nominal: IHumanTravelClearance | undefined = clearance(path);
         if (nominal === undefined || nominal.gap >= 0) throw error;
         blocked = error;
@@ -109,7 +110,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
             best = { plan, shown };
         } catch (error) {
           // A speculative route can be unperformable under another law.
-          if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural)
+          if (!(isHumanMotionAbort(error)) || error.structural)
             throw error;
         }
       }
@@ -134,7 +135,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
     const finish: number = start + (path.length + 2 * room) / speed + AutoMovieEngineMotionCrowd.HORIZON;
     const steering: readonly IAutoMovieCrowdAgent.IObstacle[] =
       obstacles.map((known): IAutoMovieCrowdAgent.IObstacle => known.obstacle);
-    const candidates: { via: IAutoMovieVector3[]; gap: number }[] = [];
+    const candidates: ITravelDetour[] = [];
     for (const side of [-1, 1] as const) {
       const guide: IAutoMovieVector3 = {
         x: center.x + side * asideX, y: 0, z: center.z + side * asideZ,
@@ -182,13 +183,13 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
 
   function warn(shown: IHumanTravelClearance | undefined): void {
     if (shown === undefined || shown.gap >= 0) return;
-    context.notice?.({
+    context.notice?.(toHumanMotionError({
       kind: "reach",
       axis: "avoid.clearance",
       value: shown.gap,
       reason: `the displayed route needs ${(-shown.gap).toFixed(2)} m more clearance from ${shown.obstacle.subject} near ${shown.time.toFixed(2)} s`,
       fix: "give the paths more room, stagger their starts, or request a smaller personal radius",
-    }, { filmTime: shown.time, point: shown.point });
+    }, shown.time, shown.point, "warning"));
   }
 
   function clearance(route: IWalkPath): IHumanTravelClearance | undefined {
@@ -219,4 +220,17 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
 
 function floorDistance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+
+/** A prepared travel plan with its measured displayed clearance. */
+interface IShownTravelPlan<Plan> {
+  plan: Plan;
+  shown: IHumanTravelClearance;
+}
+
+/** A detour's waypoints and measured gap. */
+interface ITravelDetour {
+  via: IAutoMovieVector3[];
+  gap: number;
 }

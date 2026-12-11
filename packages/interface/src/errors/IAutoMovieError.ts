@@ -16,6 +16,7 @@ import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallba
 import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
 import type { IAutoMovieSemanticMaskError } from "./IAutoMovieSemanticMaskError";
 import type { IAutoMovieTrajectoryIntegrationError } from "./IAutoMovieTrajectoryIntegrationError";
+import type { IAutoMovieVideoEncodingError } from "./IAutoMovieVideoEncodingError";
 
 /** SDK findings, discriminated by the producer's domain. */
 export type IAutoMovieError =
@@ -36,7 +37,8 @@ export type IAutoMovieError =
   | IAutoMovieScheduleCallbackError
   | IAutoMovieScheduleError
   | IAutoMovieSemanticMaskError
-  | IAutoMovieTrajectoryIntegrationError;
+  | IAutoMovieTrajectoryIntegrationError
+  | IAutoMovieVideoEncodingError;
 
 export namespace IAutoMovieError {
   /** Domains of SDK findings. */

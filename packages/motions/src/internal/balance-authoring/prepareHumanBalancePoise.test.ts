@@ -9,10 +9,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
 import { HUMAN_BALANCE_POISE_TOLERANCE } from "./HUMAN_BALANCE_POISE_TOLERANCE";
 import { prepareHumanBalancePoise } from "./prepareHumanBalancePoise";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Dowell and Jarratt's Illinois rule as their 1971 paper states it, on a
@@ -112,7 +112,7 @@ describe("prepareHumanBalancePoise", async () => {
           axis,
         }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "posture",
     );
@@ -127,7 +127,7 @@ describe("prepareHumanBalancePoise", async () => {
         axis,
       }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "posture" &&
         typeof error.value === "number" &&

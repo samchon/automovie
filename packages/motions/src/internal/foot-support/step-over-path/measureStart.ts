@@ -1,7 +1,6 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
@@ -12,6 +11,8 @@ import { LOW } from "../LOW";
 import { STRIDE } from "../STRIDE";
 import { prepareStandFeet } from "../prepareStandFeet";
 import type { IStart } from "./IStart";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Measure near-edge placement against the entered soles and far-side reach. */
 export function measureStart(
@@ -21,7 +22,7 @@ export function measureStart(
 ): IStart {
   const { yaw } = entry.posture;
   const m = body.measure;
-  AutoMovieMotionHumanRefusal.Bound.within("obstacle", obstacle.height, 0, HIGH * m.hipHeight, "m");
+  HumanMotionBound.within("obstacle", obstacle.height, 0, HIGH * m.hipHeight, "m");
   const feet = prepareStandFeet(body)(entry, yaw).flat;
   const centre = AutoMovieEngineVector3.mean([feet.left, feet.right]);
   const origin: IAutoMovieVector3 = { ...centre, y: centre.y - m.ankleHeight };
@@ -39,7 +40,7 @@ export function measureStart(
     Math.sqrt(Math.max(0, leg * leg - (LOW * m.hipHeight - m.ankleHeight) ** 2));
   const maximum: number = Math.min(leg, farthestLanding - obstacle.depth - heelRoom);
   if (maximum < minimum)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "obstacle", value: obstacle.depth,
       reason: "the obstacle leaves no room for this body to start before it and land beyond it",
       fix: "choose a shallower obstacle",

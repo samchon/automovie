@@ -12,8 +12,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("floorCrawlDown", () => {
   const params: AutoMovieMotionHumanFloor.ICrawlDown = { toPalms: 0.5, settle: 0.75, hold: 0.25 };
@@ -67,13 +67,13 @@ describe("floorCrawlDown", () => {
     const { context } = await prepared();
     assert.ok(nclose(AutoMovieMotionHumanFloor.crawlDown({ ...context, params: { ...params, hold: 0 } }).end, 1.25));
     for (const request of [{ ...params, toPalms: 0 }, { ...params, settle: 0 }]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanFloor.crawlDown({ ...context, params: request }),
       );
       assert.equal(refusal?.kind, "parameter");
       assert.equal(refusal?.axis, "palms");
     }
-    const low = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const low = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFloor.crawlDown({ ...context, entry: { ...context.entry, base: { kind: "crouched" } } }),
     );
     assert.equal(low?.kind, "base");

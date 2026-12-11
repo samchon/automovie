@@ -17,13 +17,13 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTool,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check tool timing and reach through the direct authoring commands.
@@ -134,7 +134,7 @@ describe("tool cycles", () => {
     });
     function outsideReach(error: unknown): boolean {
       return (
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "at"
       );

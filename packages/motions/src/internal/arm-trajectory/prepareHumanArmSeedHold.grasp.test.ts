@@ -12,7 +12,6 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
@@ -27,6 +26,7 @@ import type { IProblem } from "./clearance/human-arm-seed/IProblem";
 import type { ISite } from "./human-arm-trajectory-model/ISite";
 import { prepareHumanArmSeedHold } from "./prepareHumanArmSeedHold";
 import { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const HOLD: number = 0.744;
 const TURN: number = 0.36;
@@ -114,7 +114,7 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
   assert.throws(
     () => prepareHumanArmSeedHold(beyond, model, 1, unreachable)(undefined, [seed]),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "reach" &&
       error.axis === "region" &&
       error.feasible?.kind === "range" &&

@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionTarget,
@@ -25,7 +26,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -47,9 +47,8 @@ import { sdkBody } from "./internal/sdkBody";
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
  * 3. Playing `quiet` twice with the same anchor yields a typed anchor refusal.
- * 4. `pressBell` checks its hold with the public
- *    `AutoMovieMotionHumanRefusal.Bound.within` (0.05 to 2 s), so a 5 s hold
- *    is refused as a shipped law refuses a parameter: kind `parameter` on axis
+ * 4. A 5 s `pressBell` hold violates the authored 0.05 to 2 s range.
+ *    Its template reports kind `parameter` on axis
  *    `hold`, the value, the accepted range and the fix, located on performer
  *    `a`'s first `pressBell`.
  *
@@ -60,18 +59,32 @@ import { sdkBody } from "./internal/sdkBody";
 export function test_sdk_motion_author(): void {
   function pressBell(
     context: IAutoMovieMotionHumanActionContext<IPressBell>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<IAutoMovieMotionHumanTemplate<IPressBell>> {
     const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
       context,
       { target: context.params.bell, facing: "entry" },
     );
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "hold",
-      context.params.hold ?? 0.3,
-      0.05,
-      2,
-      "s",
-    );
+    const hold: number = context.params.hold ?? 0.3;
+    if (hold < 0.05 || hold > 2)
+      return {
+        success: false,
+        value: null,
+        errors: [{
+          domain: "motion",
+          kind: "parameter",
+          severity: "error",
+          path: "hold",
+          performer: "",
+          act: "",
+          instance: 0,
+          axis: "hold",
+          value: hold,
+          feasible: { kind: "range", minimum: 0.05, maximum: 2, unit: "s" },
+          expected: "0.05 to 2 s",
+          reason: "The bell press must stay within its authored hold interval.",
+          fix: "Set the hold to 0.05 to 2 s.",
+        }],
+      };
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
@@ -208,7 +221,9 @@ export function test_sdk_motion_author(): void {
     segments[1]?.motion.decisive,
     "press",
   );
-  const press: number = take.time({ of: "ring", event: "press" });
+  const pressed = take.time({ of: "ring", event: "press" });
+  if (!pressed.success) throw new Error(pressed.errors[0]?.reason);
+  const press: number = pressed.value;
   const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareAt(
     take,
     "a",

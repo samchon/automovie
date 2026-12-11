@@ -7,8 +7,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayCrouch } from "./everydayCrouch";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydayCrouch", () => {
   test("lengthens by exactly the added hold, descent and ascent unchanged", async () => {
@@ -22,7 +22,7 @@ describe("everydayCrouch", () => {
 
   test("refuses a negative hold on its axis", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       everydayCrouch(motionActionContext<IAutoMovieMotionHumanCrouch.IParams>(body, { hold: -0.5 })),
     );
     assert.equal(refusal?.axis, "hold");

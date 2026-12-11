@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSide } from "./humanStrokeSide";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The one-way distance a stroke's effector travels, metres.
@@ -65,7 +65,7 @@ export function excursion(
     case "twist":
     case "aim":
     case "joint":
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "stroke",
         value: stroke.type,

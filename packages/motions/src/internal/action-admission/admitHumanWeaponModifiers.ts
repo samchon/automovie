@@ -3,10 +3,8 @@ import type {
   IAutoMovieMotionHumanPreparedWeapon,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { partName } from "../action-preparation/partName";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a weapon that rides a modifier the act lacks, then two weapons that
@@ -25,7 +23,7 @@ export function admitHumanWeaponModifiers(
             (name: string): boolean => !names.includes(name),
           );
           if (missing !== undefined)
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "parameter",
               axis: `${partName(i)}.weapons[${j}].rides`,
               value: missing,
@@ -43,7 +41,7 @@ export function admitHumanWeaponModifiers(
         weapon.record !== undefined,
     ).length > 1
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "weapons",
       value: weapons.length,

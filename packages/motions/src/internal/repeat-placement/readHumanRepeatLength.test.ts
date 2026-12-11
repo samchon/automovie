@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanRepeat } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanRepeatLength } from "./readHumanRepeatLength";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readHumanRepeatLength", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {});
@@ -25,7 +25,7 @@ describe("readHumanRepeatLength", async () => {
   test("refuses a count that is not a positive whole number before anything else", () => {
     assert.throws(
       () => readHumanRepeatLength(context, length({ count: 0, cycleSeconds: 0.5 })),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "count",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "count",
     );
   });
 
@@ -34,7 +34,7 @@ describe("readHumanRepeatLength", async () => {
       assert.throws(
         () => readHumanRepeatLength(context, length({ count: 2, speed })),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "speed" &&
           error.value === speed &&

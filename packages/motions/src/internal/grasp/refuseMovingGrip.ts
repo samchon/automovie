@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refuse a moving arrival whose site or trajectory cannot carry its tangent. */
 export function refuseMovingGrip(value: number, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "arrive",
     value,

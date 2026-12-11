@@ -1,12 +1,11 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function refusesAt(time: number): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === "time" &&
     error.value === time;

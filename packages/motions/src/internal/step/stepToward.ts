@@ -5,12 +5,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Walks to a root frame in whole steps between two instants of the act and
@@ -23,7 +23,7 @@ export function stepToward<Instant extends string>(
   const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
     context.entry.feet;
   if (!feet.left.planted && !feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "target",
       value: "airborne",
@@ -43,7 +43,7 @@ export function stepToward<Instant extends string>(
   };
   const plan: IHumanWalkPlan = planHumanWalk(context, route);
   if (start + plan.end > end + 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: props.end,

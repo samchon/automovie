@@ -12,9 +12,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountRiderClosed } from "../mount-transfers/prepareHumanMountRiderClosed";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Close each holding hand's fingers once on the support's own colliders where
@@ -55,7 +55,7 @@ export function closeRideHandGrips(
     const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
     if (id === undefined || grip === undefined) continue;
     if ((support.prop.shapes ?? []).length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "hands",
         value: id,

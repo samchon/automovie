@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../index";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import {
   collectHumanObjectWriters,
@@ -20,6 +19,7 @@ import {
 } from "./prepareHumanObjectSettlement";
 import { drivenDoorState } from "../test/motions/drivenDoorState";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * How far a read travel may stand from its closed form, degrees: a product of a
@@ -30,13 +30,13 @@ const TRAVEL: number = 1e-12;
 /** Whether a task throws a refusal the check accepts. */
 function refused(
   task: () => unknown,
-  check: (error: AutoMovieMotionHumanRefusal) => boolean,
+  check: (error: HumanMotionAbort) => boolean,
 ): boolean {
   try {
     task();
     return false;
   } catch (error) {
-    return error instanceof AutoMovieMotionHumanRefusal && check(error);
+    return isHumanMotionAbort(error) && check(error);
   }
 }
 
@@ -73,7 +73,6 @@ function refused(
  *    60 × (10/64 - 15/256 + 6/1024) = 6.2109375 degrees.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names clipped drives, the prop track and its leader, prepared writer identity, travel and posed-point reads, and the two admission refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls writer collection, state, point, pose and admission on a typed door fixture with actor drives and a prop track. It reads explicit windows and travel, checks prepared-array identity, tests through the reader, and observes `AutoMovieMotionHumanRefusal` fields for overlapping and out-of-range drives.
  * @evidence contracts/development/testing.md#independent-expectations The first normalized drive gives 1 + 2·[0.25, 0.75] = [1.5, 2.5] s. The later drive clips to 4.2–4.6 s. The mirror track advances -0.2 degrees by 5.2 s and holds -0.5. An overlap ending at 2·0.62345 s moves the next feasible start up to 1.247 s.
  */
 describe("prepareHumanObjectState", () => {
@@ -291,7 +290,7 @@ describe("prepareHumanObjectState", () => {
 
     assert.ok(refused(
         () => prepareHumanObjectSettlement({ ...overlapping.self, diagnostics: undefined })(),
-        (error: AutoMovieMotionHumanRefusal): boolean =>
+        (error: HumanMotionAbort): boolean =>
           error.kind === "cut" &&
           error.axis === "drives" &&
           error.value === "door.hinge" &&
@@ -301,7 +300,7 @@ describe("prepareHumanObjectState", () => {
       ) &&
         refused(
           () => prepareHumanObjectSettlement({ ...overrun.self, diagnostics: undefined })(),
-          (error: AutoMovieMotionHumanRefusal): boolean =>
+          (error: HumanMotionAbort): boolean =>
             error.kind === "parameter" &&
             error.axis === "drives" &&
             error.value === 200,

@@ -18,11 +18,12 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
 import { stagedHangHoldName } from "./stagedHangHoldName";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepares a hanging pendulum swing once: the hinge the displayed palms define
@@ -33,7 +34,7 @@ import { stagedHangHoldName } from "./stagedHangHoldName";
  * @param props The holds and the amplitude, degrees.
  * @param end The action's end, seconds, through which the bar must rest.
  * @returns The prepared swing.
- * @throws {AutoMovieMotionHumanRefusal} When the entry is not hanging, the
+ * @throws {Error} When the entry is not hanging, the
  *   amplitude reaches a giant, or the palms do not define a stationary
  *   horizontal hinge.
  */
@@ -44,18 +45,18 @@ export function prepareBaseHangingSwingPlan(
 ): IBaseHangingSwingPlan {
   const { body, entry } = context;
   if (entry.base.kind !== "hanging" || (context.beneath?.length ?? 0) !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "the pendulum uses a displayed shape already hanging on stationary grips",
       fix: "enter hanging from the specified grips",
     });
   if (amplitude === "giant")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "amplitude", value: amplitude,
       reason: "a giant requires a full-rotation drive through the inverted balance",
       fix: "give a pendulum amplitude below 180 degrees",
     });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "amplitude",
     amplitude,
     0,
@@ -186,7 +187,7 @@ export function prepareBaseHangingSwingPlan(
     );
   }
   function refuseHolds(): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "holds",
       value: holds,

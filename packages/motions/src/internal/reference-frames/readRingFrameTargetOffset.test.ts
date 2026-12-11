@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "./ORIGIN";
 import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const CENTRE: IAutoMovieMotionFrameTarget = { type: "world", transform: ORIGIN };
 
@@ -42,11 +42,11 @@ test("refuses a share outside one turn or a ring with no radius", () => {
   for (const share of [-0.1, 1.5])
     assert.throws(
       () => readRingFrameTargetOffset(UNREAD, { type: "ring", of: CENTRE, share, radius: 1 }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.share",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "target.share",
     );
   // A world centre names no aperture, so the radius falls to zero.
   assert.throws(
     () => readRingFrameTargetOffset(UNREAD, { type: "ring", of: CENTRE, share: 0.5 }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.radius",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "target.radius",
   );
 });

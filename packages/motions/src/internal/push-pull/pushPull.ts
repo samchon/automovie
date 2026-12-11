@@ -17,9 +17,10 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { releasedCuts } from "../carrier/releasedCuts";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The force a declared load resists a push with, newtons: the three cable-stack
@@ -47,8 +48,8 @@ export function pushPull(
   };
   if (params.moves === false) {
     const direction: IAutoMovieMotionHumanCustody.IPress["direction"] =
-      AutoMovieMotionHumanRefusal.Bound.one("way", params.way, ["push", "pull"]);
-    const duration: number = AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.one("way", params.way, ["push", "pull"]);
+    const duration: number = HumanMotionBound.within(
       "duration",
       params.duration ?? 0,
       0,
@@ -79,7 +80,7 @@ export function pushPull(
 
   const to: IAutoMovieVector3 | undefined = params.to;
   if (to === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: null,
@@ -99,7 +100,7 @@ export function pushPull(
       context.entry.posture.yaw,
     ).local(to).z <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: to,

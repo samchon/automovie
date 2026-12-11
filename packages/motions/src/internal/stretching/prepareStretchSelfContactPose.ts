@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type SelfContact = Omit<IAutoMovieMotionHumanBase.ISelfSupportContact, "start" | "end">;
 
@@ -79,7 +79,7 @@ export function prepareStretchSelfContactPose(
   if (kind === "quadriceps") {
     const knee: number = joint(`${side}LowerLeg`)?.flexion.maximum ?? Infinity;
     if (knee < MINIMUM_QUADRICEPS_FLEXION)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "kneeFlexion",
         value: MINIMUM_QUADRICEPS_FLEXION,

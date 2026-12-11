@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
@@ -15,7 +16,7 @@ import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValid
 export function handMeasureVoice(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IMeasureVoice,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanHandVoiced> {
+): IAutoMovieResult<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError, null> {
   return readHumanValidation(context, () =>
     measureHumanHandVoiceMeasure(context, props).result,
   );

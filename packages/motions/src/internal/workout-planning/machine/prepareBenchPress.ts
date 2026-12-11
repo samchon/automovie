@@ -23,7 +23,6 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { MAT_POSES } from "../../exercise-floor/MAT_POSES";
 import { SIDES } from "../../reference-frames/SIDES";
 import { LEFT } from "../../reference-frames/LEFT";
@@ -31,6 +30,8 @@ import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place the actual bar on the two-hand path while the back bears on the bench. */
 export function prepareBenchPress(
@@ -39,7 +40,7 @@ export function prepareBenchPress(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { count, on, prop, lead, supportGrip, frame, chest, lockout, enter, lower, hold, press } = context.params;
-  const { above, integer } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, integer } = HumanMotionBound;
   const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
   for (const [name, seconds] of Object.entries({ enter, lower, hold, press })) above(name, seconds, 0, "s");
   const other = lead === "left" ? "right" : "left";
@@ -73,7 +74,7 @@ export function prepareBenchPress(
   const time: number = phases.time("lower1");
   const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(({ id }) => id === supportGrip);
   if (bar?.aperture === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "supportGrip", value: supportGrip,
       reason: "the real shaft's diameter is required to place it at the bottom",
       fix: "name the supporting grip on a sized barbell shaft",
@@ -86,7 +87,7 @@ export function prepareBenchPress(
   const guess: IAutoMovieRigidTransform = compose(chest);
   const shaft = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
   if (Math.abs(AutoMovieEngineVector3.dot(shaft, outward)) > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "chest.rotation", value: chest.rotation,
       reason: "the shaft must run along the sternum's contact plane",
       fix: "turn the bar across the chest, with both grip sites level",

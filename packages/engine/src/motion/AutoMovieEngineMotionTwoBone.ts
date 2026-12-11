@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -115,7 +116,7 @@ export namespace AutoMovieEngineMotionTwoBone {
    */
   export function prepare(
     job: IJob,
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareTwoBonePlacement(job));
   }
 }

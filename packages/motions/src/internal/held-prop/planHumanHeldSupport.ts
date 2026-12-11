@@ -35,7 +35,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
@@ -61,6 +60,7 @@ import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
 import { readHeldSupportMaterial } from "./readHeldSupportMaterial";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -372,7 +372,7 @@ export function planHumanHeldSupport(
     }
   }
   if (selected === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "handle",
       value: props.handle,

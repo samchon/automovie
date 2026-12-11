@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a shared carry episode on its prop's axis (`sharedCarry.<prop>`),
@@ -10,7 +10,7 @@ export function refuseHumanSharedCarry(
   episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
   reason: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: `sharedCarry.${episode.prop}`,
     value: episode.prop,

@@ -28,7 +28,6 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPose,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWorkout,
 } from "../index";
 import {
@@ -39,6 +38,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the four support stations of each staged floor hold.
@@ -285,8 +285,8 @@ describe("exercise workout template plan rings", () => {
         { kind: "prop", subject: "bar", point: "leftRing" },
         { kind: "prop", subject: "bar", point: "rightRing" },
       ], "the dead hang retains two grips on one bar");
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanWorkout.hangRings({
           ...context,
@@ -433,8 +433,8 @@ describe("exercise beat footwork plan figures", () => {
           nclose(down.x, entry.root.x, TOLERANCE) &&
           nclose(down.z, entry.root.z, TOLERANCE), `bounce beat ${index + 1} lowers the hips ${EXCURSION} m in place: hips ${JSON.stringify(down)} against ${JSON.stringify(entry.root)}`);
     }
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "bounce", count: beats.length, excursion: 0 } }),
     );
@@ -495,8 +495,8 @@ describe("exercise beat footwork plan figures", () => {
     for (const excursion of [0, span])
       assert.deepEqual(
         (() => {
-          const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-            AutoMovieMotionHumanRefusal,
+          const refused: HumanMotionAbort | null = captureRefusal(
+            isHumanMotionAbort,
             () => AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "sway", count: beats.length, excursion } }),
           );
           return [refused?.kind, refused?.axis];
@@ -577,8 +577,8 @@ describe("exercise dance turn plan", () => {
       [{ kind: "underarmTurn", count: 3.5 }, "count"],
       [{ kind: "spin", count: 4, bpm: 0 }, "bpm"],
     ] as const satisfies readonly (readonly [AutoMovieMotionHumanWorkout.IDanceTurn, string])[]) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanWorkout.dance(motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, params)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.kind} ${axis} refusal`);
@@ -762,8 +762,8 @@ describe("exercise workout template plan standing", () => {
       [{ kind: "chestStretch", hold: -0.01 }, "parameter", "hold"],
       [loaded, "affordance", "prop"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params)),
       );
@@ -837,8 +837,8 @@ describe("exercise workout template plan standing", () => {
       [{ kind: "wallSit", on }, [wall(180)], "on"],
       [{ kind: "wallSit", on, hold: -1 }, [wall(0)], "hold"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params, { props })),
       );
       assert.equal(refusal?.axis, axis, `${axis} refusal`);

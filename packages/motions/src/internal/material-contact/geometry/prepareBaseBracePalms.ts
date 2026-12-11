@@ -26,7 +26,6 @@ import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanBearing } from "../../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
@@ -41,6 +40,7 @@ import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IBracePalm } from "./IBracePalm";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the two stationary pads, then fit the palms on the lowered stance. */
 export function prepareBaseBracePalms<Instant extends string>(
@@ -54,7 +54,7 @@ export function prepareBaseBracePalms<Instant extends string>(
   const { body } = context;
   const end: number = phases.end;
   if (set >= end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: set,
@@ -62,7 +62,7 @@ export function prepareBaseBracePalms<Instant extends string>(
       fix: "put the set instant before the end of the phases",
     });
   if (pads.left.prop === pads.right.prop && pads.left.site === pads.right.site)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "palms",
       value: pads,
@@ -70,7 +70,7 @@ export function prepareBaseBracePalms<Instant extends string>(
       fix: "give each palm its own named pad",
     });
   if (context.carrier !== undefined || correction !== null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "palms",
       value: pads,
@@ -132,7 +132,7 @@ export function prepareBaseBracePalms<Instant extends string>(
     const { margin }: IAutoMovieMotionHumanBalance.IMeasured =
       balance({ posture: held });
     if (margin < 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "palms",
         value: margin,
@@ -153,7 +153,7 @@ export function prepareBaseBracePalms<Instant extends string>(
       prop?.prop.fixed !== true ||
       prop.restsThrough?.(context.offset + end) !== true
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis,
         value: pad,
@@ -163,7 +163,7 @@ export function prepareBaseBracePalms<Instant extends string>(
     const face: IAutoMovieMotionHumanFrame.IFace | null =
       AutoMovieMotionHumanFrame.prepareFace(context, pad)(set);
     if (face === null)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis,
         value: pad,
@@ -226,7 +226,7 @@ export function prepareBaseBracePalms<Instant extends string>(
           Math.min(material.clearance, digit?.clearance ?? Infinity) <
             -AutoMovieEngineFilmTolerance.RIGID
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis,
             value: pad,

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place the approach and retained contact on the action clock. */
 export function approachClock<Cue extends string>(
@@ -17,7 +17,7 @@ export function approachClock<Cue extends string>(
     phases: [
       {
         name: "approach",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "approach",
           approach,
           0,
@@ -27,7 +27,7 @@ export function approachClock<Cue extends string>(
       },
       {
         name: cue,
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "duration",
           duration,
           0,

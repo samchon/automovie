@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { EPSILON } from "./operate-long-insert-trajectory/EPSILON";
 import type { Hand as OperateLongInsertTrajectoryHand } from "./operate-long-insert-trajectory/Hand";
 import type { IProps as IOperateLongInsertTrajectoryProps } from "./operate-long-insert-trajectory/IProps";
@@ -12,6 +11,7 @@ import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long
 import type { Kind as OperateLongInsertTrajectoryKind } from "./operate-long-insert-trajectory/Kind";
 import { MOST } from "./operate-long-insert-trajectory/MOST";
 import { clampToward } from "./operate-long-insert-trajectory/clampToward";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The trajectory of a long insertion (`operateLongInsert`): a staff driven down a
@@ -102,7 +102,7 @@ export function operateLongInsertTrajectory(
     return { lo: Math.max(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
   }
   function refuse(reason: string, fix: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "kind",
       value: props.depth,

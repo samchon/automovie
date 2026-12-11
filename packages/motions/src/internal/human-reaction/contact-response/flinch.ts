@@ -42,9 +42,6 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { ContactResponseInstant } from "./ContactResponseInstant";
 import { DUCK } from "./flinch/DUCK";
@@ -52,6 +49,7 @@ import { LEAN } from "./flinch/LEAN";
 import { RETURN } from "./flinch/RETURN";
 import { RISE } from "./flinch/RISE";
 import { SHIFT } from "./flinch/SHIFT";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A flinch's act: the reflex rise to the stroke and the return.
@@ -68,7 +66,7 @@ export function flinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
-  const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const intensity: number = HumanMotionBound.within(
     "intensity",
     p.intensity ?? p.manner?.intensity ?? 1,
     0,

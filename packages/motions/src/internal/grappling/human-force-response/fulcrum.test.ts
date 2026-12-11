@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanForceResponse } fr
 
 import { fulcrum } from "./fulcrum";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function read(body: IAutoMovieMotionHumanBody, params: IAutoMovieMotionHumanForceResponse.IParams) {
   return fulcrum(motionActionContext(body, params));
@@ -25,7 +25,7 @@ test("turns the body over the named thrower's region, onto an optional landing r
 test("refuses a throw without both a thrower and a fulcrum", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const refused = (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === "participant" && error.axis === "fulcrum";
+    isHumanMotionAbort(error) && error.kind === "participant" && error.axis === "fulcrum";
   assert.throws(() => read(body, { fulcrum: "hipRight" }), refused);
   assert.throws(() => read(body, { partner: "b" }), refused);
 });

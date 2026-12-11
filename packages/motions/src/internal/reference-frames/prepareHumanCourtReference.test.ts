@@ -8,9 +8,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { readHumanPropReferenceConditions } from "./readHumanPropReferenceConditions";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const origin = { x: 0, y: 0, z: 0 };
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -85,7 +85,7 @@ test("locates the independently sized inside rim and rejects an unsized ring", a
   assert(Math.abs(pipe - 0.009) < 1e-12);
   assert.throws(
     () => prepareHumanFrameReader(context, { type: "ring", share: 0, of })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.radius",
+    (error) => isHumanMotionAbort(error) && error.axis === "target.radius",
   );
 });
 
@@ -103,6 +103,6 @@ test("the named shoulder follows the raised upper-arm origin and requires its si
   close(read.at(0).position, { ...upperArm.worldPosition, y: upperArm.worldPosition.y + 0.3 });
   assert.throws(
     () => prepareHumanFrameReader(context, { type: "place", name: "shoulder" })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.side",
+    (error) => isHumanMotionAbort(error) && error.axis === "target.side",
   );
 });

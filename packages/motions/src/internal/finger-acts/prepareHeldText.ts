@@ -20,12 +20,13 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandSequence } from "../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { UP } from "../reference-frames/UP";
 import type { IStroke } from "./IStroke";
 import { prepareHeldTextWrist } from "./prepareHeldTextWrist";
 import { thumbKeys } from "./thumbKeys";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Read the screen's material frame once and compose the two hands over it. */
 export function prepareHeldText(
@@ -38,7 +39,7 @@ export function prepareHeldText(
     ? "left"
     : "right";
   if (context.entry.holds[holding] !== prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "held.prop",
       value: prop,
@@ -51,7 +52,7 @@ export function prepareHeldText(
     (affordance): boolean => affordance.id === screen,
   );
   if (site?.kind !== "surface" || site.width === undefined || site.depth === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "held.screen",
       value: screen,
@@ -69,7 +70,7 @@ export function prepareHeldText(
     const base: IAutoMovieMotionFrameTarget = target.type === "offset" ? target.of : target;
     if (base.type !== "site" || base.entity !== prop || base.site !== screen ||
         (target.type === "offset" && target.axes === "world"))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance", axis, value: target,
         reason: "this frame must be in the held screen's material axes",
         fix: "use the screen site or a site-relative offset",
@@ -84,20 +85,20 @@ export function prepareHeldText(
             Math.abs(local.position.x) > width / 2 ||
             Math.abs(local.position.z) > depth / 2 ||
             AutoMovieEngineVector3.distance(AutoMovieEngineQuaternion.rotateVector(local.rotation, UP), UP) > tolerance)))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance", axis, value: target,
         reason: hover ? "the lifted pad must clear the screen face" : "the tap must lie on the finite screen face and use its outward normal",
         fix: hover ? "raise the hover along the screen's +Y" : "place the tap inside the screen's width and depth, on its XZ plane",
       });
     return local === undefined ? screenFrame : { type: "offset", of: screenFrame, transform: local };
   }
-  const positive: typeof AutoMovieMotionHumanRefusal.Bound.above = AutoMovieMotionHumanRefusal.Bound.above;
+  const positive: typeof HumanMotionBound.above = HumanMotionBound.above;
   const bound: readonly IStroke[] = strokes.map((tap: IStroke, index: number): IStroke => {
     positive(`taps[${index}].approach`, tap.approach, 0, "s");
     positive(`taps[${index}].dwell`, tap.dwell, 0, "s");
     positive(`taps[${index}].lift`, tap.lift, 0, "s");
     if (tap.side !== typing)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance", axis: `taps[${index}].side`, value: tap.side,
         reason: "the phone's holder must keep its grip through the typing sequence",
         fix: `tap with the free ${typing} thumb`,

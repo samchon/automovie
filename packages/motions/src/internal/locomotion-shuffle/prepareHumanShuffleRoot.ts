@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
@@ -32,6 +31,7 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 import type { IFoot } from "./prepare-human-shuffle-root/IFoot";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the shuffle root over both ankles.
@@ -159,7 +159,7 @@ export function prepareHumanShuffleRoot(
             const ankle: IAutoMovieVector3 = ankles[j]!;
             const needed: number = short(hip, ankle);
             if (needed === -Infinity)
-              throw new AutoMovieMotionHumanRefusal({
+              throw createHumanMotionAbort({
                 kind: "reach",
                 axis: "travel",
                 value: shuffle.travel,

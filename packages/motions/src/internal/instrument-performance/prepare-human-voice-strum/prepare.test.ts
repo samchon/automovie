@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { prepare } from "./prepare";
 import type { IVoiceClock } from "./IVoiceClock";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 const GUITAR: IAutoMovieMotionHumanHand.IVoiceInstrument = {
   type: "fretted",
@@ -32,7 +32,7 @@ function voice(
 }
 
 function refusal(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  return (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis;
 }
 
 test("places each envelope on the action clock under its chord's beat", () => {

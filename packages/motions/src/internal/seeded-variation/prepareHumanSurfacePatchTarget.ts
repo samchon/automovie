@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { drawHumanVariationDisc } from "./drawHumanVariationDisc";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind a seeded surface-patch offset while leaving its frame live. */
 export function prepareHumanSurfacePatchTarget(
@@ -22,7 +22,7 @@ export function prepareHumanSurfacePatchTarget(
       : { type: "surfacePatch", of, placement: coordinates };
   }
   if (placement.type === "offset") return offset(placement);
-  const radius: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const radius: number = HumanMotionBound.least(
     props.axis ?? "placement.radius",
     placement.radius,
     0,

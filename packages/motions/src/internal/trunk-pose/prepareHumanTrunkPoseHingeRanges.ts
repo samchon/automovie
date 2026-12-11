@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IInterval } from "./IInterval";
@@ -17,6 +16,7 @@ import { nearestTurn } from "./nearestTurn";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * All shared hinge intervals, in degrees, with absent wrists leaving the
@@ -115,7 +115,7 @@ export function prepareHumanTrunkPoseHingeRanges(
             (bounds: IInterval): number =>
               feasibleOffset(hip, { along, across }, w, arm, bounds, OFFSET_RADIANS),
           ));
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: field(i),
             value: 0,

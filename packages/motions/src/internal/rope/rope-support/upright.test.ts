@@ -5,10 +5,10 @@ import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { upright } from "./upright";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("upright", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -58,7 +58,7 @@ describe("upright", () => {
     assert.throws(
       () => upright(shortCtx, shortCtx.params),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "rise",
+        isHumanMotionAbort(err) && err.axis === "rise",
     );
   });
 
@@ -99,7 +99,7 @@ describe("upright", () => {
           speed: 0,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "speed",
+        isHumanMotionAbort(err) && err.axis === "speed",
     );
   });
 });

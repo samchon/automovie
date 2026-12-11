@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("reads each upper hinge once and falls back to the posed material order", () => {
   const reads: string[] = [];
@@ -63,7 +63,7 @@ test("refuses an attached grip whose material frame cannot be posed", () => {
   assert.throws(
     () => read({}),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "pole" &&
       error.value === "link",

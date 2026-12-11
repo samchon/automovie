@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses a planted ankle farther from the hip than the straight leg: the
@@ -38,7 +38,7 @@ export function prepareReachable(
   return (ankle: IAutoMovieVector3): void => {
     const distance: number = AutoMovieEngineVector3.distance(hip, ankle);
     if (distance > length)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "target",
         value: distance,

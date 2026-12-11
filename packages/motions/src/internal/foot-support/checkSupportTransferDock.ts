@@ -1,7 +1,6 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Endpoint } from "./Endpoint";
 import type { IRectangle } from "./IRectangle";
 import type { ITouchdown } from "./ITouchdown";
@@ -10,6 +9,7 @@ import { prepareCarried } from "./prepareCarried";
 import { prepareCheckLevel } from "./prepareCheckLevel";
 import { prepareNear } from "./prepareNear";
 import { rectangle } from "./rectangle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check dock alignment at the transfer's keys: its entry and its trailing
@@ -86,7 +86,7 @@ export function checkSupportTransferDock(
       const now: IRectangle = carry(frame);
       level(now.rotation, time);
       if (!near(rectangle(endpoint), now))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "base",
           axis: endpoint.axis,
           value: time,
@@ -105,7 +105,7 @@ export function checkSupportTransferDock(
   levelFrom(carriedFrom(platform).rotation, time);
   levelTo(actual.rotation, time);
   if (!nearTo(expected, actual))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "to",
       value: time,

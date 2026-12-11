@@ -26,9 +26,9 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanToolUse } from "./AutoMovieMotionHumanToolUse";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** The test driver in the wrist frame, with its tip along the shaft. */
 function driverWithFace(face: IAutoMovieVector3): IAutoMovieMotionHumanProp {
@@ -125,8 +125,8 @@ test("useTool drives into a ceiling and refuses an unreachable height", async ()
       }
     }
     const height: number = body.measure.stature + 1;
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanToolUse.useTool({
         ...context,
         params: { ...params, on: { ...on, at: { ...on.at, y: height } } },

@@ -44,7 +44,6 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -62,6 +61,8 @@ import {
 } from "../internal/test/motions/fixtures/stockCourtPassFixture";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Reads projected poses and plants of an authored attacker and defender on their shared film clock.
@@ -484,7 +485,7 @@ describe("sport court chest pass template plan", () => {
           params,
         }).node,
       });
-    const releaseTime: number = take.time({ of: "pass", event: "stroke" });
+    const releaseTime: number = requireHumanValidation(take.time({ of: "pass", event: "stroke" }));
     const arrivalTime: number = releaseTime + 0.42;
     const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
       take.flights(ball.subject)[0];
@@ -505,7 +506,7 @@ describe("sport court chest pass template plan", () => {
     displayedCentre(releaseTime);
     assert.ok(vclose(displayedCentre(arrivalTime), reached, 1e-9), "the aimed arrival replays after seeking back to release");
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       Court.chestPass(motionActionContext(body, params, { ...held, holds: {} })),
     );
     assert.deepEqual([refusal?.kind, refusal?.axis], ["affordance", "prop"], "the adjacent loose ball is refused");
@@ -656,7 +657,7 @@ describe("sport court stage catch template plan", () => {
     const hold = plan.holds[0]!;
     assert.ok(nclose(hold.start * plan.end + receiverOffset, filmContact, 1e-9) && hold.caught?.launch === launch && hold.caught.matches(frame(filmContact)), "custody starts at the original launch's interception");
 
-    const late = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const late = captureRefusal(isHumanMotionAbort, () =>
       Court.stageCatch({ ...context, offset: 4.51 }),
     );
     assert.deepEqual([late?.kind, late?.axis], ["parameter", "intercept"], "insufficient lead before contact");
@@ -913,7 +914,7 @@ describe("sport defender facing placement", () => {
           .sync({ of: "clock", event: "receipt", align: "arrive" }).node,
       });
       const slide: IAutoMovieMotionHumanSegment = placed.segments(SUBJECT)[1]!;
-      assert.ok(nclose(placed.time({ of: "slide", event: "arrive" }), arrival, 1e-6) &&
+      assert.ok(nclose(requireHumanValidation(placed.time({ of: "slide", event: "arrive" })), arrival, 1e-6) &&
           nclose(slide.end, arrival, 1e-6), "the fitted walk arrives on the cue");
       checkJoin(placed, slide.entryTime);
       starts.push(slide.entryTime);
@@ -990,7 +991,7 @@ describe("sport defender facing placement", () => {
     );
     const [, set, recovery] = legal.segments(SUBJECT);
     assert.ok(set && recovery, "standing and recovery both play");
-    const plant: number = legal.time({ of: "approach", event: "lastFootfall" });
+    const plant: number = requireHumanValidation(legal.time({ of: "approach", event: "lastFootfall" }));
     const feet = set.context.entry.feet;
     assert.ok(nclose(set.entryTime, plant, 1e-9) && (feet.left.planted || feet.right.planted), "the named cut happens at the real plant");
     checkJoin(legal, plant);
@@ -1234,7 +1235,7 @@ describe("sport stock court deflection", () => {
       assert.throws(
         () => Court.stageCatch({ ...context, params: catchParams }),
         (error) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "reach" &&
           error.axis === "partner" &&
           error.value === catchParams.partner &&
@@ -1321,13 +1322,13 @@ describe("sport court high hand contest plan", () => {
         Court.highHandContest(motionActionContext(body, { manner: { pace: 0 } }));
       } catch (error) {
         if (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "manner.pace"
         )
           throw error;
       }
-    }, AutoMovieMotionHumanRefusal, "zero pace is inadmissible");
+    }, isHumanMotionAbort, "zero pace is inadmissible");
   });
 });
 
@@ -1434,7 +1435,7 @@ describe("sport court dribble", () => {
       assert.throws(
         () => Court.dribble(motionActionContext(body, { ...params, ...change }, held)),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
         axis,
@@ -1448,7 +1449,7 @@ describe("sport court dribble", () => {
           }),
         ),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "hand",
       "a two-handed hold",

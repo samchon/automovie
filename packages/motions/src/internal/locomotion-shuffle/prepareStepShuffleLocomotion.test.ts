@@ -5,8 +5,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepShuffleLocomotion } from "./prepareStepShuffleLocomotion";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareStepShuffleLocomotion", () => {
   test("plans non-crossing lateral shuffle steps led by the nearer foot and refuses forward, crossing, or rotated requests", async () => {
@@ -43,7 +43,7 @@ describe("prepareStepShuffleLocomotion", () => {
           lead: "right",
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "lead",
+        isHumanMotionAbort(err) && err.axis === "lead",
     );
 
     // Forward travel along +Z is not a pure lateral shuffle -> refused.
@@ -54,7 +54,7 @@ describe("prepareStepShuffleLocomotion", () => {
           path: [{ x: midX, y: 0, z: midZ + 0.5 }],
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "path",
+        isHumanMotionAbort(err) && err.axis === "path",
     );
   });
 });

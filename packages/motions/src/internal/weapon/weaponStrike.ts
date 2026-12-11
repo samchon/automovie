@@ -29,7 +29,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
@@ -49,6 +48,7 @@ import { headed } from "./headed";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
 import { weaponOffer } from "./weaponOffer";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strike: the limb's effector driven onto the target at speed and back,
@@ -62,7 +62,7 @@ export function weaponStrike<Instant extends string>(
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.time(props.end);
   if (time <= start || end <= time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "start",
       value: `${props.start} ${props.time} ${props.end}`,
@@ -72,7 +72,7 @@ export function weaponStrike<Instant extends string>(
   if (props.effector?.type === "head")
     return headed(context, props, props.effector, start, time, end);
   if (props.limb === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "limb",
       value: null,
@@ -84,7 +84,7 @@ export function weaponStrike<Instant extends string>(
       fix: "name the striking limb, or strike with the head",
     });
   if (props.peak === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "peak",
       value: null,
@@ -99,7 +99,7 @@ export function weaponStrike<Instant extends string>(
   const effector: IAutoMovieMotionHumanEffector =
     props.effector ?? (leg ? { type: "foot", side } : { type: "hand", side });
   if (!carries(leg, side, effector))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector",
       value: effector.type,
@@ -113,7 +113,7 @@ export function weaponStrike<Instant extends string>(
       fix: `name a surface of the ${limb}`,
     });
   if (props.outcome.type === "stop" && effector.type === "held")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector",
       value: effector.type,
@@ -123,7 +123,7 @@ export function weaponStrike<Instant extends string>(
     });
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
   if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "through",
       value: `${through.x} ${through.y} ${through.z}`,
@@ -132,7 +132,7 @@ export function weaponStrike<Instant extends string>(
     });
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome.share",
       value: outcome.share,
@@ -141,7 +141,7 @@ export function weaponStrike<Instant extends string>(
       fix: "show part of the delivery, such as 0.4",
     });
   if (outcome.type === "miss" && outcome.clearance <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome.clearance",
       value: outcome.clearance,
@@ -163,7 +163,7 @@ export function weaponStrike<Instant extends string>(
       : undefined;
   const impact: number = props.impact ?? (landed!.value as number);
   if (impact <= 0 || impact > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "impact",
       value: impact,
@@ -229,7 +229,7 @@ export function weaponStrike<Instant extends string>(
     readHumanReachDistalShare(effector) === undefined &&
     measured.distance > segments + AutoMovieEngineFilmTolerance.REFINEMENT
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: measured.distance,
@@ -278,7 +278,7 @@ export function weaponStrike<Instant extends string>(
     time +
     (1 - contact) * ((1.875 * follow(nominal)) / (nominal * rest));
   if (followed >= end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: props.end,

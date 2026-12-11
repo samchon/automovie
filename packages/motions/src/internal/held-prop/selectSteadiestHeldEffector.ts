@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchUpright } from "../touch-placement/prepareHumanTouchUpright";
@@ -18,6 +17,7 @@ import { prepareHumanTouchUprightTilt } from "../touch-placement/prepareHumanTou
 import { HUMAN_HELD_PROP_LEVEL } from "./HUMAN_HELD_PROP_LEVEL";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The effector of a held prop on the side its arm holds best: for an upright
@@ -116,7 +116,7 @@ export function selectSteadiestHeldEffector(
   // elbow low (Murphy, Willen and Sunnerhagen 2011), and a drink over a
   // walk was refused at 13.5 degrees by the level a toast keeps.
   if (!leans && least > HUMAN_HELD_PROP_LEVEL)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: least,

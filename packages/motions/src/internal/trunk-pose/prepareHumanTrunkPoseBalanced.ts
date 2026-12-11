@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_REACH } from "../balance-authoring/HUMAN_BALANCE_REACH";
 import { prepareHumanBalanceMargin } from "../balance-reading/prepareHumanBalanceMargin";
 import { prepareHumanBalanceOffset } from "../balance-reading/prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The hips' backward shift along the heading that puts the centre of mass of
@@ -52,7 +52,7 @@ export function prepareHumanTrunkPoseBalanced(
     const margin: number = marginOf(held);
     if (back !== 0 && margin <= 0) {
       const ahead: number = offsetOf(held);
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "balance",
         value: Number(ahead.toFixed(4)),

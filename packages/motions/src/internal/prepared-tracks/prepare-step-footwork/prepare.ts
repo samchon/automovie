@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
@@ -36,6 +35,7 @@ import type { ReadVector as PrepareStepFootworkReadVector } from "./ReadVector";
 import { goal as prepareStepFootworkGoal } from "./goal";
 import { prepareVector as prepareStepFootworkPrepareVector } from "./prepareVector";
 import { vectorKeys as prepareStepFootworkVectorKeys } from "./vectorKeys";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Encode the authored floor posture in root and leg tracks. Admit the stop
@@ -216,13 +216,13 @@ export function prepare(
   return part;
 
   function rethrowReach(error: unknown): never {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
       throw error;
     return refuseReach(error.reason);
   }
 
   function refuseReach(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis,
       value,

@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The solved elbow beside the `hang` preset on a set of bodies, as text: one
@@ -75,7 +75,7 @@ export function humanResolveSwivel(
     } catch (error) {
       // The solver refuses a wrist it cannot reach; anything else is a
       // defect and propagates.
-      if (error instanceof AutoMovieMotionHumanRefusal) return "out of reach";
+      if (isHumanMotionAbort(error)) return "out of reach";
       throw error;
     }
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(

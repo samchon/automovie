@@ -99,7 +99,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param context The performer, entry and variation streams.
    * @param props The target, field, cue, recruitment and timing.
    * @returns The phases and the variation reads used to time them.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` outside the
+   * @throws {Error} `parameter` on `yaw` outside the
    *   uncued field, or on `duration` for a nonpositive authored duration.
    */
   export function orienting(
@@ -132,7 +132,7 @@ export namespace AutoMovieMotionHumanLook {
    * @returns The reader, at `t` seconds of the action and on the posture the
    *   shift starts from, the entry's when absent: the direction, degrees, and
    *   the parts' turn times, seconds.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFrame.prepareAt`
+   * @throws {Error} As `AutoMovieMotionHumanFrame.prepareAt`
    *   refuses the target (fix: name a target the act can read).
    */
   export function prepareMeasure(
@@ -201,7 +201,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The phases, the window, the target, the recruit, the tracking,
    *   the reaction delay and the hanging arms.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases' influence
+   * @throws {Error} `parameter`, as the phases' influence
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
@@ -243,7 +243,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param context The occurrence's proficiency and variation streams.
    * @param props The phases, the window and the roll.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases' influence
+   * @throws {Error} `parameter`, as the phases' influence
    *   refuses its window: on `to` when it does not follow `from`, on `rise` or
    *   `fall` when the ramps exceed the window, on `peak` outside 0 to 1 (fix:
    *   close the window after it opens, with ramps that fit and a peak from 0 to
@@ -292,7 +292,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The phases, the window, the effector and its axis, the
    *   chain's root, the target, the tracking and the reaction delay.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `root` when the
+   * @throws {Error} `parameter` on `root` when the
    *   carrying bone does not descend from it (fix: name the carrying bone or
    *   one of its ancestors); `affordance` on `effector.prop` when no hand holds
    *   the prop as the act begins, and on `effector.site` for a site the prop
@@ -335,7 +335,7 @@ export namespace AutoMovieMotionHumanLook {
    * @param props The participant, the turns, each turn's partner, the stream,
    *   the eye height and whether the last glance releases.
    * @returns The gaze layers, in time order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns.start` below
+   * @throws {Error} `parameter` on `turns.start` below
    *   zero, `turns.end` outside the finite seconds after the turn's start, or
    *   `turns.anchor` for an empty or repeated anchor.
    */
@@ -354,7 +354,7 @@ export namespace AutoMovieMotionHumanLook {
    *
    * @param props The participant, group roster, ordered spans, stream and eye height.
    * @returns Time-ordered gaze requests on the film clock.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` when the viewer,
+   * @throws {Error} `participant` when the viewer,
    *   speaker or addressee is outside the roster. `parameter` for an empty
    *   or repeated participant id, a self-addressed turn, a nonpositive eye
    *   height, an unordered or overlapping turn, an invalid end or anchor.
@@ -376,7 +376,7 @@ export namespace AutoMovieMotionHumanLook {
    *
    * @param props The layers and the window.
    * @returns The share, in [0, 1].
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a nonfinite `start`
+   * @throws {Error} `parameter` on a nonfinite `start`
    *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {

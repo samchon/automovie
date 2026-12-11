@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
@@ -21,6 +20,7 @@ import { UP } from "../reference-frames/UP";
 import type { IGlideSlope } from "./IGlideSlope";
 import type { IGlideSlopeEdge } from "./IGlideSlopeEdge";
 import { NORMAL } from "./prepareGlideSlope-operations/NORMAL";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolve a finite, fixed ski deck at the start of the glide.
@@ -33,7 +33,7 @@ export function prepareGlideSlope(
   expected: IAutoMovieQuaternion,
 ): IGlideSlope {
   function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "slope",
       value: subject,

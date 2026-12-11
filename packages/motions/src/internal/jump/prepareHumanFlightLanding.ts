@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
@@ -31,6 +30,7 @@ import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import { prepareHumanFlightOneFootSupport } from "./prepareHumanFlightOneFootSupport";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { refuseFlightLanding } from "./refuseFlightLanding";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Read the displayed touchdown and place a level landing on its bearing feet.
@@ -45,8 +45,8 @@ export function prepareHumanFlightLanding<Instant extends string>(
   const { phases, feet, target }: IAutoMovieMotionHumanFlight.ILand<Instant> = props;
   const start: number = phases.time(props.time);
   const end: number = phases.time(props.end);
-  AutoMovieMotionHumanRefusal.Bound.within("time", start, 0, phases.end, "s");
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within("time", start, 0, phases.end, "s");
+  HumanMotionBound.within(
     "end",
     end,
     start,
@@ -70,7 +70,7 @@ export function prepareHumanFlightLanding<Instant extends string>(
       ...(props.depth === undefined ? {} : { depth: props.depth }),
     });
   }
-  AutoMovieMotionHumanRefusal.Bound.one("feet", feet, ["both"]);
+  HumanMotionBound.one("feet", feet, ["both"]);
   const { posture, speed } = flightLandingTouchdown(context, start);
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, [

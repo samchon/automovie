@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CARRIED_COUPLING_OPEN } from "./HUMAN_CARRIED_COUPLING_OPEN";
 import { HUMAN_CARRIED_COUPLING_PAIRED } from "./HUMAN_CARRIED_COUPLING_PAIRED";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The other side's carry for a second helper, refused for a carry with none.
@@ -15,7 +15,7 @@ export function paired(
   const other: IAutoMovieMotionHumanCarried.Carry | undefined =
     HUMAN_CARRIED_COUPLING_PAIRED[carry];
   if (other === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: helper,

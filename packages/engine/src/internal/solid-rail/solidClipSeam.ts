@@ -64,7 +64,7 @@ export function solidClipSeam(
     c: [number, number],
   ): [number, number, number] | null {
     const jet: IAutoMovieSolidSurface.IJet | null =
-      solidDomainJet(surface, c[0], c[1]);
+      solidDomainJet(surface, c[0], c[1]).value;
     return jet === null ? null : [jet.p[0], jet.p[1], jet.p[2]];
   }
   const p: [number, number, number] | null = read(f.surface, a);

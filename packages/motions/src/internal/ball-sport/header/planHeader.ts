@@ -16,8 +16,9 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { UPRIGHT } from "../kick-ball/UPRIGHT";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a football header: the forehead is driven through the back of the
@@ -36,7 +37,7 @@ export function planHeader(
 ): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanHeader.IParams = context.params;
   for (const axis of ["impact", "recovery"] as const)
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       axis,
       p[axis],
       0,
@@ -45,7 +46,7 @@ export function planHeader(
       "minimum",
     );
   if (p.speed !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "speed",
       p.speed,
       0,
@@ -54,7 +55,7 @@ export function planHeader(
       "minimum",
     );
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -70,7 +71,7 @@ export function planHeader(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
@@ -127,7 +128,7 @@ export function planHeader(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: p.target,

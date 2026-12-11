@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
 import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
@@ -26,6 +25,7 @@ import { admitMaterialContact } from "./solve-human-performance-soft/admitMateri
 import { admitMaterialParticle } from "./solve-human-performance-soft/admitMaterialParticle";
 import { nearest } from "./solve-human-performance-soft/nearest";
 import { prepareSettlement } from "./solve-human-performance-soft/prepareSettlement";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve a soft prop over the placed performance: what the performance prepares
@@ -70,7 +70,7 @@ export function solveHumanPerformanceSoft(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
         g.end >= g.start,
     );
-  const handoff: ReturnType<typeof prepareHumanPerformanceCuffHandoff> | undefined =
+  const transfer =
     "lattice" in seed || seed.cuffHandoff === undefined
       ? undefined
       : prepareHumanPerformanceCuffHandoff(
@@ -81,6 +81,8 @@ export function solveHumanPerformanceSoft(
           rims,
           windows,
         );
+  if (transfer?.success === false) state.diagnostics?.push(...transfer.errors);
+  const handoff = transfer?.value ?? undefined;
 
   // The displayed bones of every person the domain or a grip names, read
   // before integrating (`prepareHumanSoftBoundaryBones`).
@@ -119,7 +121,7 @@ export function solveHumanPerformanceSoft(
         admitMaterialParticle(chosen, particles, first, reserved);
         admitMaterialContact(chosen, settlement.at(k), hand);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         const person: IAutoMovieMotionHumanSegment.IPerson =
           readHumanPerformancePerson(state, window.subject);
         const segment: IAutoMovieMotionHumanSegment | undefined =

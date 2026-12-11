@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("retains an admitted curve and carries only the diagnostics a caller can repair", () => {
   const curve = Object.freeze({ read: (seconds: number): number => seconds });
@@ -28,7 +28,7 @@ test("retains an admitted curve and carries only the diagnostics a caller can re
         }],
       }),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "keys[1].velocity");
       assert.equal(error.value, -3);

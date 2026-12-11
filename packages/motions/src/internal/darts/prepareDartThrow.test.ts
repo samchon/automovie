@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanDarts } from "../../sport/AutoMovieMotionHumanDarts";
 import { prepareDartThrow } from "./prepareDartThrow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function dartParams(): AutoMovieMotionHumanDarts.IThrow {
   return {
@@ -87,7 +87,7 @@ describe("prepareDartThrow", () => {
           motionActionContext<AutoMovieMotionHumanDarts.IThrow>(body, dartParams()),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "dart",
+        isHumanMotionAbort(error) && error.axis === "dart",
     );
     assert.throws(
       () =>
@@ -98,7 +98,7 @@ describe("prepareDartThrow", () => {
           }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
+        isHumanMotionAbort(error) && error.kind === "base",
     );
   });
 });

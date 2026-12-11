@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { planHumanGait } from "../gait-admission/planHumanGait";
@@ -41,6 +40,7 @@ import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOv
 import { humanTravelLeafWalkPlanTurned as turned } from "./humanTravelLeafWalkPlanTurned";
 import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";
 import { humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The walk that keeps the take's stance in the leaf's frame, on the act's
@@ -261,7 +261,7 @@ export function humanTravelLeafWalkPlan(
     if (asked > fastest) {
       const followed: number = Math.abs(readings[i - 1]!.turn);
       const lost: number = Math.abs(readings[i]!.turn);
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "handle",
         value: lost,

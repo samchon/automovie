@@ -17,12 +17,12 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareStand } from "../locomotion/prepareStand";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
 import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -64,7 +64,7 @@ export function humanTravelLeafOpenDoor(
   const side: AutoMovieHumanSide = p.hand ?? "right";
   const door: IAutoMovieMotionHumanPropReader = context.prop(p.door);
   if (door.prop.points[p.handle] === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "handle",
       value: p.handle,
@@ -110,7 +110,7 @@ export function humanTravelLeafOpenDoor(
       ],
     });
   if (!(phases.time("held") < p.duration))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "duration",
       value: p.duration,

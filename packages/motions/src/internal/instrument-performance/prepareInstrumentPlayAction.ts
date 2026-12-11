@@ -14,11 +14,12 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
 import { prepareHumanHandVoice } from "../prepared-tracks/prepareHumanHandVoice";
 import { prepareSupportedInstrument } from "./prepareSupportedInstrument";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Voice the notes and reserve the performing hands and optional pedal across the passage. */
 export function prepareInstrumentPlayAction(
@@ -28,7 +29,7 @@ export function prepareInstrumentPlayAction(
   const score: ReturnType<typeof measure> = measure(context, context.params);
   const voiced: IAutoMovieMotionHumanHandVoiced = score.result;
   if (support !== undefined && instrument.type !== "fretted")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "support", value: support,
       reason: "a lap or strap supports a fretted instrument",
       fix: "stage the other instrument independently",
@@ -92,7 +93,7 @@ export function prepareInstrumentPlayAction(
       },
     ],
   });
-  AutoMovieMotionHumanRefusal.Bound.above(
+  HumanMotionBound.above(
     "duration",
     phases.end,
     phases.time("recover"),

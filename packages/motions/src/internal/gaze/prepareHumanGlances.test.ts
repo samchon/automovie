@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planGlances } from "./planGlances";
 import { prepareHumanGlances } from "./prepareHumanGlances";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("human-glances"));
 const props = (start: number) => ({
@@ -22,6 +22,6 @@ test("plans the glances of turns that start on the film", () => {
 test("refuses a turn that starts before the film on its start", () => {
   assert.throws(
     () => prepareHumanGlances(props(-0.5)),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "turns.start",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "turns.start",
   );
 });

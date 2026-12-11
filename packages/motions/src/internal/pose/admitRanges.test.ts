@@ -4,9 +4,9 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitRanges } from "./admitRanges";
 import { prepareViaPoints } from "./prepareViaPoints";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("admits a joint at its range end and reports the key outside its override", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -28,7 +28,7 @@ test("admits a joint at its range end and reports the key outside its override",
   assert.throws(
     () => admitRanges(limited, times, path(18), ["head"], keyed),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "keys[1].posture");
       assert.equal(error.value, "closing");

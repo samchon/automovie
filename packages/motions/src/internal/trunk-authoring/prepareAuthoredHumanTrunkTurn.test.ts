@@ -12,9 +12,9 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
 import { prepareAuthoredHumanTrunkTurn } from "./prepareAuthoredHumanTrunkTurn";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareAuthoredHumanTrunkTurn", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -55,8 +55,8 @@ describe("prepareAuthoredHumanTrunkTurn", async () => {
     const room = prepareHumanTrunkPoseTwistRoom(body, { lumbar: 0.4, thoracic: 0.6, cervical: 0 });
     for (const sign of [1, -1]) {
       const total: number = room(context.entry.posture, sign);
-      assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => turn(sign * 0.95 * total)), null);
-      const error = captureRefusal(AutoMovieMotionHumanRefusal, () => turn(sign * 1.05 * total));
+      assert.equal(captureRefusal(isHumanMotionAbort, () => turn(sign * 0.95 * total)), null);
+      const error = captureRefusal(isHumanMotionAbort, () => turn(sign * 1.05 * total));
       assert.ok(error !== null && error.kind === "parameter" && error.axis === "by.degrees");
       assert.ok(error.feasible?.kind === "range");
       const bound: number = sign > 0 ? error.feasible.maximum! : -error.feasible.minimum!;

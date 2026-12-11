@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { RADIANS } from "../../angle-units/RADIANS";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { LEFT } from "../../reference-frames/LEFT";
@@ -23,6 +22,7 @@ import { angle } from "./prepareFixedSeatGripReach-operations/angle";
 import { clavicleCone } from "./prepareFixedSeatGripReach-operations/clavicleCone";
 import { restTurn } from "./prepareFixedSeatGripReach-operations/restTurn";
 import { trunkTurn } from "./prepareFixedSeatGripReach-operations/trunkTurn";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Exclude two wrist goals only when the same grounded pelvis and thorax cannot
@@ -242,7 +242,7 @@ export function prepareFixedSeatGripReach(
       minimum = prepareProjected(actual)(midpoint, halfSplit);
     }
     if (minimum > arm)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "hands",
         value: minimum,

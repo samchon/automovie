@@ -5,8 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Instant } from "./Instant";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The carry's phases inside its seconds: the lift (`take` when unstated), the
@@ -17,26 +18,26 @@ export function timed(
   params: { hold?: number } & IAutoMovieMotionHumanCarriedLift.IParams,
   take: number,
 ): IAutoMovieMotionHumanPhases<Instant> {
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "hold",
     params.hold ?? 2,
     0,
     "s",
   );
-  const lift: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const lift: number = HumanMotionBound.least(
     "lift",
     params.lift ?? take,
     0,
     "s",
   );
-  const setDown: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const setDown: number = HumanMotionBound.least(
     "setDown",
     params.setDown ?? 0,
     0,
     "s",
   );
   if (lift + setDown >= duration)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "lift",
       value: lift,

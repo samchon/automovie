@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { entrainedTiming } from "./entrainedTiming";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("entrainedTiming", () => {
   // A partner opening at 2 s: three steps of 0.5, 0.52 and 0.49 s, each
@@ -30,7 +30,7 @@ describe("entrainedTiming", () => {
   test("refuses on entrain a partner of another step count or whose feet do not land before the next lifts", () => {
     assert.throws(
       () => entrainedTiming(prepareHumanPart({ events }), 4),
-      (refusal: unknown) => refusal instanceof AutoMovieMotionHumanRefusal &&
+      (refusal: unknown) => isHumanMotionAbort(refusal) &&
         refusal.axis === "entrain" && refusal.value === 3,
     );
     assert.throws(() => entrainedTiming(
@@ -40,7 +40,7 @@ describe("entrainedTiming", () => {
         ),
       }),
       3,
-    ), (refusal: unknown) => refusal instanceof AutoMovieMotionHumanRefusal &&
+    ), (refusal: unknown) => isHumanMotionAbort(refusal) &&
       refusal.axis === "entrain" && refusal.kind === "parameter",
     );
   });

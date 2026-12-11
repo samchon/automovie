@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
 import { plan as stepOverPlan } from "../../body-kinematics/step-over/plan";
@@ -12,6 +11,7 @@ import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareTracks as prepareStepOverPrepareTracks } from "./prepareTracks";
 import { readObstacle as prepareStepOverReadObstacle } from "./readObstacle";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the authored crossing from the existing obstacle and swing laws. */
 export function prepare<Instant extends string>(
@@ -24,7 +24,7 @@ export function prepare<Instant extends string>(
   const end: number = phases.time(times.trailContact);
   if (start < 0 || leadLand <= start || trailLift < leadLand ||
     end <= trailLift || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: end,
@@ -33,7 +33,7 @@ export function prepare<Instant extends string>(
     });
   if (context.entry.base.kind !== "standing" ||
     !context.entry.feet.left.planted || !context.entry.feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,

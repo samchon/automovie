@@ -17,12 +17,12 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAuthoredHumanTrunkBow } from "./prepareAuthoredHumanTrunkBow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareAuthoredHumanTrunkBow", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -92,7 +92,7 @@ describe("prepareAuthoredHumanTrunkBow", async () => {
             angle: invalid,
           }),
         (err: unknown): boolean =>
-          err instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(err) &&
           err.axis === "angle" &&
           err.value === invalid,
       );
@@ -106,7 +106,7 @@ describe("prepareAuthoredHumanTrunkBow", async () => {
           angle: 175,
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "angle" &&
         err.feasible?.kind === "range" &&
         err.feasible.maximum !== null &&

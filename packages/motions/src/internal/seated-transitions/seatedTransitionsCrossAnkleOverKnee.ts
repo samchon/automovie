@@ -13,9 +13,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ANKLE_CROSS_ACCEPTS } from "./ANKLE_CROSS_ACCEPTS";
 import { ANKLE_CROSS_CUTS } from "./ANKLE_CROSS_CUTS";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Rest one ankle across the other knee and return it to the floor.
@@ -28,7 +28,7 @@ export function seatedTransitionsCrossAnkleOverKnee(
     context.params.side,
   );
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "seconds",
     context.params.hold ?? 1,
     0,

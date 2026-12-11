@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { DigitAngles } from "./DigitAngles";
 import { digitTravel } from "./digitTravel";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The instant an aperture peaks: the digits open from their entry angles to
@@ -41,7 +41,7 @@ export function aperturePeak(
   const earliest: number = approach.start + openingTravel * rate;
   const latest: number = closed - closingTravel * rate;
   if (earliest > latest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: closed,

@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanForceExchangeEntry";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region
@@ -27,7 +27,7 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,

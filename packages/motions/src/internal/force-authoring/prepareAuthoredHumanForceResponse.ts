@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
@@ -14,6 +13,7 @@ import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A pulled body's answer to the sustained forces on it. */
 export function prepareAuthoredHumanForceResponse<Instant extends string>(
@@ -32,7 +32,7 @@ export function prepareAuthoredHumanForceResponse<Instant extends string>(
       ? Math.min(answered.braced, end - start)
       : answered.broken;
   if (start + decisive > end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: props.end,

@@ -15,19 +15,18 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanRefusal,
   IAutoMoviePhysicalShapeBox,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../index";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { prepareSolveHumanPinch } from "./prepareSolveHumanPinch";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /* Check opposition against the x faces and return the displayed pads. */
 function onFaces(
@@ -159,11 +158,11 @@ function mirror(v: IAutoMovieVector3): IAutoMovieVector3 {
 function refusal(
   run: () => unknown,
 ): Pick<
-  IAutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
   "kind" | "axis" | "value" | "feasible" | "reason" | "fix"
 > | null {
-  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
+  const refused: HumanMotionAbort | null = captureRefusal(
+    isHumanMotionAbort,
     run,
   );
   if (refused === null) return null;

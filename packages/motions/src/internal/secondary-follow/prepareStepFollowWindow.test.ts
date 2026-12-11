@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IFollowWindow } from "./IFollowWindow";
 import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Follow `b`'s steps placed as `walk`, 0.2 s behind, over 1 s. */
 const WINDOW: IFollowWindow = {
@@ -31,7 +31,7 @@ function refuses(
   reason?: string,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean => {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(error.kind, "participant");
     assert.equal(error.axis, axis);
     assert.equal(error.value, value);

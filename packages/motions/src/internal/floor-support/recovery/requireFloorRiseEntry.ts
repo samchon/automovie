@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Admit floor stances, including a seat bearing on the floor plane. */
 export function requireFloorRiseEntry(
@@ -18,7 +18,7 @@ export function requireFloorRiseEntry(
     ))
   )
     return kind;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "base",
     value: kind,

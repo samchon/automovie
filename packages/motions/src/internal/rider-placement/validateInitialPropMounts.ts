@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Admit a forest of initial rigid prop mounts before reading their frames.
@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  */
 export function validateInitialPropMounts(
   props: readonly IAutoMovieMotionHumanProp[],
-  record?: (error: AutoMovieMotionHumanRefusal) => void,
+  record?: (error: HumanMotionAbort) => void,
 ): readonly IAutoMovieMotionHumanProp[] {
   if (!props.some(({ mounted }): boolean => mounted !== undefined)) return props;
   const index: Map<string, number> = new Map(
@@ -27,7 +27,7 @@ export function validateInitialPropMounts(
     if (mounted === undefined) return -1;
     const parent: number | undefined = index.get(mounted.prop);
     if (parent !== undefined) return parent;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       structural: true,
       kind: "participant",
       axis: `props.${subject}.mounted.prop`,
@@ -44,7 +44,7 @@ export function validateInitialPropMounts(
     while (place >= 0 && traced[place] !== 2) {
       const prop: IAutoMovieMotionHumanProp = props[place]!;
       if (traced[place] === 1)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           structural: true,
           kind: "parameter",
           axis: `props.${prop.subject}.mounted`,
@@ -68,7 +68,7 @@ export function validateInitialPropMounts(
       admit(prop, mount, props[parents[i]!]!);
       return prop;
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || record === undefined)
+      if (!(isHumanMotionAbort(error)) || record === undefined)
         throw error;
       record(error);
       const { mounted: omitted, ...placed } = prop;
@@ -88,7 +88,7 @@ export function validateInitialPropMounts(
       prop.fixed === true ||
       prop.soft !== undefined
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: mount,
@@ -101,7 +101,7 @@ export function validateInitialPropMounts(
         (point: IAutoMovieAffordance): boolean => point.id === mount.point,
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: `${axis}.point`,
         value: mount.point,
@@ -118,7 +118,7 @@ export function validateInitialPropMounts(
       "rotation",
     );
     if (admission.items.length !== 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `${axis}.offset`,
         value: frame,

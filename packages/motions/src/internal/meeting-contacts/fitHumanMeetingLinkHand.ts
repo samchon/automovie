@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
@@ -23,6 +22,7 @@ import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack"
 import { HUMAN_MEETING_LINK_COMMAND } from "./HUMAN_MEETING_LINK_COMMAND";
 import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit and verify the wrist at the boundaries and authored interior keys. */
 export function fitHumanMeetingLinkHand(
@@ -58,7 +58,7 @@ export function fitHumanMeetingLinkHand(
         place(point),
       );
       if (distance > reach)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: hand.axis,
           value: distance,
@@ -95,9 +95,9 @@ export function fitHumanMeetingLinkHand(
       ...(context.work === undefined ? {} : { work: context.work }),
     });
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: hand.axis,
       value: error.value,
@@ -126,7 +126,7 @@ export function fitHumanMeetingLinkHand(
     )(hand.local);
     const gap: number = AutoMovieEngineVector3.distance(point, frame.position);
     if (gap > touch)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: hand.axis,
         value: gap,

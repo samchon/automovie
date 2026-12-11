@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanScene,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanSurfaceBoardRide } from "../../ground-contact/surface-motion/humanSurfaceBoardRide";
 import { admitBindings } from "./admitBindings";
 import { admitEdge } from "./admitEdge";
 import { prepareWinterPlan } from "./prepareWinterPlan";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A board ride admitted with each foot on its binding and one chosen edge on
@@ -26,7 +26,7 @@ export function snowboardRide(
     ...ride
   }: IAutoMovieMotionHumanScene.ISnowboardRide = context.params;
   if (edgeAt <= 0 || edgeAt >= ride.duration)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "edgeAt",
       value: edgeAt,

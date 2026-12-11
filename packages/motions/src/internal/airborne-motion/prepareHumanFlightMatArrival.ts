@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -35,6 +34,7 @@ import { FLIGHT_MAT_LAND_BONES } from "./FLIGHT_MAT_LAND_BONES";
 import type { IFlightMatArrival } from "./IFlightMatArrival";
 import { flightMatArrivalRefusal } from "./flightMatArrivalRefusal";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind the first finite-face arrival to its movable receiving layer. */
 export function prepareHumanFlightMatArrival(
@@ -43,8 +43,8 @@ export function prepareHumanFlightMatArrival(
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, offset }: IAutoMovieMotionHumanActionContext = context;
   const { start, through, end, clockEnd, mat, frequency, travel, land }: IFlightMatArrival = props;
-  const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-    AutoMovieMotionHumanRefusal.Bound;
+  const bound: typeof HumanMotionBound =
+    HumanMotionBound;
   bound.within("start", start, 0, clockEnd, "s");
   bound.within("through", through, start, clockEnd, "s", "both");
   bound.within("end", end, through, clockEnd, "s", "minimum");

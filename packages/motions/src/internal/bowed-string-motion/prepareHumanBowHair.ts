@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare the timed bow course from the string and bow geometry.
@@ -41,7 +41,7 @@ export function prepareHumanBowHair(
     kinds: ["bar"],
     axis: "string",
   });
-  const length: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const length: number = HumanMotionBound.above(
     "string.length",
     bar.length ?? 0,
     0,
@@ -53,37 +53,37 @@ export function prepareHumanBowHair(
   const tip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", entity: bow, site: "hairTip" },
   })(0).position;
-  const hair: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const hair: number = HumanMotionBound.above(
     "bow.hairLength",
     AutoMovieEngineVector3.distance(frog, tip),
     0,
     "m",
   );
-  const at: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const at: number = HumanMotionBound.within(
     "sounding",
     sounding,
     -0.5,
     0.5,
     "",
   );
-  const from: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const from: number = HumanMotionBound.within(
     "travel.from",
     travel[0],
     0,
     1,
     "",
   );
-  const to: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const to: number = HumanMotionBound.within(
     "travel.to",
     travel[1],
     0,
     1,
     "",
   );
-  AutoMovieMotionHumanRefusal.Bound.above("travel", Math.abs(to - from), 0, "");
+  HumanMotionBound.above("travel", Math.abs(to - from), 0, "");
   const lift: IAutoMovieVector3 = {
     x: 0,
-    y: AutoMovieMotionHumanRefusal.Bound.above("clearance", clearance, 0, "m"),
+    y: HumanMotionBound.above("clearance", clearance, 0, "m"),
     z: 0,
   };
   const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(

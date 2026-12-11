@@ -15,23 +15,24 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { COAT_PARTNER_SETTLE } from "../wardrobe/COAT_PARTNER_SETTLE";
 import { wardrobeCollar } from "../wardrobe/wardrobeCollar";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
   if (params.partner === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "partner",
       value: params.partner,
       reason: "a performer puts on its own jacket with wardrobe",
       fix: "name another performer as the partner",
     });
-  AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
+  HumanMotionBound.above("hold", params.hold, 0, "s");
   const side: AutoMovieHumanSide =
     params.hand ??
     (context.entry.holds.right === params.prop ? "right" : "left");
@@ -44,7 +45,7 @@ export function coatPartner(
           point.id === "wear" && point.kind === "socket",
       ) !== true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "opening",
       value: "wear",

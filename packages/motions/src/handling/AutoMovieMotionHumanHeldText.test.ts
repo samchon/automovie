@@ -22,13 +22,13 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { prepareHumanFrame } from "../internal/reference-frames/prepareHumanFrame";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A free thumb types two keys while the other hand moves the stock phone.
@@ -137,7 +137,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
       position: { x: display.width!, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(),
     } } }, "taps[0].key"],
   ] as const) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFingerActs.text({ ...context, params: { ...params, taps: [tap, first] } }),
     );
     assert.equal(refusal?.axis, axis);

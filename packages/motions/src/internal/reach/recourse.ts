@@ -21,7 +21,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
@@ -44,6 +43,7 @@ import { pointsOf } from "./pointsOf";
 import { prepareRising } from "./prepareRising";
 import { prepareTurning } from "./prepareTurning";
 import { withParts } from "./withParts";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The recourse of every goal, trace and between-stroke stage beyond the arm's
@@ -80,7 +80,7 @@ export function recourse(
       ? (trajectory.end ?? props.phases.end)
       : props.phases.time(props.upright);
   if (props.upright !== undefined && upright < trajectory.relax)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "upright",
       value: props.upright,
@@ -179,7 +179,7 @@ export function recourse(
             missed = true;
             if (leanable) break;
             const k: number = index % trace.count;
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "reach",
               axis: `stages[${trace.index}].path.points[${k}]`,
               value: distance,
@@ -413,7 +413,7 @@ export function recourse(
             };
           }
         }
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: `stages[${i}].stroke.${worst.axis}.target`,
           value: worst.distance,
@@ -608,7 +608,7 @@ export function recourse(
         }
       }
       const attitude: boolean = fixed !== undefined && distance <= reach;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `stages[${i}].goal.target`,
         value: attitude ? undefined : distance,

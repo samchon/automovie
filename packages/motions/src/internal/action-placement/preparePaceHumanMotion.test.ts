@@ -1,3 +1,4 @@
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -6,10 +7,10 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("preparePaceHumanMotion", () => {
   /**
@@ -19,7 +20,7 @@ describe("preparePaceHumanMotion", () => {
    */
   async function pace(
     had: (tempo: number) => number,
-  ): Promise<{ tempos: number[]; outcome: number | AutoMovieMotionHumanRefusal }> {
+  ): Promise<IPaceTrial> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tempos: number[] = [];
     const paced = preparePaceHumanMotion(
@@ -27,7 +28,7 @@ describe("preparePaceHumanMotion", () => {
         const tempo: number = context.tempo ?? 1;
         tempos.push(tempo);
         if (had(tempo) >= 0.6 - 1e-12) return tempo;
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "duration",
           value: had(tempo),
@@ -40,7 +41,7 @@ describe("preparePaceHumanMotion", () => {
     try {
       return { tempos, outcome: paced(motionActionContext(body, {})).motion };
     } catch (error: unknown) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal, "a refusal");
+      assert.ok(isHumanMotionAbort(error), "a refusal");
       return { tempos, outcome: error };
     }
   }
@@ -74,7 +75,7 @@ describe("preparePaceHumanMotion", () => {
     const { tempos, outcome } = await pace((): number => 0.4);
     assert.ok(stepped(tempos, [1, 1.5, 2.25]), `two replans by the factor: ${tempos}`);
     assert.ok(
-      outcome instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(outcome) &&
         outcome.kind === "reach" &&
         outcome.axis === "duration" &&
         typeof outcome.value === "number" &&
@@ -93,7 +94,7 @@ describe("preparePaceHumanMotion", () => {
     const third: number = 1.5 * (0.6 / had(1.5));
     assert.ok(stepped(tempos, [1, 1.5, third]), `the factor alone at each refusal: ${tempos}`);
     assert.ok(
-      outcome instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(outcome) &&
         outcome.axis === "duration" &&
         typeof outcome.value === "number" &&
         nclose(outcome.value, third * (0.6 / had(third)), 1e-12) &&
@@ -113,13 +114,13 @@ describe("preparePaceHumanMotion", () => {
     const { tempos, outcome } = await pace(had);
     const third: number = second * (0.6 / had(second));
     assert.ok(stepped(tempos, [1, second, third]));
-    assert.ok(outcome instanceof AutoMovieMotionHumanRefusal && outcome.axis === "duration");
+    assert.ok(isHumanMotionAbort(outcome) && outcome.axis === "duration");
     assert.equal(outcome.feasible, null);
   });
 
   test("preserves a refusal from a group that cannot move its clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const error: AutoMovieMotionHumanRefusal = new AutoMovieMotionHumanRefusal({
+    const error: HumanMotionAbort = createHumanMotionAbort({
       kind: "reach",
       axis: "duration",
       value: 0.2,
@@ -130,7 +131,11 @@ describe("preparePaceHumanMotion", () => {
     let calls: number = 0;
     const prepare = preparePaceHumanMotion((context: IAutoMovieMotionHumanActionContext): never => {
       ++calls;
-      context.handover?.refuse?.("left#0", error, false);
+      const handover = context.handover;
+      if (handover === undefined || !(HUMAN_ARM_PREPARATION_ABORT in handover))
+        throw new Error("The pace attempt must own the arm-group channel.");
+      const marker = handover[HUMAN_ARM_PREPARATION_ABORT];
+      if (typeof marker === "function") marker("left#0", error, false);
       throw error;
     });
     assert.throws(() => prepare(motionActionContext(body, {})), (actual) => actual === error);
@@ -142,13 +147,13 @@ describe("preparePaceHumanMotion", () => {
     const notices: unknown[] = [];
     const prepare = preparePaceHumanMotion((context: IAutoMovieMotionHumanActionContext): number => {
       const tempo: number = context.tempo ?? 1;
-      context.notice?.({
+      context.notice?.(toHumanMotionError({
         kind: "reach", axis: "avoid.clearance", value: tempo,
         reason: "the route meets a marked obstacle",
         fix: "move the crossing behind the other route",
-      }, { filmTime: tempo, point: { x: 0, y: 0, z: tempo } });
+      }, tempo, { x: 0, y: 0, z: tempo }, "warning"));
       if (tempo === 1)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach", axis: "duration", value: 1,
           feasible: { kind: "range", minimum: 2, maximum: null, unit: "s" },
           reason: "the hand takes two seconds to reach the mark",
@@ -158,9 +163,16 @@ describe("preparePaceHumanMotion", () => {
     });
     const result = prepare({
       ...motionActionContext(body, {}),
-      notice: (finding, witness): void => { notices.push([finding.value, witness]); },
+      notice: (finding): void => { notices.push([finding.value, finding.location]); },
     });
     assert.equal(result.motion, 2);
     assert.deepEqual(notices, [[2, { filmTime: 2, point: { x: 0, y: 0, z: 2 } }]]);
   });
 });
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+
+/** Tempos examined and the final result of a pace trial. */
+interface IPaceTrial {
+  tempos: number[];
+  outcome: number | HumanMotionAbort;
+}

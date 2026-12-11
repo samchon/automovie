@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanWeaponSegments } from "../weapon-contact/humanWeaponSegments";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Offer a striking limb to the joint contact resolution over a window, and
@@ -22,7 +22,7 @@ export function weaponOffer<Instant extends string>(
   const opened: number = props.phases.time(props.start);
   const closed: number = props.phases.time(props.end);
   if (closed <= opened)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: props.end,

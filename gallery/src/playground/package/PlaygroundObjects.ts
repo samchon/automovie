@@ -137,20 +137,40 @@ export namespace PlaygroundObjects {
     const made: IAutoMovieMotionHumanProp[] = staged.map(
       ({ object, fitting, rest }): IAutoMovieMotionHumanProp => {
         if (object.soft !== undefined) {
+          const flat = (): IAutoMovieMotionHumanProp =>
+            human.prop(object.subject, rest, placement(object));
           if (
             object.worn !== undefined || object.fixed === true ||
             object.mounted !== undefined || object.sheath !== undefined ||
             object.trajectory !== undefined || object.tow !== undefined ||
             object.joints !== undefined || object.aidWalk !== undefined
-          )
-            throw new Error(`Textile ${object.subject} moves through its material anchors and grips.`);
+          ) {
+            errors.push(PlaygroundConstraintRefusal.finding(
+              object.subject, "soft", object.soft,
+              `Textile ${object.subject} moves through its material anchors and grips.`,
+              "Remove rigid placement, vehicle motion or articulation from the textile.",
+            ));
+            return flat();
+          }
           if (object.soft.staff !== undefined) {
             const staff = indexed.get(object.soft.staff);
             if (staff === undefined || staff.object.soft !== undefined ||
-                staff.object.producer !== object.producer || staff.object.kind !== object.kind)
-              throw new Error(`Textile ${object.subject} needs its placed rigid flag staff.`);
+                staff.object.producer !== object.producer || staff.object.kind !== object.kind) {
+              errors.push(PlaygroundConstraintRefusal.finding(
+                object.subject, "soft.staff", object.soft.staff,
+                `Textile ${object.subject} needs its placed rigid flag staff.`,
+                "Place a rigid copy of this flag as its named staff.",
+              ));
+              return flat();
+            }
           }
-          return human.textile(object.subject, rest, placement(object), object.soft);
+          const textile = PlaygroundConstraintRefusal.located(
+            human.textile(object.subject, rest, placement(object), object.soft), object.subject,
+          );
+          warnings.push(...(textile.warnings ?? []));
+          if (textile.success) return textile.value;
+          errors.push(...textile.errors);
+          return flat();
         }
         const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
         if (travel !== undefined && travel.gaits.length > 0)
@@ -204,10 +224,14 @@ export namespace PlaygroundObjects {
           (o: IPlaygroundComposition.IObject): boolean =>
             o.subject === object.sheath!.carrier,
         );
-        if (carrier < 0)
-          throw new Error(
-            `The blade ${object.subject} is sheathed in ${object.sheath.carrier}, which the composition does not place`,
-          );
+        if (carrier < 0) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "sheath.carrier", object.sheath.carrier,
+            `The composition does not place the carrier ${object.sheath.carrier}.`,
+            "Name the placed carrier or remove its attachment.",
+          ));
+          return;
+        }
         const staged: IAutoMovieMotionHumanSheath.IStaging =
           motions.AutoMovieMotionProp.sheathe(
             made[carrier]!,
@@ -272,16 +296,22 @@ export namespace PlaygroundObjects {
         const declared = id === undefined
           ? seats.length === 1 ? seats[0] : undefined
           : seats.find((seat) => seat.id === id);
-        if (declared !== undefined)
-          return motions.AutoMovieMotionHumanObject.prepareSeat(
+        const seat = PlaygroundConstraintRefusal.located(
+          motions.AutoMovieMotionHumanObject.prepareSeat(
             rest,
-            declared.id,
+            id,
             object.trajectory !== undefined ||
-              declared.footrests !== undefined ||
-              declared.handholds !== undefined
+              declared?.footrests !== undefined ||
+              declared?.handholds !== undefined
               ? subject
               : undefined,
-          )(placed);
+          ),
+          subject,
+        );
+        warnings.push(...(seat.warnings ?? []));
+        if (seat.success) return seat.value(placed);
+        errors.push(...seat.errors.map((finding) => ({ ...finding, path })));
+        return undefined;
       }
       const finding: IAutoMovieConstraintError = PlaygroundConstraintRefusal.finding(
         subject, path, id,

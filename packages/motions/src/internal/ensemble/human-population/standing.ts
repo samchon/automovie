@@ -6,13 +6,13 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareFindEnteredHumanSegment } from "../../action-placement/prepareFindEnteredHumanSegment";
 import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
 import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import type { IPerformance as IHumanPopulationPerformance } from "./IPerformance";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Hold the displayed pose at the chosen stand's `settled` event. Every phase
@@ -28,7 +28,7 @@ import type { ISegment as IHumanPopulationSegment } from "./ISegment";
  * @param samples Positive integral phase count below 2^32, matching other
  * takes baked with this one.
  * @returns A held `stand` take.
- * @throws {AutoMovieMotionHumanRefusal} When the selected action has no settled stand on
+ * @throws {Error} When the selected action has no settled stand on
  * ground within its placed span or the sample count is invalid.
  */
 export function standing(
@@ -38,7 +38,7 @@ export function standing(
   samples: number,
 ): IAutoMovieMotionHumanPopulation.ICycle {
   if (!Number.isInteger(samples) || samples <= 0 || samples >= 2 ** 32)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       performer: template,
       axis: "samples",
@@ -76,7 +76,7 @@ export function standing(
         contact.support.kind !== "ground",
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       performer: template,
       axis: "standing",

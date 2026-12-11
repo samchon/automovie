@@ -18,8 +18,8 @@ import { stagedHangHoldName } from "../internal/suspension-exercise/stagedHangHo
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A bar routine keeps two held sites and times whole cycles after its draw.
@@ -91,6 +91,6 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
   ]);
   assert.throws(
     () => AutoMovieMotionHumanGymnastics.barSwing({ ...context, params: { ...params, count: 0.5 } }),
-    (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "count",
+    (error: unknown) => isHumanMotionAbort(error) && error.axis === "count",
   );
 });

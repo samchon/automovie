@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
 import type { HumanFrameAt } from "./HumanFrameAt";
 import type { IEntityBinding } from "./IEntityBinding";
@@ -19,6 +18,7 @@ import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Orient a frame toward its target with the roll guide projected across the aim. */
 export function prepareAimedFrameTarget(
@@ -49,7 +49,7 @@ export function prepareAimedFrameTarget(
         point,
       );
       if (AutoMovieEngineVector3.length(direction) === 0)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "target.toward",
           value: target.toward,
@@ -64,7 +64,7 @@ export function prepareAimedFrameTarget(
       );
       const projected: IAutoMovieVector3 = squareHumanFrameVector(forward, y);
       if (AutoMovieEngineVector3.length(projected) < AIM_ROLL_SINE)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "target.roll",
           value: target.roll,

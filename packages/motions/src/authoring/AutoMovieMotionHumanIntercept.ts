@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * @param context The acting performer and its prepared support beneath.
    * @param props The act's clock, launch anchor, worn glove and catching hand.
    * @returns The arm, receiving events and captured hold.
-   * @throws {AutoMovieMotionHumanRefusal} When the glove or its pocket is
+   * @throws {Error} When the glove or its pocket is
    *   unavailable, the ball misses the fitted reach or the give cannot finish.
    */
   export function takeGloved<Instant extends string>(
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanIntercept {
    *   (both when absent), the window in seconds since the action's start and
    *   the pinned second.
    * @returns The meeting.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a
+   * @throws {Error} `affordance` (axis `prop`) for a
    *   fixed, worn or self-moving prop, or one whose reader tracks no flights:
    *   intercept a thrown, kicked or struck prop in a performance that places
    *   its launches. `participant` (axis `anchor`) when the anchored action
@@ -151,7 +151,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * @param props The phases, the hands, the meeting `solve` returned and the
    *   instant the give ends (the action's end when absent).
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `until`) when the
+   * @throws {Error} `parameter` (axis `until`) when the
    *   give would end at or before the meeting: end it at an instant after the
    *   contact. `parameter` (axis `sides[i]`) when no part beneath holds that
    *   hand's goal at the meeting: give only with the hands a grip or a reach
@@ -192,7 +192,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the meeting and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a second
+   * @throws {Error} `parameter` on `at` for a second
    *   different from the meeting, on `start` or `until` for an empty approach
    *   or give, on `sides` for a missing or repeated hand, and on
    *   `stages[i].start` for a held stage at or before closure. `channel` on
@@ -242,7 +242,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * @param context The receiver's entry, placement and flight readers.
    * @param props The launch's action anchor and ball, and seconds after release.
    * @returns The fitted receiving part, its clock and the base beneath it.
-   * @throws {AutoMovieMotionHumanRefusal} For a base or hand that cannot receive,
+   * @throws {Error} For a base or hand that cannot receive,
    *   an absent or ambiguous launch, a ball without spherical flight, or a
    *   meeting that exceeds reach or falls too early to prepare.
    * @see https://github.com/samchon/automovie/issues/4464

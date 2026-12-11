@@ -1,7 +1,7 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Verify an explicit material grip at its native closure observation. */
 export function admitMaterialContact(
@@ -16,7 +16,7 @@ export function admitMaterialContact(
     positions[index + 2]! - hand.z,
   );
   if (gap > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "particle",
       value: gap,

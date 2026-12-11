@@ -2,7 +2,7 @@ import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie
 import type { IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit a shorter continuous part of the same route to the available clock. */
 export function prepareNavigationPrefix(
@@ -30,7 +30,7 @@ export function prepareNavigationPrefix(
       }
       sequence.push(to);
     }
-    return [sequence[0]!, ...sequence.slice(1)];
+    return sequence;
   }
 
   let lower: number = 0;
@@ -48,7 +48,7 @@ export function prepareNavigationPrefix(
         lower = middle;
       } else upper = middle;
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
+      if (!(isHumanMotionAbort(error)) || error.structural) throw error;
       upper = middle;
     }
   }

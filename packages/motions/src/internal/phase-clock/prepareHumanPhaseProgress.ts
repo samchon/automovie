@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Progress through a span of a scalar other than time: 0 at `from`, 1 at
@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * between. A shape driven by an angle or a distance reads it as phases read
  * a share of time, and the span may run either way.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
+ * @throws {Error} `parameter` (axis `to`) when the
  *   span's ends are equal: give the span two different ends.
  */
 export function prepareHumanPhaseProgress(
@@ -17,7 +17,7 @@ export function prepareHumanPhaseProgress(
 ): (value: number) => number {
   const { from, to } = props;
   if (to === from)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: to,

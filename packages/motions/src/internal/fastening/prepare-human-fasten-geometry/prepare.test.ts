@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IHumanFastenGeometry } from "./IHumanFastenGeometry";
 import { prepare } from "./prepare";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const HALF: number = Math.SQRT1_2;
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -176,7 +176,7 @@ function refusal(
   value: (value: unknown) => boolean,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === kind &&
     error.axis === axis &&
     value(error.value);
@@ -235,7 +235,7 @@ describe("prepare", () => {
         (error: unknown): boolean => {
           if (!refusal("parameter", "fastener.travel", (v) => v === value)(error))
             return false;
-          assert.deepStrictEqual((error as AutoMovieMotionHumanRefusal).feasible, range);
+          assert.deepStrictEqual((error as HumanMotionAbort).feasible, range);
           return true;
         },
       );

@@ -7,8 +7,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhase } from "./prepareAuthoredHumanPhase";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const HIP_SCALED: IAutoMovieMotionHumanPhasesScaled = {
   type: "scaled",
@@ -102,14 +102,14 @@ describe("prepareAuthoredHumanPhase", () => {
     assert.throws(
       (): unknown => prepareAuthoredHumanPhase(context, { approach: 1, delay: -0.25 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "spec.wait",
     );
     assert.throws(
       (): unknown => prepareAuthoredHumanPhase(context, { approach: 0 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "spec",
     );
@@ -120,7 +120,7 @@ describe("prepareAuthoredHumanPhase", () => {
           release: { ...HIP_SCALED, duration: -0.25 },
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "spec.release.duration" &&
         error.value === -0.25,

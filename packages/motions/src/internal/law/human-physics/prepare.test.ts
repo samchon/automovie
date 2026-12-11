@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepare } from "./prepare";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const EVENTS: readonly IAutoMovieMotionEvent[] = [
   { name: "ready", time: 0.4 },
@@ -78,7 +78,7 @@ describe("prepare", () => {
           { end: 2, events: EVENTS },
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "balance.to",
+        isHumanMotionAbort(err) && err.axis === "balance.to",
     );
   });
 });

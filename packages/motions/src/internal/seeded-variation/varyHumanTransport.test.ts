@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_VARIATION_FREE } from "./HUMAN_VARIATION_FREE";
 import { varyHumanTransport } from "./varyHumanTransport";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("varyHumanTransport", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {});
@@ -13,7 +13,7 @@ describe("varyHumanTransport", async () => {
     assert.throws(
       () => varyHumanTransport(context, { distance: -0.2, target: 0.1 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "distance",
+        isHumanMotionAbort(error) && error.axis === "distance",
     );
   });
 

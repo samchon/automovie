@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCentre";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a centre beyond the shift range off the support at a second.
@@ -31,7 +31,7 @@ export function prepareAdmitHumanBalanceKeep(
         centre,
       );
     if (margin < -HUMAN_BALANCE_RANGE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "by",
         value: window.by,

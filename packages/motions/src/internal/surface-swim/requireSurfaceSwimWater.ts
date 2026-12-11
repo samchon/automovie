@@ -1,9 +1,9 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the declared world water plane before admitting a base swim. */
 export function requireSurfaceSwimWater(water: number | undefined): number {
   if (water === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "water",
       value: water,

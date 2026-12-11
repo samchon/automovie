@@ -11,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { UP } from "../reference-frames/UP";
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkGround } from "./IHumanWalkGround";
 import type { IHumanWalkGroundFoot } from "./IHumanWalkGroundFoot";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the walk's sole samples and admit each print against the terrain.
@@ -29,7 +29,7 @@ import type { IHumanWalkGroundFoot } from "./IHumanWalkGroundFoot";
  * @param context The displayed entry and canonical foot geometry.
  * @param ground The terrain to read during preparation.
  * @returns The height and fitted footprint readers.
- * @throws {AutoMovieMotionHumanRefusal} When the entry or a new print cannot
+ * @throws {Error} When the entry or a new print cannot
  *   rest on the supplied terrain.
  */
 export function prepareHumanWalkGround(
@@ -55,7 +55,7 @@ export function prepareHumanWalkGround(
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
     const { ankle, rotation, planted } = entry.feet[side];
     if (!planted)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "ground",
         value: side,
@@ -75,7 +75,7 @@ export function prepareHumanWalkGround(
           gap < -AutoMovieEngineFilmTolerance.RIGID ||
           gap > AutoMovieEngineFilmTolerance.SITE
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "base",
             axis: "ground",
             value: gap,
@@ -97,7 +97,7 @@ export function prepareHumanWalkGround(
           });
         if (!fit.success) {
           const finding = fit.errors[0]!;
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "affordance",
             axis: "ground",
             value: finding.value,
@@ -107,7 +107,7 @@ export function prepareHumanWalkGround(
           });
         }
         if (fit.value.slips)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "affordance",
             axis: "ground",
             value: fit.value.demand,

@@ -61,7 +61,7 @@ export namespace AutoMovieMotionHumanWarp {
    *   end, and a limb track for each limb a part beneath holds in the world
    *   and no contact pins, claiming no channel, emitting no events and
    *   reporting no defaults.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `time`) when the
+   * @throws {Error} `parameter` (axis `time`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `mask`) for a
    *   weight outside [0, 1] (fix: give every translation and rotation weight
@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanWarp {
    * @returns The part: one limb track on the effector's arm or leg from the
    *   opening instant to the action's end, claiming no channel, emitting no
    *   events and reporting no defaults.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `time`) when the
+   * @throws {Error} `parameter` (axis `time`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `effector`) for
    *   an effector that is not a hand or a foot (fix: warp a hand or a foot,

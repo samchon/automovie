@@ -16,7 +16,6 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
@@ -44,6 +43,7 @@ import { prepareJumpAirborneKnee } from "./prepareJumpAirborneKnee";
 import { prepareJumpEndpoints } from "./prepareJumpEndpoints";
 import { prepareJumpLanding } from "./prepareJumpLanding";
 import { prepareJumpTakeoff } from "./prepareJumpTakeoff";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a jump.
@@ -89,7 +89,7 @@ export function planJump(
     supportFoot !== undefined &&
     !(supportFoot === "left" ? entry.feet.left : entry.feet.right).planted
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "takeoffFoot",
       value: supportFoot,

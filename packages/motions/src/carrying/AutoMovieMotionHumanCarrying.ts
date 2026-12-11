@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *
    * @param context The held props and the carry's seconds.
    * @returns The let-down, the hold and the carried props.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `left` when neither
+   * @throws {Error} `parameter` on `left` when neither
    *   hand names a prop, and on `duration` for a carry no longer than the
    *   let-down. `AutoMovieMotionHumanCustody.carry` refuses a hand that does
    *   not hold its prop, and the reaching command a hand that cannot hang.
@@ -114,7 +114,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *
    * @param context The standing performer, carrying sites, heading and window.
    * @returns The prepared turn, the carried prop and its continuing grips.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a non-standing entry or
+   * @throws {Error} `base` for a non-standing entry or
    *   a raised foot. `parameter` for nonpositive `seconds`, a negative `hold`
    *   or a turn that needs more time than `seconds`. `affordance` for an
    *   unavailable prop or a hand off its site. `reach` for a grip either arm
@@ -132,7 +132,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *
    * @param context The entered grips, walking destination and load arrival.
    * @returns The box row of {@link carry}, retaining both grips at arrival.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link carry}.
+   * @throws {Error} As {@link carry}.
    * @mechanics delegated
    */
   export function carryBox(
@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *
    * @param context The entered grips, walking destination and load arrival.
    * @returns The upright row of {@link carry}, retaining both grips at arrival.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link carry}.
+   * @throws {Error} As {@link carry}.
    * @mechanics delegated
    */
   export function carryTray(
@@ -177,7 +177,7 @@ export namespace AutoMovieMotionHumanCarrying {
    *
    * @param context The standing performer, carrying sites and destinations.
    * @returns The prepared walk, rigid course and continuing grip windows.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a non-standing entry or
+   * @throws {Error} `base` for a non-standing entry or
    *   raised foot. `parameter` for a speed outside the walk's range or a
    *   course that would jump from the displayed load. `affordance` for an
    *   unavailable prop or a hand off its site. `reach` for a grip key beyond

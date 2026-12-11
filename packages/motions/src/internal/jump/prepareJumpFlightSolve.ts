@@ -1,10 +1,11 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 import { JUMP_APEX_BASE } from "./JUMP_APEX_BASE";
 import { JUMP_APEX_PER_LENGTH } from "./JUMP_APEX_PER_LENGTH";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Solve the flight between the centre's take-off and touchdown places.
@@ -28,9 +29,9 @@ export function prepareJumpFlightSolve(
     // A flight that lands higher must rise past the landing height first: the default apex clears it by the floor jump's own, and a given apex that does not reach it is refused.
     const climb: number = Math.max(0, comL.y - comT.y);
     const apex: number = asked ?? base + JUMP_APEX_PER_LENGTH * length + climb;
-    AutoMovieMotionHumanRefusal.Bound.above("apex", apex, 0, "m");
+    HumanMotionBound.above("apex", apex, 0, "m");
     if (apex <= climb)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "apex",
         value: apex,

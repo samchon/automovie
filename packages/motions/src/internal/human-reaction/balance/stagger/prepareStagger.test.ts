@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanStagger,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
 import { PERTURB_ACTION_ACCEPTS } from "../../contact-response/perturb/PERTURB_ACTION_ACCEPTS";
 import { PERTURB_ACTION_INTERRUPTS } from "../../contact-response/perturb/PERTURB_ACTION_INTERRUPTS";
 import { prepareStagger } from "./prepareStagger";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareStagger", () => {
   test("catches a stated push with a perturbation's cuts", async () => {
@@ -26,11 +26,11 @@ describe("prepareStagger", () => {
 
   test("refuses a push no steps catch with the fastest push the body catches", async () => {
     const body = await humanFixtureBody("m-average");
-    let refusal: AutoMovieMotionHumanRefusal | undefined;
+    let refusal: HumanMotionAbort | undefined;
     try {
       prepareStagger(motionActionContext<IAutoMovieMotionHumanStagger.IParams>(body, { speed: 6 }));
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       refusal = error;
     }
     if (refusal?.axis !== "speed" || refusal.feasible?.kind !== "range")

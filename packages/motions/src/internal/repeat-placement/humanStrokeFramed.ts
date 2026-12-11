@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An effector's frame target: a held prop's site as an offset on the held
@@ -38,7 +38,7 @@ export function humanStrokeFramed(
         (a: IAutoMovieAffordance): boolean => a.id === name,
       ) !== true
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "effector.site",
         value: name,

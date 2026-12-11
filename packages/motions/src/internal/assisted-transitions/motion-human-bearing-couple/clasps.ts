@@ -2,10 +2,8 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBearing,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a hand clasped on its own bearer, or on another bearer when there is
@@ -27,7 +25,7 @@ export function clasps(
         const wrist: AutoMovieHumanoidRegion =
           i === 0 ? "wristLeft" : "wristRight";
         if (hold.grips.region === wrist)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `${axis}.holds[${i}].grips.region`,
             value: hold.grips.region,
@@ -42,7 +40,7 @@ export function clasps(
       }
       if (hold.grips.type !== "bearer") return;
       if (paired && hold.grips.role !== own) return;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `${axis}.holds[${i}].grips`,
         value: hold.grips,

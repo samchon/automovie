@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -65,7 +67,7 @@ export namespace AutoMovieEngineSolidChain {
    */
   export function surface(
     chain: IAutoMovieLoftChain,
-  ): IAutoMovieSolidSurface | null {
+  ): IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null> {
     return solidChainSurface(chain);
   }
 }

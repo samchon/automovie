@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanPhasesBeats,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBeatTimes } from "./readHumanBeatTimes";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare beat, bar and accent times from a tempo or cue track.
  *
  * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive tempo,
+ * @throws {Error} `parameter` for a nonpositive tempo,
  *   an invalid count, meter or accent, or a nonpositive beat interval.
  *   A cue source refuses with `participant` for a missing track or no
  *   matching cues from the start, and `parameter` for too few matches.
@@ -28,7 +28,7 @@ export function prepareHumanBeatClock(
     ["meter", meter],
   ] as const)
     if (!(Number.isInteger(value) && value >= 1))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value,
@@ -44,7 +44,7 @@ export function prepareHumanBeatClock(
       });
   accents.forEach((accent: number, i: number): void => {
     if (!(Number.isInteger(accent) && accent >= 1 && accent <= meter))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `accents[${i}]`,
         value: accent,
@@ -66,7 +66,7 @@ export function prepareHumanBeatClock(
     const previous: number = beats[k - 1]!;
     const span: number = time - previous;
     if (span <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "beat interval",
         value: span,

@@ -27,7 +27,6 @@ import {
   AutoMovieMotionHumanCarrier,
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   motionCoveringArray,
@@ -37,6 +36,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the footsteps, carrier course, handle windows and exit of one loaded leg.
@@ -142,7 +142,7 @@ describe("carrier loaded push plan", () => {
     ));
     assert.throws(() => AutoMovieMotionHumanCarrier.approachCart({
       ...context, params: { ...context.params, right: "leftHandle" },
-    }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "handles");
+    }), (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "handles");
   });
 
   test("Pin the footsteps, carrier course, handle windows and exit of one loaded leg", async () => {
@@ -257,8 +257,8 @@ describe("carrier loaded push plan", () => {
         nclose(time(first, "release"), stop, tolerance), "with no settle, the advancing carrier stops and releases at the action end");
     for (const event of ["release", "stop", "roll"])
       assert.ok(nclose(time(first, event), time(second, event), tolerance), `${event} replays with the same seed`);
-    const invalid: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const invalid: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => plan({ ...boundary, resistance: { type: "force", newtons: -0.01 } }),
     );
     assert.ok(invalid?.kind === "parameter" &&

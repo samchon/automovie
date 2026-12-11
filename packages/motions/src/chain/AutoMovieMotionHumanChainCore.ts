@@ -11,6 +11,7 @@ import { cutHumanActionChain } from "../internal/human-action-chain/cutHumanActi
 import { emptyHumanActionChain } from "../internal/human-action-chain/emptyHumanActionChain";
 import { overlayHumanActionChain } from "../internal/human-action-chain/overlayHumanActionChain";
 import { syncHumanActionChain } from "../internal/human-action-chain/syncHumanActionChain";
+import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A person's chain of action intents. `play` takes the template function and
@@ -26,7 +27,7 @@ import { syncHumanActionChain } from "../internal/human-action-chain/syncHumanAc
  * Appending only records the intent; nothing is planned yet. The parameters are
  * checked when an `AutoMovieMotionHumanPerformance` is constructed from the
  * composition, and a value the action cannot perform throws an
- * `AutoMovieMotionHumanRefusal` there, whose `kind` names what to change. The
+ * `HumanMotionAbort` there, whose `kind` names what to change. The
  * template documents the refusals its parameters can raise.
  * Any action can also meet refusals that depend on the scene: `reach` (a target
  * the body cannot reach from where it is), `channel` (two movements claim one

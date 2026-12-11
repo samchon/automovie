@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MANOEUVRES } from "../../ensemble/HUMAN_MANOEUVRES";
 import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
 import { local as humanFormationLocal } from "../../ensemble/human-formation/local";
@@ -22,6 +21,7 @@ import type { IWalked } from "./IWalked";
 import type { PlanPartsArrive } from "./PlanPartsArrive";
 import { flanked } from "./flanked";
 import { travelSpeeds } from "./travelSpeeds";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Manoeuvres planned as each member's own travel, and appended to the members'
@@ -68,7 +68,7 @@ export function plan(
     (rule.path === "oblique" || rule.path === "flank") &&
     manoeuvre.from.blocks.length > manoeuvre.to.blocks.length
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${ensemble.input.id}.manoeuvre`,
       value: manoeuvre.from.blocks.length,

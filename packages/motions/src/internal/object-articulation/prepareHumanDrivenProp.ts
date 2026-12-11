@@ -4,9 +4,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWriter } from "./prepare-human-driven-prop/IWriter";
 import type { Source } from "./prepare-human-driven-prop/Source";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Index independent prop paths as their actions place and prepare again.
@@ -38,7 +38,7 @@ export function prepareHumanDrivenProp(
       const end: number = Math.min(span.end, source.end);
       if (end <= span.start) continue;
       if ((spans.at(-1)?.end ?? -Infinity) > span.start)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "channel",
           axis: `props.${subject}.track`,
           value: subject,

@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IFramedSubjects } from "./IFramedSubjects";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";
@@ -18,6 +17,7 @@ import { prepareFramedSubjects } from "./prepareFramedSubjects";
 import { prepareKeepHumanClearanceRestore as prepareRestore } from "./prepareKeepHumanClearanceRestore";
 import { preparePartExternal } from "./preparePartExternal";
 import { readFramedSubjects } from "./readFramedSubjects";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The parts of a posture kept clear at a second (`keep`).
@@ -60,7 +60,7 @@ export function prepareKeepHumanClearanceKept(
     const safe: IRestored | IStopped = keepSafe(external, posture);
     if (!safe.success) {
       const short: string = (1000 * safe.short).toFixed(1);
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "parts",
         value: safe.part,

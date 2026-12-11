@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import type { ICross as ICurtsyCrossCross } from "../curtsy/curtsy-cross/ICross";
 import { curtsyCross } from "../curtsy/curtsyCross";
@@ -29,6 +28,8 @@ import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitS
 import { prepare as prepareStepFootworkPrepare } from "../prepared-tracks/prepare-step-footwork/prepare";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Place the outgoing cross from curtsy.ts (e18bc0389) on its supporting floor.
@@ -40,9 +41,9 @@ export function prepareStepCross<Instant extends string>(
   { phases, time, side, by }: IAutoMovieMotionHumanStep.ICross<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   admitStepGround(context);
-  AutoMovieMotionHumanRefusal.Bound.above("by", by, 0, "m");
+  HumanMotionBound.above("by", by, 0, "m");
   const land: number = phases.time(time);
-  AutoMovieMotionHumanRefusal.Bound.above("time", land, 0, "s");
+  HumanMotionBound.above("time", land, 0, "s");
   const leave: number = (18 / 35) * land;
   const front: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const support: IAutoMovieMotionHumanFoot.IPlacement = context.entry.feet[front];
@@ -78,7 +79,7 @@ export function prepareStepCross<Instant extends string>(
     (frontAnkle.x - rearAnkle.x) * sign <= 0 ||
     heights.some((height): boolean => height - floor > AutoMovieEngineFilmTolerance.SITE)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,

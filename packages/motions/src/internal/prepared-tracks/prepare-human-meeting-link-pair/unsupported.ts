@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Report why a performer cannot share this level-ground gait. */
 export function unsupported(context: IAutoMovieMotionHumanActionContext, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "pair",
     value: context.subject,

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanParts } from "./admitHumanParts";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function input(name: string, delay?: number): IAutoMovieMotionHumanPreparedInput {
   return { name, target: { type: "root", entity: "cart" }, ...(delay === undefined ? {} : { delay }) };
@@ -38,7 +38,7 @@ test("names a conflicting input by the part that repeats it, the base first", ()
         },
       ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "parts[1].inputs[1].name" &&
       error.value === "cart",

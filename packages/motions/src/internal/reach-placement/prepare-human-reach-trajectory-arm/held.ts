@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { wears } from "./wears";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A held or worn prop's point in the arm's hand frame at the entry: the
@@ -39,7 +39,7 @@ export function held(
     effector.type === "held" &&
     (side === "left" ? left : right) !== effector.prop
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "goal.effector.prop",
       value: effector.prop,
@@ -47,7 +47,7 @@ export function held(
       fix: "take hold of the prop with this hand in an earlier action, or reach with the hand that holds it",
     });
   if (effector.type === "worn" && !wears(context, side, effector.prop))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "goal.effector.prop",
       value: effector.prop,

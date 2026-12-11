@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The act of dressing a partner (`dressPartner`), with a slack tie from the
@@ -26,7 +26,7 @@ export function planDressPartner(
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanDressPartner = context.params;
   if (params.partner === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: params.partner,

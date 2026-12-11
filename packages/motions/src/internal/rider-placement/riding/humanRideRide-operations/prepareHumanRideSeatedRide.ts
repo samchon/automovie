@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { IAnkleRidePedalFootTurn } from "../../../bicycle-transfers/IAnkleRidePedalFootTurn";
 import { prepareAnkleRidePedalFootTurn } from "../../../bicycle-transfers/prepareAnkleRidePedalFootTurn";
 import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
@@ -65,6 +64,8 @@ import type { IRideStridesC } from "./IRideStridesC";
 import type { ISitting } from "./ISitting";
 import type { RideWrittenTipped } from "./RideWrittenTipped";
 import { prepareLeg } from "./prepareLeg";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the seated support path and its working-seat admission. */
 export function prepareHumanRideSeatedRide(
@@ -72,14 +73,14 @@ export function prepareHumanRideSeatedRide(
 ): IWorkingSeatRidePlanPlan {
   const { on, duration }: IAutoMovieMotionHumanRide.IParams =
       context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+  HumanMotionBound.above("duration", duration, 0, "s");
   const placeFeet: boolean = context.params.placeFeet === true;
-  if (placeFeet) AutoMovieMotionHumanRefusal.Bound.least("duration", duration, HUMAN_RIDE_TAKE, "s");
+  if (placeFeet) HumanMotionBound.least("duration", duration, HUMAN_RIDE_TAKE, "s");
 
     // Any seated entry rides: straight from sitting down, from another ride, or from an act taken seated, which keeps the seated base.
   const entered: IAutoMovieMotionHumanBase = context.entry.base;
   if (entered.kind !== "seated")
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "base",
         value: entered.kind,
@@ -116,7 +117,7 @@ export function prepareHumanRideSeatedRide(
         !context.entry.feet.left.planted ||
         !context.entry.feet.right.planted
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "rising",
           value: rising,
@@ -167,7 +168,7 @@ export function prepareHumanRideSeatedRide(
   const ratioRight: (t: number) => number = reach.ratio("right");
   const saddle: string | undefined = context.params.seat;
   if (saddle !== undefined && support.prop.points[saddle] === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "seat",
         value: saddle,

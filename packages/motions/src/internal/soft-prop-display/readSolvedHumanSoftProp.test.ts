@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SOFT_DOMAIN: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth",
@@ -69,7 +69,7 @@ describe("readSolvedHumanSoftProp", async () => {
     for (const subject of ["rigid", "missing"]) {
       assert.throws(
         () => readSolvedHumanSoftProp(state, subject),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
+        (error: unknown): boolean => isHumanMotionAbort(error),
       );
     }
   });

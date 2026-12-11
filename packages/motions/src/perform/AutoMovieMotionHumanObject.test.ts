@@ -32,12 +32,12 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("perform human object", () => {
   /**
@@ -93,7 +93,7 @@ describe("perform human object", () => {
       return false;
     } catch (error) {
       return (
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "seat" &&
         error.feasible?.kind === "alternatives" &&
         error.feasible.values.join() === seats.join()
@@ -315,7 +315,7 @@ describe("perform human object", () => {
           return false;
         } catch (error) {
           return (
-            error instanceof AutoMovieMotionHumanRefusal &&
+            isHumanMotionAbort(error) &&
             error.axis === field &&
             error.value === "missing" &&
             error.feasible?.kind === "alternatives" &&
@@ -437,8 +437,8 @@ describe("perform hold", () => {
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     };
-    const cycle: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const cycle: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => prepareProps(mounted, fixedRack),
     );
     assert.deepStrictEqual(cycle?.axis, "props.cup.mounted", "initial mount cycle axis");
@@ -465,7 +465,7 @@ describe("perform hold", () => {
     assert.deepEqual(prepared.value.prop("cup")(t), readCup(t));
     assert.deepEqual(prepared.value.prop("rack")(t), readRack(t));
 
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () => prepareProps(mounted));
+    const missing = captureRefusal(isHumanMotionAbort, () => prepareProps(mounted));
     assert.equal(missing?.kind, "participant");
     assert.equal(missing?.axis, "props.cup.mounted.prop");
   });
@@ -786,12 +786,12 @@ describe("perform read", () => {
 
     const unknownPerson = display.pose("ghost");
     const unknownProp = display.prop("cup");
-    const person: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const person: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => unknownPerson(t),
     );
-    const prop: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const prop: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => unknownProp(t),
     );
     assert.deepStrictEqual([person?.kind, person?.axis, person?.value, person?.feasible], [
@@ -820,13 +820,13 @@ describe("perform read missing", () => {
   function expectRefusal(
     label: string,
     read: () => unknown,
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     value: string,
     alternatives: string[],
   ): void {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       read,
     );
     assert.deepStrictEqual([error?.kind, error?.axis, error?.value, error?.feasible], [kind, axis, value, { kind: "alternatives", values: alternatives }], label);
@@ -1251,7 +1251,7 @@ describe("AutoMovieMotionHumanObject.articulateSite", () => {
       site !== undefined &&
         qclose(
           site.frame.rotation,
-          car.articulate({ wheel: 45 }).affordance("wheel").frame.rotation,
+          requireArchetypeFixture(car.articulate({ wheel: 45 })).affordance("wheel").frame.rotation,
           1e-12,
         ),
       "the narrow adapter reads the turned wheel",

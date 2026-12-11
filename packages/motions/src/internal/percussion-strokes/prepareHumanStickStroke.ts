@@ -17,9 +17,10 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fit the permitted stick stroke against the level instrument surface.
@@ -59,7 +60,7 @@ export function prepareHumanStickStroke(
     })(0),
   };
   if (!AutoMovieMotionHumanFrame.prepareLevel(context, { target: surface })(0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis,
       value: prop,
@@ -68,7 +69,7 @@ export function prepareHumanStickStroke(
     });
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range });
-  const clearance: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const clearance: number = HumanMotionBound.above(
     "height",
     height.value,
     0,

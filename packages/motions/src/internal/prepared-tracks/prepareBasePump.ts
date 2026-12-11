@@ -23,7 +23,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { EXTENDED as HUMAN_SWING_PUMP_DATA_EXTENDED } from "../carrier-swing/human-swing-pump-data/EXTENDED";
@@ -38,6 +37,8 @@ import type { PumpBone } from "./prepare-base-pump/PumpBone";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Key the seated pump from its carrier's published turning instants.
@@ -55,12 +56,12 @@ export function prepareBasePump<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (start < 0 || end <= start || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       reason: "the pump needs an ordered window inside the action",
       fix: "place the end after the start within the phases",
     });
-  const lean: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const lean: number = HumanMotionBound.within(
     "lean",
     props.lean ?? 30,
     0,
@@ -73,7 +74,7 @@ export function prepareBasePump<Instant extends string>(
     subject,
   );
   if (carrier === undefined || carrier.cycle("swing") === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant", axis: "seat", value: seat,
       reason: "the seat has no published swing cycle",
       fix: "place the swing before the rider and publish its turning instants",
@@ -158,7 +159,7 @@ export function prepareBasePump<Instant extends string>(
         contact.support.subject === (site.entity ?? context.subject) && contact.support.point === site.site,
     );
     if (held === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach", axis: `hands.${side}`, value: site,
         reason: "the pump carries a chain grip already established at entry",
         fix: "grip the chain before entering the pump",

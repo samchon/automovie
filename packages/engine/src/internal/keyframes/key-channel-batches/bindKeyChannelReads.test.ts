@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineMotionKeyCurve as Curve } from "../../../motion/AutoMovieEngineMotionKeyCurve";
@@ -173,7 +174,7 @@ function stub(
 }
 
 function accept<T>(
-  result: IAutoMovieEngineKernelError.IResult<T, string>,
+  result: IAutoMovieResult<T, IAutoMovieEngineKernelError<string>, null>,
 ): T {
   assert.ok(result.success && result.value !== null);
   return result.value;

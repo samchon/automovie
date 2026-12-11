@@ -7,8 +7,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readMeetingBearingAnchor } from "./readMeetingBearingAnchor";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readMeetingBearingAnchor", () => {
   test("returns the partner's earlier placed action under its anchor", async () => {
@@ -29,12 +29,12 @@ describe("readMeetingBearingAnchor", () => {
 
   test("refuses a missing anchor and an anchor with no placed action as participant faults", async () => {
     const context = motionActionContext(await humanFixtureBody("m-average"), {});
-    const absent: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const absent: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
       readMeetingBearingAnchor(context, undefined),
     );
     assert.equal(absent?.kind, "participant");
     assert.equal(absent?.axis, "anchor");
-    const unknown: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const unknown: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
       readMeetingBearingAnchor(context, "nobody"),
     );
     assert.equal(unknown?.kind, "participant");

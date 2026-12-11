@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refusal for a helmet removal the staged helmet or wearer cannot admit. */
 export function refuse(
@@ -6,8 +6,8 @@ export function refuse(
   axis: string,
   value: string,
   reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind,
     axis,
     value,

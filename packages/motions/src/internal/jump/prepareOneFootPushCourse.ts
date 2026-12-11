@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IOneFootRebound } from "./IOneFootRebound";
 import type { IOneFootRootCourse } from "./IOneFootRootCourse";
 import type { IOneFootTakeoff } from "./IOneFootTakeoff";
 import { prepareJumpPath } from "./prepareJumpPath";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the same quintic compression and release for a still or moving entry. */
 export function prepareOneFootPushCourse(
@@ -18,8 +18,8 @@ export function prepareOneFootPushCourse(
 ): IOneFootRootCourse {
   const bearing: number = pivot - start;
   const pushing: number = end - pivot;
-  const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-    AutoMovieMotionHumanRefusal.Bound;
+  const bound: typeof HumanMotionBound =
+    HumanMotionBound;
   // These endpoint bounds keep the quintic's vertical derivative Bernstein
   // coefficients in the direction of travel.
   bound.within("incoming descent", -v0.y, 0, 2.5 * depth / bearing, "m/s");

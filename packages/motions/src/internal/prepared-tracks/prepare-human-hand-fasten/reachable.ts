@@ -1,13 +1,13 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Keep the public refusal axis for an unreachable pinch or arm. */
 export function reachable<Result>(prepare: () => Result): Result {
   try {
     return prepare();
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.axis === "fastener")
+    if (!(isHumanMotionAbort(error)) || error.axis === "fastener")
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "fastener",
       value: error.value,

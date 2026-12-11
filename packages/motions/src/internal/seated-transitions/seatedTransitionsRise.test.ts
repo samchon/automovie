@@ -8,10 +8,10 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
 import { seatedTransitionsRise } from "./seatedTransitionsRise";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("seatedTransitionsRise", () => {
   async function seated() {
@@ -50,7 +50,7 @@ describe("seatedTransitionsRise", () => {
   test("refuses a standing entry, which has no seat to rise from", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () => seatedTransitionsRise(motionActionContext(body, rise)))?.kind,
+      captureRefusal(isHumanMotionAbort, () => seatedTransitionsRise(motionActionContext(body, rise)))?.kind,
       "base",
     );
   });

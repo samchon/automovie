@@ -43,7 +43,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSeated,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
@@ -70,7 +69,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   spans as humanFingeringSpans,
@@ -102,6 +100,7 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
 import {
   MOTION_HUMAN_PEOPLE,
 } from "../internal/test/people/MOTION_HUMAN_PEOPLE";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Close a hook grip at the contact second on the action clock.
@@ -291,8 +290,8 @@ describe("hand close", () => {
       entryFlexion,
     );
 
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => prepare({ ...box, shapes: [] }),
     );
     assert.deepEqual([refused?.kind, refused?.axis], ["affordance", "target"], "a prop with no solid refuses on the target");
@@ -725,7 +724,7 @@ describe("hand drive held", () => {
         AutoMovieEngineVector3.distance(closed, initial) > contact &&
         vclose(at(0.9 - 1e-6), initial, contact) &&
         vclose(at(0.5), closed, 1e-12), "the displayed pad follows the held lever and returns");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () => drive("body"))?.axis, "by.site", "a site that rides nothing refuses");
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () => drive("body"))?.axis, "by.site", "a site that rides nothing refuses");
   });
 });
 
@@ -1353,8 +1352,8 @@ describe("hand fasten", () => {
   }
 
   function refusal(run: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     return error === null ? null : [error.kind, error.axis];
@@ -1547,7 +1546,7 @@ describe("hand fasten turning button", () => {
         affordances,
         shapes: [box],
         articulate: (state): IAutoMovieMotionHumanProp.IPosed => {
-          const posed = project(new Map(Object.entries(state)));
+          const posed = requireArchetypeFixture(project(new Map(Object.entries(state))));
           const moved = AutoMovieArchetypeFrame.move(posed.motion(turn), {
             ...box.transform,
             translation: centre,
@@ -1713,7 +1712,7 @@ describe("hand fasten turning button", () => {
       Math.abs(z) < box.halfExtents.z && y - 0.003 > AutoMovieEngineFilmTolerance.RIGID,
     );
     assert.ok(box.halfExtents.y - 0.003 < AutoMovieEngineFilmTolerance.RIGID);
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanHand.fasten(fixture(0.006, true), request),
     );
     assert.equal(refusal?.kind, "affordance");
@@ -1756,11 +1755,11 @@ describe("hand fingering", () => {
   function refusal(
     run: () => unknown,
   ): Pick<
-    IAutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
     "kind" | "axis" | "value" | "feasible" | "reason" | "fix"
   > | null {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     if (refused === null) return null;
@@ -2549,8 +2548,8 @@ describe("hand instrument", () => {
   }
 
   function refusal(call: () => unknown): readonly string[] {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       call,
     );
     return error === null ? [] : [error.kind, error.axis];
@@ -2624,8 +2623,8 @@ describe("hand press", () => {
 
   /* The kind and axis of the refusal a call throws; null when it returns. */
   function refusal(run: () => unknown): readonly [string, string] | null {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     return refused === null ? null : [refused.kind, refused.axis];
@@ -2959,8 +2958,8 @@ describe("hand separating zip", () => {
   }
 
   function refusal(run: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     return error === null ? null : [error.kind, error.axis];
@@ -3264,8 +3263,8 @@ describe("hand sequence", () => {
   }
 
   function refusal(call: () => unknown): readonly [string, string] | null {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       call,
     );
     return error === null ? null : [error.kind, error.axis];
@@ -3428,8 +3427,8 @@ describe("hand type", () => {
     expected: readonly [string, string],
     call: () => unknown,
   ): void {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       call,
     );
     const actual: readonly [string | undefined, string | undefined] = [
@@ -4041,7 +4040,7 @@ describe("instrument guitar strum envelope", () => {
       },
     ] as const;
     for (const { notes, strums, axis } of clashes) {
-      const failure = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const failure = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHand.voice(fixture.context, {
           ...request,
           notes,
@@ -4253,7 +4252,7 @@ describe("instrument pedal timing", () => {
       assert(nclose(window.start * phases.end, 0.4, 1e-12));
       assert(nclose(window.end * phases.end, 1.4, 1e-12));
     }
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFoot.pedal(context, {
         ...request,
         presses: [{ start: 0.56, end: 0.62 }],
@@ -4261,7 +4260,7 @@ describe("instrument pedal timing", () => {
     );
     assert.equal(missing?.kind, "parameter");
     assert.equal(missing?.axis, "staging");
-    const overlap = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const overlap = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFoot.pedal(context, {
         ...request,
         presses: [request.presses[0], { ...request.presses[1], attack: 0.69 }],
@@ -4552,7 +4551,7 @@ describe("instrument voice timing guitar", () => {
       { ...notes[0], fretTiming: { ...notes[0].fretTiming, sound: 0.25 } },
       notes[1],
     ] as const;
-    const simultaneous = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const simultaneous = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanHand.voice(context, { ...request, notes: together }),
     );
     assert.equal(simultaneous?.kind, "parameter");

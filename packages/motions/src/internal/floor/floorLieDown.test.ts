@@ -14,8 +14,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("floorLieDown", () => {
   const hold: number = 0.75;
@@ -114,7 +114,7 @@ describe("floorLieDown", () => {
     const { motion: noHold } = await prone(0);
     assert.ok(nclose(noHold.end, cues[4]!.time));
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFloor.lieDown(
         motionActionContext<IAutoMovieMotionHumanLieDown.IParams>(body, { kind: "prone", hold: -0.01 }, { seed: "prone-floor-plan" }),
       ),

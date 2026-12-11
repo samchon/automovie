@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { transferEvent } from "./transferEvent";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("transferEvent", () => {
   test("adds the transfer event when the act names none", () => {
@@ -17,7 +17,7 @@ describe("transferEvent", () => {
     assert.throws(
       () => transferEvent([{ name: "released", time: 1 }], "released", 1.25),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "time" && error.value === 1.25,
+        isHumanMotionAbort(error) && error.axis === "time" && error.value === 1.25,
     );
   });
 });

@@ -16,12 +16,12 @@ import {
   AutoMovieMotionHumanFencing,
   AutoMovieMotionHumanMelee,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** A point at shoulder height 1.2 m ahead, within a step's reach. */
 const SHOULDER: IAutoMovieMotionTarget = {
@@ -163,8 +163,8 @@ describe("AutoMovieMotionHumanMelee", () => {
       ),
       "above",
     );
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanMelee.stabOverhand({
           ...context,

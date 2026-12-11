@@ -9,8 +9,8 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ledgeHang } from "./ledgeHang";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -62,11 +62,11 @@ describe("ledgeHang", async () => {
     assert.throws(
       () => ledgeHang(motionActionContext(body, { grips, hold: 1 })),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "base",
+        isHumanMotionAbort(err) && err.axis === "base",
     );
     assert.throws(
       () => ledgeHang({ ...hangEntry, params: { grips, hold: 0 } }),
-      (err: unknown): boolean => err instanceof AutoMovieMotionHumanRefusal,
+      (err: unknown): boolean => isHumanMotionAbort(err),
     );
   });
 });

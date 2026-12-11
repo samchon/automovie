@@ -15,9 +15,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { prepareRelativeReferenceFrame } from "./prepareRelativeReferenceFrame";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const body = humanFixtureBody("m-average");
 const up = { x: 0, y: 1, z: 0 };
@@ -185,6 +185,6 @@ test("binds a carried shoulder, uses the default forward place and refuses a fre
   close(rotate(ahead.rotation, up), { x: 0, y: 0, z: -1 });
   assert.throws(
     () => prepareHumanFrameReader(base, { type: "held", prop: "cup" })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.prop",
+    (error) => isHumanMotionAbort(error) && error.axis === "target.prop",
   );
 });

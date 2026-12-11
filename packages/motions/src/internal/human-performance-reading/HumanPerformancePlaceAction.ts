@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   findHumanAnchor,
 } from "../action-placement";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An action's reader of the anchored actions placed before it
@@ -25,10 +25,13 @@ export function HumanPerformancePlaceAction(
 ): (anchor: string) => IAutoMovieMotionHumanPlacedAction {
   return (anchor: string): IAutoMovieMotionHumanPlacedAction => {
     let placed = findHumanAnchor(self, anchor);
-    if (placed === undefined && self.demandAnchor?.(anchor) === "placed")
-      placed = findHumanAnchor(self, anchor);
+    if (placed === undefined) {
+      const demanded = self.demandAnchor?.(anchor);
+      if (demanded?.success === true && demanded.value === "placed")
+        placed = findHumanAnchor(self, anchor);
+    }
     if (placed === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: named(anchor, "anchor"),
         value: anchor,

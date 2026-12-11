@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { WIDTHS } from "./WIDTHS";
 import { defaulted } from "./defaulted";
 import { readProp } from "./readProp";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The width across a grasp, metres: what an aimed approach to the grasp must
@@ -28,7 +28,7 @@ export function gripWidth(
       ? readProp(context, target.entity)
       : undefined;
   if (target.type !== "site" || reader === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target",
       value: target.type,
@@ -41,7 +41,7 @@ export function gripWidth(
       (a: IAutoMovieAffordance): boolean => a.id === target.site,
     );
   if (declared === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "affordance",
       value: target.site,
@@ -65,7 +65,7 @@ export function gripWidth(
   const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
     WIDTHS[declared.kind];
   if (mechanism === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target",
       value: target.entity,

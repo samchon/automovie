@@ -1,10 +1,9 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanToolStir } from "./prepareHumanToolStir";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const INPUT: Parameters<typeof prepareHumanToolStir>[0] = {
@@ -51,14 +50,14 @@ test("stir refuses a missing working width and a spoon that only reaches its dep
       inside: { ...INPUT.inside, width: 0 },
     }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "on",
   );
   assert.throws(
     () => prepareHumanToolStir({ ...INPUT, length: 0.25 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "reach" &&
       error.axis === "prop",
   );

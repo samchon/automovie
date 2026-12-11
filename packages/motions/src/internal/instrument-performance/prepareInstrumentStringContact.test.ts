@@ -4,8 +4,8 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { prepareInstrumentStringContact } from "./prepareInstrumentStringContact";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { testAffordance } from "../test/motions/testAffordance";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const LENGTH: number = 0.65;
 const STRING: IAutoMovieAffordance = testAffordance("string1", "bar", { x: 0, y: 0, z: 0 }, undefined, { length: LENGTH });
@@ -20,7 +20,7 @@ function contact(...others: IAutoMovieAffordance[]) {
 
 function refusal(axisValue: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" && error.value === axisValue;
+    isHumanMotionAbort(error) && error.kind === "affordance" && error.value === axisValue;
 }
 
 test("stops a bare string midway between equal-tempered frets", () => {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareCatchClock } from "./prepareCatchClock";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Whether two seconds agree to within rounding. */
 function near(actual: number, expected: number): boolean {
@@ -44,7 +44,7 @@ test("refuses a catch that starts less than 0.1 s before the object arrives", ()
   assert.throws(
     () => prepareCatchClock(0.05, 0.5, 1, "thrower", 0.15),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.message.includes("0.05 s too late to prepare") &&
       error.message.includes("thrower"),
   );

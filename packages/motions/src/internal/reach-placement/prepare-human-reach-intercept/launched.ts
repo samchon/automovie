@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionPropLaunch,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The launch the solve reads: the throwing action's one launch of the prop.
@@ -23,7 +23,7 @@ export function launched(
         launch.prop === props.prop,
     );
   if (launches.length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "anchor",
       value: props.anchor,

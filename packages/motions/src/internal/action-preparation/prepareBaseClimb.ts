@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { posture as humanSupportCarryPosture } from "../carrier-support/human-support-carry/posture";
 import { transformPosture } from "../carrier-support/human-support-carry/transformPosture";
 import type { IBaseClimbCourse as IClimbPlan } from "../climbing/IBaseClimbCourse";
@@ -20,6 +19,7 @@ import { retimeBasePhasePlan } from "../phase-clock/retimeBasePhasePlan";
 import type { IHumanPlan } from "./IHumanPlan";
 import { prepareBaseClimbCourse as prepareCourse } from "./prepareBaseClimbCourse";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place the shared climb course on its authored window. */
 export function prepareBaseClimb<Instant extends string>(
@@ -29,7 +29,7 @@ export function prepareBaseClimb<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (!(0 <= start && start < end && end <= props.phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       reason: "the climb window must be ordered within the action",
       fix: "place the end after the start within the phases",
@@ -37,7 +37,7 @@ export function prepareBaseClimb<Instant extends string>(
   const horizon: number = props.phases.end - start;
   const plan: IClimbPlan = prepareCourse(context, props, start, horizon);
   if (end - start < plan.end - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       feasible: { kind: "range", minimum: start + plan.end, maximum: props.phases.end, unit: "s" },
       reason: "the allotted seconds shorten the fitted course",

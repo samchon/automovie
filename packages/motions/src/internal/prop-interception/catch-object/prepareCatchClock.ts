@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "../../phase-clock/motionClock";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Place the catch phases around the flight's contact, on the action clock,
@@ -18,7 +18,7 @@ export function prepareCatchClock(
 ): IAutoMovieMotionClock {
   const precontact: number = contact - 0.1;
   if (precontact < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "partner",
       value: anchor,

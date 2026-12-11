@@ -1,14 +1,15 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Show } from "./Show";
 import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
 import { prepareHumanDisplayInstants } from "./prepareHumanDisplayInstants";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -21,8 +22,9 @@ export function prepareHumanPerformanceDisplay(
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
-): IAutoMovieMotionError.IResult<
+): IAutoMovieResult<
   IAutoMovieMotionHumanPerformance.IDisplayReader,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance.IDisplayReader | null
 > {
   try {
@@ -37,7 +39,7 @@ export function prepareHumanPerformanceDisplay(
       demand.instants === undefined ? read : prepareHumanDisplayInstants(read, demand.instants);
     return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    if (!(isHumanMotionAbort(error))) throw error;
     return { success: false, value: null, errors: [toHumanMotionError(error)] };
   }
 }

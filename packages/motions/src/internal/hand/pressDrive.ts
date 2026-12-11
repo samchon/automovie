@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IPressStop } from "./IPressStop";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The drive of the pressed site's articulation: from its state at the
@@ -26,7 +26,7 @@ export function pressDrive(
   stops: readonly IPressStop[],
 ): IAutoMovieMotionHumanPreparedDrive {
   if (target.type !== "site" || target.entity === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target",
       value: target.type,
@@ -39,7 +39,7 @@ export function pressDrive(
     (a: IAutoMovieAffordance): boolean => a.id === articulation,
   )?.travel;
   if (declared === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "drive",
       value: articulation,

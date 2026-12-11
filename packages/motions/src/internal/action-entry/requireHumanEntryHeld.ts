@@ -6,7 +6,7 @@ import type {
 import type {
   AutoMovieMotionHumanEntry,
 } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve the requested holding hand or select the right from two holders. */
 export function requireHumanEntryHeld(
@@ -22,7 +22,7 @@ export function requireHumanEntryHeld(
         ? "left"
         : undefined;
   if (side !== undefined) return side;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: props.axis,
     value: props.prop,

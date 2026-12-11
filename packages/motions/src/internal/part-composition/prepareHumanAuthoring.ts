@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { releaseHumanContacts } from "../action-preparation/releaseHumanContacts";
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Assemble an act's parts, phase events and contact releases. */
 export function prepareHumanAuthoring(
@@ -51,7 +51,7 @@ export function prepareHumanAuthoring(
         event.name === props.decisive,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "decisive",
       value: props.decisive,

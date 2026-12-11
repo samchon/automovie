@@ -23,12 +23,12 @@ import {
   AutoMovieMotionHumanGuard,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The guard holds both wrists at places read on the entered body.
@@ -146,7 +146,7 @@ describe("guard hold", () => {
         return false;
       } catch (error) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis
         );
@@ -272,7 +272,7 @@ describe("guard take", () => {
           return false;
         } catch (error) {
           return (
-            error instanceof AutoMovieMotionHumanRefusal &&
+            isHumanMotionAbort(error) &&
             error.kind === "parameter" &&
             error.axis === "to"
           );

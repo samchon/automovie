@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { ISegment } from "./ISegment";
 import type { IStrokeKnot } from "./IStrokeKnot";
 import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
 import { prepareSegments } from "./prepareSegments";
 import { prepareStrokeRate } from "./prepareStrokeRate";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Integrate heading travel over the prescribed stroke in local seconds.
@@ -42,7 +42,7 @@ export function prepareStroke(
     direction,
     bonesAt,
   }: IAutoMovieMotionHumanWater.IStroke): IAutoMovieIntegrateMotionTrajectory.ITrajectory => {
-    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+    HumanMotionBound.above("duration", duration, 0, "s");
     const step: number = duration / STROKE_INTERVALS;
     const times: readonly number[] = Array.from(
       { length: STROKE_INTERVALS + 1 },

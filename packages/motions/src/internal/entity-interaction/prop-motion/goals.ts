@@ -5,7 +5,7 @@ import { readGoals } from "../readGoals";
 /**
  * Read the direct goals one ball scores in a placed film.
  *
- * @throws {AutoMovieMotionHumanRefusal} `affordance` on `goal` for a movable
+ * @throws {Error} `affordance` on `goal` for a movable
  *   goal or a mouth without positive dimensions or a level frame: fix the goal
  *   with its mouth facing the field.
  */

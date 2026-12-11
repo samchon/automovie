@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTimedInfluence } from "./prepareHumanTimedInfluence";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Instants `open` at 1 s, `close` at 3 s and `late` at 5 s. */
 const AT = (instant: "open" | "close" | "late"): number => ({ open: 1, close: 3, late: 5 })[instant];
 
 function refuses(axis: string, value: unknown): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.value === value;
@@ -56,8 +56,8 @@ test("refuses a negative ramp, a fall past the window and a rise past what the f
     (): unknown => prepareHumanTimedInfluence(AT, { start: "open", end: "close", rise: 1.6, fall: 0.5 }),
     (error: unknown): boolean =>
       refuses("rise", 1.6)(error) &&
-      (error as AutoMovieMotionHumanRefusal).feasible !== null &&
-      JSON.stringify((error as AutoMovieMotionHumanRefusal).feasible) ===
+      (error as HumanMotionAbort).feasible !== null &&
+      JSON.stringify((error as HumanMotionAbort).feasible) ===
         JSON.stringify({ kind: "range", minimum: 0, maximum: 1.5, unit: "s" }),
   );
   // Ramps that exactly fill the window are admitted.

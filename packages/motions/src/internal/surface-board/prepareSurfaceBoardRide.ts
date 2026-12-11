@@ -18,7 +18,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import type { ITrajectoryArmGoalArm } from "../arm-targeting/ITrajectoryArmGoalArm";
@@ -30,6 +29,8 @@ import { SURFACE_BOARD_HANDLE_AXIS } from "./SURFACE_BOARD_HANDLE_AXIS";
 import type { IFinger } from "./prepareSurfaceBoardRide-operations/IFinger";
 import type { IHold } from "./prepareSurfaceBoardRide-operations/IHold";
 import type { IRideGrip } from "./prepareSurfaceBoardRide-operations/IRideGrip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Carry a planted two-foot stance on the board's film-clock trajectory.
@@ -46,7 +47,7 @@ export function prepareSurfaceBoardRide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.IBoardRideParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = HumanMotionBound.above(
     "duration",
     params.duration,
     0,
@@ -65,7 +66,7 @@ export function prepareSurfaceBoardRide(
           support.support.subject === params.on,
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "on",
         value: params.on,
@@ -79,7 +80,7 @@ export function prepareSurfaceBoardRide(
       const id: string | undefined = params.hands?.[side];
       if (id === undefined) return [];
       if (!Object.hasOwn(support.prop.points, id))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: `hands.${side}`,
           value: id,

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a partner's thighs as a lap at no more than 30 degrees from level.
@@ -13,7 +13,7 @@ export function admitLapSupport(
   thigh: number,
 ): void {
   if (drop > 0.5 * thigh)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "partner",
       value: partner,

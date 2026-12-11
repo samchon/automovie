@@ -1,10 +1,11 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_GAPS } from "./HUMAN_GAPS";
 import type { HumanGapMeasure as GapMeasure } from "./HumanGapMeasure";
 import type { HumanGapRequest as GapRequest } from "./HumanGapRequest";
 import { humanGapHandingReach as handingReach } from "./humanGapHandingReach";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The gap of a request between two people.
@@ -22,7 +23,7 @@ export function humanGap(
   other: Pick<IAutoMovieBodyMeasure, GapMeasure> = self,
 ): number {
   if (typeof request === "number") {
-    AutoMovieMotionHumanRefusal.Bound.above("at", request, 0, "m");
+    HumanMotionBound.above("at", request, 0, "m");
     return request;
   }
   switch (request) {
@@ -47,7 +48,7 @@ export function humanGap(
     4;
   const meeting: number = handingReach(self, height) + handingReach(other, height);
   if (meeting <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: request,

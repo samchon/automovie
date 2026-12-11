@@ -14,9 +14,9 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { INTERRUPTS } from "./INTERRUPTS";
 import type { Instant } from "./Instant";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Turn in place with a rigid prop held in both hands: the stepping turn of
@@ -30,7 +30,7 @@ export function carryingTurn(
     context.params;
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
-  AutoMovieMotionHumanRefusal.Bound.above("seconds", seconds, 0, "s");
+  HumanMotionBound.above("seconds", seconds, 0, "s");
   const phases: IAutoMovieMotionHumanPhases<Instant> = AutoMovieMotionHumanPhases.sequence(
     context,
     {
@@ -38,7 +38,7 @@ export function carryingTurn(
         { name: "travel", length: seconds, fixed: true, event: false },
         {
           name: "arrive",
-          length: AutoMovieMotionHumanRefusal.Bound.least("hold", hold ?? 0, 0, "s"),
+          length: HumanMotionBound.least("hold", hold ?? 0, 0, "s"),
           fixed: true,
         },
       ],

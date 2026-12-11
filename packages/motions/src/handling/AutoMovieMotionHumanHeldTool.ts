@@ -31,7 +31,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    *
    * @param context The entered grip, writing surface and timed stroke.
    * @returns The prepared stroke, decisive at `strokeStart`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld pen, missing tip,
+   * @throws {Error} For an unheld pen, missing tip,
    *   nonpositive `ready.y`, `lifted.y`, `approach` or `lift`, nonadvancing
    *   segment times, coincident waypoints, a course on the pen itself, or a
    *   point beyond the holding arm's fit.
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanHeldTool {
    *
    * @param context The held tool, working digit, timing and optional pose.
    * @returns The prepared tool cycle, decisive at `actuated`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld tool, a site riding
+   * @throws {Error} For an unheld tool, a site riding
    *   no joint with declared travel, nonpositive squeeze or return times,
    *   a negative dwell, nonpositive `position.seconds`, or an infeasible
    *   digit or arm goal.

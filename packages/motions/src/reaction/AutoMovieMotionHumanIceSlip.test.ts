@@ -5,8 +5,8 @@ import { describe, test } from "vitest";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanReaction } from "./AutoMovieMotionHumanReaction";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation The checks name the slipping heel, the opposite support and the fixed cue order.
@@ -45,9 +45,9 @@ describe("AutoMovieMotionHumanReaction.slipOnIce", () => {
       { part: "rightFoot" as const, kind: "plant" as const, support: base },
       { part: "leftFoot" as const, kind: "plant" as const, support: base },
     ] } };
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReaction.slipOnIce({ ...context, params: { ...slip, travel: 0 } }))?.axis, "travel");
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReaction.slipOnIce(unsupported))?.axis, "support");
   });
 });

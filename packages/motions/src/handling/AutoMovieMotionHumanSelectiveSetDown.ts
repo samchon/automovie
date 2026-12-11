@@ -11,7 +11,7 @@ export namespace AutoMovieMotionHumanSelectiveSetDown {
    *
    * @param input The performer, hand, two items and receiving tabletop mark.
    * @returns The chain playing the episode, ready for subsequent actions.
-   * @throws {AutoMovieMotionHumanRefusal} When the id or performer is empty.
+   * @throws {Error} When the id or performer is empty.
    * @mechanics delegated
    */
   export function stage(

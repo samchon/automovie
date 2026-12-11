@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
@@ -469,7 +470,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     frame(
       demand: IDisplayDemand,
-    ): IAutoMovieMotionError.IResult<IDisplayReader, IDisplayReader | null>;
+    ): IAutoMovieResult<IDisplayReader, IAutoMovieMotionError, IDisplayReader | null>;
 
     /** The resolved schedule. Use {@link time} to resolve a played action cue. */
     readonly schedule: IAutoMovieSchedule;
@@ -643,11 +644,9 @@ export namespace IAutoMovieMotionHumanPerformance {
      * the selected second.
      *
      * @param event The instant.
-     * @returns The film second.
-     * @throws {AutoMovieMotionHumanRefusal} For an unknown anchor or cue track,
-     *   or an absent event occurrence.
+     * @returns The film second, or a finding for an unknown anchor, cue, or occurrence.
      */
-    time(event: AutoMovieMotionHumanScheduledInstant): number;
+    time(event: AutoMovieMotionHumanScheduledInstant): IAutoMovieResult<number, IAutoMovieMotionError, null>;
 
     /**
      * A person's placed actions, in order.

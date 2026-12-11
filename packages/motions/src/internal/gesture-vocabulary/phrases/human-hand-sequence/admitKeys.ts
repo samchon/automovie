@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import type { IDigit } from "./IDigit";
 import type { IKey } from "./IKey";
 import type { ISequenceDigit } from "./ISequenceDigit";
 import { sequenceRefusal } from "./sequenceRefusal";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind key times and target readers and refuse ambiguous input before fitting. */
 export function admitKeys<Instant extends string>(
@@ -35,7 +35,7 @@ export function admitKeys<Instant extends string>(
         (item: IDigit): boolean => item.name === name,
       );
       if (digit === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant", axis, value: authored.digit,
           reason: `the ${props.side} hand lacks the complete ${name} chain`,
           fix: "name a digit the body has",

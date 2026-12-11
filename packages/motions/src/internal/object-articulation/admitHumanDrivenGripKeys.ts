@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.
@@ -77,7 +77,7 @@ export function admitHumanDrivenGripKeys(props: {
       AutoMovieEngineVector3.subtract(shown, target),
     );
     if (gap > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `keys[${index}].contact`,
         value: gap,
@@ -100,7 +100,7 @@ export function admitHumanDrivenGripKeys(props: {
       (AutoMovieEngineQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
     if (degrees > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `keys[${index}].rotation`,
         value: degrees,

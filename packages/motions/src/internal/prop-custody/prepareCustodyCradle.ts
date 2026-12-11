@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
@@ -35,6 +34,8 @@ import { UP } from "../reference-frames/UP";
 import { holdInfantBasis } from "../tasks/holdInfantBasis";
 import { prepareHoldInfantCrook } from "../tasks/prepareHoldInfantCrook";
 import { humanCustodyGrip } from "./humanCustodyGrip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Lay the same cradling forearm as holdInfant under the model's nape.
@@ -59,7 +60,7 @@ export function prepareCustodyCradle<Instant extends string>(
     (site) => site.id === "nape" || site.id === "crook",
   )?.frame.translation;
   if (nape === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -71,7 +72,7 @@ export function prepareCustodyCradle<Instant extends string>(
   const end: number = props.phases.end;
   const sway: IAutoMovieMotionHumanCustody.ISway | undefined = props.sway;
   if (sway !== undefined) {
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       "sway.period",
       sway.period,
       Number.MIN_VALUE,
@@ -173,7 +174,7 @@ export function prepareCustodyCradle<Instant extends string>(
   );
   const radius: number = Math.hypot(shoulderToElbow.x, shoulderToElbow.z);
   const angle: number = sway === undefined ? 0 :
-    Math.asin(AutoMovieMotionHumanRefusal.Bound.within(
+    Math.asin(HumanMotionBound.within(
       "sway.amplitude", sway.amplitude, Number.MIN_VALUE, radius, "m",
     ) / radius) * 180 / Math.PI;
   const rate: number = sway === undefined ? 0 : 2 * Math.PI / sway.period;

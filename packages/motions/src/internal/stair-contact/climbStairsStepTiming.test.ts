@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { climbStairsStepTiming } from "./climbStairsStepTiming";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbStairsStepTiming", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -28,7 +28,7 @@ describe("climbStairsStepTiming", async () => {
       assert.throws(
         () => climbStairsStepTiming(body, { count: bad, pattern: "stepOverStep" }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.axis === "count" &&
           error.value === bad,
       );

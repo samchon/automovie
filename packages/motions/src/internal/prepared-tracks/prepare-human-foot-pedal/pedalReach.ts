@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Diagnose a pedal placement the requested rocker cannot follow. */
-export function pedalReach(site: string, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function pedalReach(site: string, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "target",
     value: site,

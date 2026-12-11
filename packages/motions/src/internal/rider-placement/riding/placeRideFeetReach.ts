@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IAnkleRidePedalFootTurn } from "../../bicycle-transfers/IAnkleRidePedalFootTurn";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a pedal the leg cannot reach, never stretched.
@@ -86,7 +86,7 @@ export function placeRideFeetReach(props: IPlaceRideFeetReach): void {
     const far: number = AutoMovieEngineVector3.distance(ankle, hip);
     const shortfall: number = far - modelled.length;
     if (shortfall <= HUMAN_FOOT_BEARING) return;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "feet",
       value: far,

@@ -36,7 +36,7 @@ import type { PainInstant } from "./pain-clutch/PainInstant";
  *
  * @param context The occurrence with its site, hand and optional dwell.
  * @returns The guard and self-grip with `grip` as its decisive event.
- * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when it holds
+ * @throws {Error} `affordance` on `hand` when it holds
  *   an object or bears on a support. Free the hand or choose the other.
  *   `parameter` on `phases[1].length` for a negative `hold`. The grip may
  *   also refuse an unreachable site or an inadmissible approach.

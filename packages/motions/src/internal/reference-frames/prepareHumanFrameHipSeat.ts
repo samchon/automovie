@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The pelvis's upper outer support point follows the hips, with chest axes. */
 export function prepareHumanFrameHipSeat(
@@ -57,7 +57,7 @@ export function prepareHumanFrameHipSeat(
     }
   }
   if (point === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "target.name",
       value: "hipSeat",

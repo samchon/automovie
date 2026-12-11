@@ -14,7 +14,6 @@ import { armPlannerAuthored } from "../../test/motions/armPlanner/armPlannerAuth
 import { armPlannerPlayback } from "../../test/motions/armPlanner/armPlannerPlayback";
 import { captureRefusal } from "../../test/motions/captureRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import type { ISite } from "../human-arm-trajectory-model/ISite";
@@ -27,6 +26,7 @@ import type { IProblem, IProblem as IHumanArmTrajectoryProblem } from "./IProble
 import { solve, solve as humanArmTrajectorySolve } from "./solve";
 import { armTrajectoryReading } from "../../test/motions/armTrajectoryReading";
 import { motionHumanBody } from "../../test/human/motionHumanBody";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** The film's frame rate, frames a second. */
 const FPS: number = 30;
@@ -49,7 +49,7 @@ interface IHeld {
   /** The laid fast path's refusal. */
   laid: IAdmittedHumanArmTrajectory["refused"];
   /** The planner's refusal of the fast clock. */
-  refusal: AutoMovieMotionHumanRefusal | null;
+  refusal: HumanMotionAbort | null;
 }
 
 describe("solve", async () => {
@@ -134,14 +134,14 @@ describe("solve", async () => {
       ),
       slow: lay([0, 5, 10]).admitted,
       laid: laid.refused,
-      refusal: captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      refusal: captureRefusal(isHumanMotionAbort, () =>
         solve(problem, fast, laid, undefined, true),
       ),
     };
   }
 
   /** The longer frame-aligned duration a refusal of the fast clock asks for. */
-  function minimum(refusal: AutoMovieMotionHumanRefusal | null): number {
+  function minimum(refusal: HumanMotionAbort | null): number {
     assert.equal(refusal?.kind, "reach");
     assert.equal(refusal?.axis, "duration");
     assert.equal(refusal?.value, 2 / FPS);

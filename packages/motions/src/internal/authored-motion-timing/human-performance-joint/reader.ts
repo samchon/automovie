@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
@@ -14,6 +13,7 @@ import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole
 import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import type { IJointTimingRecord } from "./IJointTimingRecord";
 import type { IPartner } from "./IPartner";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):
@@ -100,7 +100,7 @@ export function reader(
         if (need === undefined) continue;
         const given: number = phase.end - Math.max(phase.start, start);
         if (need.least > given + 1e-9)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "participant",
             axis: "roles",
             value: subject,

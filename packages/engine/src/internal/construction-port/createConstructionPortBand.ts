@@ -52,12 +52,16 @@ export function createConstructionPortBand(
   const ends: number[] = [];
   for (let k: number = 0; k < n; ++k) {
     const [u, v]: ConstructionPortBandV2 = curve.addresses[k]!;
-    const h: IAutoMovieSolidSurface.IJet = host.jet(u, v);
+    const near = host.jet(u, v);
+    if (!near.success) return near;
+    const h = near.value;
     const station: number = child.rail.at(childPhases[k]!)[0];
-    const far: IAutoMovieSolidSurface.IJet = child.surface.jet(
+    const distant = child.surface.jet(
       station,
       childPhases[k]!,
     );
+    if (!distant.success) return distant;
+    const far = distant.value;
     const chord: number = AutoMovieEngineSolidVector.norm(
       AutoMovieEngineSolidVector.sub(far.p, h.p),
     );
@@ -179,7 +183,7 @@ export function createConstructionPortBand(
     orientation: input.orientation,
     period: turn,
     domain: [0, L],
-    jet: (u: number, c: number): IAutoMovieSolidSurface.IJet => {
+    jet: (u, c) => {
       const s: number = u / L;
       const zero: AutoMovieVector3Tuple = [0, 0, 0];
       let out: IConstructionPortBandJet2 = {
@@ -194,37 +198,40 @@ export function createConstructionPortBand(
       // Each side's term vanishes with its whole 2-jet at the other side's seam (`W(1) = W'(1) = W''(1) = 0`).
       if (s !== 1) {
         const edge: ICreateConstructionPortBandEdge = curve.at(c);
+        const source = constructionPortBandSide(
+          host,
+          { p: edge.point, d1: edge.first, d2: edge.second },
+          inside(c),
+          constructionPortBandSigma(s)[0],
+          CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+        );
+        if (!source.success) return source;
         out = constructionPortBandAdd(
           out,
-          createConstructionPortBandWeigh(
-            constructionPortBandSide(
-              host,
-              { p: edge.point, d1: edge.first, d2: edge.second },
-              inside(c),
-              constructionPortBandSigma(s)[0],
-              CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
-            ),
-            s,
-            1,
-          ),
+          createConstructionPortBandWeigh(source.value, s, 1),
         );
       }
-      if (s !== 0)
+      if (s !== 0) {
+        const source = constructionPortBandSide(
+          child.surface, rail(c), kept(c), constructionPortBandSigma(1 - s)[0],
+          CONSTRUCTION_PORT_BAND_REFLECTED,
+        );
+        if (!source.success) return source;
         out = constructionPortBandAdd(
           out,
-          createConstructionPortBandWeigh(
-            constructionPortBandSide(child.surface, rail(c), kept(c), constructionPortBandSigma(1 - s)[0], CONSTRUCTION_PORT_BAND_REFLECTED),
-            1 - s,
-            -1,
-          ),
+          createConstructionPortBandWeigh(source.value, 1 - s, -1),
         );
+      }
       return {
-        p: out.p,
-        u: constructionPortBandScale(out.s, 1 / L),
-        v: out.v,
-        uu: constructionPortBandScale(out.ss, 1 / (L * L)),
-        uv: constructionPortBandScale(out.sv, 1 / L),
-        vv: out.vv,
+        success: true,
+        value: {
+          p: out.p,
+          u: constructionPortBandScale(out.s, 1 / L),
+          v: out.v,
+          uu: constructionPortBandScale(out.ss, 1 / (L * L)),
+          uv: constructionPortBandScale(out.sv, 1 / L),
+          vv: out.vv,
+        },
       };
     },
   };
@@ -232,7 +239,7 @@ export function createConstructionPortBand(
     surface,
     rail: (c: number): ConstructionPortBandV2 => rail(c).p,
     clock: (target: number): number =>
-      invertConstructionRailPhase(phase, sense, turn, target),
+      invertConstructionRailPhase((clock) => phase(clock)[0], sense, turn, target),
   };
   return { success: true, value };
 }

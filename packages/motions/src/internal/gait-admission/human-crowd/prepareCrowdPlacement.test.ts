@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { half } from "./half";
 import { prepareCrowdPlacement } from "./prepareCrowdPlacement";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -55,7 +55,7 @@ describe("prepareCrowdPlacement", () => {
     assert.throws(
       () => prepareCrowdPlacement([m0, m1]),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.performer === "bob" &&
         error.axis === "crowd" &&

@@ -14,9 +14,9 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { stockCourtBall } from "../test/motions/stockCourtBall";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBallCourtSphere } from "./IBallCourtSphere";
 import { ballCourtSphere } from "./ballCourtSphere";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 /** A collider centre off the prop origin, metres. */
@@ -96,8 +96,8 @@ describe("ballCourtSphere", () => {
       centerOfMass: null,
     });
     const c: IAutoMovieMotionHumanActionContext = await context(prop, "right");
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => ballCourtSphere(c, prop.subject, ["left"]),
     );
     assert.equal(refusal?.kind, "affordance");
@@ -119,8 +119,8 @@ describe("ballCourtSphere", () => {
       }),
     ] satisfies IAutoMovieMotionHumanProp[]) {
       const c: IAutoMovieMotionHumanActionContext = await context(prop, "right");
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => ballCourtSphere(c, prop.subject, ["right"]),
       );
       assert.equal(refusal?.kind, "affordance");

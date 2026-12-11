@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Select a legal authored choice using the occurrence seed. */
 export function chooseHumanVariation(
@@ -16,7 +16,7 @@ export function chooseHumanVariation(
       (o: IAutoMovieMotionHumanVariation.IOption): boolean => o.weight <= 0,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "options",
       value: props.options.length,

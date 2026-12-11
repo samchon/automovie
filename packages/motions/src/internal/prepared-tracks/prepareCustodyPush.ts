@@ -20,7 +20,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
@@ -40,6 +39,7 @@ import { prepareCourse } from "./prepare-custody-push/prepareCourse";
 import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the carrier track and the arms that close on its moving frame. With
@@ -59,7 +59,7 @@ export function prepareCustodyPush<Instant extends string>(
   const release: number =
     props.release === undefined ? motionEnd : props.phases.time(props.release);
   if (start >= end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -74,7 +74,7 @@ export function prepareCustodyPush<Instant extends string>(
       fix: "name a later stop instant",
     });
   if (release < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "release",
       value: release,
@@ -87,7 +87,7 @@ export function prepareCustodyPush<Instant extends string>(
   const set: number =
     props.set === undefined ? start : props.phases.time(props.set);
   if (set > start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "set",
       value: set,
@@ -257,11 +257,11 @@ export function prepareCustodyPush<Instant extends string>(
         tracks.push(limb);
       } catch (error) {
         if (
-          !(error instanceof AutoMovieMotionHumanRefusal) ||
+          !(isHumanMotionAbort(error)) ||
           error.kind !== "reach"
         )
           throw error;
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: `handles[${index}]`,
           value: error.value,

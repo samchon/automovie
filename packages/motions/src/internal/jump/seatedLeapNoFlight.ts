@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-export function seatedLeapNoFlight(height: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function seatedLeapNoFlight(height: number): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "seat",
     value: height,

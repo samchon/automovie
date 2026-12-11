@@ -4,9 +4,9 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHum
 
 import { prepareHumanBeatFigure } from "./prepareHumanBeatFigure";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BATON: IAutoMovieMotionHumanProp = {
   subject: "baton",
@@ -71,7 +71,7 @@ test("mirrors the figure for a left-handed baton", async () => {
 test("refuses a hand that does not hold the baton and a non-integral bar count", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context = holding(body, "right");
-  const axis = (name: string) => (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === name;
+  const axis = (name: string) => (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === name;
   assert.throws(() => prepareHumanBeatFigure(context, { baton: "baton", ictuses: TWO, hand: "left" }), axis("baton"));
   assert.throws(() => prepareHumanBeatFigure(context, { baton: "baton", ictuses: TWO, bars: 1.5 }), axis("bars"));
 });

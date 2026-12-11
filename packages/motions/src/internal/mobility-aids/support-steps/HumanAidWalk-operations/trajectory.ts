@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../../../reference-frames/UP";
 import type { IAdvance } from "./IAdvance";
 import type { ITrajectory } from "./ITrajectory";
 import { prepareBracedAdvance } from "./prepareBracedAdvance";
 import { refuse } from "./refuse";
+import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Resolve the same lift, touchdown and stationary windows for prop and body.
@@ -59,7 +59,7 @@ export function trajectory(
       rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
     };
     const parked: number = t + station.duration;
-    const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
+    const pause: number = HumanMotionBound.within(
       "pause",
       station.pause ?? 0,
       0,
@@ -72,7 +72,7 @@ export function trajectory(
     const axis: string = `stations[${index}].brace`;
     const advance: number = station.brace === undefined
       ? duration * (walker ? 1 : 2 / 3)
-      : AutoMovieMotionHumanRefusal.Bound.within(
+      : HumanMotionBound.within(
           `${axis}.advance`, station.brace.advance, 0, station.duration, "s", "both",
         );
     const planted: number = t + advance;

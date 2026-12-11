@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
@@ -69,6 +68,7 @@ import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import type { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a prone crawl from standing or an existing floor base. Knees and
@@ -80,7 +80,7 @@ export function motionHumanCrawl(
   const bear: boolean = context.params.kind === "bear";
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const cycles: number = HumanMotionBound.whole(
     "count",
     context.params.count ?? 3,
   );
@@ -303,6 +303,7 @@ export function motionHumanCrawl(
     context.offset,
     clock,
     context.time,
+    context.notice,
   );
   const window: IAutoMovieMotionHumanBalance.Window =
     requested?.by === "hips"

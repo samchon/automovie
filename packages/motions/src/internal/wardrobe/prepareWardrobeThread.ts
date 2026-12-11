@@ -9,12 +9,12 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
 import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Retain the authored opening and recovery stops when the limb threads the garment. */
 export function prepareWardrobeThread(
@@ -46,7 +46,7 @@ export function prepareWardrobeThread(
       { name: "crossing", length: passage, fixed: true, event: false },
       {
         name: "recovery",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "recover",
           recover,
           0,

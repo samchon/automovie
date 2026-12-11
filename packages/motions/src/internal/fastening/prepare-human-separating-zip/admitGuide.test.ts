@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IZipSlider } from "./IZipSlider";
 import { admitGuide } from "./admitGuide";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const HALF: number = Math.SQRT1_2;
 const DEG: number = Math.PI / 180;
@@ -118,7 +118,7 @@ function refused(axis: string, value: (value: unknown) => boolean, run: () => vo
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === axis &&
       value(error.value),

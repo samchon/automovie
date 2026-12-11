@@ -11,9 +11,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { readHumanMeetingWaitSecond } from "./readHumanMeetingWaitSecond";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The partner's placed action: entered at film second 2, its events on its own clock. */
 const PARTNER: IAutoMovieMotionHumanPlacedAction = {
@@ -83,7 +83,7 @@ describe("readHumanMeetingWaitSecond", () => {
     assert.throws(
       () => readHumanMeetingWaitSecond(ctx, { partner: "b1", event: "release", delay: 0 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "partner" &&
         error.value === "release" &&
@@ -103,7 +103,7 @@ describe("readHumanMeetingWaitSecond", () => {
     assert.throws(
       () => readHumanMeetingWaitSecond(withEntity, { partner: "door", event: "shut", delay: 0.5 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "partner" &&
         error.value === "shut",

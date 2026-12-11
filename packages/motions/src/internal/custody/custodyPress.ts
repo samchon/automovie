@@ -17,10 +17,10 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { custodyMeasurePush } from "./custodyMeasurePush";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the material and effort before placing a stationary palm bearing. */
 export function custodyPress(
@@ -33,7 +33,7 @@ export function custodyPress(
     custodyMeasurePush(context, load),
   );
   if (load.handles.length === 2 && load.handles[0]!.site === load.handles[1]!.site)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "handles",
       value: load.handles,
@@ -80,7 +80,7 @@ export function custodyPress(
     const contact: number = phases.time(start);
     const release: number = phases.time(end);
     if (!(0 < contact && contact < release && release < phases.end))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "end",
         value: release,
@@ -147,7 +147,7 @@ function requireRestingSupports(
       declared.worn === undefined &&
       declared.mounted === undefined);
   if (!still)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "prop",
       value: prop,
@@ -168,7 +168,7 @@ function requireRestingSupports(
       supports.set(subject, fixed);
       if (fixed) continue;
     }
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: foot,

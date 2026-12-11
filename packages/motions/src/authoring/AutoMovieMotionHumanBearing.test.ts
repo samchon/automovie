@@ -27,7 +27,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRefusal,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -43,7 +42,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareHumanCarriedCouplingPoseBones,
@@ -95,6 +93,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanBearing.compress` lets a chest yield under a partner's
@@ -141,11 +140,11 @@ describe("bearing compress", () => {
   /*
    * The refusal a call throws, if any.
    */
-  function refusal(call: () => unknown): AutoMovieMotionHumanRefusal | undefined {
+  function refusal(call: () => unknown): HumanMotionAbort | undefined {
     try {
       call();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return undefined;
@@ -262,22 +261,22 @@ describe("bearing compress", () => {
 
     // 5. Refusals.
     const most: number = body.measure.chestDepth / 3;
-    const zero: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
+    const zero: HumanMotionAbort | undefined = refusal((): unknown =>
       AutoMovieMotionHumanBearing.compress(context, props(world(0, 0.17), 0)),
     );
-    const deep: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
+    const deep: HumanMotionAbort | undefined = refusal((): unknown =>
       AutoMovieMotionHumanBearing.compress(
         context,
         props(world(0, 0.17), most + 0.01),
       ),
     );
-    const ghost: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
+    const ghost: HumanMotionAbort | undefined = refusal((): unknown =>
       AutoMovieMotionHumanBearing.compress(
         context,
         props({ type: "root", entity: "ghost" }),
       ),
     );
-    const empty: AutoMovieMotionHumanRefusal | undefined = refusal((): unknown =>
+    const empty: HumanMotionAbort | undefined = refusal((): unknown =>
       AutoMovieMotionHumanBearing.compress(context, {
         ...props(world(0, 0.17)),
         end: "contact",
@@ -527,11 +526,11 @@ describe("bearing couple", () => {
   }
 
   /** The refusal a call throws, or null. */
-  function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  function refusal(run: () => unknown): HumanMotionAbort | null {
     try {
       run();
     } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return null;
@@ -1194,7 +1193,7 @@ describe("bearing couple", () => {
     const absent: IAutoMovieMotionHumanActionContext = {
       ...a,
       performer: (subject: string) => {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           axis: "subject",
           value: subject,
@@ -1298,7 +1297,7 @@ describe("bearing couple", () => {
           }),
       ],
     ] as const) {
-      const found: IAutoMovieMotionHumanRefusal | null = refusal(run);
+      const found: HumanMotionAbort | null = refusal(run);
       assert.ok(found !== null && found.kind === kind && found.axis === axis, `${title} is refused on its axis`);
     }
   });
@@ -1425,7 +1424,7 @@ describe("support bear", () => {
       return false;
     } catch (error: unknown) {
       return (
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === kind &&
         error.axis === axis
       );
@@ -1530,7 +1529,7 @@ describe("support bear", () => {
       });
     } catch (error) {
       refused =
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "replaces";
     }

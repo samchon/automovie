@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { frameOf } from "./frameOf";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const GIVER = { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const TAKER = { position: { x: 1, y: 1, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
@@ -25,7 +25,7 @@ describe("frameOf", () => {
       assert.throws(
         () => frameOf({ subject }, meeting),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.value === subject &&
           JSON.stringify(error.feasible) === JSON.stringify({ kind: "alternatives", values: ["ana", "ben"] }),
       );

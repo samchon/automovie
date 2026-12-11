@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Return when the throw closes the distance to the edge of reach.
@@ -11,7 +11,7 @@ export function meetFlight(
   closing: number,
 ): number {
   if (ahead <= 0 || closing <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: partner,

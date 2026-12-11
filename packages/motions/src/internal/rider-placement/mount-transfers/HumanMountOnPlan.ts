@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -85,6 +84,8 @@ import { prepareMountTransfer } from "./prepareMountTransfer";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { preparePrepareMountTransferRestrict } from "./preparePrepareMountTransferRestrict";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan getting onto a seat.
@@ -142,7 +143,7 @@ export function HumanMountOnPlan(
   const away: number = Math.hypot(goal.x - start.x, goal.z - start.z);
   const reach: number = m.thigh + m.shank;
   if (away > reach)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "seat",
       value: away,
@@ -153,7 +154,7 @@ export function HumanMountOnPlan(
 
   const hold: number =
     clock === undefined ? (context.params.hold ?? 1) : clock.end - clock.seated;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
 
   // A body already on the seat, as when getting off was broken off, only settles: no climb and no hop. It is on it when nearer its place than a hop rises, so a climb would overshoot its own seat.
   const settled: boolean =
@@ -313,7 +314,7 @@ export function HumanMountOnPlan(
     seat.mount !== "either" &&
     seat.mount !== lead
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "seat",
       value: lead,
@@ -398,7 +399,7 @@ export function HumanMountOnPlan(
       ),
     );
     if (root === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "footrests",
         value: seat.point ?? "seat",

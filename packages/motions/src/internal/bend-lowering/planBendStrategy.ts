@@ -23,7 +23,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
@@ -64,6 +63,8 @@ import { prepareBendFloorHand } from "./prepareBendFloorHand";
 import { prepareBendLowerLateralTilt } from "./prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendSquat } from "./prepareBendSquat";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -86,7 +87,7 @@ export function planBendStrategy(
     context.params.hand,
   );
   const hold: number = context.params.hold ?? BEND_HOLD;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   const sway: number | undefined = authored === undefined ? undefined : 0;
   const stand = prepareStandKeys(context, 1);
   const upright: IAutoMovieMotionHumanPosture = stand.entry();
@@ -145,9 +146,10 @@ export function planBendStrategy(
     context.offset,
     { end: duration, events: clock.events() },
     context.time,
+    context.notice,
   );
   if (window !== null && window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "balance.by",
       value: window.by,

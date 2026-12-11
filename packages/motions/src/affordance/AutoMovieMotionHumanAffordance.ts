@@ -1,10 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTravelLeaf,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { readHumanValidation } from "../internal/human-refusal-diagnostics/readHumanValidation";
 import { affordanceOperate } from "../internal/affordance/affordanceOperate";
 import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
 
@@ -14,13 +17,12 @@ export namespace AutoMovieMotionHumanAffordance {
    * Open an articulated door at its handle and hold the requested opening.
    *
    * @param context The performer, door, handle and leaf travel.
-   * @returns The prepared step, handle contact and articulation drive.
-   * @throws {AutoMovieMotionHumanRefusal} If the door or handle cannot follow the requested travel.
+   * @returns The prepared step and drive, or findings on the door, handle, or travel.
    */
   export function openDoor(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return humanTravelLeafOpenDoor(context);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+    return readHumanValidation(context, () => humanTravelLeafOpenDoor(context));
   }
 
   /**
@@ -31,14 +33,12 @@ export namespace AutoMovieMotionHumanAffordance {
    * Each driven part keeps its final travel after release.
    *
    * @param context The performer, mechanism, hand and optional balance request.
-   * @returns The prepared operation with its contacts and articulation drives.
-   * @throws {AutoMovieMotionHumanRefusal} When the mechanism, reach or available
-   *   hand force cannot admit the requested operation.
+   * @returns The prepared operation, or findings on its mechanism, reach, or hand force.
    * @mechanics delegated
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return affordanceOperate(context);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+    return readHumanValidation(context, () => affordanceOperate(context));
   }
 }

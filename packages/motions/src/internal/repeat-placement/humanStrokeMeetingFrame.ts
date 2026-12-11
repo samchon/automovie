@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanRepeatMeeting,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The acting performer's contact frame in a meeting stroke's shared
@@ -21,7 +21,7 @@ export function humanStrokeMeetingFrame(
   const frame: IAutoMovieRigidTransform | undefined =
     role === undefined ? undefined : stroke.meeting.frames[role.name];
   if (frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "stroke.meeting",
       value: context.subject,

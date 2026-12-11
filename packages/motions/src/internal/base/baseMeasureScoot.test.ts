@@ -3,11 +3,11 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { baseMeasureScoot } from "./baseMeasureScoot";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("baseMeasureScoot", () => {
   test("measures the slide's seconds and the shares the seat bones leave and bear at, and refuses past the planted legs' side reach", async () => {
@@ -25,7 +25,7 @@ describe("baseMeasureScoot", () => {
       );
     }
     const limit: number = 0.35 * body.measure.thigh;
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       baseMeasureScoot(context, { by: limit + 0.01 }),
     );
     assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", "by"]);

@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@autom
 
 import { softPanel } from "../test/engine/softPanel";
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** No offset. */
 const AT: IAutoMovieRigidTransform = {
@@ -42,11 +42,11 @@ function holder(subject: string, mounted?: IAutoMovieMotionHumanProp.IMounted): 
 const CUP: IAutoMovieMotionHumanProp = holder("cup", { prop: "rack", point: "peg", offset: AT });
 
 /** The refusal a call throws. */
-function refusal(task: () => void): AutoMovieMotionHumanRefusal {
+function refusal(task: () => void): HumanMotionAbort {
   try {
     task();
   } catch (error) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     return error;
   }
   assert.fail("expected a refusal");

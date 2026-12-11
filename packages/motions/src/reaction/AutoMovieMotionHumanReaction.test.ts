@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReaction,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
   AutoMovieMotionHumanTouch,
 } from "../index";
@@ -33,6 +32,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { formatHumanRefusal } from "../internal/human-refusal-diagnostics/formatHumanRefusal";
 
 /**
  * Place the knockdown's floor contact at the authored seating event.
@@ -101,7 +102,7 @@ test.each(["f-small", "m-tall"] as const)(
     assert.ok(
       prepared.success,
       prepared.success ? undefined : prepared.errors
-        .map((error) => AutoMovieMotionHumanRefusal.message(error))
+        .map((error) => formatHumanRefusal(error))
         .join("\n"),
     );
     const performance: AutoMovieMotionHumanPerformance = prepared.value;
@@ -157,8 +158,8 @@ describe("sport balance recovery plan", () => {
         absorbed.decisive === "disturbed" &&
         absorbed.contacts.filter(({ kind }): boolean => kind === "plant").length === 2, "the cue and stance keep their authored action timing");
 
-    const beyond: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const beyond: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanReaction.balanceRecovery(
           motionActionContext(body, {
@@ -184,8 +185,8 @@ describe("sport balance recovery plan", () => {
         recovered.events.find(({ name }): boolean => name === "capture1")!.time,
         0.2 + period,
       ), "the first capture is on the disturbance clock");
-    const tooShort: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const tooShort: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanReaction.balanceRecovery(
           motionActionContext(body, { ...stepping, recover: period - 1e-6 }),
@@ -230,8 +231,8 @@ describe("reaction perturbation plan", () => {
       2,
       "both feet keep their plants",
     );
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanReaction.perturb(pushed({ outcome: "fall" })),
     );
     assert.deepStrictEqual(
@@ -296,7 +297,7 @@ describe("AutoMovieMotionHumanReaction.flinch", () => {
     for (const intensity of [0, 1.5])
       assert.deepEqual(
         [
-          captureRefusal(AutoMovieMotionHumanRefusal, () =>
+          captureRefusal(isHumanMotionAbort, () =>
             AutoMovieMotionHumanReaction.flinch({ ...context, params: { target: at, intensity } }),
           )?.axis,
         ],
@@ -500,7 +501,7 @@ describe("AutoMovieMotionHumanReaction.stagger", () => {
       "a foot planted from the start lifts for a recovery step",
     );
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReaction.stagger({
         ...pushed,
         params: { ...pushed.params, speed: 6 },

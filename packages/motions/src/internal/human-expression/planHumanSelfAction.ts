@@ -20,7 +20,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "../phase-clock/motionManner";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
 import { ROLL_BONES } from "./ROLL_BONES";
@@ -28,6 +27,7 @@ import type { IHumanSelfActionPlace } from "./self-action/IHumanSelfActionPlace"
 import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise";
 import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { selfActionGoal } from "./self-action/selfActionGoal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
@@ -53,7 +53,7 @@ import { selfActionGoal } from "./self-action/selfActionGoal";
  *
  * @param context The entry posture and the selected action.
  * @returns The action's window, its stroke cues and recovery cut.
- * @throws {AutoMovieMotionHumanRefusal} If the count is not a positive whole
+ * @throws {Error} If the count is not a positive whole
  *   number, or an arm cannot reach its place.
  */
 export function planHumanSelfAction(
@@ -82,7 +82,7 @@ function roll(
   kind: "neckRoll" | "shoulderRoll",
   manner: IAutoMovieMotionManner | undefined,
 ): IAutoMovieMotionHumanPrepared {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     context.params.count ?? 2,
   );
@@ -126,7 +126,7 @@ function raise(
   pump: boolean,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanSelfAction.IParams = context.params;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     p.count ?? (pump ? 3 : 1),
   );

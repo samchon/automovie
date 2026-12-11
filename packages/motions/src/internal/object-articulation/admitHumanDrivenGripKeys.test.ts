@@ -6,9 +6,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { admitHumanDrivenGripKeys } from "./admitHumanDrivenGripKeys";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitHumanDrivenGripKeys", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -68,7 +68,7 @@ describe("admitHumanDrivenGripKeys", () => {
           rotation: wristBone.worldRotation,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "keys[0].contact",
     );
 
@@ -84,7 +84,7 @@ describe("admitHumanDrivenGripKeys", () => {
           rotation: identity,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "keys[0].rotation",
     );
   });

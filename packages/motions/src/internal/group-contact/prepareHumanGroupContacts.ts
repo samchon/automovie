@@ -1,12 +1,10 @@
 import type {
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
@@ -32,6 +30,7 @@ import { readHumanGroupPhaseBoundaries } from "./readHumanGroupPhaseBoundaries";
 import { readHumanGroupTranslationCurve } from "./readHumanGroupTranslationCurve";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
 import { requireHumanGroupSpan } from "./requireHumanGroupSpan";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Planar alignment and the window awaiting group admission. */
 interface IStagedGroup {
@@ -69,7 +68,7 @@ export function prepareHumanGroupContacts(
     try {
       groups.push(stage(declaration, axis));
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       const first = declaration.contacts.reduce<IAutoMovieMotionHumanPerformance.IGroupContact | undefined>(
         (soonest, edge) => soonest === undefined || edge.start < soonest.start ? edge : soonest,
         undefined,
@@ -119,7 +118,7 @@ export function prepareHumanGroupContacts(
     return { axis, cast, edges, first, last };
   }
 
-  function locate(error: IAutoMovieMotionHumanRefusal, subject: string, time: number, placed = false): void {
+  function locate(error: HumanMotionAbort, subject: string, time: number, placed = false): void {
     if (error.performer !== "") {
       recordHumanRefusal(state, error, time);
       return;
@@ -143,7 +142,7 @@ export function prepareHumanGroupContacts(
       try {
         place(group);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         locate(error, group.edges[0]!.a.subject, group.first, true);
       }
     }

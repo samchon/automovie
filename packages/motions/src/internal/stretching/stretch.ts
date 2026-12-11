@@ -20,11 +20,11 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 import { stretchCalf } from "./stretchCalf";
 import { stretchSelfContact } from "./stretchSelfContact";
 import { stretchYoga } from "./stretchYoga";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** The stretch's instants. */
 type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
@@ -80,7 +80,7 @@ export function stretch(
     return numbered.value;
   }
   const enter: number = read("stretch.enter");
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     context.params.hold ?? read("stretch.hold"),
     0,

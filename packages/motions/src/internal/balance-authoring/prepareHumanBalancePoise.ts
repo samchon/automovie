@@ -5,11 +5,11 @@ import type {
   IAutoMovieRootSearch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BALANCE_POISE_BUDGET } from "./HUMAN_BALANCE_POISE_BUDGET";
 import { HUMAN_BALANCE_POISE_TOLERANCE } from "./HUMAN_BALANCE_POISE_TOLERANCE";
 import type { IHumanBalancePoiseSample } from "./IHumanBalancePoiseSample";
 import { prepareHumanBalancePoiseSample } from "./prepareHumanBalancePoiseSample";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Find the posture whose centre of mass lies over a support point.
@@ -17,7 +17,7 @@ import { prepareHumanBalancePoiseSample } from "./prepareHumanBalancePoiseSample
  * The family's centre must move monotonically along the search axis.
  * Uses Illinois regula falsi (Dowell and Jarratt 1971).
  *
- * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+ * @throws {Error} `base`, as above.
  */
 export function prepareHumanBalancePoise(
   context: IAutoMovieMotionHumanActionContext,
@@ -45,7 +45,7 @@ export function prepareHumanBalancePoise(
   );
   const argument = found.value;
   if (!found.success && typeof argument !== "number" && argument.type === "bracket")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "posture",
       value: null,
@@ -55,7 +55,7 @@ export function prepareHumanBalancePoise(
   const trial: IHumanBalancePoiseSample =
     !found.success || Object.is(argument, latest.share) ? latest : first;
   if (!found.success || typeof argument !== "number" || Math.abs(trial.distance) > HUMAN_BALANCE_POISE_TOLERANCE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "posture",
       value: trial.distance,

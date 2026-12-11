@@ -72,7 +72,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The entered performer, seat and seated posture options.
    * @returns Seat and limb supports on the fitted clock, ending seated.
-   * @throws {AutoMovieMotionHumanRefusal} When the seat is too low or out of
+   * @throws {Error} When the seat is too low or out of
    *   reach, the entry faces too far aside, a requested lean lacks a backrest,
    *   or the hold cannot accommodate the requested leg posture.
    * @see https://doi.org/10.1016/0021-9290(90)90005-N
@@ -98,7 +98,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The performer, seat, optional carrier and seated hold.
    * @returns The fitted seat transfer, ending seated.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link sit}, or for a mount
+   * @throws {Error} As {@link sit}, or for a mount
    *   started on a side the seat excludes.
    * @see https://doi.org/10.1016/j.tvjl.2007.03.025
    * @mechanics delegated
@@ -117,7 +117,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The seated entry, push preference and authored seconds.
    * @returns The prepared seat release and standing stance.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, unavailable
+   * @throws {Error} For invalid timing, unavailable
    *   hand supports, or a seat that needs a dismount.
    * @mechanics delegated
    */
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The seated entry, shift direction and any authored seconds.
    * @returns The prepared shift and reseated stance.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, a moving seat,
+   * @throws {Error} For invalid timing, a moving seat,
    *   or a shift beyond the reach of the feet.
    * @mechanics delegated
    */
@@ -159,7 +159,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The seated entry, raised side and authored hold seconds.
    * @returns The prepared cross and return, ending on the entered seat.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible seat or entry,
+   * @throws {Error} For an incompatible seat or entry,
    *   an unreachable knee or sweep, or an invalid hold or travel time.
    * @see https://doi.org/10.1186/s12891-021-04487-z
    * @mechanics delegated
@@ -180,7 +180,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
    *
    * @param context The seated entry, foot, count, cadence and rocker angle.
    * @returns The prepared beats and their retained seat and foot supports.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing or moving seat,
+   * @throws {Error} For a missing or moving seat,
    *   unplanted feet, invalid timing, or an unreachable rocker angle.
    * @see https://doi.org/10.1038/s41598-019-43824-0
    * @mechanics delegated

@@ -4,11 +4,10 @@ import type {
   IAutoMovieMotionHumanEnsemblePreset,
   IAutoMovieMotionHumanEnsembleRolePick,
   IAutoMovieMotionHumanFormation,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieErrorFeasible,
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { LEVELS as HUMAN_SKILL_LEVELS } from "../../striking-timing/human-skill/LEVELS";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../HUMAN_ATTRIBUTE_EFFECTS";
 import { HUMAN_ENSEMBLE_PRESETS } from "../HUMAN_ENSEMBLE_PRESETS";
@@ -26,6 +25,7 @@ import { flank } from "./flank";
 import { normalizePick } from "./normalizePick";
 import { normalizePlaces } from "./normalizePlaces";
 import { placeOf } from "./placeOf";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * How an ensemble's members are resolved from its input (`HumanEnsemble`):
@@ -43,7 +43,7 @@ import { placeOf } from "./placeOf";
  * @param read Reads a guide's placed root, when the formation follows a
  * guide.
  * @returns The ensemble.
- * @throws {AutoMovieMotionHumanRefusal} When the count, the pool, a distribution, a role or
+ * @throws {Error} When the count, the pool, a distribution, a role or
  * a place cannot be met, naming the ensemble and the axis.
  */
 export function resolve(
@@ -55,9 +55,9 @@ export function resolve(
     value: unknown,
     reason: string,
     fix: string,
-    feasible?: IAutoMovieMotionHumanRefusal.IFeasible,
+    feasible?: IAutoMovieErrorFeasible,
   ): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${input.id}.${axis}`,
       value,

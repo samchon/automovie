@@ -19,7 +19,6 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSwimming,
 } from "../index";
 import {
@@ -33,6 +32,8 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 describe("sport swim supine clearance", () => {
   const ACTOR = "a";
@@ -106,7 +107,7 @@ describe("sport swim supine clearance", () => {
         const segment = take.segments(ACTOR)[0]!;
         assert.ok((() =>
             Math.abs(period - nominal) < 4 * spread &&
-            Math.abs(take.time({ of: "bout", event: "stroke2" }) - period) < 1e-9 &&
+            Math.abs(requireHumanValidation(take.time({ of: "bout", event: "stroke2" })) - period) < 1e-9 &&
             segment.motion.contacts.length === 0)(), `${id} ${kind} clock and open water`);
 
         const frames = take.bones(ACTOR);
@@ -257,8 +258,8 @@ describe("sport butterfly template plan", () => {
       [0, {}, "parameter", "cycles"],
       [1, { tempo: 1.01 }, "parameter", "tempo"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanSwimming.butterfly(
             motionActionContext(
@@ -346,7 +347,7 @@ describe("sport swim immersed", () => {
       assert.throws(
         () => AutoMovieMotionHumanSwimming.immersed(motionActionContext(body, input, entry)),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+          isHumanMotionAbort(error) && error.axis === axis,
       );
     }
   });

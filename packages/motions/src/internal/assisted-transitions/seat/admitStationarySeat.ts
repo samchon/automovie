@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Check that world-space seat and foot plants survive retiming. */
 export function admitStationarySeat(
@@ -32,7 +32,7 @@ export function admitStationarySeat(
     if (!rests) refuse(subject);
   }
   function refuse(subject: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "seat",
       value: subject,

@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
@@ -30,6 +29,7 @@ import { prepareFootRead } from "./prepareFootRead";
 import { prepareVector as prepareStepOverPrepareVector } from "./prepareVector";
 import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
 import { vectorKeys as prepareStepOverVectorKeys } from "./vectorKeys";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit the prepared sole trajectories before playback. The fitted curves
@@ -100,7 +100,7 @@ export function prepareTracks(
     } catch (error) {
       if (source.refine(error)) continue;
       if (
-        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        !(isHumanMotionAbort(error)) ||
         error.kind !== "parameter" ||
         error.axis !== "to" ||
         typeof error.value !== "number" ||
@@ -119,7 +119,7 @@ export function prepareTracks(
         anchors = [...new Set([...required, ...toeTimes])].sort((a, b) => a - b);
         continue;
       }
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         ...error,
         reason: `${error.reason} (${worst.part} at ${error.value.toFixed(6)} s${worst.detail ?? ""})`,
       });

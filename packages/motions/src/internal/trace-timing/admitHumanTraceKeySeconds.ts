@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Keep the authored closing second and require distinct seconds for all keys. */
 export function admitHumanTraceKeySeconds(times: number[], end: number): readonly number[] {
@@ -7,7 +7,7 @@ export function admitHumanTraceKeySeconds(times: number[], end: number): readonl
     end === Infinity ||
     times.some((time: number, i: number): boolean => i > 0 && time <= times[i - 1]!)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,

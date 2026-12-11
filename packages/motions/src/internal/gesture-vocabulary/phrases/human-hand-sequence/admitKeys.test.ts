@@ -7,9 +7,9 @@ import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
 import { admitKeys } from "./admitKeys";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 async function fixture() {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -43,15 +43,15 @@ describe("admitKeys", () => {
 
   test("refuses a key out of order or before the start, and a return not after the last key", async () => {
     const { context, phases, beneath } = await fixture();
-    const backward = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const backward = captureRefusal(isHumanMotionAbort, () =>
       admitKeys(context, { phases, side: "right", keys: [{ time: "lift", digits: [] }, { time: "press", digits: [] }] }, [], beneath, 0, undefined),
     );
     assert.equal(backward?.axis, "keys[1].time");
-    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const early = captureRefusal(isHumanMotionAbort, () =>
       admitKeys(context, { phases, side: "right", keys: [{ time: "press", digits: [] }] }, [], beneath, phases.time("lift"), undefined),
     );
     assert.equal(early?.axis, "keys[0].time");
-    const back = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const back = captureRefusal(isHumanMotionAbort, () =>
       admitKeys(context, { phases, side: "right", keys: [{ time: "lift", digits: [] }] }, [], beneath, 0, phases.time("press")),
     );
     assert.equal(back?.axis, "back");

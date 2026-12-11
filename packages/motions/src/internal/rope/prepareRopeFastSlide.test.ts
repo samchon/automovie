@@ -10,11 +10,11 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { upright } from "./rope-support/upright";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareRopeFastSlide", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -129,7 +129,7 @@ describe("prepareRopeFastSlide", () => {
     assert.throws(
       () => prepareRopeFastSlide(standingCtx, standingCtx.params),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "base",
+        isHumanMotionAbort(err) && err.axis === "base",
     );
 
     const climbCtx = motionActionContext(
@@ -171,7 +171,7 @@ describe("prepareRopeFastSlide", () => {
     assert.throws(
       () => prepareRopeFastSlide(withRestingRope(baseHanging), baseHanging.params),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "distance",
+        isHumanMotionAbort(err) && err.axis === "distance",
     );
     assert.throws(
       () =>
@@ -180,7 +180,7 @@ describe("prepareRopeFastSlide", () => {
           distance: 0.06,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "line",
+        isHumanMotionAbort(err) && err.axis === "line",
     );
     assert.throws(
       () =>
@@ -189,7 +189,7 @@ describe("prepareRopeFastSlide", () => {
           distance: 4.5,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "distance",
+        isHumanMotionAbort(err) && err.axis === "distance",
     );
   });
 });

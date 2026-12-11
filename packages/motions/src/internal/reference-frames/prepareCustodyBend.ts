@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -32,6 +31,7 @@ import { custodyBendTrackTimes } from "./custodyBendTrackTimes";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit a fixed-length hinged pole between its plant and the displayed top grip.
@@ -49,7 +49,7 @@ export function prepareCustodyBend<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       reason: "a pole bend needs a positive window",
       fix: "end the bend after its start",
@@ -69,7 +69,7 @@ export function prepareCustodyBend<Instant extends string>(
     .filter((site) => site.kind === "hinge" && site.frame.translation.y < materialGrip.y)
     .sort((a, b) => a.frame.translation.y - b.frame.translation.y);
   if (tip === undefined || hinges.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "prop", value: prop,
       reason: "the held pole needs a tip and hinges between the tip and the grip",
       fix: "use a hinged vaulting pole held above its bending section",
@@ -239,7 +239,7 @@ export function prepareCustodyBend<Instant extends string>(
   });
 
   function refuse(time: number, distance: number, minimum: number, maximum: number): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "plant",
       value: distance,

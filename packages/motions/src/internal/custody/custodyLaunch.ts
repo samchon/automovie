@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
@@ -26,6 +25,7 @@ import { prepareBounced } from "./prepareBounced";
 import { prepareReleased } from "./prepareReleased";
 import { prepareScatter } from "./prepareScatter";
 import { sphered } from "./sphered";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Launches a held prop into flight at an instant: a pass, a shot, a throw, a
@@ -45,7 +45,7 @@ export function custodyLaunch<Instant extends string>(
       motionHumanHeld(context, side, props.prop);
     });
   else if (taken >= release)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "from",
       value: taken,
@@ -71,7 +71,7 @@ export function custodyLaunch<Instant extends string>(
   const back: number | undefined =
     aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
   if (back !== undefined && back <= release)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "aim.at",
       value: back,
@@ -89,7 +89,7 @@ export function custodyLaunch<Instant extends string>(
     aim.type === "rebound" ? context.prop(props.prop).prop : undefined;
   const restitution: number | undefined = reboundProp?.body?.restitution;
   if (aim.type === "rebound" && restitution === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,

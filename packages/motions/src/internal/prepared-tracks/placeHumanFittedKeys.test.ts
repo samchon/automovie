@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { placeHumanFittedKeys } from "./placeHumanFittedKeys";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("fits each key once, when its second is placed, and keeps keys aligned with seconds", () => {
   const fitted: number[] = [];
@@ -38,7 +38,7 @@ test("refuses an unsplittable miss before fitting any second of that round", () 
         // The narrow first interval misses most; the wide second one could split.
         error: () => (time: number): number => (time === 0.0015 ? 3 : time > 0.2 && time < 0.3 ? 2 : 1),
       }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.value === 0.0015,
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.value === 0.0015,
   );
   assert.deepEqual(fitted, [0, 0.003, 1]);
 });

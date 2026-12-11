@@ -13,8 +13,8 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Plan the infant's cradle and its entry custody. */
 export function prepareHumanInfantCradle(
@@ -31,7 +31,7 @@ export function prepareHumanInfantCradle(
     side: crook === "left" ? "right" : "left",
     axis: "hand",
   });
-  AutoMovieMotionHumanRefusal.Bound.above(
+  HumanMotionBound.above(
     "approachSeconds",
     approachSeconds,
     0,

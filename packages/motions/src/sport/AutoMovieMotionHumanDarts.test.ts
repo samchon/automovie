@@ -10,13 +10,13 @@ import type {
 import {
   AutoMovieMotionHumanDarts,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("sport darts template plan", () => {
   /**
@@ -108,16 +108,16 @@ describe("sport darts template plan", () => {
       motionActionContext(body, params, options),
     ).launches[0]!;
     assert.ok(vclose(launch.velocity, replay.velocity), "the same seed replays the launch");
-    const unheld: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const unheld: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanDarts.throwDart(
           motionActionContext(body, params, { ...options, holds: {} }),
         ),
     );
     assert.deepStrictEqual([unheld?.kind, unheld?.axis], ["affordance", "dart"], "unheld dart");
-    const zero: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const zero: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanDarts.throwDart(
           motionActionContext(body, { ...params, flight: 0 }, options),

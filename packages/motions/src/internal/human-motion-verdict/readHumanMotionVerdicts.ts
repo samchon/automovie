@@ -13,7 +13,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanAuditPartners } from "../collider-audit/IHumanAuditPartners";
 import { measureHumanAuditPartnerPair } from "../collider-audit/measureHumanAuditPartnerPair";
 import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartners";
@@ -42,6 +41,7 @@ import { prepareHumanVerdictInWater } from "./prepareHumanVerdictInWater";
 import { prepareHumanVerdictMotion } from "./prepareHumanVerdictMotion";
 import { prepareHumanVerdictPlace } from "./prepareHumanVerdictPlace";
 import { runHumanMotionAudit } from "./runHumanMotionAudit";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Read each physical bound over the requested film span. */
 export function readHumanMotionVerdicts(
@@ -52,14 +52,14 @@ export function readHumanMotionVerdicts(
 ): IAutoMovieMotionHumanVerdicts.IReport {
   const start: number = span?.start ?? 0;
   const end: number = span?.end ?? performance.end;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "span.from",
     start,
     0,
     performance.end,
     "s",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "span.to",
     end,
     start,

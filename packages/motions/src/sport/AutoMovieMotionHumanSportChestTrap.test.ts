@@ -18,12 +18,12 @@ import type {
 import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSport,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The chest trap takes over the loose ball at the authored contact second.
@@ -96,7 +96,7 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
     ));
   assert.throws(
     () => AutoMovieMotionHumanSport.chestTrap(context),
-    (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
+    (error: unknown) => isHumanMotionAbort(error) &&
       error.kind === "reach" && error.axis === "time",
   );
 });

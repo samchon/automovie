@@ -22,7 +22,6 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
@@ -37,6 +36,7 @@ import { elbowOf } from "./elbowOf";
 import { hangingPort } from "./hangingPort";
 import { restGoal } from "./restGoal";
 import { shapeOf } from "./shapeOf";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * Standing with the hands at rest places: in the front pockets, on the hips,
@@ -92,7 +92,7 @@ export function rest(
     context.params.right ?? "side";
   admit(left, right);
   const hold: number = context.params.hold ?? 2;
-  AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
+  HumanMotionBound.above("hold", hold, 0, "s");
   // Crossed arms are set together, before either moves, and once for both.
   const crossed:
     | Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>>

@@ -24,7 +24,6 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 import { ZERO } from "../internal/reference-frames/ZERO";
@@ -33,6 +32,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The box and level tray share the walk's clock and keep both entry grips.
@@ -221,8 +221,8 @@ describe("carrying rigid load", () => {
         ), type === "box", `${type} retains the authored pitch only for the box`);
     }
 
-    const release: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const release: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanCarrying.carryBox({
           ...context,
@@ -283,8 +283,8 @@ describe("carrying rigid load", () => {
       ], "both grips continue");
     assert.ok(motion.interrupts.stand?.every(({ window, keep }) => window.start === "arrive" && keep?.includes("grip")), "the stand cut opens at arrive and keeps the grips");
     for (const [seconds, axis] of [[0.01, "end"], [0, "seconds"]] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanCarrying.turn({ ...context, params: { ...params, seconds } }),
       );
       assert.deepEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `a ${seconds} s window`);
@@ -372,8 +372,8 @@ describe("carrying hanging loads", () => {
       ["a 0.01 s carry", { ...context, params: { ...params, duration: 0.01 } }, "parameter", "duration"],
       ["an empty right hand", { ...context, entry: { ...context.entry, holds: { left: "bagL" } } }, "affordance", "prop"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanCarrying.carryHang(changed),
       );
       assert.deepEqual([refusal?.kind, refusal?.axis], [kind, axis], label);

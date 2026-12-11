@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanObjectSeat } from "./prepareHumanObjectSeat";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
@@ -50,7 +50,7 @@ describe("prepareHumanObjectSeat", () => {
     assert.throws(
       () => prepareHumanObjectSeat({ affordances: [] }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "seat",
+        isHumanMotionAbort(err) && err.axis === "seat",
     );
     const bench = {
       affordances: [seatAffordance("left", -0.3), seatAffordance("right", 0.3)],
@@ -58,7 +58,7 @@ describe("prepareHumanObjectSeat", () => {
     assert.throws(
       () => prepareHumanObjectSeat(bench),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "seat" &&
         err.feasible?.kind === "alternatives" &&
         err.feasible.values.length === 2,
@@ -66,7 +66,7 @@ describe("prepareHumanObjectSeat", () => {
     assert.throws(
       () => prepareHumanObjectSeat(bench, "middle"),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "seat",
+        isHumanMotionAbort(err) && err.axis === "seat",
     );
     assert.equal(prepareHumanObjectSeat(bench, "right")({ at: { x: 0, y: 0, z: 0 }, yaw: 0 }).at.z, 0.3);
   });

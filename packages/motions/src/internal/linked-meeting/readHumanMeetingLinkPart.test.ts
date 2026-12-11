@@ -8,10 +8,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 import { readHumanMeetingLinkPart } from "./readHumanMeetingLinkPart";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A prepared pair: the leader "a" at 0.5 s and the follower "b" at 1.25 s. */
 function pair(
@@ -39,7 +39,7 @@ function pair(
 /** Whether `error` refuses the entry on its pair. */
 function refusesPair(error: unknown): boolean {
   return (
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "participant" &&
     error.axis === "pair"
   );

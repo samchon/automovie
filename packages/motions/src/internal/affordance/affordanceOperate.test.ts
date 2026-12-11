@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -155,7 +154,7 @@ describe("affordanceOperate", () => {
     function prepare(
       applied: IAutoMovieMotionHumanOperateMechanismHinge.ILoad,
       tempo: number = 1,
-    ): IAutoMovieMotionHumanPrepared {
+    ) {
       return AutoMovieMotionHumanAffordance.operate(
         motionActionContext<IAutoMovieMotionHumanOperate.IParams>(
           body,
@@ -183,21 +182,22 @@ describe("affordanceOperate", () => {
     function stroke(motion: IAutoMovieMotionHumanPrepared): number {
       return time(motion, "strokeEnd") - time(motion, "strokeStart");
     }
-    const loaded: IAutoMovieMotionHumanPrepared = prepare(load);
-    assert(stroke(prepare({ ...load, frictionTorque: 0 })) < stroke(loaded));
-    assert(nclose(
-      stroke(prepare({ ...load, inertia: 2 * load.inertia }, 0.5)),
-      Math.SQRT2 * stroke(loaded),
-    ));
+    const open = prepare(load);
+    assert.ok(open.success);
+    const loaded: IAutoMovieMotionHumanPrepared = open.value;
+    const lighter = prepare({ ...load, frictionTorque: 0 });
+    assert.ok(lighter.success);
+    assert(stroke(lighter.value) < stroke(loaded));
+    const heavier = prepare({ ...load, inertia: 2 * load.inertia }, 0.5);
+    assert.ok(heavier.success);
+    assert(nclose(stroke(heavier.value), Math.SQRT2 * stroke(loaded)));
     assert.equal(loaded.drives[0]!.articulation, "hinge");
     const middle: number = (time(loaded, "strokeStart") + time(loaded, "strokeEnd")) / (2 * loaded.end);
     assert(loaded.contacts.some(({ start, end, kind, support }) =>
       start <= middle && middle < end && kind === "grip" &&
       support.kind === "prop" && support.subject === "door"));
-    assert.throws(
-      () => prepare({ ...load, maxForce: 22 }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
-        error.axis === "kind.load.maxForce",
-    );
+    const limited = prepare({ ...load, maxForce: 22 });
+    assert.ok(!limited.success && limited.value === null);
+    assert.equal(limited.errors[0]?.axis, "kind.load.maxForce");
   });
 });

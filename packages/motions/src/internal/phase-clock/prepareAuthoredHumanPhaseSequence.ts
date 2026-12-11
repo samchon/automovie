@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
@@ -17,6 +16,7 @@ import { motionMannerTime } from "./motionMannerTime";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lays out named phases in order on one clock, for an action whose shape is
@@ -37,7 +37,7 @@ import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
  * @param props The phases in order.
  * @returns The phases, whose instants are the given names, `start`, `end`
  *   and the added names.
- * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a repeated or
+ * @throws {Error} `parameter`: on a repeated or
  *   reserved name (axis `phases[i].name`), a negative length (axis
  *   `phases[i].length`), a scaled `duration` below zero or `reference` at
  *   or below zero (axis `phases[i].length.<field>`), phases of no length
@@ -62,7 +62,7 @@ export function prepareAuthoredHumanPhaseSequence<
       const reserved: boolean =
         name === MOTION_CLOCK_START || name === MOTION_CLOCK_END;
       if (reserved || names.has(name))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `phases[${i}].name`,
           value: name,
@@ -114,7 +114,7 @@ export function prepareAuthoredHumanPhaseSequence<
           (p: IAutoMovieMotionClockPhase): boolean => p.duration === 0,
         )
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "phases",
           value: props.phases.length,

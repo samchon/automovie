@@ -24,7 +24,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
@@ -46,6 +45,7 @@ import { sameFrame } from "./prepare-step-board/sameFrame";
 import { siteRefusal } from "./prepare-step-board/siteRefusal";
 import { still } from "./prepare-step-board/still";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in
@@ -63,7 +63,7 @@ export function prepareStepBoard<Instant extends string>(
   const leadOn: number = phases.time(props.time);
   const end: number = phases.time(props.end);
   if (start < 0 || leadOn <= start || end <= leadOn || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "time", value: leadOn,
       reason: "the leading landing must follow the first lift and precede the trailing landing",
       fix: "order start, time and end within the phases",

@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
 import { readFallClock } from "./readFallClock";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a fall before timing its opening and touchdown cues.
@@ -19,7 +19,7 @@ export function flightPrepareFall(
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
 ): IAutoMovieMotionHumanFlight.IPreparedFall {
-  AutoMovieMotionHumanRefusal.Bound.least("start", start, 0, "s");
+  HumanMotionBound.least("start", start, 0, "s");
   const stature: number = context.body.measure.stature;
   const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
   return {

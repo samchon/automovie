@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse two parts that record different tools, since an act wields one.
@@ -13,7 +13,7 @@ export function admitHumanTools(
     if (wields === undefined) continue;
     if (first === undefined) first = wields;
     else if (JSON.stringify(wields) !== JSON.stringify(first))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: i === 0 ? "base.wields" : `parts[${i - 1}].wields`,
         value: wields,

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
+import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
 
 /** Require complete choreography before measuring a capture's display. */
 export function requireCapturePerformance(
@@ -11,6 +11,6 @@ export function requireCapturePerformance(
   if (performance.success) return performance.value;
   throw new AggregateError(
     performance.errors,
-    performance.errors.map((error): string => AutoMovieMotionHumanRefusal.message(error)).join("\n"),
+    performance.errors.map((error): string => formatHumanRefusal(error)).join("\n"),
   );
 }

@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareReferenceBodyCast } from "./prepareReferenceBodyCast";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare a displayed body ray hit while preserving the refusal order. */
 export function prepareHumanReferenceBodyHit(
@@ -49,7 +49,7 @@ export function prepareHumanReferenceBodyHit(
     >,
   ): IAutoMovieRigidTransform => {
     if (AutoMovieEngineVector3.length(ray.direction) === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "direction",
         value: ray.direction,
@@ -57,7 +57,7 @@ export function prepareHumanReferenceBodyHit(
         fix: "give a non-zero direction",
       });
     if (distance <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "distance",
         value: distance,
@@ -66,7 +66,7 @@ export function prepareHumanReferenceBodyHit(
       });
     const found = cast(ray.time, ray.from, ray.direction);
     if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "direction",
         value: ray.direction,

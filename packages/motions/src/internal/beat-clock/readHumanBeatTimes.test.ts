@@ -4,8 +4,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBeatTimes } from "./readHumanBeatTimes";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A drum track's film cues: beats before, at and after the action's start at 2 s. */
 const DRUM: readonly IAutoMovieScheduleCue[] = [
@@ -31,7 +31,7 @@ beforeAll(async (): Promise<void> => {
 
 function refuses(kind: string, axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+    isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
 }
 
 test("spaces tempo beats one period apart from their offset", () => {

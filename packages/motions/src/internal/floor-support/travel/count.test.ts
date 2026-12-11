@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanLogRoll, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { count } from "./count";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("count", () => {
   const pelvis: IAutoMovieVector3 = { x: 0, y: 0.1, z: 0 };
@@ -55,10 +55,10 @@ describe("count", () => {
     assert.throws(
       () => count(to(0.15), 0, 0.3, pelvis, travel),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "to",
     );
-    assert.throws(() => count(to(-1), 0, 0.3, pelvis, travel), AutoMovieMotionHumanRefusal);
+    assert.throws(() => count(to(-1), 0, 0.3, pelvis, travel), isHumanMotionAbort);
   });
 });

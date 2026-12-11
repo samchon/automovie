@@ -8,8 +8,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planGroupGlances } from "./planGroupGlances";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Group = IAutoMovieMotionHumanConversation.IGroupGaze;
 type Turn = IAutoMovieMotionHumanConversation.IGroupTurn;
@@ -103,7 +103,7 @@ describe("planGroupGlances", () => {
       assert.throws(
         () => planGroupGlances({ ...props, ...patch }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis,
+          isHumanMotionAbort(error) && error.kind === kind && error.axis === axis,
         axis,
       );
   });

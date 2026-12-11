@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { CastRole } from "./motion-human-bearing-couple/CastRole";
 import type { ICast } from "./motion-human-bearing-couple/ICast";
@@ -26,6 +25,7 @@ import { reader } from "./motion-human-bearing-couple/reader";
 import { rested } from "./motion-human-bearing-couple/rested";
 import { seated } from "./motion-human-bearing-couple/seated";
 import { solved } from "./motion-human-bearing-couple/solved";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * One role of a body borne on others, the body of
@@ -57,7 +57,7 @@ export function motionHumanBearingCouple<Instant extends string>(
         ? partners.borne
         : partners.second;
   if (own !== context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `partners.${role}`,
       value: own ?? null,
@@ -66,7 +66,7 @@ export function motionHumanBearingCouple<Instant extends string>(
       fix: `name this performer as the ${role}`,
     });
   if ((partners.second === undefined) !== (props.secondKey === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: partners.second === undefined ? "partners.second" : "secondKey",
       value: partners.second ?? null,
@@ -134,7 +134,7 @@ export function motionHumanBearingCouple<Instant extends string>(
     context.meeting(kind(props, cast, elbow?.value ?? 0), role, others),
   ).coupling;
   if (coupling === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partners",
       value: partners,

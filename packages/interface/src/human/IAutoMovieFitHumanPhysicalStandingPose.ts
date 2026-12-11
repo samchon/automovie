@@ -2,6 +2,7 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalProfile } from "../physics/IAutoMoviePhysicalProfile";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMoviePhysicalSimulationError } from "../errors/IAutoMoviePhysicalSimulationError";
 
 /** Transfer a supported authored Human pose to native motor coordinates. */
 export namespace IAutoMovieFitHumanPhysicalStandingPose {
@@ -49,7 +50,10 @@ export namespace IAutoMovieFitHumanPhysicalStandingPose {
     | "balance";
 
   /** Failed standing condition and the input that led to it. */
-  export interface IError extends IAutoMovieGeometryError {
+  export interface IStandingError extends IAutoMovieGeometryError {
     readonly reason: Refusal;
   }
+
+  /** The standing check or its underlying physical articulation solve finding. */
+  export type IError = IStandingError | IAutoMoviePhysicalSimulationError;
 }

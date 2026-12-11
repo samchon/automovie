@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IObstacle as IHumanObstacleObstacle } from "../../obstacle-clearance/human-obstacle/IObstacle";
 import { prepareHumanObstacle } from "../../obstacle-clearance/prepareHumanObstacle";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the fixed obstacle at placement, translating a missing prop refusal. */
 export function readObstacle(
@@ -16,10 +16,10 @@ export function readObstacle(
   try {
     read = context.prop(subject);
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) ||
+    if (!(isHumanMotionAbort(error)) ||
       error.kind !== "affordance" || error.value !== subject)
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "obstacle",
       value: subject,
@@ -30,7 +30,7 @@ export function readObstacle(
   }
   if (read.prop.fixed !== true || read.prop.motion !== undefined ||
     read.prop.hasArticulations === true)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "obstacle",
       value: subject,

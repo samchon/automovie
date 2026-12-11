@@ -7,11 +7,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check each staged grip against the completed, still uncached flight list.
@@ -56,7 +56,7 @@ export function prepareAdmitCaptures(
           (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
             h.prop === subject && h.start === grip.start && h.caught === caught,
         )!;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         performer: grip.subject,
         act: held.source?.name ?? "the film's start",

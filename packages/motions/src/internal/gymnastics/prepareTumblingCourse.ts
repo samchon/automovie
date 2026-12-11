@@ -15,8 +15,9 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 type Cue =
   | "kick"
@@ -38,7 +39,7 @@ export function prepareTumblingCourse(
     AutoMovieMotionHumanPose.heading(p.inverted.posture),
     UP,
   ) >= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "inverted.posture",
       value: p.inverted.posture,
@@ -62,7 +63,7 @@ export function prepareTumblingCourse(
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: beats.map(([cue, beat], index) => ({
       name: index === 0 ? "approach" as const : beats[index - 1]![0],
-      length: AutoMovieMotionHumanRefusal.Bound.above(
+      length: HumanMotionBound.above(
         `${cue}.seconds`, beat.seconds, 0, "s",
       ),
       fixed: true,

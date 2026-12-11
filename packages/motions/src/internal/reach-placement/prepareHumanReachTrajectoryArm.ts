@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { FORWARD } from "../reference-frames/FORWARD";
@@ -24,6 +23,7 @@ import { prepareArmGoal } from "./prepare-human-reach-trajectory-arm/prepareArmG
 import { prepareHint } from "./prepare-human-reach-trajectory-arm/prepareHint";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The trajectory of a limb's goal stages, the solver behind
@@ -169,7 +169,7 @@ export function prepareHumanReachTrajectoryArm(
     props.uses.push(...folded.uses);
     return folded.read;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "goal.effector",
     value: effector.type,

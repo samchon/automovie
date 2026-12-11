@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
@@ -31,6 +30,7 @@ import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
 import { prepareWay } from "./plan-human-walk/prepareWay";
 import { turnCenter } from "./plan-human-walk/turnCenter";
 import { prepareWalkPath } from "./prepareWalkPath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plans whole footfalls along a floor path and ends with the feet side by side.
@@ -67,7 +67,7 @@ export function planHumanWalk(
         );
   const fastest: number = Math.sqrt(FASTEST * weight);
   if (speed <= 0 || speed > fastest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: speed,

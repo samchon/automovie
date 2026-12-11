@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockRepeat } from "./motionClockRepeat";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SPAN = [
   { name: "open", duration: 0.25 },
@@ -27,7 +27,7 @@ test("refuses a count that is not a positive whole number on the count axis", ()
     assert.throws(
       (): unknown => motionClockRepeat(SPAN, count),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "count" &&
         error.value === count,
     );

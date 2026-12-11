@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
@@ -22,6 +21,7 @@ import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import type { ITurning } from "./ITurning";
 import { prepareSplit } from "./prepareSplit";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A planted foot turned about one sole socket, as a leg track keyed in the
@@ -45,7 +45,7 @@ export function turned<Instant extends string>(
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     props.side === "left" ? context.entry.feet.left : context.entry.feet.right;
   if (!foot.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "side",
       value: props.side,

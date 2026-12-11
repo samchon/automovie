@@ -12,9 +12,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
 import { prepareEnteredBase } from "./prepareEnteredBase";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareEnteredBase", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -66,7 +66,7 @@ describe("prepareEnteredBase", async () => {
 
   test("requires a standing entry when asked", () => {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { base: { kind: "kneeling" } });
-    assert.throws(() => prepareEnteredBase(context, { phases, standing: true }), AutoMovieMotionHumanRefusal);
+    assert.throws(() => prepareEnteredBase(context, { phases, standing: true }), isHumanMotionAbort);
     assert.equal(prepareEnteredBase(context, { phases }).tracks.length > 0, true);
   });
 

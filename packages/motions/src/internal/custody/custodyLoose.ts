@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Looses a prop that rests on a launcher the hand holds back (an arrow on a
@@ -27,7 +27,7 @@ export function custodyLoose<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   if (props.speed < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: props.speed,
@@ -40,7 +40,7 @@ export function custodyLoose<Instant extends string>(
     const point: IAutoMovieMotionHumanProp["points"][string] | undefined =
       reader.prop.points[name];
     if (point === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis,
         value: `${props.prop}.${name}`,

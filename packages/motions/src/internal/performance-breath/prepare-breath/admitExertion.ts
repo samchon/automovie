@@ -1,19 +1,19 @@
 import type { IAutoMovieMotionHumanBreath } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBout } from "./IBout";
 import { ONSET } from "./ONSET";
 import { RECOVERY } from "./RECOVERY";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 export function admitExertion(
   exertion: readonly IAutoMovieMotionHumanBreath.IExertion[],
 ): IBout[] {
   return exertion.map((bout: IAutoMovieMotionHumanBreath.IExertion): IBout => {
-    AutoMovieMotionHumanRefusal.Bound.within("exertion.level", bout.level, 0, 1);
+    HumanMotionBound.within("exertion.level", bout.level, 0, 1);
     const recovery: number = bout.recovery ?? RECOVERY;
-    AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
+    HumanMotionBound.above("exertion.recovery", recovery, 0, "s");
     if (bout.start !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.least("exertion.end", bout.end, bout.start, "s");
+      HumanMotionBound.least("exertion.end", bout.end, bout.start, "s");
     const weight: number = Math.cbrt(bout.level);
     const start: number = bout.start ?? -Infinity;
     const end: number = bout.end;

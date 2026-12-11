@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
@@ -31,6 +30,8 @@ import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { prepareGlideSlope } from "./prepareGlideSlope";
 import type { ILeg } from "./prepareHumanSurfaceGlide-operations/ILeg";
 import { prepareSurfaceGlideClock } from "./prepareSurfaceGlideClock";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a straight glide or an arc on the bearing plane.
@@ -54,14 +55,14 @@ export function prepareHumanSurfaceGlide(
   const { body, entry, params }: typeof context = context;
   const motionClock: ISurfaceGlideClock = prepareSurfaceGlideClock(params);
   const { end, speed, braking } = motionClock;
-  const turn: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const turn: number = HumanMotionBound.within(
     "turn",
     params.turn ?? 0,
     -180,
     180,
     "deg",
   );
-  const grade: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const grade: number = HumanMotionBound.within(
     "grade",
     params.grade ?? 0,
     -20,
@@ -73,7 +74,7 @@ export function prepareHumanSurfaceGlide(
   // body below the level ground it stands on.
   const slope: string | undefined = params.slope;
   if (grade !== 0 && slope === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "slope",
       value: grade,
@@ -98,7 +99,7 @@ export function prepareHumanSurfaceGlide(
     !bears("leftFoot") ||
     !bears("rightFoot")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -177,7 +178,7 @@ export function prepareHumanSurfaceGlide(
       (local: IAutoMovieVector3): boolean => 1 - curvature * local.x <= 0,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "turn",
       value: turn,

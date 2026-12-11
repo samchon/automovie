@@ -1,9 +1,9 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Seconds given for a phase, refused on its axis when negative. */
 export function admitPhaseDuration(axis: string, length: number): number {
   if (length < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: length,

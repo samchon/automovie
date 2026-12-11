@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Admit a foot's support only when it keeps a world-space plant while the
@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * @param context The action's context.
  * @param end The transition's end, action seconds.
  * @param support The foot's support.
- * @throws {AutoMovieMotionHumanRefusal} `affordance` on a support that moves.
+ * @throws {Error} `affordance` on a support that moves.
  */
 export function admitBaseFootSupport(
   context: IAutoMovieMotionHumanActionContext,
@@ -40,7 +40,7 @@ export function admitBaseFootSupport(
         held === undefined);
     if (fixed) return;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "support",
     value: support.subject,

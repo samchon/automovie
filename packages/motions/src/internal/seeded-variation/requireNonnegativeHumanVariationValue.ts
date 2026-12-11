@@ -1,11 +1,11 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses a negative length on its axis.
  */
 export function requireNonnegativeHumanVariationValue(axis: string, value: number, unit: string): void {
   if (value < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value,

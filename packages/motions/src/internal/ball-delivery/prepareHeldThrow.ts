@@ -11,12 +11,12 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanVariation,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import { throwingThrowObject } from "../throwing/throwingThrowObject";
 import type { IHeldThrow } from "./IHeldThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Compose a planted delivery of a held prop from a style and an aim point.
@@ -79,7 +79,7 @@ export function prepareHeldThrow(
       target,
     ) === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,

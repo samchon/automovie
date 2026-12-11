@@ -1,22 +1,23 @@
 import type {
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieErrorAlternatives,
-  IAutoMovieScheduleLaws,
+  IAutoMovieMotionError,
+  IAutoMovieScheduleError,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PREFIX as HUMAN_HIT_TRACK_PREFIX } from "../human-hit-resolution/human-hit-track/PREFIX";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 
-/** Translate repairable scheduler errors with occurrence context while preserving law and timing errors by identity. */
+/** Translate authored placement findings with their occurrence context. */
 export function createHumanScheduleRefusal(
-  error: IAutoMovieScheduleLaws.IUnplaced,
+  error: IAutoMovieScheduleError,
   instance: (subject: string, capability: string) => number,
   abandoned?: (of: string, event: string) => string | undefined,
-): Error {
-  const where: Partial<IAutoMovieMotionHumanRefusal.IWhere> =
+): IAutoMovieMotionError | undefined {
+  const where: Partial<IHumanMotionAbortPlace> =
     error.subject === undefined || error.capability === undefined
       ? {}
       : {
@@ -28,9 +29,9 @@ export function createHumanScheduleRefusal(
     kind: "alternatives",
     values: error.alternatives,
   };
-  switch (error.code) {
+  switch (error.kind) {
     case "anchor":
-      return new AutoMovieMotionHumanRefusal({
+      return toHumanMotionError({
         ...where,
         kind: "participant",
         axis: "of",
@@ -46,7 +47,7 @@ export function createHumanScheduleRefusal(
         error.of?.startsWith(HUMAN_HIT_TRACK_PREFIX) === true &&
         error.alternatives.length === 0
       )
-        return new AutoMovieMotionHumanRefusal({
+        return toHumanMotionError({
           ...where,
           kind: "participant",
           axis: "hit",
@@ -62,7 +63,7 @@ export function createHumanScheduleRefusal(
           error.of === undefined || typeof error.value !== "string"
             ? undefined
             : abandoned?.(error.of, error.value);
-        return new AutoMovieMotionHumanRefusal({
+        return toHumanMotionError({
           ...where,
           kind: "parameter",
           axis: "event",
@@ -80,7 +81,7 @@ export function createHumanScheduleRefusal(
         });
       }
     case "index":
-      return new AutoMovieMotionHumanRefusal({
+      return toHumanMotionError({
         ...where,
         kind: "parameter",
         axis: "index",
@@ -96,7 +97,7 @@ export function createHumanScheduleRefusal(
         fix: "name an occurrence the anchor or track has",
       });
     case "duplicate":
-      return new AutoMovieMotionHumanRefusal({
+      return toHumanMotionError({
         ...where,
         kind: "parameter",
         axis: "anchor",
@@ -105,9 +106,9 @@ export function createHumanScheduleRefusal(
         fix: "give every anchored action an id of its own, different from every cue track's name",
       });
     case "share":
-      return new AutoMovieMotionHumanRefusal({
+      if (typeof error.value === "number" && !Number.isFinite(error.value)) return undefined;
+      return toHumanMotionError({
         ...where,
-        structural: typeof error.value === "number" && !Number.isFinite(error.value),
         kind: "cut",
         axis: "until",
         value: error.value,
@@ -119,6 +120,6 @@ export function createHumanScheduleRefusal(
       });
     case "timing":
     case "law":
-      return error;
+      return undefined;
   }
 }

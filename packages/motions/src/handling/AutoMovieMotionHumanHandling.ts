@@ -33,7 +33,8 @@ import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -45,7 +46,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The source, receiver, grip and authored stage lengths.
    * @returns The prepared pour with its grip and liquid-transfer interval.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, vessel,
+   * @throws {Error} For an incompatible entry, vessel,
    *   timing or reach.
    */
   export function pour(
@@ -79,7 +80,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The occurrence, with its prop, grip, hand and lift.
    * @returns The prepared pickup and the hold it leaves in the hand.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `lift` for a negative
+   * @throws {Error} `parameter` on `lift` for a negative
    *   height or a nonzero lift by a steadying hand. The grasp may also refuse
    *   a missing affordance or a grip or lift beyond reach.
    * @mechanics delegated
@@ -103,7 +104,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The displayed object, pickup hand and lift.
    * @returns The pickup plan with the earlier grip-retaining cut.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link pickUp}.
+   * @throws {Error} As {@link pickUp}.
    * @mechanics delegated
    */
   export function takeFromCarrier(
@@ -131,7 +132,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @param context The performer, the gripped object, the hand and the
    *   carrier's seat, opening, slider and slide.
    * @returns The prepared draw.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanCustody.move`:
+   * @throws {Error} As `AutoMovieMotionHumanCustody.move`:
    *   `affordance` (axis `prop`) when the hand does not hold the object, and
    *   the reach's refusals for an opening beyond the arm and its recourse.
    * @mechanics delegated
@@ -158,7 +159,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The occurrence, with its held prop, hand and destination.
    * @returns The prepared placement and release.
-   * @throws {AutoMovieMotionHumanRefusal} As the grip, destination and approach
+   * @throws {Error} As the grip, destination and approach
    *   are admitted.
    * @mechanics delegated
    */
@@ -183,7 +184,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @param context The performer, the held prop, the hand and the
    *   receptacle's sites.
    * @returns The prepared placement and release.
-   * @throws {AutoMovieMotionHumanRefusal} As
+   * @throws {Error} As
    *   `AutoMovieMotionHumanCustody.preparePutDownAperture`.
    * @mechanics delegated
    */
@@ -237,7 +238,7 @@ export namespace AutoMovieMotionHumanHandling {
    * @param context The occurrence, with the fastener, the steadying site, the
    *   stroke and the hand bound.
    * @returns The prepared stroke.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanHand.fasten`: `affordance` (axis `fastener.pull`)
    *   for pull faces that are not opposed, (axis `fastener.button`) for a
    *   button that faces away, (axis `fastener.opening`) for an opening
@@ -271,7 +272,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The occurrence, with the instrument, notes and optional pedal.
    * @returns The prepared passage.
-   * @throws {AutoMovieMotionHumanRefusal} The refusals of
+   * @throws {Error} The refusals of
    *   `AutoMovieMotionHumanHand.voice` and `AutoMovieMotionHumanFoot.pedal`,
    *   `affordance` on `sides` for a playing hand needed by its entry, or
    *   `parameter` if the fixed end leaves no recovery time or a non-fretted
@@ -294,7 +295,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The staged harp, timed notes and optional hand assignments.
    * @returns The prepared passage, decisive at the first note.
-   * @throws {AutoMovieMotionHumanRefusal} The refusals of {@link play} for a
+   * @throws {Error} The refusals of {@link play} for a
    *   missing string, unavailable hand, infeasible pluck or insufficient time.
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/pitch.py#L2368-L2399 for MIDI pitch numbering.
    * @mechanics delegated
@@ -320,7 +321,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The held props, their sites and targets, and the hold.
    * @returns The prepared bring, decisive at `brought`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hands` when none is
+   * @throws {Error} `parameter` on `hands` when none is
    *   named, on `width` below 0 and on `hold` below 0; `Custody.carry`'s
    *   refusal for a hand that does not hold its prop, and the reach's for a
    *   target the arm cannot lay the site on.
@@ -333,7 +334,7 @@ export namespace AutoMovieMotionHumanHandling {
       (side: AutoMovieHumanSide): boolean => context.params.hands[side] !== undefined,
     );
     if (sides.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "hands",
         value: context.params.hands,
@@ -341,13 +342,13 @@ export namespace AutoMovieMotionHumanHandling {
         reason: "no hand brings a held site",
         fix: "name the left or the right hand's prop, site and target",
       });
-    const width: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const width: number = HumanMotionBound.least(
       "width",
       context.params.width ?? 0,
       0,
       "m",
     );
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const hold: number = HumanMotionBound.least(
       "hold",
       context.params.hold ?? 0,
       0,

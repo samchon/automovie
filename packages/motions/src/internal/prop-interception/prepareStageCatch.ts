@@ -13,15 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
 import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { planCatchObject } from "./catch-object/planCatchObject";
 import { stageCatchHands } from "./stageCatchHands";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
@@ -43,7 +41,7 @@ export function prepareStageCatch(
     );
   const launch: IAutoMovieMotionPropLaunch | undefined = launches[0];
   if (launches.length !== 1 || launch === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: from,
@@ -58,7 +56,7 @@ export function prepareStageCatch(
     reader.prop.worn !== undefined ||
     reader.prop.body?.drag !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: ball,
@@ -87,7 +85,7 @@ export function prepareStageCatch(
   if (specified !== undefined) {
     const at: number = staged === undefined ? released + specified : context.offset + staged.time;
     if (specified <= 0 || at <= context.offset)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "intercept",
         value: specified,
@@ -105,7 +103,7 @@ export function prepareStageCatch(
       | undefined = reader.flightApproach?.(at, previous);
     approach = reading;
     if (reading === undefined || reading.launch !== launch)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "partner",
         value: from,
@@ -123,7 +121,7 @@ export function prepareStageCatch(
       geometry.read(reading.before).centre,
     );
     if (AutoMovieEngineVector3.length(movement) <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "intercept",
         value: specified,
@@ -155,7 +153,7 @@ export function prepareStageCatch(
     released < source.entryTime ||
     context.offset + contact <= released
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: from,
@@ -173,7 +171,7 @@ export function prepareStageCatch(
       ? reader.launchAt?.(placedAt)
       : approached.launch) !== launch
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: from,
@@ -214,7 +212,7 @@ export function prepareStageCatch(
       ) <= flightParity,
   };
   if (!capture.matches(approached?.frame ?? reader.frame(placedAt)))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "ball",
       value: ball,

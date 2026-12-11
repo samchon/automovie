@@ -9,11 +9,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IKeyed } from "./IKeyed";
 import type { IViaPoints } from "./IViaPoints";
 import { RANGE_TOLERANCE } from "./RANGE_TOLERANCE";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a key path whose joint coordinate passes its joint's range between
@@ -69,7 +69,7 @@ export function admitRanges(
           Math.abs(reached - curve.at(times[s + 1]!))
             ? s
             : s + 1;
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `keys[${nearest}].posture`,
           value: keyed[nearest]!.time,

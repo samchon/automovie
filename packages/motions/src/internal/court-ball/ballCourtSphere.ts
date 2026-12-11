@@ -5,9 +5,9 @@ import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IBallCourtSphere } from "./IBallCourtSphere";
 import { holdsCourtBall } from "./holdsCourtBall";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit the held sphere and preserve the collider centre when it is launched. */
 export function ballCourtSphere(
@@ -22,7 +22,7 @@ export function ballCourtSphere(
         context.entry.holds[side] === subject,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: subject,
@@ -34,7 +34,7 @@ export function ballCourtSphere(
     !holdsCourtBall(context, subject) ||
     shape?.kind !== "sphere"
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: subject,

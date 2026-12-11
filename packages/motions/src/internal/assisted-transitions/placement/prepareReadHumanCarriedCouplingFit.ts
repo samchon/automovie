@@ -11,7 +11,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../quadratic/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import type { IHumanQuadraticModelModel } from "../../quadratic/IHumanQuadraticModelModel";
@@ -40,6 +39,7 @@ import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCoupl
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Register the carried region on the bearer at the authored key. If any wrist
@@ -382,7 +382,7 @@ export function prepareReadHumanCarriedCouplingFit(
       ) &&
       straddle(met.read));
     if (!clear) {
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
       kind: "reach",
       axis: "carry",
       value: solved.evaluation.greatest,

@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import type { IAuthoredHumanTrunkAnkle } from "./IAuthoredHumanTrunkAnkle";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a stated lean the share's joints cannot take at its peak from the
@@ -79,7 +79,7 @@ export function admitHumanTrunkLean(
     }
   }
   if (asked > largest + 1e-12)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: props.angle,

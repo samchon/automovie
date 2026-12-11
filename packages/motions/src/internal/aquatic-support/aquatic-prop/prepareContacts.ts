@@ -8,10 +8,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import type { IContact as IAquaticPropContact } from "./IContact";
 import type { IWanted as IAquaticPropWanted } from "./IWanted";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the required named affordances of a carrier, read on the carrier's
@@ -78,7 +78,7 @@ export function prepareContacts(
       const affordance: IAutoMovieAffordance | undefined =
         projected[i] ?? all[slots[i]!];
       if (affordance?.kind !== kind)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "support",
           value: `${carrier.prop.subject}.${id}`,

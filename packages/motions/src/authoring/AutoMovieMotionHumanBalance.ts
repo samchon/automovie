@@ -43,7 +43,7 @@ export namespace AutoMovieMotionHumanBalance {
    * @param context The standing entry and its body.
    * @param by The nonzero distance in metres.
    * @returns The heading and unsigned distance for a trunk lean.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry, or
+   * @throws {Error} `base` for a nonstanding entry, or
    *   `parameter` on `by` for zero travel or a shifted centre outside the support.
    */
   export function lateralShift(
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanBalance {
    * @param context The occurrence's context; its body sets the masses.
    * @param props The family, the point and the axis.
    * @returns The poised share and its posture.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @throws {Error} `base`, as above.
    */
   export function poise(
     context: IAutoMovieMotionHumanActionContext,
@@ -214,7 +214,7 @@ export namespace AutoMovieMotionHumanBalance {
    * @param context The action's context.
    * @param props The window: two instants of the phases or a declared window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `by` when the centre lies
+   * @throws {Error} `base` on `by` when the centre lies
    *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
    *   reach less).
@@ -267,7 +267,7 @@ export namespace AutoMovieMotionHumanBalance {
    * @param context The action's context.
    * @param props The phases, the force and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
+   * @throws {Error} `base` on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,
    *   0.4 m (fix: brace with a step or take a smaller force).
    */

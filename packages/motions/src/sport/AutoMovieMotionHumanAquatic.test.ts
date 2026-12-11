@@ -19,7 +19,6 @@ import type {
 
 import {
   AutoMovieMotionHumanAquatic,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanEvaluator,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -28,6 +27,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("sport aquatic surface plan", () => {
   /** The independent neutral cadence and extra cycle cues of one row. */
@@ -200,8 +200,8 @@ describe("sport aquatic surface plan", () => {
         [1, { base: { kind: "standing" } }, "base", "base"],
         [1.5, {}, "parameter", "cycles"],
       ] as const) {
-        const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-          AutoMovieMotionHumanRefusal,
+        const refusal: HumanMotionAbort | null = captureRefusal(
+          isHumanMotionAbort,
           () =>
             fixed(
               motionActionContext(
@@ -257,8 +257,8 @@ describe("sport aquatic surface plan", () => {
       [{ ...tread, cycles: 1.5 }, {}, "parameter", "cycles"],
       [{ ...falter, cycles: 2 }, {}, "parameter", "cycles"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => planAt(row, overrides),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${row.kind} refuses ${axis}`);

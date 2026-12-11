@@ -10,8 +10,8 @@ import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand"
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each full hammer turn transfers through a heel and a ball before release.
@@ -63,7 +63,7 @@ test("lays heel-ball turns and releases the implement at the grip's measured rat
       () => AutoMovieMotionHumanSport.hammerTurn({
         ...context, params: { ...params, turns: [{ heel: beat(90), ball: beat(180), plant: beat(270) }] },
       }),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "turns[0]",
+      (error: unknown) => isHumanMotionAbort(error) && error.axis === "turns[0]",
     );
   } finally {
     launch.mockRestore();

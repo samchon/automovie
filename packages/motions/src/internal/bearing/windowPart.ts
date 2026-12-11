@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { holdingSide } from "./holdingSide";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The contact-window part a bearing effector's contact is recorded on: the
@@ -40,7 +40,7 @@ export function windowPart(
     case "held":
       return `${holdingSide(context, effector)}Hand`;
     case "worn":
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "effector",
         value: effector,

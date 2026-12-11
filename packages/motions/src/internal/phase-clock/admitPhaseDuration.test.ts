@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitPhaseDuration } from "./admitPhaseDuration";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("returns a length of 0 or more seconds as given, an unbounded one included", () => {
   for (const length of [0, 0.25, 3, Infinity])
@@ -14,7 +14,7 @@ test("refuses a negative length on its axis with the range from 0 seconds", () =
     assert.throws(
       (): unknown => admitPhaseDuration("phases.hold", length),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "phases.hold" &&
         error.feasible?.kind === "range" &&

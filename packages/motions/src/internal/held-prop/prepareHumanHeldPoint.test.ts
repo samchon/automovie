@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanHeld } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const HELD: IAutoMovieMotionHumanHeld.IHeld = {
   prop: "probe",
@@ -38,7 +38,7 @@ test("refuses an absent contact and lists the available contact names", () => {
   assert.throws(
     () => prepareHumanHeldPoint(HELD)("missing"),
     (error: unknown): boolean => {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) return false;
+      if (!(isHumanMotionAbort(error))) return false;
       assert.equal(error.kind, "affordance");
       assert.equal(error.axis, "point");
       assert.equal(error.value, "probe.missing");

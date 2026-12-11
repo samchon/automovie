@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,
 } from "../../body-kinematics/prepareAssembleHumanPosture";
@@ -26,6 +25,7 @@ import {
   prepareBernsteinHumanSegment,
 } from "../prepareBernsteinHumanSegment";
 import { unsupported } from "./unsupported";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bound hip-to-ankle distance on each world leg path after moving its root. */
 export function certifyLegs(
@@ -115,7 +115,7 @@ export function certifyLegs(
       const excursion: number = bound(0, 1);
       if (excursion <= admitted || Math.max(bound(0, 0.5), bound(0.5, 1)) <= admitted)
         continue;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "restOffset",
         value: excursion,

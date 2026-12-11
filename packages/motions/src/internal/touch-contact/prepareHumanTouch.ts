@@ -16,7 +16,7 @@ import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
  * @param context The occurrence with its touch parameters.
  * @param repetition The fixed seconds per repetition for a measured touch row.
  * @returns The prepared touch, with its contact and release events.
- * @throws {AutoMovieMotionHumanRefusal} When the touch parameters or reach
+ * @throws {Error} When the touch parameters or reach
  *   cannot be admitted.
  */
 export function prepareHumanTouch(

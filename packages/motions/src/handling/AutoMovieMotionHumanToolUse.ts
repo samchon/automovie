@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanToolUse {
    *
    * @param context The occurrence, with the tool, work and cycles bound.
    * @returns The prepared tool work, with what it offers a partner.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `prop` when no hand
+   * @throws {Error} `affordance` on `prop` when no hand
    *   holds the tool, or on `on` for work the tool cannot do; `reach` when the
    *   work point lies beyond the arm. An unreachable overhead point reports
    *   its height in world metres on `on`.

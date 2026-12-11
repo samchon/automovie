@@ -8,11 +8,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IRead } from "./IRead";
 import { read } from "./read";
 
 import { captureRefusal } from "../../test/motions/captureRefusal";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 // A quarter turn about +Z stands a bar's +X axis upright; the opposite turn points it down.
@@ -64,10 +64,10 @@ test("refuses a moving prop, a missing or lengthless bar", () => {
     context([bar(QUARTER_Z, 0)]),
     context([bar(QUARTER_Z, 4, "handle")]),
   ])
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => read(ctx, "rope", "line"))?.axis, "line");
+    assert.equal(captureRefusal(isHumanMotionAbort, () => read(ctx, "rope", "line"))?.axis, "line");
 });
 
 test("admits a crawl only on a fixed rigid rope of unit scale", () => {
   assert.equal(read(context([bar(IDENTITY, 2)], { fixed: true }), "rope", "line", "fixedRigid").length, 2);
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => read(context([bar(IDENTITY, 2)]), "rope", "line", "fixedRigid"))?.axis, "line");
+  assert.equal(captureRefusal(isHumanMotionAbort, () => read(context([bar(IDENTITY, 2)]), "rope", "line", "fixedRigid"))?.axis, "line");
 });

@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** The prop a gripped site lies on, refused for a site that names none. */
 export function propOf(target: IAutoMovieMotionFrameTargetSite): string {
   if (target.entity !== undefined) return target.entity;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "affordance",
     value: target.site,

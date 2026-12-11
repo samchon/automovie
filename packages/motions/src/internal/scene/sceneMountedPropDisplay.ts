@@ -3,8 +3,8 @@ import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 import { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanStageFight } from "../../striking/AutoMovieMotionHumanStageFight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Carry the seat and legs while a single held prop follows its display cue. */
 export function sceneMountedPropDisplay<Chain extends AutoMovieMotionHumanChainCore>(
@@ -16,7 +16,7 @@ export function sceneMountedPropDisplay<Chain extends AutoMovieMotionHumanChainC
     props;
   const site: string | undefined = ride.hands?.[display.hand];
   if (site !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: `ride.hands.${display.hand}`,
       value: site,

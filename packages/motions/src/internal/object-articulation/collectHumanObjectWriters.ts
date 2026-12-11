@@ -2,10 +2,9 @@ import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionError,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
@@ -14,7 +13,7 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 export function collectHumanObjectWriters(
   self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
-  refuseTrack?: (error: IAutoMovieMotionHumanRefusal) => void,
+  refuseTrack?: (error: IAutoMovieMotionError) => void,
 ): IAutoMovieMotionHumanPerformanceState.IWriter[] {
   const out: IAutoMovieMotionHumanPerformanceState.IWriter[] = [];
   for (const person of self.people)
@@ -47,14 +46,12 @@ export function collectHumanObjectWriters(
         });
       }
   for (const track of prop.tracks ?? []) {
-    let start: number;
-    try {
-      start = readHumanPerformanceInstant(self, track.start);
-    } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || refuseTrack === undefined) throw error;
-      refuseTrack(error);
+    const resolved = readHumanPerformanceInstant(self, track.start);
+    if (!resolved.success) {
+      for (const finding of resolved.errors) refuseTrack?.(finding);
       continue;
     }
+    const start: number = resolved.value;
     out.push({
       articulation: track.articulation,
       leader:

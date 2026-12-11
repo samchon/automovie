@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitialHumanPropCustody";
 import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
@@ -33,6 +32,7 @@ import { flushDirtyPerformers } from "./prepare-human-playback-state/flushDirtyP
 import { refuseShiftingCues } from "./prepare-human-playback-state/refuseShiftingCues";
 import { refuseShiftingForces } from "./prepare-human-playback-state/refuseShiftingForces";
 import { sameTracks } from "./prepare-human-playback-state/sameTracks";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolve entity cues and action-exerted forces in one coordinated reconciliation
@@ -208,7 +208,7 @@ export function prepareHumanPlaybackState(
           build(nextAfter2, exertedForces),
       );
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(second, error);
       third = second;
     }

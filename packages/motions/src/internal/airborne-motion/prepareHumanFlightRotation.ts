@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -39,6 +38,8 @@ import { FLIGHT_ROTATION_SOMERSAULT } from "./FLIGHT_ROTATION_SOMERSAULT";
 import { FLIGHT_ROTATION_TWIST } from "./FLIGHT_ROTATION_TWIST";
 import type { IFlightRotationTurn } from "./IFlightRotationTurn";
 import type { IFlightRotationWindow } from "./IFlightRotationWindow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Shoot the joint-dependent take-off with the existing Yeadon, Atha and Hales
@@ -59,7 +60,7 @@ export function prepareHumanFlightRotation(
     window?.start ??
     (props.release === undefined
       ? 0
-      : AutoMovieMotionHumanRefusal.Bound.within("release", props.release, 0, Infinity, "s"));
+      : HumanMotionBound.within("release", props.release, 0, Infinity, "s"));
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );
@@ -111,7 +112,7 @@ export function prepareHumanFlightRotation(
   const end: number = window?.end ?? start + duration;
   const expected: number = start + duration;
   if (Math.abs(end - expected) > 16 * Number.EPSILON * Math.max(1, end, expected))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -121,7 +122,7 @@ export function prepareHumanFlightRotation(
     });
   const closed: number = window?.closed ?? start + duration / 5;
   const open: number = window?.open ?? end - duration / 5;
-  const { within } = AutoMovieMotionHumanRefusal.Bound;
+  const { within } = HumanMotionBound;
   within("closed", closed, start, end, "s", "both");
   within("open", open, closed, end, "s", "maximum");
 
@@ -172,7 +173,7 @@ export function prepareHumanFlightRotation(
       tolerance: (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
     });
   if (!solved.met)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: Math.abs(solved.residual.twist) > Math.abs(solved.residual.somersault)
         ? "twists"
@@ -305,7 +306,7 @@ export function prepareHumanFlightRotation(
   }
 
   function refuseLanding(value: number): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "land",
       value,

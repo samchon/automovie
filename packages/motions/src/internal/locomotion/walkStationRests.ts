@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanWalkStation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepare as humanFormationPrepare } from "../ensemble/human-formation/prepare";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The film second a walk's station ends: its `until`, or its frame's rest.
@@ -24,7 +24,7 @@ export function walkStationRests(
   if (end === null && station.formation.frame.kind === "fixed")
     return context.offset;
   if (end === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "station.until",
       value: undefined,
@@ -33,7 +33,7 @@ export function walkStationRests(
       fix: "give the station the film second it ends (until)",
     });
   if (end < context.offset)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "station.until",
       value: end,

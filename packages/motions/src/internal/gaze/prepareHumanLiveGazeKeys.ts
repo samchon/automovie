@@ -10,7 +10,7 @@ import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 
 /** Refine the pursuit against the fitted targets on the underlying action. */
-export function prepareHumanLiveGazeKeys<Key extends { time: number }>(
+export function prepareHumanLiveGazeKeys<Key extends ITimedGazeKey>(
   bones: readonly AutoMovieHumanoidBone[],
   times: readonly number[],
   fit: (t: number) => Key,
@@ -45,4 +45,9 @@ export function prepareHumanLiveGazeKeys<Key extends { time: number }>(
       };
     },
   }).keys;
+}
+
+/** A fitted gaze key's time in the prepared action. */
+interface ITimedGazeKey {
+  time: number;
 }

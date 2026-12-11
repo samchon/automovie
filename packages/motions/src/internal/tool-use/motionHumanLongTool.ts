@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -45,13 +44,15 @@ import { prepareClosed } from "./motion-human-long-tool/prepareClosed";
 import { prepareElbow } from "./motion-human-long-tool/prepareElbow";
 import { prepareLongToolStroke } from "./prepareLongToolStroke";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLongTool.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const cycles: number = HumanMotionBound.whole(
     "count",
     params.count ?? 3,
   );
@@ -136,7 +137,7 @@ export function motionHumanLongTool(
   );
   const far: number = AutoMovieEngineVector3.distance(stroke.contact, bowed);
   if (far > REACH_LIMIT * arm)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: far,

@@ -1,9 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
 import { extension } from "./crab-walk-bounds-arch/extension";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The trunk's extension shared among its bones by the room each has (its
@@ -25,7 +25,7 @@ export function crabWalkBoundsArch(
   );
   const room: number = spine + chest + upperChest;
   if (degrees > room)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "backbend",
       value: true,

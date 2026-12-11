@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The held prop, free support hand and cradle clock.
    * @returns The prepared cradle, decisive at `held`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld prop, occupied support
+   * @throws {Error} For an unheld prop, occupied support
    *   hand, missing nape or crook site, or invalid timing or sway.
    * @see AutoMovieMotionHumanCustody.cradle
    * @mechanics delegated
@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The entering grip, brush, surface and stroke.
    * @returns The prepared stroke on the entry supports.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld brush, missing tip,
+   * @throws {Error} For an unheld brush, missing tip,
    *   circular dependency on the brush, invalid duration or path, or a
    *   waypoint beyond the holding arm's fit.
    * @see https://www.benjaminmoore.com/en-ca/interior-exterior-paints-stains/how-to-advice/painting-101/paint-trim
@@ -104,7 +104,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The held hoe, bed frame, waypoints and phase lengths.
    * @returns The prepared hand-hoe stroke, decisive at `bite`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld hoe, missing blade
+   * @throws {Error} For an unheld hoe, missing blade
    *   site, nonadvancing phases or a blade point outside the arm's fit.
    * @see https://extension.umn.edu/gardening-minnesota/controlling-weeds-home-gardens
    * @mechanics delegated
@@ -126,7 +126,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The brick, holding hand, bedding frames and phase lengths.
    * @returns The prepared placement and timed custody release.
-   * @throws {AutoMovieMotionHumanRefusal} For absent custody, a missing
+   * @throws {Error} For absent custody, a missing
    *   placement site, an infeasible approach, or a timing refusal.
    * @see https://stacks.cdc.gov/view/cdc/217924/cdc_217924_DS1.pdf#page=50
    * @mechanics delegated
@@ -150,7 +150,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The standing performer, common load course and local route.
    * @returns The carry plan with the arrival cue at `carried`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unsuitable base or floor route,
+   * @throws {Error} For an unsuitable base or floor route,
    *   invalid clock, absent holder or site, discontinuous custody, or a grip
    *   beyond reach on the route.
    * @see https://stacks.cdc.gov/view/cdc/213018
@@ -174,7 +174,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The lying entry, working hand, inspection frame and clock.
    * @returns The supported reach, decisive at `contact`.
-   * @throws {AutoMovieMotionHumanRefusal} For a non-lying entry, occupied hand,
+   * @throws {Error} For a non-lying entry, occupied hand,
    *   invalid timing, unavailable target or an unreachable contact.
    * @see https://www.ccohs.ca/oshanswers/safety_haz/garages/working_under.html
    * @mechanics delegated
@@ -196,7 +196,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The entering roll grip, receiving frame and one timed pass.
    * @returns The prepared wrapping stroke, decisive at `wrapped`.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld roll, missing site,
+   * @throws {Error} For an unheld roll, missing site,
    *   invalid path or timing, circular target or an unreachable waypoint.
    * @see https://www.stjohn.org.nz/first-aid/first-aid-library/immediate-first-aid1/dressings-and-bandages/
    * @mechanics delegated
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The held needle, fabric frame, path, clock and digit keys.
    * @returns The prepared needle-arm and digit tracks, decisive at `pierced`.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing grip or tip, a
+   * @throws {Error} For a missing grip or tip, a
    *   nonadvancing stitch, an unfittable trace or invalid digit contacts.
    * @see https://extension.usu.edu/sanpete/files/Sewing_Curriculum_1.pdf#page=10
    * @mechanics delegated
@@ -241,7 +241,7 @@ export namespace AutoMovieMotionHumanTasks {
    * @param context Both entry grips, the working tip's fixed-second waypoints
    *   in the resting needle's frame, and the working hand's digit keys.
    * @returns The prepared needle and digit tracks, decisive at `drawn`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing needle custody or
+   * @throws {Error} For missing needle custody or
    *   tip, a nonadvancing stitch, an unfittable trace or invalid digit keys.
    * @see https://media.craftyarncouncil.com/?q=node%2F313
    * @mechanics delegated
@@ -263,7 +263,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The prepared kneeling entry, palm goals and cue lengths.
    * @returns The prepared reach, decisive at `handsPlaced`.
-   * @throws {AutoMovieMotionHumanRefusal} On `base` unless kneeling,
+   * @throws {Error} On `base` unless kneeling,
    *   for absent targets, an infeasible palm placement, or invalid timing.
    * @see https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/adult-basic-life-support-guidelines
    * @mechanics delegated
@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * @param context The casualty, pressing frame, depth limit and window.
    * @returns The lying base with one live chest compression track.
-   * @throws {AutoMovieMotionHumanRefusal} On `base` unless lying, on
+   * @throws {Error} On `base` unless lying, on
    *   `by` for a missing frame, and on `depth` outside the body's yield.
    *   The clock refuses a nonpositive duration.
    * @see https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/adult-basic-life-support-

@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanJointChange } from "../prepared-tracks/prepareHumanJointChange";
@@ -23,11 +22,12 @@ import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirectio
 import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 import { prepareAuthoredHumanTrunkDirection } from "./prepareAuthoredHumanTrunkDirection";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Turns the trunk about the vertical by a yaw, or toward a target.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by.degrees` or
+ * @throws {Error} `parameter` on `by.degrees` or
  *   `by.target` when the lumbar and thoracic joints cannot take the yaw from
  *   the posture at the window's opening, with `feasible` the yaw they take on
  *   that side (fix: turn less, or turn the feet with a step first).
@@ -72,7 +72,7 @@ export function prepareAuthoredHumanTrunkTurn<Instant extends string>(
     Math.sign(asked),
   );
   if (Math.abs(asked) > room)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: props.by.type === "yaw" ? "by.degrees" : "by.target",
       value: asked,

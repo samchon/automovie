@@ -6,18 +6,17 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceImpulsed,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -26,13 +25,15 @@ import {
   prepareAssembleHumanPosture,
 } from "./prepareAssembleHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Integrate the admitted pushes once while preparing a reaction. */
 export function readHumanPushImpulse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IImpulseProps,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceImpulsed> {
-  const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+): IAutoMovieResult<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError, null> {
+  const findings: IHumanMotionAbortProps[] = [];
   const { start, end } = props;
   if (end <= start)
     findings.push({
@@ -51,7 +52,7 @@ export function readHumanPushImpulse(
     try {
       other = context.performer(subject);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) ||
+      if (!(isHumanMotionAbort(error)) ||
         error.kind !== "participant" || error.axis !== "performer" || error.value !== subject)
         throw error;
       findings.push({

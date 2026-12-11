@@ -1,8 +1,8 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRidePosting } from "./prepareHumanRidePosting";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanRidePosting", () => {
   test("follows post * sin^2(pi * s) on periodic and cue-windowed strides and stays seated when omitted or outside cues", () => {
@@ -31,12 +31,12 @@ describe("prepareHumanRidePosting", () => {
   test("refuses non-positive stride periods and cue tracks with fewer than two touchdowns", () => {
     assert.throws(
       () => prepareHumanRidePosting({ kind: "period", duration: 0 }, 0, 0.1),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "rising",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "rising",
     );
     assert.throws(
       () =>
         prepareHumanRidePosting({ kind: "strides", cue: "diagonal", strides: [1.0] }, 0, 0.1),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "rising",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "rising",
     );
   });
 });

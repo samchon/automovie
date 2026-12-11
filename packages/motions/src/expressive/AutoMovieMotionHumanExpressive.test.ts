@@ -23,13 +23,13 @@ import {
   AutoMovieMotionHumanExpressive,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Exercise the fingerspelling, wall mime and coin reveal templates. */
 describe("expressive plan", () => {
@@ -187,8 +187,8 @@ describe("expressive plan", () => {
     }
     assert.ok(AutoMovieEngineVector3.distance(palm(shown(read(2))).point, point) > bound, "the palm leaves the wall by the end");
 
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanExpressive.mimeWall({
           ...context,
@@ -327,12 +327,12 @@ describe("expressive plan", () => {
   /** Check the public refusal kind and input axis. */
   function checkRefusal(
     label: string,
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
     plan: () => IAutoMovieMotionHumanPrepared,
   ): void {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       plan,
     );
     assert.deepEqual([refused?.kind, refused?.axis], [kind, axis], label);

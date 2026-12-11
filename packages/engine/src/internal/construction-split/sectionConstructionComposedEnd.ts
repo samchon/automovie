@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
-import type { ISectionConstructionComposedEndAtResult } from "./ISectionConstructionComposedEndAtResult";
 
 export function sectionConstructionComposedEnd(
   name: string,
@@ -21,9 +20,11 @@ export function sectionConstructionComposedEnd(
   let sum: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < samples; ++k) {
     const psi: number = (2 * Math.PI * k) / samples;
-    const along: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
-      surface.jet(cut.at(psi)[0], psi).u,
-    );
+    const root = cut.at(psi);
+    if (!root.success) return root;
+    const sampled = surface.jet(root.value.station, psi);
+    if (!sampled.success) return sampled;
+    const along = AutoMovieEngineSolidVector.unit(sampled.value.u);
     if (along !== null) sum = AutoMovieEngineSolidVector.add(sum, AutoMovieEngineSolidVector.scale(along, into));
   }
   const axis: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
@@ -34,11 +35,15 @@ export function sectionConstructionComposedEnd(
   const section: IAutoMovieConstructionComposedEnd.ISection = {
     name,
     axis,
-    at: (psi: number): ISectionConstructionComposedEndAtResult => {
-      const [u, slope, bend]: [number, number, number] = cut.at(psi);
-      const j: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
-      return {
-        point: [j.p[0], j.p[1], j.p[2]],
+    at(psi: number): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> {
+      const root = cut.at(psi);
+      if (!root.success) return root;
+      const { station, first: slope, second: bend } = root.value;
+      const sampled = surface.jet(station, psi);
+      if (!sampled.success) return sampled;
+      const j: IAutoMovieSolidSurface.IJet = sampled.value;
+      return { ...sampled, value: {
+        point: j.p,
         first: AutoMovieEngineSolidVector.add(
           AutoMovieEngineSolidVector.scale(j.u, slope),
           j.v,
@@ -49,7 +54,7 @@ export function sectionConstructionComposedEnd(
           [1, j.vv],
           [bend, j.u],
         ]),
-      };
+      } };
     },
   };
   return { success: true, value: section };

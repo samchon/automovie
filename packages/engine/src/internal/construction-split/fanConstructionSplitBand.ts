@@ -11,7 +11,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
@@ -62,10 +62,16 @@ export function fanConstructionSplitBand(
     },
   );
   // A seam column reads no host jet unless it ends the arc before it.
-  const jets: (IAutoMovieSolidSurface.IJet | null)[] = phases.map(
-    (phase: number | null): IAutoMovieSolidSurface.IJet | null =>
-      phase === null ? null : input.host.surface.jet(input.host.station, phase),
-  );
+  const jets: (IAutoMovieSolidSurface.IJet | null)[] = [];
+  for (const phase of phases) {
+    if (phase === null) {
+      jets.push(null);
+      continue;
+    }
+    const sampled = input.host.surface.jet(input.host.station, phase);
+    if (!sampled.success) return sampled;
+    jets.push(sampled.value);
+  }
   /** Read a seam column's share along its seam, in seam direction. */
   function share(
     s: IAutoMovieConstructionSplitBandStretchSeam,
@@ -206,10 +212,8 @@ export function fanConstructionSplitBand(
     );
     if (hostSpeed <= 0)
       return refuseGeometry("construction", `column ${k}: the host's station speed vanishes at its end`);
-    const own: IAutoMovieBlendCrossJet = AutoMovieEngineSolidRibbon.of(
-      input.host.surface,
-      input.host.station,
-      phases[k]!,
+    const own: IAutoMovieBlendCrossJet = solidRibbonFromJet(
+      jet,
       input.host.into,
       across,
       L / hostSpeed,

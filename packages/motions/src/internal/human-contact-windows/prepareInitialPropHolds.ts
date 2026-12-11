@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "./prepare-initial-prop-holds/IHeld";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The props a performer holds from the film's start
@@ -43,7 +43,7 @@ export function prepareInitialPropHolds(
   body: IAutoMovieMotionHumanBody,
   performer: string,
   props: Iterable<IAutoMovieMotionHumanProp>,
-  record?: (error: AutoMovieMotionHumanRefusal) => void,
+  record?: (error: HumanMotionAbort) => void,
 ): IPrepareInitialPropHoldsHeld[] {
   const out: IPrepareInitialPropHoldsHeld[] = [];
   let left: IPrepareInitialPropHoldsHeld | undefined;
@@ -61,7 +61,7 @@ export function prepareInitialPropHolds(
       else right = own;
       out.push(own);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal) || record === undefined)
+      if (!(isHumanMotionAbort(error)) || record === undefined)
         throw error;
       record(error);
     }
@@ -81,7 +81,7 @@ export function prepareInitialPropHolds(
       prop.fixed === true ||
       prop.soft !== undefined
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: held,
@@ -89,7 +89,7 @@ export function prepareInitialPropHolds(
         fix: "use either the held hand or the conflicting prop declaration",
       });
     if (taken !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: held.side,
@@ -100,7 +100,7 @@ export function prepareInitialPropHolds(
       (a: IAutoMovieAffordance): boolean => a.id === held.site,
     );
     if (affordance === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: `${axis}.site`,
         value: held.site,
@@ -114,7 +114,7 @@ export function prepareInitialPropHolds(
         fix: "name an affordance the prop declares",
       });
     if ((prop.shapes ?? []).length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: `props.${prop.subject}.shapes`,
         value: prop.subject,

@@ -13,15 +13,15 @@ import type {
 import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** The stock sedan's driver seat and opening at the origin. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
-  const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
+  const model: NonNullable<ReturnType<typeof AutoMovieArchetypeCar.create>["value"]> =
     requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
   const placement: IAutoMovieMotionHumanObject.IPlacement = {
     at: { x: 0, y: 0, z: 0 },
@@ -84,7 +84,7 @@ describe("AutoMovieMotionHumanBase.carEntry", () => {
     assert.throws(
       () => enter(body, { ...params, through: { ...params.through, height: 0.3 } }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "aperture" &&
         error.feasible?.kind === "range" &&

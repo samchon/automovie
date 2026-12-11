@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Measure a fixed entry shape's lowest wrist above the hips, metres. */
 export function wristGap(
@@ -12,7 +12,7 @@ export function wristGap(
   wristHeight: number,
 ): number {
   if (Object.values(posture.digits ?? {}).some((goal) => goal !== undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "shape",
       value: "digit goal",
@@ -24,7 +24,7 @@ export function wristGap(
     if (marker === undefined) continue;
     const height: number = marker.worldPosition.y;
     if (height < wristHeight)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "shape",
         value: height - wristHeight,

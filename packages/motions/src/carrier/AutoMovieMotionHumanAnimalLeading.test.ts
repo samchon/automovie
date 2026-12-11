@@ -19,8 +19,8 @@ import { test } from "vitest";
 import { GripGeometryFixture } from "../internal/test/motions/authoring/GripGeometryFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanAnimalLeading } from "./AutoMovieMotionHumanAnimalLeading";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep the handler's hand on a lead frame supplied by an independent motion.
@@ -84,7 +84,7 @@ test("the handler's authored grip reads the live lead through release", async ()
       ...context, params: { ...params, point: "absent" },
     }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" && error.axis === "on",
   );
 });

@@ -20,7 +20,7 @@ export namespace AutoMovieMotionHumanAnimalLeading {
    *
    * @param context The handler, staged moving animal, lead site and clock.
    * @returns The single-arm overlay and its non-carrying grip.
-   * @throws {AutoMovieMotionHumanRefusal} For an invalid clock, missing
+   * @throws {Error} For an invalid clock, missing
    *   moving lead handle, or an inadmissible reach.
    * @mechanics delegated
    */

@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { prepareResolveHumanTarget } from "./prepareResolveHumanTarget";
 import { readHumanPersonFrameTarget } from "./readHumanPersonFrameTarget";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve an authored target into a frame interpreted at the performer's entry. */
 export function resolveHumanReferenceTarget(
@@ -46,7 +46,7 @@ export function resolveHumanReferenceTarget(
         },
       };
     case "none":
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: target,

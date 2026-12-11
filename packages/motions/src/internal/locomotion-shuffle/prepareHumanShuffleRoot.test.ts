@@ -4,11 +4,11 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanShuffleRoot", () => {
   test("carries the pelvis horizontally with the ankle midpoint and refuses steps beyond hip reach", async () => {
@@ -101,7 +101,7 @@ describe("prepareHumanShuffleRoot", () => {
           ],
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "travel",
+        isHumanMotionAbort(err) && err.axis === "travel",
     );
   });
 });

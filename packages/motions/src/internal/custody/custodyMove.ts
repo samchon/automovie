@@ -11,13 +11,13 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { uprightPose } from "./uprightPose";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Moves a held prop along authored poses with one hand or two: a long tool
@@ -36,7 +36,7 @@ export function custodyMove<Instant extends string>(
   const first: IAutoMovieMotionHumanCustody.IKey<Instant> | undefined =
     props.path[0];
   if (first === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path",
       value: 0,
@@ -71,7 +71,7 @@ export function custodyMove<Instant extends string>(
     }),
   );
   if (uprightTime < props.phases.time(last.time))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "upright",
       value: upright,

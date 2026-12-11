@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { TRANSFER_CUTS } from "./TRANSFER_CUTS";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Step onto or off a moving deck while remaining upright.
@@ -28,7 +28,7 @@ export function movingSupportSupportTransfer(
       { name: "lead", length: transfer, fixed: true, event: false },
       {
         name: "boarded",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "settle",
           settle,
           0,

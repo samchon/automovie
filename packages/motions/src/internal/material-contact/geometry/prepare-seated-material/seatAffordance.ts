@@ -2,8 +2,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The id of a carrier's one `seat` affordance, which a seat naming no point
@@ -17,7 +17,7 @@ export function seatAffordance(
     reader.prop.affordances ?? []
   ).filter((affordance: IAutoMovieAffordance): boolean => affordance.kind === "seat");
   if (seats.length <= 1) return seats[0]?.id;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "seat.point",
     value: undefined,

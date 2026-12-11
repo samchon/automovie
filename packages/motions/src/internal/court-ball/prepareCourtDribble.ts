@@ -20,7 +20,8 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The dribbling palm's attitude along the root frame: its outward normal (`+Y`)
@@ -51,7 +52,7 @@ const DRIBBLE_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
  * @param context The occurrence, with the ball, hand, count, cadence, contact,
  *   palm place and stroke bound.
  * @returns The prepared dribble with `release1` decisive.
- * @throws {AutoMovieMotionHumanRefusal} `base` on `over` for a carrier on a
+ * @throws {Error} `base` on `over` for a carrier on a
  *   prop; `base` on `base` for a standing dribble not entered standing;
  *   `affordance` on `ball` when the hand does not hold it; `parameter` on
  *   `hand` when the other hand holds it too, on `count`, `period`, `contact`
@@ -62,7 +63,7 @@ export function prepareCourtDribble(
 ): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanBallSport.IDribble = context.params;
   if (context.carrier?.support !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
@@ -81,21 +82,21 @@ export function prepareCourtDribble(
     params.ball,
   );
   if (holding.length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "hand",
       value: holding,
       reason: "a dribble pushes the ball from one hand, and both hands hold it",
       fix: "enter with the ball in the dribbling hand alone",
     });
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", params.count);
-  const period: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const count: number = HumanMotionBound.whole("count", params.count);
+  const period: number = HumanMotionBound.above(
     "period",
     params.period,
     0,
     "s",
   );
-  const contact: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const contact: number = HumanMotionBound.within(
     "contact",
     params.contact,
     0,
@@ -103,7 +104,7 @@ export function prepareCourtDribble(
     "s",
     "both",
   );
-  const stroke: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const stroke: number = HumanMotionBound.least(
     "stroke",
     params.stroke,
     0,

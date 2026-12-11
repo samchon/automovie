@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieIntentUntilEvent,
+  IAutoMovieIntentUntilShare,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
@@ -19,10 +21,11 @@ import {
 } from "../index";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 interface ICutCase {
   before: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
-  until: Extract<Parameters<AutoMovieMotionHumanChain["until"]>[0], { type: "share" | "event" }>;
+  until: IAutoMovieIntentUntilShare | IAutoMovieIntentUntilEvent;
   after: (chain: AutoMovieMotionHumanChain) => AutoMovieMotionHumanChain;
 }
 
@@ -125,7 +128,7 @@ test("ordinary upper-body exits admit the requested actions at their legal cuts"
     assert.equal(from.id, "before");
     const cut: number = row.until.type === "share"
       ? from.offset + row.until.ratio * from.motion.end
-      : take.time({ of: "before", event: row.until.event });
+      : requireHumanValidation(take.time({ of: "before", event: row.until.event }));
     assert.equal(next.entryTime, cut);
     assert.ok(next.context.entry.feet.left.planted || next.context.entry.feet.right.planted);
     const findings = AutoMovieMotionHumanVerdicts.read(take).findings;
@@ -135,8 +138,8 @@ test("ordinary upper-body exits admit the requested actions at their legal cuts"
 
   const whole = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: gesture(chain()).node });
   if (!whole.success) assert.fail(JSON.stringify(whole.errors));
-  const gestureStart: number = whole.value.time({ of: "before", event: "strokeStart" });
-  const gestureEnd: number = whole.value.time({ of: "before", event: "strokeEnd" });
+  const gestureStart: number = requireHumanValidation(whole.value.time({ of: "before", event: "strokeStart" }));
+  const gestureEnd: number = requireHumanValidation(whole.value.time({ of: "before", event: "strokeEnd" }));
   const motionEnd: number = whole.value.segments("actor")[0]!.motion.end;
   const cut = AutoMovieMotionHumanPerformance.prepare({
     ...design,

@@ -7,8 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareLaunchPropProjectile", () => {
   test("flies an unaimed ball by its rotated sphere centre at the published velocity", () => {
@@ -47,7 +47,7 @@ describe("prepareLaunchPropProjectile", () => {
     assert.throws(
       () => prepareLaunchPropProjectile(launch, undefined),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "aim",
     );
@@ -94,7 +94,7 @@ describe("prepareLaunchPropProjectile", () => {
       assert.throws(
         () => prepareLaunchPropProjectile(launch, undefined),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === "sphere",
+          isHumanMotionAbort(error) && error.axis === "sphere",
       );
     assert.doesNotThrow(() =>
       prepareLaunchPropProjectile(
@@ -112,7 +112,7 @@ describe("prepareLaunchPropProjectile", () => {
           DRAG,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "aim",
+        isHumanMotionAbort(error) && error.axis === "aim",
     );
   });
 });

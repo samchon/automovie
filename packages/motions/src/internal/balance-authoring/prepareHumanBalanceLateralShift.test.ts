@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBalanceLateralShift } from "./prepareHumanBalanceLateralShift";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -30,7 +30,7 @@ describe("prepareHumanBalanceLateralShift", () => {
     assert.throws(
       () => prepareHumanBalanceLateralShift(standing, 0),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "by",
     );
@@ -39,7 +39,7 @@ describe("prepareHumanBalanceLateralShift", () => {
     assert.throws(
       () => prepareHumanBalanceLateralShift(seated, 0.04),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "base",
     );
@@ -47,7 +47,7 @@ describe("prepareHumanBalanceLateralShift", () => {
     assert.throws(
       () => prepareHumanBalanceLateralShift(standing, 0.8),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "by",
     );

@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param context The occurrence's context.
    * @param props The phases, the weapon, the window and the record.
    * @returns The part: the limb's three capsules as weapons.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `end`) when the
+   * @throws {Error} `parameter` (axis `end`) when the
    *   window closes at or before its opening: name a closing instant after the
    *   opening one.
    */
@@ -106,7 +106,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param context The occurrence's context.
    * @param props The full delivery's time and the share shown.
    * @returns The feint's phases: `start`, `delivery`, `shown` and `end`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `share`) for a
+   * @throws {Error} `parameter` (axis `share`) for a
    *   share outside (0, 1): give a share between 0 and 1, such as 0.4.
    */
   export function feint(
@@ -144,7 +144,7 @@ export namespace AutoMovieMotionHumanWeapon {
    *   movement starts no earlier, so a defender still busy defends late or
    *   fails, and a forced outcome that start cannot reach refuses.
    * @returns The decision.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `outcome`) when no
+   * @throws {Error} `parameter` (axis `outcome`) when no
    *   plausible timing at any allowed stretch reaches the forced outcome, with
    *   `feasible` the outcomes it reaches: force one of those, or change the
    *   attack's telegraph or the defender's proficiency. `parameter` (axis
@@ -207,7 +207,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param props The strike.
    * @returns The part: the limb's path, its event and, for a `stop`, its
    *   weapon.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, each with its fix:
+   * @throws {Error} `parameter`, each with its fix:
    *   (axis `start`) unless `start`, `time` and `end` run in order: order them;
    *   (axis `limb`) for a limb surface with no limb: name the limb, or strike
    *   with the head; (axis `peak`) for a limb strike with no peak speed: state

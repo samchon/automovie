@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieMotionTargetProp,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -17,11 +18,11 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanMat,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -171,12 +172,12 @@ describe("exercise mat template plan", () => {
   test("Invalid counts and holds refuse", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const count of [0, 1.5]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanMat.pushUp(motionActionContext(body, { count })),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "count"], `count ${count} refuses`);
     }
-    const still = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const still = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMat.plank(motionActionContext(body, { hold: 0 })),
     );
     assert.deepStrictEqual([still?.kind, still?.axis], ["parameter", "hold"], "a zero hold refuses");
@@ -302,13 +303,13 @@ describe("exercise mat floor rows", () => {
 
   test("A negative hold is refused", async () => {
     const { context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1, hold: -1 });
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanMat.crunch(context));
+    const refused: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanMat.crunch(context));
     assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "hold"]);
   });
 });
 
 /** The top of the bench prop, a set's raised surface. */
-const BENCH: Extract<IAutoMovieMotionTarget, { kind: "prop" }> = { kind: "prop", subject: "bench", point: "top" };
+const BENCH: IAutoMovieMotionTargetProp = { kind: "prop", subject: "bench", point: "top" };
 
 /** A bench whose top is 0.45 m high and `z` metres ahead of the performer, facing up. */
 function bench(z: number): IAutoMovieMotionHumanProp {
@@ -348,7 +349,7 @@ test("hip thrust repeats on the bench with both feet bearing", async () => {
   assert.ok(joint(shown(first).bones, "hips").y > joint(shown(ready).bones, "hips").y);
   assert.throws(() => AutoMovieMotionHumanMat.hipThrust({
     ...context, params: { ...params, loweredAngle: 0 },
-  }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "loweredAngle");
+  }), (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "loweredAngle");
 });
 
 /**
@@ -430,12 +431,12 @@ describe("exercise mat template plan variants", () => {
       [{ count: 1, on: BENCH }, "on"],
     ];
     for (const [params, axis] of cases) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.variant ?? "standard"} refuses on ${axis}`);
     }
-    const hold = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const hold = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })),
     );
     assert.deepStrictEqual([hold?.kind, hold?.axis], ["parameter", "hold"], "a zero side-plank hold refuses");
@@ -462,7 +463,7 @@ describe("exercise mat template plan variants", () => {
       stayed.events.every(({ name }) => name !== "stepIn" && name !== "stood"),
       "a round that stays does not step in or stand",
     );
-    const negative = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const negative = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMat.sunSalutation(motionActionContext(body, { hold: -1 })),
     );
     assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "hold"], "a negative hold refuses");

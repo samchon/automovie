@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { limbOf } from "./limbOf";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("step/limbOf", () => {
   const holds = { left: "mug", right: "key" };
@@ -29,7 +29,7 @@ describe("step/limbOf", () => {
       assert.throws(
         () => limbOf(effector, holds),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "goals" &&
           error.value === effector.type,

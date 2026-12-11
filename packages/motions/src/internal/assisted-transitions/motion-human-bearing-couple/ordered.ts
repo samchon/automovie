@@ -1,8 +1,6 @@
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IOrder } from "./IOrder";
 import type { IWindow } from "./IWindow";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a window whose instants fall out of order.
@@ -35,7 +33,7 @@ export function ordered(at: IWindow): void {
   ];
   for (const { axis, value, before, after, equal } of pairs)
     if (equal ? after.t < before.t : after.t <= before.t)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value,

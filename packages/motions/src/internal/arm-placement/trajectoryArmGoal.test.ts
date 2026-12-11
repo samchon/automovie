@@ -11,10 +11,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { trajectoryArmGoal } from "./trajectoryArmGoal";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 // Legacy test_motions_compose_arm_certificate 1-2: a fixed-clock arm route
 // stops at its laid certificate.
@@ -75,12 +75,12 @@ describe("trajectoryArmGoal", async () => {
   test("refuses the second span's clock where its site outruns the declared pace", () => {
     // Ten degrees of elbow flexion moves the wrist along the forearm's arc in
     // 0.25 s, beyond 20 mm/s.
-    let refusal: AutoMovieMotionHumanRefusal | undefined;
+    let refusal: HumanMotionAbort | undefined;
     try {
       const moving: IAutoMovieMotionHumanActionPlan = trace(10);
       moving.prepare?.();
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       refusal = error;
     }
     assert.deepEqual(

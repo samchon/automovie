@@ -525,16 +525,14 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     }
     chain = { ...chain, phases: [...phases] };
   }
-  const surface: IAutoMovieSolidSurface | null =
+  const solid: IAutoMovieResult<IAutoMovieSolidSurface, IAutoMovieGeometryError, null> =
     AutoMovieEngineSolidChain.surface(chain);
-  if (surface === null)
-    report(
-      "solid surface",
-      "the chain does not read as a solid surface (no jets or a degenerate middle section)",
-    );
+  if (!solid.success)
+    for (const error of solid.errors)
+      report("solid surface", error.reason);
   return {
     chain,
-    surface,
+    surface: solid.value,
     sections,
     chains,
     diagnostics,

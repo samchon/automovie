@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require one of the authored bases at entry. */
 export function requireHumanEntryBase(
@@ -12,7 +12,7 @@ export function requireHumanEntryBase(
 ): IAutoMovieMotionHumanBase {
   const entered: IAutoMovieMotionHumanBase = context.entry.base;
   if (kinds.includes(entered.kind)) return entered;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "base",
     value: entered.kind,

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PHASE_CYCLE_NEWTON } from "./PHASE_CYCLE_NEWTON";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A cycle span's seconds from a film second: until the cycle, having reached
@@ -16,7 +16,7 @@ import { PHASE_CYCLE_NEWTON } from "./PHASE_CYCLE_NEWTON";
  * @param spec The span.
  * @param read The cycle the span reads.
  * @returns The reader of the span's seconds from a film second.
- * @throws {AutoMovieMotionHumanRefusal} `participant` when the cycle stops
+ * @throws {Error} `participant` when the cycle stops
  *   before reaching the span's end.
  */
 export function prepareCycleSpanSeconds(
@@ -38,7 +38,7 @@ export function prepareCycleSpanSeconds(
     }
     // A stopped cycle's period is infinite, so Newton steps past every second.
     if (t === Infinity)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis,
         value: spec,

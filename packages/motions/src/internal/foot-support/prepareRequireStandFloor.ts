@@ -1,8 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a stance whose feet the entry left unplanted too high above the floor:
@@ -23,7 +23,7 @@ export function prepareRequireStandFloor(
       ((10 / Math.sqrt(3)) * drop) / (duration * duration) >
         AutoMovieEngineGravity.STANDARD
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "base",
         value: drop,

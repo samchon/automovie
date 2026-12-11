@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareNativeStepFollow } from "../../secondary-follow/prepareNativeStepFollow";
 import type { IPlacedWalk } from "./IPlacedWalk";
 import { unsupported } from "./unsupported";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit each native gait on its own rig and align their footfalls. */
 export function prepareIndependentWalk(props: {
@@ -64,7 +64,7 @@ export function prepareIndependentWalk(props: {
     const roundoff: number = 4 * Number.EPSILON * Math.max(1, Math.abs(expected), Math.abs(opening));
     return name !== event.name || Math.abs(expected - event.time) > roundoff;
   }))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "follower.walk", value: follower.subject,
       reason: "the two native walks have different toe-off or heel-strike schedules",
       fix: "plan the follower's walk with the leader's lead foot and entrain it to the leader's walk",

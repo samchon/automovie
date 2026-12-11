@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanBalanceReadingPlaced } from "../balance-reading/IHumanBalanceReadingPlaced";
 import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
@@ -41,6 +40,7 @@ import type { ICaptureFoot } from "./ICaptureFoot";
 import type { ICaptureStep } from "./ICaptureStep";
 import type { ICaptureStood } from "./ICaptureStood";
 import type { ICaptureSwing } from "./ICaptureSwing";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Catches a push with capture steps: when the impulse carries the
@@ -68,7 +68,7 @@ export function stepCapture<Instant extends string>(
   const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
     context.entry.feet;
   if (!feet.left.planted || !feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "impulse",
       value: "unplanted",
@@ -103,7 +103,7 @@ export function stepCapture<Instant extends string>(
       support: placed.base,
     });
   if (outcome.outcome === "fall")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "impulse",
       value: Math.hypot(props.impulse.x, props.impulse.z),
@@ -119,7 +119,7 @@ export function stepCapture<Instant extends string>(
   if (outcome.outcome === "absorb" || outcome.steps.length === 0)
     return prepareHumanPart({ defaults });
   if (start + outcome.steps.length * period.value > total + 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: props.time,
@@ -254,7 +254,7 @@ export function stepCapture<Instant extends string>(
               stood.right.ankle,
             );
             if (leftDrop === -Infinity || rightDrop === -Infinity)
-              throw new AutoMovieMotionHumanRefusal({
+              throw createHumanMotionAbort({
                 kind: "reach",
                 axis: "impulse",
                 value: props.impulse,

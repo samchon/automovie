@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBikeTransfer,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRide,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -32,8 +34,14 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function bikeTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBikeTransfer>,
-  ): IAutoMovieMotionHumanPrepared {
-    return prepareMobilityPlan(context, HumanBikeTransfer);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const result = HumanBikeTransfer.plan(context);
+    if (!result.success)
+      return {
+        ...result,
+        value: result.value === null ? null : prepareMobilityPlan(context, HumanBikeTransfer, result.value),
+      };
+    return { ...result, value: prepareMobilityPlan(context, HumanBikeTransfer, result.value) };
   }
 
   /** Timed travel on two worn skate runners. */
@@ -127,7 +135,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * world metres and a speed cap. The base follows the route and banks
    * into bends using the shared glide command.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported entry, invalid
+   * @throws {Error} For an unsupported entry, invalid
    *   route or speed cap, missing runner sites, or infeasible stance.
    * @mechanics delegated
    */
@@ -141,7 +149,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Carry a seated unicyclist on its saddle, with both balls of the feet on
    * the live pedals. The cycle and its balance come from the authored carrier.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, nonpositive
+   * @throws {Error} For a nonseated entry, nonpositive
    *   duration or pedal out of reach.
    * @mechanics delegated
    */
@@ -155,7 +163,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Follow a sailboard's deck sites while taking the boom in both hands.
    * The deck stance responds to the sail's supplied pull.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
+   * @throws {Error} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable boom.
    * @mechanics delegated
    */
@@ -169,7 +177,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Follow a kiteboard's deck sites while taking the kite bar in both hands.
    * The deck stance responds to the kite's supplied pull.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
+   * @throws {Error} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable bar.
    * @mechanics delegated
    */
@@ -183,7 +191,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Follow two ski sites while taking the tow handle in both hands. The
    * deck stance responds to the boat's supplied pull.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported stance, an
+   * @throws {Error} For an unsupported stance, an
    *   occupied hand, nonpositive timing, invalid pull, or unreachable handle.
    * @mechanics delegated
    */
@@ -197,7 +205,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Ride a moving elephant astride, with the seat and both thighs carried at
    * the declared site. Enter in the supported pose that will ride the animal.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry or nonpositive duration.
+   * @throws {Error} For a nonseated entry or nonpositive duration.
    * @mechanics delegated
    */
   export function rideElephant(
@@ -211,7 +219,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * The entry pose rides the translated and tilted saddle. The optional
    * attitude share controls how much the rider counter-tilts.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
+   * @throws {Error} For a nonseated entry, occupied
    *   gripping hand, nonpositive timing, or unreachable handle.
    * @mechanics delegated
    */
@@ -226,7 +234,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Reach its moving bar grips. The carrier includes cornering lean, as in Jolt's
    * MotorcycleController (MIT, 7f019b736a52c6ab2585583d588308cd50615292).
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
+   * @throws {Error} For a nonseated entry, occupied
    *   hand, nonpositive timing, a peg outside the entered sole or its
    *   carrier, or an unreachable grip.
    * @mechanics delegated
@@ -241,7 +249,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    * Ride a seated scooter with both soles on its floorboard and the hands on
    * its moving bar grips. The rider follows the scooter's authored lean.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a nonseated entry, occupied
+   * @throws {Error} For a nonseated entry, occupied
    *   hand, nonpositive timing, or unreachable floorboard site or grip.
    * @mechanics delegated
    */
@@ -263,7 +271,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    *
    * @param context The seated occurrence and the support, feet and hands.
    * @returns The prepared ride, one `riding` span with no decisive instant.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanBase.seatedRide`.
+   * @throws {Error} As `AutoMovieMotionHumanBase.seatedRide`.
    * @see AutoMovieMotionHumanBase.seatedRide
    * @mechanics delegated
    */

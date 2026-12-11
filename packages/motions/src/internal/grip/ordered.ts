@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses an instant that does not come after the one before it (strictly where
@@ -11,7 +11,7 @@ export function ordered(
   strict: boolean,
 ): void {
   if (strict ? after > before : after >= before) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis,
     value: after,

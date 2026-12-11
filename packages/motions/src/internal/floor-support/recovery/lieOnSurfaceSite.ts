@@ -1,9 +1,9 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type {
   ILieOnSurfaceSiteReader,
 } from "./lie-on-surface-site/ILieOnSurfaceSiteReader";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A named affordance of a kind on the prop, or a refusal.
@@ -17,7 +17,7 @@ export function lieOnSurfaceSite(
     (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === kind,
   );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: kind === "seat" ? "edge" : "surface",
       value: id,

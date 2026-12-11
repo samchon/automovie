@@ -9,7 +9,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   findHumanProp,
 } from "../action-placement";
@@ -19,6 +18,7 @@ import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
 import {
   prepareHumanPerformanceProp,
 } from "./prepareHumanPerformanceProp";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A named point of a prop as a world frame at a film second: where the prop
@@ -44,7 +44,7 @@ export function prepareHumanPerformanceSite(
     findHumanProp(self, subject);
   if (state === undefined)
     return (): never => {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "support",
       value: subject,

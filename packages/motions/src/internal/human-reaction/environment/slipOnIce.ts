@@ -9,8 +9,9 @@ import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanReaction } from "../../../reaction/AutoMovieMotionHumanReaction";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Compose a bearing heel slide and a trunk recovery on an entered stance. */
 export function slipOnIce(
@@ -20,7 +21,7 @@ export function slipOnIce(
   AutoMovieMotionHumanEntry.planted(context);
   if (context.carrier !== undefined || context.entry.supports.some(({ support }) =>
     support.kind !== "ground" || support.frame !== undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "support",
       value: "level ground",
@@ -29,9 +30,9 @@ export function slipOnIce(
     });
 
   const { side, travel, slip, recover, lean } = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("travel", travel, 0, "m");
-  AutoMovieMotionHumanRefusal.Bound.above("slip", slip, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.above("recover", recover, 0, "s");
+  HumanMotionBound.above("travel", travel, 0, "m");
+  HumanMotionBound.above("slip", slip, 0, "s");
+  HumanMotionBound.above("recover", recover, 0, "s");
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "slipped", length: slip, fixed: true },

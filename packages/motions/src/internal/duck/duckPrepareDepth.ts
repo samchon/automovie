@@ -6,12 +6,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CONTACT } from "./CONTACT";
 import { above } from "./above";
 import { deepestDrop } from "./deepestDrop";
 import { duckPrepareBowed } from "./duckPrepareBowed";
 import { prepareClearance } from "./prepareClearance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Finds how much one posture must duck under an edge: the bow's share and
@@ -55,7 +55,7 @@ export function duckPrepareDepth(
         edge.position,
         above(edge),
       );
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "edge",
         value: height,

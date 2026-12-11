@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IKneelPlacementInput } from "./IKneelPlacementInput";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Where the kneeling hip joint comes to rest over the knee: behind the front
@@ -48,7 +48,7 @@ export function kneelPlace(input: IKneelPlacementInput): IAutoMovieVector3 {
     forward,
   );
   if (along < behind)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: along,
@@ -61,7 +61,7 @@ export function kneelPlace(input: IKneelPlacementInput): IAutoMovieVector3 {
     front,
   );
   if (reach > leg)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: reach,

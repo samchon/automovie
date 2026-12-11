@@ -40,11 +40,9 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { FOOT_TURN } from "./prepare-human-foot-strike/FOOT_TURN";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepares the chosen staged foot action with its contact phase. */
 export function prepareHumanFootStrike(
@@ -52,7 +50,7 @@ export function prepareHumanFootStrike(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanFootStrike.IParams = context.params;
   if (p.at.kind === "none")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: p.at.kind,

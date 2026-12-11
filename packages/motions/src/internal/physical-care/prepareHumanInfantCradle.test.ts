@@ -11,10 +11,10 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { stockInfant } from "../test/archetypes/fixtures/stockInfant";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanObjectProp } from "../object-articulation/createHumanObjectProp";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { prepareHumanInfantCradle } from "./prepareHumanInfantCradle";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The tolerance of a phase sum, seconds. */
 const ROUNDING: number = 1e-9;
@@ -78,7 +78,7 @@ describe("prepareHumanInfantCradle", () => {
     ] as const)
       assert.throws(
         (): unknown => prepareHumanInfantCradle(build()),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+        (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis,
       );
   });
 });

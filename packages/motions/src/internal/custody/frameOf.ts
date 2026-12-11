@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * This performer's contact frame of a shared meeting.
@@ -22,7 +22,7 @@ export function frameOf(
   const frame: IAutoMovieRigidTransform | undefined =
     role === undefined ? undefined : meeting.frames[role.name];
   if (frame === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "meeting",
       value: context.subject,

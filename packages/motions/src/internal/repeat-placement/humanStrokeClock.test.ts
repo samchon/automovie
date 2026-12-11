@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeClock } from "./humanStrokeClock";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanStrokeClock", () => {
   test("partitions [start, end] monotonically across count cycles and bounds varied amplitudes within (0, 1]", async () => {
@@ -34,12 +34,12 @@ describe("humanStrokeClock", () => {
     assert.throws(
       () => humanStrokeClock(ctx, { count: 0, start: 0, end: 1 }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "count",
+        isHumanMotionAbort(err) && err.axis === "count",
     );
     assert.throws(
       () => humanStrokeClock(ctx, { count: 2, start: 1, end: 1 }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "until",
+        isHumanMotionAbort(err) && err.axis === "until",
     );
   });
 });

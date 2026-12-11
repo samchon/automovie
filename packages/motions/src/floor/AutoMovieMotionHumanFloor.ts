@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The desired facing, turn side, support and optional hold.
    * @returns The prepared turn and its named settled posture.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible base, support or hold.
+   * @throws {Error} For an incompatible base, support or hold.
    */
   export function turnOver(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The standing entry and the authored descent and hold.
    * @returns The prepared descent with `down` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry,
+   * @throws {Error} `base` for a nonstanding entry,
    *   `affordance` for raised or moving support, and `parameter` for a
    *   negative phase length or a palm cue at the start or end of the descent.
    * @see https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a1/user/MIT_Controller/FSM_States/FSM_State_RecoveryStand.cpp#L104-L121
@@ -107,7 +107,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry, crawl pattern, count and optional balance.
    * @returns The prepared crawl with its gait clock and support windows.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanBase.crawl}
+   * @throws {Error} As {@link AutoMovieMotionHumanBase.crawl}
    *   refuses an unsupported entry, invalid count or infeasible stance.
    * @see https://doi.org/10.1152/jn.91125.2008
    * @mechanics delegated
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry, count, manner and optional balance.
    * @returns The bear row of {@link crawl}, ending crouched.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link crawl}.
+   * @throws {Error} As {@link crawl}.
    * @mechanics delegated
    */
   export function bearCrawl(
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry, count, manner and optional balance.
    * @returns The inchworm row of {@link crawl}, with its plank and fold cues.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link crawl}.
+   * @throws {Error} As {@link crawl}.
    * @mechanics delegated
    */
   export function inchworm(
@@ -163,7 +163,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry posture and authored position, hold and manner.
    * @returns The prepared motion, ending lying or seated.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` below zero,
+   * @throws {Error} `parameter` on `hold` below zero,
    *   or `base` on entry other than standing, kneeling or crouched.
    * @mechanics delegated
    */
@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry, optional lying position and manner.
    * @returns The three-second hold row of {@link lieDown}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function lieStill(
@@ -192,7 +192,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The long-sit row of {@link lieDown}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitOnFloor(
@@ -206,7 +206,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The cross-legged row of {@link lieDown}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitCrossLegged(
@@ -220,7 +220,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entry and manner.
    * @returns The side-sit row of {@link lieDown}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link lieDown}.
+   * @throws {Error} As {@link lieDown}.
    * @mechanics delegated
    */
   export function sitSideways(
@@ -234,7 +234,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entered performer.
    * @returns The forward row of {@link roll}, with its tuck and rise cues.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link roll}.
+   * @throws {Error} As {@link roll}.
    * @mechanics delegated
    */
   export function forwardRoll(
@@ -248,7 +248,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The entered performer.
    * @returns The backward row of {@link roll}, with its tuck and rise cues.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link roll}.
+   * @throws {Error} As {@link roll}.
    * @mechanics delegated
    */
   export function backwardRoll(
@@ -275,7 +275,7 @@ export namespace AutoMovieMotionHumanFloor {
    *
    * @param context The displayed floor entry, pattern, leading foot and manner.
    * @returns The prepared motion, ending standing.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on an unsupported entry.
+   * @throws {Error} `base` on an unsupported entry.
    * @mechanics delegated
    */
   export function getUp(
@@ -345,7 +345,7 @@ export namespace AutoMovieMotionHumanFloor {
    * @param context The occurrence, with the `prop`, its `edge` and `surface`,
    *   the `position`, `rise`, `hold` and `manner`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `base` when the entry lacks the
+   * @throws {Error} `base` when the entry lacks the
    *   named edge or surface bearing, or `parameter` for a negative hold.
    * @mechanics delegated
    */

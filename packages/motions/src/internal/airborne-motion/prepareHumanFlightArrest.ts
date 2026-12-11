@@ -6,11 +6,12 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Place the virtual root using the uniform-acceleration stages in AutoMovie
@@ -33,14 +34,14 @@ export function prepareHumanFlightArrest<Instant extends string>(
   );
   const stopMaximum: number = entry.root.y - drop;
   const room: number = stopMaximum - stop;
-  const above: typeof AutoMovieMotionHumanRefusal.Bound.above =
-    AutoMovieMotionHumanRefusal.Bound.above;
+  const above: typeof HumanMotionBound.above =
+    HumanMotionBound.above;
   above("drop", drop, 0, "m");
   above("deceleration", bound, 0, "m/s²");
-  AutoMovieMotionHumanRefusal.Bound.within("hold", hold, 0, Infinity, "s");
-  AutoMovieMotionHumanRefusal.Bound.within("stop", stop, 0, Infinity, "m");
+  HumanMotionBound.within("hold", hold, 0, Infinity, "s");
+  HumanMotionBound.within("stop", stop, 0, Infinity, "m");
   if (room <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "stop",
       value: stop,
@@ -53,7 +54,7 @@ export function prepareHumanFlightArrest<Instant extends string>(
 
   const speed: number = Math.sqrt(2 * g * drop);
   const braking: number = (g * drop) / room;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "deceleration",
     braking,
     0,

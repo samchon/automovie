@@ -22,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
@@ -41,6 +40,8 @@ import { prepareBounceToe } from "./prepareBounceToe";
 import { prepareFootBounceRepeat } from "./prepareFootBounceRepeat";
 import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
 import { rockerHeight } from "./rockerHeight";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bounce a seated foot's heel about its planted ball.
@@ -58,7 +59,7 @@ export function footBounce<Instant extends string>(
   forward(props.end, start, end);
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.base.kind !== "seated" || !foot.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -67,12 +68,12 @@ export function footBounce<Instant extends string>(
     });
   const counted = "count" in props;
   const count: number | undefined = counted
-    ? AutoMovieMotionHumanRefusal.Bound.integer("count", props.count)
+    ? HumanMotionBound.integer("count", props.count)
     : undefined;
   const period: number = counted ? (end - start) / props.count : 1 / props.rate;
   const beats: number = count ?? Math.floor((end - start) / period);
   if (period <= 0 || beats < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: counted ? "count" : "rate",
       value: counted ? props.count : props.rate,
@@ -252,10 +253,10 @@ export function footBounce<Instant extends string>(
     ] } : {}),
   });
 
-  function refuseRocker(reportRange: boolean = false): AutoMovieMotionHumanRefusal {
+  function refuseRocker(reportRange: boolean = false): HumanMotionAbort {
     if (!counted)
       return footLiftRefusal(side, props.lift, reportRange ? maximum : undefined);
-    return new AutoMovieMotionHumanRefusal({
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "angle",
       value: props.angle,

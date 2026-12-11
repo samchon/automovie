@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareFacing } from "./prepareFacing";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 test("faces along the path unless backpedalling, which holds the walk's yaw", () => {
   assert.equal(prepareFacing({ mode: "walk" }, 30), undefined);
@@ -38,7 +37,7 @@ test("refuses any other target", () => {
   assert.throws(
     () => prepareFacing({ mode: "walk", facing: { type: "root", entity: "guard" } }, 0),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "facing" &&
       error.value === "root" &&

@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { groupApplause } from "./groupApplause";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const props: IAutoMovieMotionHumanGroup.IApplause = {
   ensemble: seats(24),
@@ -59,7 +59,7 @@ describe("groupApplause", () => {
       assert.throws(
         (): unknown => groupApplause({ ...props, ...change }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );

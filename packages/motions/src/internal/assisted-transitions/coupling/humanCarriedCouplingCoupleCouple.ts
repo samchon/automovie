@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { SIDES } from "../../reference-frames/SIDES";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -69,6 +68,7 @@ import {
   prepareReaches,
 } from "./human-carried-coupling-couple-couple/prepareReaches";
 import { seatedOn } from "./human-carried-coupling-couple-couple/seatedOn";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The coupling of a borne body between its bearers, refused when a bearer
@@ -98,7 +98,7 @@ export function humanCarriedCouplingCoupleCouple(
 ): IAutoMovieMotionCoupling {
   const row: IAutoMovieMotionHumanCarried.IRow = keyed.row;
   if (extra < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mass",
       value: extra,

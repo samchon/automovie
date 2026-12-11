@@ -4,8 +4,8 @@ import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanRepeat } from "@
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeSide } from "./humanStrokeSide";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanStrokeSide", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {}, { holds: { right: "brush" } });
@@ -33,7 +33,7 @@ describe("humanStrokeSide", async () => {
   test("refuses a stroke that names no effector anywhere", () => {
     assert.throws(
       () => humanStrokeSide(context, slide, undefined),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "effector",
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "effector",
     );
   });
 });

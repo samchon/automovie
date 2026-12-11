@@ -17,7 +17,7 @@ import type {
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import {
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../index";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
@@ -26,11 +26,12 @@ import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /* The kind and axis of the refusal a call throws; null when it returns. */
 function refusal(run: () => unknown): readonly [string, string] | null {
-  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
+  const refused: HumanMotionAbort | null = captureRefusal(
+    isHumanMotionAbort,
     run,
   );
   return refused === null ? null : [refused.kind, refused.axis];

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanGroup,
 } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Time a stadium wave: when each seated member rises, peaks and sits.
@@ -12,13 +12,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function groupWave(
   props: IAutoMovieMotionHumanGroup.IWave,
 ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const speed: number = HumanMotionBound.above(
     "speed",
     props.speed ?? 12,
     0,
     "m/s",
   );
-  const width: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const width: number = HumanMotionBound.above(
     "width",
     props.width ?? 9,
     0,

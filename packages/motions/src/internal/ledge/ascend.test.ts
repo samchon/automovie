@@ -11,8 +11,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ascend } from "./ascend";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -118,7 +118,7 @@ describe("ledge ascend", async () => {
     assert.throws(
       () => ascend(motionActionContext(body, params), "climbUp", "standing"),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "base",
+        isHumanMotionAbort(err) && err.axis === "base",
     );
   });
 });

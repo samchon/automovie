@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { aperture } from "./human-trace-path-layout/aperture";
 import { humanTracePathPoints } from "./human-trace-path-layout/humanTracePathPoints";
 import { humanTracePathRepeated } from "./human-trace-path-layout/humanTracePathRepeated";
 import { nearest } from "./human-trace-path-layout/nearest";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A path's via points in its frame for an action, metres: a circle's radius
@@ -33,7 +33,7 @@ export function humanTracePathLayout(
   frame: IAutoMovieMotionFrameTarget,
 ): IAutoMovieVector3[] {
   if (path.type === "polyline" && path.points.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path.points",
       value: path.points.length,
@@ -45,7 +45,7 @@ export function humanTracePathLayout(
     path.turns !== undefined &&
     (!Number.isInteger(path.turns) || path.turns < 1)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path.turns",
       value: path.turns,
@@ -67,7 +67,7 @@ export function humanTracePathLayout(
   const laid: IAutoMovieVector3[] = humanTracePathPoints(path, radius, start);
   const k: number = humanTracePathRepeated(laid);
   if (k >= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `path.points[${k}]`,
       value: k,

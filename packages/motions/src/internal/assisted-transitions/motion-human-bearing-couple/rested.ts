@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { seated } from "./seated";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a key that rests the body on no bearer region and on no locked hand.
@@ -16,7 +14,7 @@ export function rested(
     (key.rests === undefined || key.on === undefined) &&
     seated(key).length === 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.rests`,
       value: key.rests ?? null,

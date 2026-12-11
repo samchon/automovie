@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../index";
 
 import {
   prepareHumanArmTransportChoice,
 } from "./prepareHumanArmTransportChoice";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test(
   "retains an admitted span prefix while trying alternate wrist candidates",
@@ -18,8 +18,8 @@ test(
       choice: string;
     }
 
-    function refusal(axis: string): AutoMovieMotionHumanRefusal {
-      return new AutoMovieMotionHumanRefusal({
+    function refusal(axis: string): HumanMotionAbort {
+      return createHumanMotionAbort({
         kind: "reach",
         axis,
         value: "table",
@@ -39,8 +39,8 @@ test(
       }),
     };
     const trace: string[] = [];
-    const screen: AutoMovieMotionHumanRefusal = refusal("screen");
-    const solve: AutoMovieMotionHumanRefusal = refusal("solve");
+    const screen: HumanMotionAbort = refusal("screen");
+    const solve: HumanMotionAbort = refusal("solve");
 
     const preferred: ISpan = prepare(() => { });
     assert.equal(preferred.wrist, 6);

@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A target resolved to a place.
@@ -49,7 +49,7 @@ export function prepareResolveHumanTarget(
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;
     if (!isHumanTargetTrunk(bone))
       return (): never => {
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "target",
         value: region,

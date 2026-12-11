@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Endpoint } from "./Endpoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Require the rectangle level: its farthest corner within a rigid contact's
@@ -23,7 +23,7 @@ export function prepareCheckLevel(
     }).y;
     const tilt: number = Math.sqrt(Math.max(0, 1 - up * up));
     if (up <= 0 || radius * tilt > AutoMovieEngineFilmTolerance.RIGID)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: endpoint.axis,
         value: t,

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The share of its path an attack runs: all of it, a feint's shown share, or,
@@ -31,7 +31,7 @@ export function humanSwordStopped(
 ): number {
   const params: IAutoMovieMotionHumanSword.IAttack = context.params;
   if (params.feint !== undefined)
-    return AutoMovieMotionHumanRefusal.Bound.within(
+    return HumanMotionBound.within(
       "feint",
       params.feint,
       0,

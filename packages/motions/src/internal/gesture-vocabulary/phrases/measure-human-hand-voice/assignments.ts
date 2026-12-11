@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "../prepare-human-hand-voice-timing/IHumanVoiceTiming";
 import type { IAssignment as IMeasureHumanHandVoiceAssignment } from "./IAssignment";
 import type { ISpot as IMeasureHumanHandVoiceSpot } from "./ISpot";
@@ -15,6 +14,7 @@ import { TIPS as MEASURE_HUMAN_HAND_VOICE_TIPS } from "./TIPS";
 import { missing as measureHumanHandVoiceMissing } from "./missing";
 import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
 import { tipOf as measureHumanHandVoiceTipOf } from "./tipOf";
+import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /** List the finger assignments that can play one note. */
 export function assignments(
@@ -43,7 +43,7 @@ export function assignments(
     : [note.side];
   // The stock upright labels its buttons key1..key88 from A0
   // (AutoMovie 326d7b44d1f28a1a4a0b26b2ca7b78c78217692c, AutoMovieArchetypeUprightPiano).
-  if (piano) AutoMovieMotionHumanRefusal.Bound.within(`notes[${index}].pitch`, note.pitch, 21, 108);
+  if (piano) HumanMotionBound.within(`notes[${index}].pitch`, note.pitch, 21, 108);
   if (instrument.type === "fretted" && timing.site !== undefined &&
       !instrument.strings.some(({ site }): boolean => site === timing.site))
     measureHumanHandVoiceRefuse({

@@ -23,7 +23,6 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { prepareHumanCollidersPlaced } from "../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareSupportedInstrument } from "../internal/instrument-performance/prepareSupportedInstrument";
@@ -32,6 +31,7 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strap carries the stock guitar while two free hands fret and strum.
@@ -144,7 +144,7 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
       ? { ...site, frame: { ...site.frame, translation: { ...site.frame.translation, y: site.frame.translation.y + 0.02 } } }
       : site),
   };
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanHandling.play(motionActionContext(body, params, { ...options, props: [guitar, disconnected] })),
   )?.axis, "support.anchors[0]");
   const seated = motionActionContext(body, {}, {
@@ -167,6 +167,6 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
     if (gap === 0)
       assert.equal(prepareSupportedInstrument(seated, read, lap).contact.material?.bone, "leftUpperLeg");
     else
-      assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => prepareSupportedInstrument(seated, read, lap))?.axis, "support");
+      assert.equal(captureRefusal(isHumanMotionAbort, () => prepareSupportedInstrument(seated, read, lap))?.axis, "support");
   }
 });

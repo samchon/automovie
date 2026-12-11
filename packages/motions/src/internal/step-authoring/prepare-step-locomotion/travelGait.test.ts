@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { travelGait } from "./travelGait";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepare-step-locomotion/travelGait", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -31,7 +31,7 @@ describe("prepare-step-locomotion/travelGait", async () => {
       assert.throws(
         () => travelGait(context, { mode: "walk", path, speed: bad }, undefined),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.axis === "speed" &&
           error.value === bad,
       );

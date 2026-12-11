@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanVerdicts {
    * @param span The film seconds the bounds are read over; the whole film when
    *   absent.
    * @returns The report.
-   * @throws {AutoMovieMotionHumanRefusal} When the span does not lie within the
+   * @throws {Error} When the span does not lie within the
    *   film or ends before it starts.
    */
   export function read(

@@ -19,7 +19,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import {
   AutoMovieMotionHumanLadderTreeClimb,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -27,6 +26,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbing ladder tree courses plan", () => {
   /**
@@ -117,7 +117,7 @@ describe("climbing ladder tree courses plan", () => {
       support.subject === tree.subject && support.affordance === "branch0"));
     assert.ok(ascending.events.some(({ name }) => name === "move1"));
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanLadderTreeClimb.climbLadder({
         ...entered,
         params: { ...rail, rungs: 0 },
@@ -141,8 +141,8 @@ describe("climbing ladder tree template plan", () => {
     context: IAutoMovieMotionHumanActionContext,
     params: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop,
   ): readonly [string | undefined, string | undefined] {
-    const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const error: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanLadderTreeClimb.dropFromBranch({ ...context, params }),
     );
@@ -381,8 +381,8 @@ describe("climbing supported course plan", () => {
         ({ id }) => id !== "leftRail",
       ),
     };
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
           motionActionContext(body, params, {

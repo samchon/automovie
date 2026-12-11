@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import {
   prepare as prepareImplementation,
   type IReadValues,
@@ -85,7 +86,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
     /** Bind fixed selections before sampling the clock. Bad selections are reported together. */
     prepareRead<const Selections extends readonly IReadSelection[]>(
       selections: Selections,
-    ): IAutoMovieEngineKernelError.IResult<(t: number) => IReadResult<Channels, Selections>, "channel">;
+    ): IAutoMovieResult<(t: number) => IReadResult<Channels, Selections>, IAutoMovieEngineKernelError<"channel">, null>;
   }
 
   /** A curve refusal or a channel whose arrays differ from the clock length. */
@@ -94,7 +95,7 @@ export namespace AutoMovieEngineMotionKeyChannels {
   /** Prepare a shared clock and report independent channel findings in input order. */
   export function prepare<const Channels extends readonly IChannel[]>(
     props: IProps<Channels>,
-  ): IAutoMovieEngineKernelError.IResult<IPrepared<Channels>, RefusalKind> {
+  ): IAutoMovieResult<IPrepared<Channels>, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return prepareImplementation<Channels>(props);
   }
 }

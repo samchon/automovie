@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
@@ -26,6 +25,7 @@ import {
 } from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { edgeRescueTimeline } from "./edgeRescueTimeline";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place the shared grip from the ledge, refusing unsupported or overextended reaches. */
 export function prepareEdgeRescueScene(
@@ -142,8 +142,8 @@ function refusal(
   axis: string,
   value: unknown,
   reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis,
     value,

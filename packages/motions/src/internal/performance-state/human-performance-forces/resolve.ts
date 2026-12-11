@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import { exerted as exerted2 } from "./exerted";
 import { sameForces } from "./sameForces";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Delivers the forces the people's actions put on one another (a grip's pull,
@@ -43,7 +43,7 @@ export function resolve(
   if (given.length === 0) return first;
   const second: IHumanPerformanceState = place(given);
   if (!sameForces(exerted2(input, second), given))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "forces",
       value: given

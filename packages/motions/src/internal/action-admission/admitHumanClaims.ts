@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionSlot,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a claim on a slot an earlier part holds at the same time, in part
@@ -30,7 +30,7 @@ export function admitHumanClaims(
           !shared(other, claim),
       );
       if (clash !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: `parts[${i - 1}].claims[${j}]`,
           value: `${claim.entity}.${claim.site}`,

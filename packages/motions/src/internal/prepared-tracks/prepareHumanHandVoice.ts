@@ -35,7 +35,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
@@ -67,6 +66,8 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(
@@ -86,7 +87,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   const first: number = origin + passageFirst;
   if (first <= start || origin < start || end < last || phases.end < end ||
       (props.end !== undefined && last === end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "time", value: { start, origin, first, last, end },
       reason: "the score must have an approach and its last release must fit before the return",
       fix: "start earlier or lengthen the phases or return window",
@@ -103,7 +104,7 @@ export function prepareHumanHandVoice<Instant extends string>(
     target,
   };
   if (context.entry.holds.left === instrument.prop || context.entry.holds.right === instrument.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "instrument.prop", value: instrument.prop,
       reason: "the instrument cannot take its frame from the hand being posed",
       fix: "support the instrument independently before playing it",
@@ -186,7 +187,7 @@ export function prepareHumanHandVoice<Instant extends string>(
     const travel: number = instrument.type === "keys"
       ? declared === undefined
         ? instrument.travel
-        : AutoMovieMotionHumanRefusal.Bound.within(
+        : HumanMotionBound.within(
             "instrument.travel", instrument.travel, keyRest?.[site] ?? 0, declared, "m",
           ) - (keyRest?.[site] ?? 0)
       : (stringTravel?.value ?? 0);
@@ -696,14 +697,14 @@ function prepareStrokes(strokes: readonly IStroke[], start: number, end: number)
       const from: number = item.sweepStart ?? previous + (contact - previous) / 2;
       const to: number = item.sweepEnd ?? clear + (next - clear) / 2;
       if (contact <= from && (before?.site !== item.site || item.travel > 0))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: `notes[${item.index}].time`, value: contact,
           reason: "the same digit has no interval to move or re-attack",
           fix: "leave a gap or give the next note another digit",
         });
       if (item.attack !== undefined && item.released !== undefined) {
         if (!(item.attack < item.at && item.at <= item.release && item.release < item.released))
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter", axis: `notes[${item.index}].keyTiming`,
             value: [item.attack, item.at, item.release, item.released],
             reason: "placing the key stroke collapsed its ordered times on the action clock",
@@ -773,7 +774,7 @@ function soundFretted(
           ? "indexTip"
           : undefined;
       if (surface === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach", axis: `notes[${item.index}]`, value: chord.length,
           reason: "there are more simultaneous plucks than sounding digits",
           fix: "split the pluck or strum the chord",

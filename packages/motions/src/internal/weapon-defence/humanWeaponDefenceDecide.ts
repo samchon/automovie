@@ -4,9 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
-import {
   humanWeaponDefenceAnticipation,
 } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
 import {
@@ -19,6 +16,7 @@ import {
   humanWeaponDefenceReactions,
 } from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Decide a defence: drawn from the defender's skill, or forced into a band.
@@ -34,7 +32,7 @@ export function humanWeaponDefenceDecide(
   forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome,
 ): IAutoMovieMotionHumanDefenceOutcome.IDecision {
   if (input.hit <= input.launch)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "attack.hit",
       value: input.hit,
@@ -49,7 +47,7 @@ export function humanWeaponDefenceDecide(
       fix: "give a contact second after the launch",
     });
   if (input.movement <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "movement",
       value: input.movement,
@@ -64,7 +62,7 @@ export function humanWeaponDefenceDecide(
       fix: "give the defence's movement time in seconds, above 0",
     });
   if (input.telegraph < 0 || input.telegraph > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "attack.telegraph",
       value: input.telegraph,
@@ -74,7 +72,7 @@ export function humanWeaponDefenceDecide(
     });
   const [sLow, sHigh] = input.stretch ?? [1, 1];
   if (sLow > 1 || sHigh < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "attack.stretch",
       value: `${sLow} ${sHigh}`,
@@ -162,7 +160,7 @@ export function humanWeaponDefenceDecide(
         return Math.max(b0, reach[0]) <= Math.min(b1, reach[1]);
       },
     );
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: forced,

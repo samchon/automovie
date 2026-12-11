@@ -2,10 +2,8 @@ import type {
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The half turns: the count, or as many as bring the pelvis nearest the
@@ -23,7 +21,7 @@ export function count(
   const along: number =
     (p.to.x - pelvis.x) * travel.x + (p.to.z - pelvis.z) * travel.z;
   if (along <= step / 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "to",
       value: p.to,

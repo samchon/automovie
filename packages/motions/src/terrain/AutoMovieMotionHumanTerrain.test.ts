@@ -39,7 +39,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
   AutoMovieMotionHumanTerrain,
 } from "../index";
@@ -51,6 +50,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep the level terrain template's medium request, gait clock and outcome.
@@ -208,8 +208,8 @@ describe("terrain medium walk plan", () => {
       { type: "mud", depth: body.measure.shank + 0.001 },
       { type: "ice", depth: 0.001 },
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => plan({ to: destination, medium: [medium] }),
       );
       const maximum: number = medium.type === "water"
@@ -221,8 +221,8 @@ describe("terrain medium walk plan", () => {
           refusal.feasible?.kind === "range" && refusal.feasible.minimum === 0 &&
           nclose(refusal.feasible.maximum ?? -1, maximum), `${medium.type} refuses depth ${medium.depth} m and reports its range`);
     }
-    const friction: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const friction: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         plan({
           to: destination,
@@ -299,8 +299,8 @@ describe("terrain traverse and support rows", () => {
         },
       },
     };
-    const slip: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const slip: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanTerrain.traverse({
           ...context,
@@ -310,8 +310,8 @@ describe("terrain traverse and support rows", () => {
           },
         }),
     );
-    const hold: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const hold: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanTerrain.traverse({
           ...context,
@@ -444,7 +444,7 @@ describe("terrain traverse and support rows", () => {
         ), `${row.label} replays a held foot after out-of-order reads`);
       if (row.slide) expectRefusals(context, params, first);
       if (row.label === "uphill slope") {
-        const steep = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        const steep = captureRefusal(isHumanMotionAbort, () =>
           AutoMovieMotionHumanTerrain.traverse({
             ...context,
             params: {
@@ -528,7 +528,7 @@ describe("terrain traverse and support rows", () => {
           part === foot && support.kind === "ground" && nclose(end, 1),
         ), `${foot} holds until the end`);
 
-    const absent = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const absent = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTerrain.support({ ...entry, params: { stances: [] } }),
     );
     assert.deepStrictEqual([absent?.kind, absent?.axis], ["parameter", "stances"], "empty sequence refuses");
@@ -726,7 +726,7 @@ describe("terrain traverse and support rows", () => {
       AutoMovieMotionHumanTerrain.scramble,
       AutoMovieMotionHumanTerrain.slideOff,
     ]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         prepare(noSurface),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "on"], "missing surface refuses");

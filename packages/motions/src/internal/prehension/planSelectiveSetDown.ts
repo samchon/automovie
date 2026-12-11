@@ -41,7 +41,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -88,6 +87,7 @@ import { readPrehensionAperture } from "./readPrehensionAperture";
 import { readPrehensionCarryDuration } from "./readPrehensionCarryDuration";
 import { readPrehensionDuration } from "./readPrehensionDuration";
 import { readPrehensionPeak } from "./readPrehensionPeak";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -2149,8 +2149,8 @@ interface IKeys {
   second: IAutoMovieRigidTransform;
   destination: IAutoMovieRigidTransform;
 }
-function refusal(axis: string, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+function refusal(axis: string, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: `selectiveSetDown.${axis}`,
     value: "unadmitted",

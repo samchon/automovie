@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanWalkCadence,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
 import { prepareEffect as humanAttributePrepareEffect } from "../ensemble/human-attribute/prepareEffect";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
@@ -11,6 +10,7 @@ import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
 import { walkCadenceBeats } from "./walkCadenceBeats";
 import { walkCadencePeriod } from "./walkCadencePeriod";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The film seconds a walker's heel strikes land at, entrained to a beat
@@ -47,7 +47,7 @@ export function walkCadenceStrikes(
     (strikes[strikes.length - 1]!.time - strikes[0]!.time) /
     (strikes.length - 1);
   if (Math.abs(C / own - 1) > WALK_TEMPO_HOLD)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "cadence",
       value: 60 / C,
@@ -103,7 +103,7 @@ export function walkCadenceStrikes(
     // carry forward (none, or twice its plan) is a beat the steps cannot reach.
     const step: number = out[k]! - out[k - 1]!;
     if (step <= 0 || step >= 2 * planned)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "cadence.index",
         value: cadence.index ?? b0 + anchor,

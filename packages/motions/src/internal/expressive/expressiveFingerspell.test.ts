@@ -14,8 +14,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { expressiveFingerspell } from "./expressiveFingerspell";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A left-hand phrase of two letters after a 0.25 s approach: 0.125 s and then
@@ -90,8 +90,8 @@ async function context(
   return motionActionContext(body, PARAMS, { posture: REST, ...options });
 }
 
-function expectRefusal(kind: AutoMovieMotionHumanRefusal["kind"], axis: string, plan: () => unknown): void {
-  const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, plan);
+function expectRefusal(kind: HumanMotionAbort["kind"], axis: string, plan: () => unknown): void {
+  const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, plan);
   assert.deepEqual([refusal?.kind, refusal?.axis], [kind, axis]);
 }
 

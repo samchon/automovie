@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
+import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Street and stage melee with a club or a knife: a level club swing, a club
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the club, and the swing.
    * @returns The prepared swing.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFencing.cut`.
    * @mechanics delegated
    */
@@ -55,7 +55,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the club, and the strike.
    * @returns The prepared strike.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFencing.cut`.
    * @mechanics delegated
    */
@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the knife, and the slash.
    * @returns The prepared slash.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFencing.cut`.
    * @mechanics delegated
    */
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the knife, and the backslash.
    * @returns The prepared backslash.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFencing.cut`.
    * @mechanics delegated
    */
@@ -119,7 +119,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the knife, and the stab.
    * @returns The prepared stab.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanFencing.thrust`.
    * @mechanics delegated
    */
@@ -145,7 +145,7 @@ export namespace AutoMovieMotionHumanMelee {
    *
    * @param context The occurrence holding the knife, and the stab.
    * @returns The prepared stab.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `blade`) when the
+   * @throws {Error} `parameter` (axis `blade`) when the
    *   blade hand records another grip site than `reverseGrip`; take the knife
    *   by its `reverseGrip`. Each refusal of `AutoMovieMotionHumanFencing.cut`.
    * @mechanics delegated
@@ -158,7 +158,7 @@ export namespace AutoMovieMotionHumanMelee {
     const site: string | undefined =
       context.entry.holdSites?.[context.params.hand ?? "right"]?.site;
     if (context.params.blade !== undefined && site !== undefined && site !== "reverseGrip")
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "blade",
         value: site,

@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanEvents } from "./admitHumanEvents";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitHumanEvents", () => {
   test("admits events within [0, end] up to the 1 ns edge tolerance and refuses events outside with range feasibility", () => {
@@ -29,7 +29,7 @@ describe("admitHumanEvents", () => {
           events: [{ name: "early", time: -2e-9 }],
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "events" &&
         err.value === -2e-9 &&
@@ -45,7 +45,7 @@ describe("admitHumanEvents", () => {
           events: [{ name: "late", time: 1.5 + 2e-9 }],
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "events" &&
         err.value === 1.5 + 2e-9,

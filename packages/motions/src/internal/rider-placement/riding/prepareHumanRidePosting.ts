@@ -1,9 +1,10 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanRidePostingPosting } from "./IHumanRidePostingPosting";
 import type { IHumanRidePostingRising } from "./IHumanRidePostingRising";
 import type { IWindow } from "./prepareHumanRidePosting-operations/IWindow";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A rising trot's posting: the seat lifts off the saddle along the mount's own
@@ -24,14 +25,14 @@ export function prepareHumanRidePosting(
   post: number,
 ): IHumanRidePostingPosting {
   if (rising?.kind === "period")
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "rising",
       rising.duration,
       0,
       "s",
     );
   if (rising?.kind === "strides" && rising.strides.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "rising",
       value: rising.cue,

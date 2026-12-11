@@ -15,11 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Admit a one-handed ball toss and fit its stroke on the authored clock. */
 export function prepareCustodyToss<Instant extends string>(
@@ -27,11 +28,11 @@ export function prepareCustodyToss<Instant extends string>(
   props: IAutoMovieMotionHumanCustody.IToss<Instant>,
 ): IPreparedToss {
   const { aim, phases, point, prop } = props;
-  AutoMovieMotionHumanRefusal.Bound.one("style", props.style ?? "overhand", [
+  HumanMotionBound.one("style", props.style ?? "overhand", [
     "underhand",
   ]);
   if (aim.type !== "velocity")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "aim",
       value: aim.type,
@@ -40,7 +41,7 @@ export function prepareCustodyToss<Instant extends string>(
       fix: "author the ball's release velocity in world metres per second",
     });
   if (point?.type !== "world")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "point",
       value: point,
@@ -49,7 +50,7 @@ export function prepareCustodyToss<Instant extends string>(
     });
   const [side] = props.sides;
   if (side === undefined || props.sides.length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "sides",
       value: props.sides,
@@ -59,7 +60,7 @@ export function prepareCustodyToss<Instant extends string>(
     });
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (context.entry.holds[side] !== prop || context.entry.holds[other] === prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -74,7 +75,7 @@ export function prepareCustodyToss<Instant extends string>(
     (ball.tracks?.length ?? 0) > 0 ||
     (ball.tethers?.length ?? 0) > 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -85,7 +86,7 @@ export function prepareCustodyToss<Instant extends string>(
   const release: number = phases.time(props.time);
   const end: number = phases.time(props.end);
   if (!(0 <= start && start < release && release < end && end <= phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: release,
@@ -97,7 +98,7 @@ export function prepareCustodyToss<Instant extends string>(
     props.back === undefined
       ? available / 2
       : release - phases.time(props.back);
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "back",
     swing,
     0,
@@ -115,7 +116,7 @@ export function prepareCustodyToss<Instant extends string>(
   );
   const velocity: IAutoMovieVector3 = aim.velocity;
   if (velocity.y <= 0 || velocity.x * forward.x + velocity.z * forward.z <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "aim.velocity",
       value: velocity,
@@ -136,7 +137,7 @@ export function prepareCustodyToss<Instant extends string>(
   );
   const high: number = frame.position.y + (velocity.y * swing) / 1.875;
   if (high >= limit)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "point",
       value: high,

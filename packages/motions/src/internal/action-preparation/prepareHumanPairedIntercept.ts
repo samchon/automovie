@@ -13,12 +13,12 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the staged spherical reception and the base it takes over. */
 export function prepareHumanPairedIntercept(
@@ -38,7 +38,7 @@ export function prepareHumanPairedIntercept(
     params: { partner, ball, intercept, hands: "two" },
   });
   if (launch.sphere === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: ball,

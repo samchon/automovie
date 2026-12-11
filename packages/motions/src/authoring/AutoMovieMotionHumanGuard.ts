@@ -47,7 +47,7 @@ export namespace AutoMovieMotionHumanGuard {
    *
    * @param context The occurrence and the authored steps.
    * @returns The phrase's phases, entry base and prepared parts.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive or
+   * @throws {Error} `parameter` for a nonpositive or
    *   fractional step count, a turn outside ±90 degrees per step, or a length
    *   that opens the stance past the legs' longest step. A zero length needs a
    *   turn or a lead change.
@@ -101,7 +101,7 @@ export namespace AutoMovieMotionHumanGuard {
    * @param context The occurrence's context, whose entry stands the feet.
    * @param props The phases, the window, the lead, the facing and the bounce.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @throws {Error} `parameter`, as above.
    */
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -143,7 +143,7 @@ export namespace AutoMovieMotionHumanGuard {
    *   default lead.
    * @param props The phases, the window, the lead, the style and the arms.
    * @returns The part: one limb track per held arm.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @throws {Error} `parameter`, as above.
    */
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

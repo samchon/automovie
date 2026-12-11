@@ -13,12 +13,13 @@ import type {
 import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STANDING_WORKOUT_BOTH_FEET } from "../standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import { standingExerciseFeet } from "./standingExerciseFeet";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The jumping jack's repetition: two flights, each landing in a bounce.
@@ -46,7 +47,7 @@ import { standingExerciseFeet } from "./standingExerciseFeet";
  * @param tempo The spans.
  * @param top Seconds paused on top.
  * @returns The row.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on a flight or a floor
+ * @throws {Error} `parameter` on a flight or a floor
  *   span of no seconds, and on a bounce deeper than the performer's knees
  *   and ankles bend.
  */
@@ -56,10 +57,10 @@ export function standingExerciseJumpingJack(
   top: number,
 ): IStandingExerciseRow {
   const count: number = context.params.count ?? 3;
-  const out: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const out: number = HumanMotionBound.above(
     "tempo.eccentricDuration", tempo.eccentricDuration, 0, "s",
   );
-  const back: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const back: number = HumanMotionBound.above(
     "tempo.concentricDuration", tempo.concentricDuration, 0, "s",
   );
   // The sink after a landing and the push into the next take-off reach one
@@ -70,7 +71,7 @@ export function standingExerciseJumpingJack(
     push: (span * landing) / (landing + takeoff),
   });
   const apart = share(
-    AutoMovieMotionHumanRefusal.Bound.above("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, "s"),
+    HumanMotionBound.above("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, "s"),
     out,
     back,
   );
@@ -130,7 +131,7 @@ export function standingExerciseJumpingJack(
     // their straight height times one less the half bend's cosine.
     const knee: number = (2 * Math.acos(1 - depth / (leg * Math.cos((open ? OPEN : 0) * RADIAN)))) / RADIAN;
     if (!(knee <= deepest))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "tempo",
         value: depth,

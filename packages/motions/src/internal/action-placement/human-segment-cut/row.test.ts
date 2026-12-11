@@ -1,4 +1,3 @@
-import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -83,7 +82,7 @@ describe("row", () => {
       before: IHumanSegmentCutBefore = ENDED,
       accepts: IAutoMovieMotionHumanPreparedCuts = {},
       family: string = name,
-    ): IAutoMovieMotionHumanInterruptRow | undefined {
+    ) {
       return humanSegmentCutRow({
         subject: "ana",
         previous: WALK,
@@ -96,7 +95,7 @@ describe("row", () => {
     }
 
     // 1. No cut.
-    assert.ok(humanSegmentCutRow({
+    const first = humanSegmentCutRow({
         subject: "ana",
         previous: undefined,
         before: undefined,
@@ -104,27 +103,31 @@ describe("row", () => {
         start: 0.8,
         accepts: {},
         family: "run",
-      }) === undefined && row("run", 2) === undefined, "a first action and a natural end need no row");
+    });
+    const ended = row("run", 2);
+    assert.ok(first.success && first.value === null && ended.success && ended.value === null);
 
     // 2. Inside the redirect's window.
-    assert.ok(row("run", 0.8) === REDIRECT && row("run", 1) === REDIRECT, "a run inside the window, the event's share included");
+    assert.ok(row("run", 0.8).value === REDIRECT && row("run", 1).value === REDIRECT, "a run inside the window, the event's share included");
 
     // 3. Outside it.
-    assert.ok(throwsError(
-        (): IAutoMovieMotionHumanInterruptRow | undefined => row("run", 1.5),
-        ["walk cannot be cut into run at share 0.750", "[0.25, contact]"],
-      ), "a run outside the window is refused");
+    const outside = row("run", 1.5);
+    assert.ok(!outside.success && outside.value === null);
+    assert.equal(outside.errors[0]?.kind, "cut");
+    assert.equal(outside.errors[0]?.value, 0.75);
+    assert.ok(outside.errors[0]?.reason.includes("walk cannot be cut into run at share 0.750"));
+    assert.deepEqual(outside.errors[0]?.feasible, { kind: "alternatives", values: ["[0.25, contact]"] });
 
     // 4. The walk's own rule for anything.
-    assert.ok(row("sit", 1.9) === ANY, "a sit falls to any");
+    assert.ok(row("sit", 1.9).value === ANY, "a sit falls to any");
 
     // 5. A scheduled cut at the end.
-    assert.ok(row("sit", 2, { end: 2, cut: { ratio: 1, time: 2 } }) === ANY, "a scheduled cut at the walk's end");
+    assert.ok(row("sit", 2, { end: 2, cut: { ratio: 1, time: 2 } }).value === ANY, "a scheduled cut at the walk's end");
 
     // 6. The family.
-    assert.ok(row("sprint", 0.8, ENDED, undefined, "run") === REDIRECT, "a sprint reads the run's row");
+    assert.ok(row("sprint", 0.8, ENDED, undefined, "run").value === REDIRECT, "a sprint reads the run's row");
 
     // 7. The entered action's own table.
-    assert.ok(row("kneel", 0.8, ENDED, { walk: [PHASE] }) === PHASE, "a kneel's own acceptance comes before the walk's any");
+    assert.ok(row("kneel", 0.8, ENDED, { walk: [PHASE] }).value === PHASE, "a kneel's own acceptance comes before the walk's any");
   });
 });

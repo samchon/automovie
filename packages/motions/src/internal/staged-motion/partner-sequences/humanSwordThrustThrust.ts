@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
@@ -45,6 +44,7 @@ import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
 import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { humanSwordWeak } from "./humanSwordWeak";
 import { isTakenSwordAttack } from "./isTakenSwordAttack";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Thrust: the point driven straight onto the target at the decisive instant
@@ -94,11 +94,11 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
               AutoMovieEngineVector3.subtract(a.target, a.reach),
             ) - s.tool.length;
           if (
-            !(error instanceof AutoMovieMotionHumanRefusal) ||
+            !(isHumanMotionAbort(error)) ||
             room >= HUMAN_SWORD_THRUST_NEAR * s.arm
           )
             throw error;
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "target",
             value: room,

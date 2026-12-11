@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadHumanTime } from "./prepareReadHumanTime";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("resolves the opening and closing seconds on the action clock", () => {
   const read = prepareReadHumanTime({
@@ -18,7 +17,7 @@ test("reports the requested event and the published alternatives", () => {
     events: [{ name: "pick", time: 0.25 }, { name: "place", time: 2.5 }],
   });
   assert.throws(() => read("carry"), (error: unknown): boolean => {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(error.kind, "cut");
     assert.equal(error.axis, "event");
     assert.equal(error.value, "carry");

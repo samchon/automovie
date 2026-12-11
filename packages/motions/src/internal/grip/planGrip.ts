@@ -26,7 +26,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -49,6 +48,7 @@ import { prepareStill } from "./prepareStill";
 import { preshape } from "./preshape";
 import { readProp } from "./readProp";
 import { refuseAcquisition } from "./refuseAcquisition";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Static pickup owns a verified material receipt before taking custody. */
 export function planGrip<Instant extends string>(
@@ -78,7 +78,7 @@ export function planGrip<Instant extends string>(
       "the hand cannot brake a fixture or a prop on its own motion",
     );
   if (props.along !== undefined && reader === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "along",
       value: props.along,
@@ -86,7 +86,7 @@ export function planGrip<Instant extends string>(
       fix: "omit along for a body site",
     });
   if (props.offset !== undefined && reader !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "offset",
       value: props.offset,
@@ -94,7 +94,7 @@ export function planGrip<Instant extends string>(
       fix: "omit offset for a prop site",
     });
   if (props.take === true && (release !== undefined || prop === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "take",
       value: true,
@@ -105,7 +105,7 @@ export function planGrip<Instant extends string>(
       fix: "let the prop go through AutoMovieMotionHumanCustody, or grip without taking",
     });
   if (props.back !== undefined && release === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "back",
       value: props.back,
@@ -116,7 +116,7 @@ export function planGrip<Instant extends string>(
     props.place !== undefined &&
     (release === undefined || prop === undefined)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "place",
       value: props.place.target.type,
@@ -130,7 +130,7 @@ export function planGrip<Instant extends string>(
           : "name the release at which the prop is set down",
     });
   if (props.place?.bond !== undefined && props.place.target.type !== "wear")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "place.bond",
       value: props.place.target.type,
@@ -139,7 +139,7 @@ export function planGrip<Instant extends string>(
       fix: "wear the prop to tie it, or drop the bond",
     });
   if (props.use !== undefined && prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "use",
       value: props.use.line,
@@ -387,7 +387,7 @@ export function planGrip<Instant extends string>(
           break;
         } catch (error) {
           if (
-            !(error instanceof AutoMovieMotionHumanRefusal) ||
+            !(isHumanMotionAbort(error)) ||
             error.kind !== "reach"
           )
             throw error;

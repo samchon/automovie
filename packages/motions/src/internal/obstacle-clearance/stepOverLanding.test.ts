@@ -6,10 +6,10 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { stepOverLanding } from "./stepOverLanding";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("stepOverLanding", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -87,7 +87,7 @@ describe("stepOverLanding", () => {
           0.7,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "onto.point",
+        isHumanMotionAbort(err) && err.axis === "onto.point",
     );
   });
 });

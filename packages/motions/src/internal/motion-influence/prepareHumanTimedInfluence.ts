@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_INFLUENCE_RAMP } from "./HUMAN_INFLUENCE_RAMP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An influence over two instants, its ramps 0.1 of the window each and its
@@ -28,7 +28,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   const end: number = at(spec.end);
   const window: number = end - start;
   if (window <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: spec.end,
@@ -52,7 +52,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   const check = (axis: "fall" | "rise", ramp: number, room: number): number => {
     if (ramp > room && ramp - room <= slack) return room;
     if (ramp < 0 || ramp > room)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value: ramp,
@@ -71,7 +71,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   rise = check("rise", rise, window - fall);
   const peak: number = spec.peak ?? 1;
   if (peak < 0 || peak > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "peak",
       value: peak,

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The arm an effector belongs to: a hand's own, or the hand holding a held
@@ -19,7 +19,7 @@ export function humanStrokeSideOf(
   if (effector.type === "held") {
     if (context.entry.holds.left === effector.prop) return "left";
     if (context.entry.holds.right === effector.prop) return "right";
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "effector.prop",
       value: effector.prop,
@@ -27,7 +27,7 @@ export function humanStrokeSideOf(
       fix: "take hold of the prop before the stroke",
     });
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "effector",
     value: effector.type,

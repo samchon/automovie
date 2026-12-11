@@ -7,8 +7,8 @@ import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHeldRacket } from "./readHeldRacket";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readHeldRacket", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -70,7 +70,7 @@ describe("readHeldRacket", () => {
     assert.throws(
       () => readHeldRacket(context, "right", "racket"),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "prop",
+        isHumanMotionAbort(err) && err.axis === "prop",
     );
   });
 });

@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The key, the bounds and their source.
    * @returns The value and its report entry.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `maximum`) for a
+   * @throws {Error} `parameter` (axis `maximum`) for a
    *   maximum below the minimum.
    */
   export function between(
@@ -193,7 +193,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The options and their weights.
    * @returns The value and its report entry.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` with no option or a
+   * @throws {Error} `parameter` with no option or a
    *   weight that is not positive (axis `options`).
    */
   export function choice(
@@ -224,7 +224,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param props The region's radius, the scatter, the travel, the key and
    *   the manner.
    * @returns The offset, `up` and `out` in the region's tangent plane.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `manner.variation` or
+   * @throws {Error} `parameter` on `manner.variation` or
    *   `manner.consistency` outside 0 to 1.
    */
   export function strike(
@@ -253,7 +253,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context, whose draws apply.
    * @param props The key, the deviation, the bound and the dimensions.
    * @returns The offset and its report entry.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative deviation
+   * @throws {Error} `parameter` on a negative deviation
    *   or bound (axis `deviation` or `bound`); give 0 or more.
    */
   export function offset(
@@ -283,7 +283,7 @@ export namespace AutoMovieMotionHumanVariation {
    *   fault.
    * @param props The fault's key and shape.
    * @returns The weighed part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a key the discipline
+   * @throws {Error} `parameter` on a key the discipline
    *   does not declare (axis `key`; declare the fault in the discipline's
    *   `faults`), or a part with anything but tracks and their inputs (events,
    *   contacts, claims, holds, wears, mounts, drives, launches, cues, weapons,
@@ -318,7 +318,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The movement's key, distance, goal width and duration.
    * @returns The submovements and the progress they add up to.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
+   * @throws {Error} `parameter` on a negative distance
    *   or goal width (axis `distance` or `target`), or a duration that is not
    *   positive (axis `duration`).
    */
@@ -344,7 +344,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The number of segments and the movement's duration.
    * @returns The gains, onsets and coupling.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on fewer than one
+   * @throws {Error} `parameter` on fewer than one
    *   segment (axis `segments`) or a duration that is not positive (axis
    *   `duration`).
    */
@@ -370,7 +370,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The distance and the goal's width.
    * @returns The time, the scatter and the ranges read.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
+   * @throws {Error} `parameter` on a negative distance
    *   or goal width (axis `distance` or `target`); give 0 or more metres.
    */
   export function accuracy(
@@ -391,7 +391,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence's context.
    * @param props The distance; the goal's width is ignored.
    * @returns The time, no scatter, and the ranges read.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
+   * @throws {Error} `parameter` on a negative distance
    *   (axis `distance`); give 0 or more metres.
    */
   export function transport(
@@ -483,7 +483,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @param context The occurrence whose body supplies the rig measurements.
    * @param props The body type and its details.
    * @returns The gait, posture and proportions.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `age`, `week` or `bmi`
+   * @throws {Error} `parameter` on `age`, `week` or `bmi`
    *   outside the supported cohorts. Give a value in a listed cohort.
    */
   export function profile(

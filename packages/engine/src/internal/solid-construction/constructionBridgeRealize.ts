@@ -11,7 +11,6 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
@@ -124,25 +123,35 @@ export function constructionBridgeRealize(
     // The shared vertices: the host's end ring at the band's columns and the part's rail at their matched phases.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
     const hostOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, host);
-    const ring: number[] = phases.map((phi: number): number =>
-      AutoMovieEngineSolidMeshWrite.vertex(
-        mesh,
-        host.jet(hostStation, phi).p,
-        hostOwner,
-        hostStation,
-        phi,
-      ),
-    );
+    const ring: number[] = [];
+    for (const phi of phases) {
+      const sampled = host.jet(hostStation, phi);
+      if (!sampled.success) return fail(readGeometryFailureReason(sampled));
+      ring.push(
+        AutoMovieEngineSolidMeshWrite.vertex(
+          mesh,
+          sampled.value.p,
+          hostOwner,
+          hostStation,
+          phi,
+        ),
+      );
+    }
     const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
-    const rails: number[] = band.childPhases.map((psi: number): number =>
-      AutoMovieEngineSolidMeshWrite.vertex(
-        mesh,
-        part.jet(rail, psi).p,
-        partOwner,
-        rail,
-        psi,
-      ),
-    );
+    const rails: number[] = [];
+    for (const psi of band.childPhases) {
+      const sampled = part.jet(rail, psi);
+      if (!sampled.success) return fail(readGeometryFailureReason(sampled));
+      rails.push(
+        AutoMovieEngineSolidMeshWrite.vertex(
+          mesh,
+          sampled.value.p,
+          partOwner,
+          rail,
+          psi,
+        ),
+      );
+    }
     function next(phases: readonly number[], k: number): number {
       return k + 1 < n
         ? phases[k + 1]!
@@ -243,7 +252,6 @@ export function constructionBridgeRealize(
     state.chainSurfaces.push(band.surface);
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
-    if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-    report(node.name, "band", error.message);
+    throw error;
   }
 }

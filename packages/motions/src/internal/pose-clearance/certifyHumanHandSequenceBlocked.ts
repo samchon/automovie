@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-export function certifyHumanHandSequenceBlocked(value: number, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function certifyHumanHandSequenceBlocked(value: number, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "keys",
     value,

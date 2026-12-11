@@ -28,17 +28,15 @@ import {
 import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { GUARD_FORM } from "./prepare-human-strike-guard/GUARD_FORM";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Takes the stance, then holds its guard through the authored window. */
 export function prepareHumanStrikeGuard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuard.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanGuard.IParams = context.params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const duration: number = HumanMotionBound.least(
     "duration",
     p.duration ?? 1,
     GUARD_FORM,

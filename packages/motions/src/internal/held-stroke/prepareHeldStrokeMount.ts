@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionPropMount,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A prop set on a contact at a share of the work, refused when the contact
@@ -27,7 +27,7 @@ export function prepareHeldStrokeMount(
   const sites: readonly IAutoMovieAffordance[] =
     context.prop(onto).prop.affordances ?? [];
   if (!sites.some((a: IAutoMovieAffordance): boolean => a.id === mount.point))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "point",
       value: mount.point,

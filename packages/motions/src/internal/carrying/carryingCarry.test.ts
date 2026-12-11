@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carryingCarry } from "./carryingCarry";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const PARAMS: AutoMovieMotionHumanCarrying.IParams = {
   type: "box",
@@ -30,7 +30,7 @@ describe("carryingCarry", () => {
           }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
+        isHumanMotionAbort(error) && error.kind === "base",
     );
 
     assert.throws(
@@ -54,7 +54,7 @@ describe("carryingCarry", () => {
             },
           ),
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
   });
 });

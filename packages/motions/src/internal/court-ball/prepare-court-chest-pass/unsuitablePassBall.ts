@@ -1,10 +1,8 @@
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Explain which ball the chest pass can deliver. */
-export function unsuitablePassBall(subject: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function unsuitablePassBall(subject: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: "prop",
     value: subject,

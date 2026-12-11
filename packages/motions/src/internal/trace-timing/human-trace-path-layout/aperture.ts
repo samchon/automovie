@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A site's affordance aperture, metres.
@@ -22,7 +22,7 @@ export function aperture(
             (a: IAutoMovieAffordance): boolean => a.id === site.site,
           );
   if (found?.aperture === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "path.radius.site",
       value: `${site.entity ?? context.subject}.${site.site}`,

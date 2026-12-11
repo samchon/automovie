@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { footBounceDuration } from "./footBounceDuration";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("footBounceDuration", (): void => {
   const refusedOn = (count: number, rate: number): string | undefined => {
@@ -9,7 +9,7 @@ describe("footBounceDuration", (): void => {
       footBounceDuration(count, rate);
       return undefined;
     } catch (error: unknown) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       return error.axis;
     }
   };

@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function aidWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareMobilityPlan(context, HumanAidWalk);
+    return prepareMobilityPlan(context, HumanAidWalk, HumanAidWalk.plan(context));
   }
 
   /**
@@ -191,7 +191,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence and its level, planted standing entry.
    * @returns The prepared travel and its final standing hold.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
+   * @throws {Error} `base` for an incompatible entry,
    *   `parameter` for a nonpositive window or a gait outside its range,
    *   `parameter` on `end` when settlement is later than the deadline, and
    *   `reach` on a blocked route, as the stepping command reports.
@@ -218,7 +218,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence with its prepared mesh and floor endpoints.
    * @returns The prepared walk around obstructions on the mesh.
-   * @throws {AutoMovieMotionHumanRefusal} Inherits {@link travel}'s refusal
+   * @throws {Error} Inherits {@link travel}'s refusal
    *   for an incompatible standing entry or authored travel window.
    * @mechanics delegated
    */
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence and its level, planted standing entry.
    * @returns The prepared turn and its contacts.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
+   * @throws {Error} `base` for an incompatible entry,
    *   `parameter` for invalid phase lengths, or `parameter` on `end`
    *   when the turn needs more time than the window allows.
    * @mechanics delegated
@@ -258,7 +258,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence and its planted standing entry on level ground.
    * @returns The prepared shuffle with separate plants for the two feet.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an incompatible entry,
+   * @throws {Error} `base` for an incompatible entry,
    *   `parameter` for an invalid phase length or a zero horizontal travel.
    * @mechanics delegated
    */
@@ -279,7 +279,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence with its standing entry and low route.
    * @returns The prepared crouch-walk, with the walking gait's events and contacts.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `pelvis` when
+   * @throws {Error} `parameter` on `pelvis` when
    *   nonnegative. The window and route can also refuse as in
    *   {@link travel} and {@link AutoMovieMotionHumanBase.travel}.
    * @mechanics delegated
@@ -301,7 +301,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    *
    * @param context The occurrence, standing entry, route and fixed leg deadlines.
    * @returns The prepared two-leg route and its contacts.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a nonpositive
+   * @throws {Error} `parameter` on a nonpositive
    *   leg window, on `pass.at` when the first leg needs more time, or on
    *   `to` when the second does. The route also inherits the entry and
    *   gait refusals of {@link AutoMovieMotionHumanBase.travel}.

@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the fixed joints in authored order. */
 export function prepareHumanMeetingMeshAnchors(
@@ -33,7 +33,7 @@ export function prepareHumanMeetingMeshAnchors(
         seen.set(joint.role, bones);
       }
       if (bones.has(joint.bone))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis,
           value: anchor.bone,

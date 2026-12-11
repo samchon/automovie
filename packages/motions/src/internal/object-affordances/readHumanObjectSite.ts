@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanObject,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Resolve the named admissible affordance in the current action context. */
 export function readHumanObjectSite(
@@ -24,7 +24,7 @@ export function readHumanObjectSite(
   if (found !== undefined) return found;
   const what: string =
     props.kinds === undefined ? "site" : props.kinds.join(" or ");
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: props.axis,
     value: props.site,

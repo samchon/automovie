@@ -30,34 +30,36 @@ export function solidClipRail(
     chart: [number, number],
     phase: number,
     across?: [number, number],
-  ): IAutoMovieSolidClip.IRailPoint {
+  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint, IAutoMovieGeometryError, null> {
     const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
+    const sampled = surface.jet(chart[0], chart[1]);
+    if (!sampled.success) return sampled;
     const owner: number = solidMeshWriteOwner(body.mesh, surface);
     const vertex: number = solidMeshWriteVertex(
       body.mesh,
-      surface.jet(chart[0], chart[1]).p,
+      sampled.value.p,
       owner,
       chart[0],
       chart[1],
     );
-    return {
+    return { success: true, value: {
       vertex,
       phase,
       faces: [face],
       chart: new Map([[face, chart]]),
       ...(across !== undefined ? { across } : {}),
-    };
+    } };
   }
   const out: IAutoMovieSolidClip.IRailPoint[] = [];
   for (let k: number = 0; k < count; k++) {
-    out.push(
-      point(
+    const column = point(
         faces[k]!,
         blend.host.chart[k]!,
         (2 * Math.PI * k) / count,
         blend.across[k]!,
-      ),
     );
+    if (!column.success) return column;
+    out.push(column.value);
     const next: number = faces[(k + 1) % count]!;
     if (next === faces[k]) continue;
 
@@ -138,11 +140,13 @@ export function solidClipRail(
       return refuseGeometry("construction", `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`);
     if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
       return refuseGeometry("construction", `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`);
-    const crossing: IAutoMovieSolidClip.IRailPoint = point(
+    const established = point(
       faces[k]!,
       [low.host[0], low.host[1]],
       (lo + hi) / 2 - blend.seed,
     );
+    if (!established.success) return established;
+    const crossing: IAutoMovieSolidClip.IRailPoint = established.value;
     crossing.faces.push(index[high.hostFace]!);
     crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
     out.push(crossing);

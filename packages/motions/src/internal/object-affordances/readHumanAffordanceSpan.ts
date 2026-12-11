@@ -4,8 +4,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISpan } from "./read-human-affordance-span/ISpan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Read distance along a named affordance from its centre in metres. */
 export function readHumanAffordanceSpan(
@@ -14,13 +15,13 @@ export function readHumanAffordanceSpan(
   id: string,
   share: number,
 ): ISpan {
-  AutoMovieMotionHumanRefusal.Bound.within("site.along", share, -0.5, 0.5);
+  HumanMotionBound.within("site.along", share, -0.5, 0.5);
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const found: IAutoMovieAffordance | undefined = (
     read.prop.affordances ?? []
   ).find((affordance: IAutoMovieAffordance): boolean => affordance.id === id);
   if (found === undefined || found.length === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "site",
       value: `${subject}.${id}`,

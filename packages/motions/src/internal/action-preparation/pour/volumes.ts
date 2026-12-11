@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPour } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Admit the volumes before any arithmetic.
@@ -13,7 +13,7 @@ export function volumes(p: IAutoMovieMotionHumanPour.IParams): void {
     p.capacityMl <= 0 ||
     p.targetMl > p.capacityMl
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "transferMl",
       value: p.transferMl,

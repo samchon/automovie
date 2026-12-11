@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStrikeProfile } from "./IStrikeProfile";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strike that lands past its peak: one minimum-jerk unit of length `D` over
@@ -13,7 +13,7 @@ import type { IStrikeProfile } from "./IStrikeProfile";
  */
 export function landed(speed: number, impact: number, follow: number): IStrikeProfile {
   if (impact <= 0 || impact > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "impact",
       value: impact,
@@ -22,7 +22,7 @@ export function landed(speed: number, impact: number, follow: number): IStrikePr
       fix: "state the share of the peak speed the strike lands at, such as 0.78 for a punch",
     });
   if (follow <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "follow",
       value: follow,

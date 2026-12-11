@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareFixedHeldPropRegrip } from "../held-regrip/prepareFixedHeldPropRegrip";
 import { FOREARM } from "./FOREARM";
 import { passed } from "./passed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Moves a held prop with or within its hand without putting it down: twisted
@@ -30,7 +30,7 @@ export function custodyRegrip<Instant extends string>(
   const end: number = props.phases.time(props.end);
   const motionEnd: number = props.phases.end;
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: end,
@@ -46,7 +46,7 @@ export function custodyRegrip<Instant extends string>(
     });
   const move: IAutoMovieMotionHumanCustody.IRegripMove = props.move;
   if (move.type === "twist" && Math.abs(move.angle) > FOREARM)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "move.angle",
       value: move.angle,
@@ -63,7 +63,7 @@ export function custodyRegrip<Instant extends string>(
     (move.type === "shift" || move.type === "roll") &&
     (move.site.entity ?? props.prop) !== props.prop
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "move.site",
       value: move.site.entity,

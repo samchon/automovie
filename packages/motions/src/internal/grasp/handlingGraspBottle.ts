@@ -49,7 +49,7 @@ export namespace handlingGraspBottle {
   };
 
   export interface IProp extends IAutoMovieMotionHumanProp {
-    shapes: readonly [IAutoMoviePhysicalShapeCapsule];
+    shapes: readonly IAutoMoviePhysicalShapeCapsule[];
   }
 
   /** The entry mark puts the bottle's near wall at 85 % of the arm's reach. */

@@ -4,21 +4,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Construct joint-cycle offsets from signed clinical excursion shares. */
 export function prepareHumanRepeatJointOrbit(
   props: AutoMovieMotionHumanRepeat.IJointOrbit,
 ): IAutoMovieMotionHumanRepeatJoint {
-  const flexion: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const flexion: number = HumanMotionBound.within(
     "flexion",
     props.flexion,
     -1,
     1,
     "share",
   );
-  const abduction: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const abduction: number = HumanMotionBound.within(
     "abduction",
     props.abduction,
     -1,

@@ -6,9 +6,9 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareLap } from "./prepareLap";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareLap", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -59,7 +59,7 @@ describe("prepareLap", async () => {
     assert.throws(
       () => readStanding(standingHost.prepareBones()(0)),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "partner",
+        isHumanMotionAbort(err) && err.axis === "partner",
     );
   });
 });

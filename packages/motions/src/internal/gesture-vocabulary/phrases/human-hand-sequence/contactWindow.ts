@@ -12,13 +12,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../../../reference-frames/UP";
 import { ZERO } from "../../../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import type { IBoundContact } from "./IBoundContact";
 import type { HeldWristWindow } from "./HeldWristWindow";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Record only holds whose relative wrist and target can be kept by a joint curve. */
 export function contactWindow(
@@ -63,7 +63,7 @@ export function contactWindow(
           prepareHumanFrame(context, target)().at(start),
         )(contact.frame);
   } else
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: contact.axis, value: contact.authored.target,
       reason: "the contact frame is not proven stationary relative to this wrist over its hold",
       fix: "use a stationary wrist and target, carry the wrist in the held frame, or use a touch without a hold",

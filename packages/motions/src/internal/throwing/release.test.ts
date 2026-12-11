@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { release } from "./release";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("throwing release", async () => {
   const body = await humanFixtureBody("m-average");
@@ -13,7 +13,7 @@ describe("throwing release", async () => {
     assert.throws(
       () => release(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand" &&
         error.value === "left",
@@ -25,7 +25,7 @@ describe("throwing release", async () => {
     assert.throws(
       () => release(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand" &&
         error.value === "right",

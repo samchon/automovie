@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanFittedKeyPlacement } from "./IHumanFittedKeyPlacement";
 import type { IHumanFittedKeys } from "./IHumanFittedKeys";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * AutoKnots (Vitenti, de Simoni, Penna-Lima and Barroso 2024, §2.2) refines
@@ -56,7 +56,7 @@ export function placeHumanFittedKeys<K>(
       next.push(end);
     }
     if (blocked !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "to",
         value: blocked.time,

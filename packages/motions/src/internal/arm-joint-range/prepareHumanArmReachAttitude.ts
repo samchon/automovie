@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadHumanLimbFreeAngles } from "../limb-chain-placement/prepareReadHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
@@ -32,6 +31,7 @@ import { prepareHumanArmReachJointsAliased } from "./prepareHumanArmReachJointsA
 import { prepareHumanArmReachJointsBeyond } from "./prepareHumanArmReachJointsBeyond";
 import { prepareHumanArmReachJointsDisplaced } from "./prepareHumanArmReachJointsDisplaced";
 import { prepareHumanArmReachJointsTerms } from "./prepareHumanArmReachJointsTerms";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The reachable equivalent of a requested attitude, or a refusal.
@@ -50,7 +50,7 @@ export function prepareHumanArmReachAttitude(
   return (request: IHumanArmReachRequest): IHumanArmReachResult => {
     const found: IResolved = resolve(request);
     if (found.past === null) return found.result;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: name,
       value: found.past.degrees,

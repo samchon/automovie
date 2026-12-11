@@ -36,7 +36,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *
    * @param context The displayed hang and the authored drop and landing.
    * @returns The prepared drop with entry grip and landing plant windows.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for an entry other
+   * @throws {Error} `base` on `base` for an entry other
    *   than hanging. `parameter` on `holdSeconds` or `dropSeconds` outside
    *   their ranges, on `entry.root.y` at or below the landing root height,
    *   or on `land` when the landing root is off standing height.
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *
    * @param context The standing entry, fixed ladder and landing, and climb clock.
    * @returns The prepared access with its grip and foot contact windows.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for an invalid rung count,
+   * @throws {Error} `parameter` for an invalid rung count,
    *   direction or phase length, `affordance` for an incompatible ladder,
    *   landing or entry, or `reach` for an unreachable stance.
    * @see https://github.com/samchon/automovie/issues/4492
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *
    * @param context The entered stance, ladder, grip choice and authored clock.
    * @returns The prepared course with fixed cue seconds and limb contacts.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible ladder or entry,
+   * @throws {Error} For an incompatible ladder or entry,
    *   unreachable holds, an invalid rung count, or insufficient seconds.
    * @see https://github.com/samchon/automovie/issues/4492
    * @mechanics delegated
@@ -135,7 +135,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    *
    * @param context The entered stance, tree, destination and authored clock.
    * @returns The prepared course with fixed cue seconds and limb contacts.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible tree or entry,
+   * @throws {Error} For an incompatible tree or entry,
    *   unreachable branch holds, or insufficient seconds.
    * @see https://github.com/samchon/automovie/issues/4537
    * @mechanics delegated

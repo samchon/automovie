@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanRetiming } from "./IHumanRetiming";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse to retime data that reads time itself: a launched or caught prop under
@@ -24,7 +24,7 @@ export function admitHumanRetiming(
           hold.caught !== undefined,
       ))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "rule",
       axis: "scale",
       value: scale,
@@ -40,7 +40,7 @@ export function admitHumanRetiming(
         ("type" in force.force && force.force.type === "rule"),
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "rule",
       axis: "offset",
       value: offset,

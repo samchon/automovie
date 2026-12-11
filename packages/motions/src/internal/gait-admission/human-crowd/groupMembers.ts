@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanEnsemble } from "@automovie/interface";
+import { createHumanMotionAbort, createHumanMotionAborts, type IHumanMotionAbortFinding } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanMotionRefusals } from "../../human-refusal-diagnostics/HumanMotionRefusals";
 
 /** Resolve each group once and reject ambiguous or unknown member references. */
 export function groupMembers(
@@ -9,14 +8,14 @@ export function groupMembers(
   authored: readonly IAutoMovieMotionHumanEnsemble.IGroup[],
 ): ReadonlyMap<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]> {
   const assigned: Map<number, readonly IAutoMovieMotionHumanEnsemble.IMember[]> = new Map();
-  const findings: HumanMotionRefusals.IFinding[] = [];
+  const findings: IHumanMotionAbortFinding[] = [];
   for (const [group, { members: indices }] of authored.entries()) {
     const placed: IAutoMovieMotionHumanEnsemble.IMember[] = [];
     for (const index of indices) {
       const member: IAutoMovieMotionHumanEnsemble.IMember | undefined = members[index];
       if (member === undefined || assigned.has(index)) {
         findings.push({
-          refusal: new AutoMovieMotionHumanRefusal({
+          refusal: createHumanMotionAbort({
             kind: "parameter",
             axis: `groups[${group}].members`,
             value: index,
@@ -31,7 +30,7 @@ export function groupMembers(
     }
     if (indices.length < 2)
       findings.push({
-        refusal: new AutoMovieMotionHumanRefusal({
+        refusal: createHumanMotionAbort({
           kind: "parameter",
           axis: `groups[${group}].members`,
           value: indices.length,
@@ -41,6 +40,6 @@ export function groupMembers(
         }),
       });
   }
-  if (findings.length !== 0) throw new HumanMotionRefusals(findings);
+  if (findings.length !== 0) throw createHumanMotionAborts(findings);
   return assigned;
 }

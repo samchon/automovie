@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Retain the first input admitted under each name for the current part sequence. */
 export function prepareAdmitHumanInputs(
@@ -28,7 +28,7 @@ export function prepareAdmitHumanInputs(
           AutoMovieEngineCanonicalJson.canonicalize(other.target) !==
             AutoMovieEngineCanonicalJson.canonicalize(input.target)
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `${name}.inputs[${j}].name`,
             value: key,

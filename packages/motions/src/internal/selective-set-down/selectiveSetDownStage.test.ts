@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanSelectiveSetDown,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { selectiveSetDownStage } from "./selectiveSetDownStage";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function episode(): IAutoMovieMotionHumanSelectiveSetDown.IStage {
   return {
@@ -28,7 +28,7 @@ describe("selectiveSetDownStage", () => {
       assert.throws(
         () => selectiveSetDownStage(bad),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "selectiveSetDown.id",
       );

@@ -5,9 +5,9 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/eng
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { motionHumanBody } from "../test/human/motionHumanBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReachable } from "./prepareReachable";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const context = motionActionContext(motionHumanBody("m-average"), {});
 const hip = preparePoseBones(context.body)(context.entry.pose)[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
@@ -22,7 +22,7 @@ test("admits an ankle within the resting leg's length of the entry hip", () => {
 });
 
 test("refuses an ankle beyond it as reach on the target, with the leg's length as the range", () => {
-  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => reachable({ ...hip, y: hip.y - leg * 1.01 }));
+  const refusal = captureRefusal(isHumanMotionAbort, () => reachable({ ...hip, y: hip.y - leg * 1.01 }));
   assert.equal(refusal?.axis, "target");
   assert.deepEqual(refusal?.feasible, { kind: "range", minimum: 0, maximum: leg, unit: "metres" });
 });

@@ -5,9 +5,9 @@ import type { IAutoMovieMotionHumanPrepared, IAutoMovieRigidTransform } from "@a
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareHumanHeldClosure } from "./prepareHumanHeldClosure";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -85,7 +85,7 @@ describe("prepareHumanHeldClosure", () => {
     };
     assert.throws(
       () => prepareHumanHeldClosure(motionActionContext(body, params), "jar", "lid", "openJar"),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () =>
@@ -96,7 +96,7 @@ describe("prepareHumanHeldClosure", () => {
           "openJar",
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter",
+        isHumanMotionAbort(error) && error.kind === "parameter",
     );
   });
 });

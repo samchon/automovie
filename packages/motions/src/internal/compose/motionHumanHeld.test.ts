@@ -10,11 +10,11 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform } from "@autom
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { motionHumanHeld } from "./motionHumanHeld";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -71,7 +71,7 @@ describe("motionHumanHeld", () => {
     assert.throws(
       () => motionHumanHeld(empty, "left", "cup"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "prop" &&
         error.value === "cup",

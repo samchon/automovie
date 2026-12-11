@@ -3,10 +3,8 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { BASES } from "./BASES";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Whether a floor law is entered standing, refusing a base it has no way down
@@ -24,7 +22,7 @@ export function isStanding(
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (kind === "standing") return true;
   if (kind === "kneeling" || kind === "crouched") return false;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "base",
     value: kind,

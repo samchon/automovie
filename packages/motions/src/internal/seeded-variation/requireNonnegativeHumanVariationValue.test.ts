@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireNonnegativeHumanVariationValue } from "./requireNonnegativeHumanVariationValue";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireNonnegativeHumanVariationValue", () => {
   test("admits zero and refuses the next value below it, reporting [0, ∞) in its unit", () => {
@@ -9,7 +9,7 @@ describe("requireNonnegativeHumanVariationValue", () => {
     assert.throws(
       () => requireNonnegativeHumanVariationValue("radius", -Number.MIN_VALUE, "m"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "radius" &&
         JSON.stringify(error.feasible) === JSON.stringify({ kind: "range", minimum: 0, maximum: null, unit: "m" }) &&
@@ -21,7 +21,7 @@ describe("requireNonnegativeHumanVariationValue", () => {
     assert.throws(
       () => requireNonnegativeHumanVariationValue("share", -0.5, ""),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.reason === "a share of -0.5" && error.fix === "give the share as 0 or more",
+        isHumanMotionAbort(error) && error.reason === "a share of -0.5" && error.fix === "give the share as 0 or more",
     );
   });
 });

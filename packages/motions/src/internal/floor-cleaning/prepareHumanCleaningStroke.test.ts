@@ -4,9 +4,9 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
 import { prepareHumanCleaningStroke } from "./prepareHumanCleaningStroke";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -33,7 +33,7 @@ describe("prepareHumanCleaningStroke", () => {
           [{ side: "right", site: "handle" }],
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter",
+        isHumanMotionAbort(error) && error.kind === "parameter",
     );
 
     assert.throws(
@@ -53,7 +53,7 @@ describe("prepareHumanCleaningStroke", () => {
           "forward",
           [{ side: "right", site: "handle" }],
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
   });
 });

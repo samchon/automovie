@@ -9,9 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a set of step-ups onto the action's raised surface, one foot moved
@@ -31,7 +32,7 @@ import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
  * @param count Whole repetitions.
  * @param tempo The spans.
  * @returns The prepared set.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on a missing `on`, or a
+ * @throws {Error} `parameter` on a missing `on`, or a
  *   tempo with a pause at the bottom or a move of no seconds; and the support
  *   planner's refusals.
  */
@@ -42,16 +43,16 @@ export function prepareStepUp(
 ): IAutoMovieMotionHumanPrepared {
   const { on, side, balance, manner } = context.params;
   if (on === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "on",
       value: null,
       reason: "a step-up steps onto a raised surface",
       fix: "name the surface the set steps onto, such as a box's top",
     });
-  AutoMovieMotionHumanRefusal.Bound.within("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, 0, "s");
-  const up: number = AutoMovieMotionHumanRefusal.Bound.above("tempo.concentricDuration", tempo.concentricDuration, 0, "s") / 2;
-  const down: number = AutoMovieMotionHumanRefusal.Bound.above("tempo.eccentricDuration", tempo.eccentricDuration, 0, "s") / 2;
+  HumanMotionBound.within("tempo.bottomPauseDuration", tempo.bottomPauseDuration, 0, 0, "s");
+  const up: number = HumanMotionBound.above("tempo.concentricDuration", tempo.concentricDuration, 0, "s") / 2;
+  const down: number = HumanMotionBound.above("tempo.eccentricDuration", tempo.eccentricDuration, 0, "s") / 2;
   const lead: Part = `${side ?? "right"}Foot`;
   const trail: Part = lead === "rightFoot" ? "leftFoot" : "rightFoot";
   const climb: IAutoMovieMotionHumanLieDown.IPose = climbing(side ?? "right");

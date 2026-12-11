@@ -23,9 +23,9 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each change of speaker opens a glance at the same partner's face.
@@ -97,7 +97,7 @@ describe("everyday conversation gaze plan", () => {
         assert.throws(
           plan,
           (error: unknown): boolean =>
-            error instanceof AutoMovieMotionHumanRefusal &&
+            isHumanMotionAbort(error) &&
             error.kind === "parameter" &&
             error.axis === axis,
           axis,
@@ -170,7 +170,7 @@ describe("everyday conversation share range", () => {
         assert.throws(
           () => share({ layers, start, end }),
           (error: unknown): boolean =>
-            error instanceof AutoMovieMotionHumanRefusal &&
+            isHumanMotionAbort(error) &&
             error.kind === "parameter" &&
             error.axis === axis,
         );

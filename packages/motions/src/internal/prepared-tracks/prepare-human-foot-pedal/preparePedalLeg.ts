@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
@@ -15,6 +14,7 @@ import { radiansHumanCurve } from "../radiansHumanCurve";
 import type { IFittedKey } from "./IFittedKey";
 import type { ITimePlacement } from "./ITimePlacement";
 import { pedalReach } from "./pedalReach";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit each distinct rocker placement once, then give its curves action seconds. */
 export function preparePedalLeg(
@@ -51,7 +51,7 @@ export function preparePedalLeg(
       try {
         seed = fit(key, index);
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
           throw error;
         throw pedalReach(site, error.reason);
       }

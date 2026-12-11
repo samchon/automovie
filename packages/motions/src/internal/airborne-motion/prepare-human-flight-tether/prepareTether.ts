@@ -12,13 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Combine a slack ballistic leg and the existing exact oscillator at tension switches. */
 export function prepareTether(
@@ -27,7 +28,7 @@ export function prepareTether(
   start: number,
   velocity: IAutoMovieVector3 = ZERO,
 ): IPrepareHumanFlightTetherTether {
-  const { above, within } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, within } = HumanMotionBound;
   const { length, stiffness } = props;
   const damping: number = props.damping ?? 0.1;
   above("length", length, 0, "m");
@@ -43,19 +44,19 @@ export function prepareTether(
   const initial: number = level - entry.root.y;
   if (Math.hypot(anchor.x - entry.root.x, anchor.z - entry.root.z) > AutoMovieEngineFilmTolerance.REFINEMENT ||
       anchor.y < entry.root.y || initial > 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the root must start directly beneath the fixed anchor within the slack length",
       fix: "place the virtual anchor over the starting root and leave the cord slack",
     });
   if (velocity.x !== 0 || velocity.z !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "velocity", value: velocity,
       reason: "the prepared cord accepts vertical motion only",
       fix: "use a vertical root velocity",
     });
   if (velocity.y > 0 && velocity.y ** 2 / (2 * AutoMovieEngineGravity.STANDARD) > anchor.y - entry.root.y)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the rising virtual root crosses above the anchor",
       fix: "start lower or reduce the upward animation rate",
@@ -87,7 +88,7 @@ export function prepareTether(
     ? equilibrium
     : first.read(first.lowest).extension;
   if (deepest > level)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "anchor", value: level - deepest,
       reason: "the virtual root's lowest point passes the scene floor",
       fix: "raise the staged root and anchor or revise the virtual cord",

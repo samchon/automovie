@@ -27,7 +27,6 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
@@ -35,6 +34,8 @@ import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Move an established four-point rope bearing down one clear span. */
 export function prepareRopeFastSlide(
@@ -44,7 +45,7 @@ export function prepareRopeFastSlide(
   AutoMovieMotionHumanEntry.base(context, ["hanging"]);
   const { distance, rope, line: site } = props;
   if (distance === undefined || distance <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "distance",
       value: distance,
@@ -55,7 +56,7 @@ export function prepareRopeFastSlide(
     props.speed === undefined
       ? AutoMovieMotionHumanDefaults.number(context, { key: "rope.descent" })
       : undefined;
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const speed: number = HumanMotionBound.above(
     "speed",
     props.speed ?? defaultSpeed!.value,
     0,
@@ -149,7 +150,7 @@ export function prepareRopeFastSlide(
     Math.min(...stations, (lowest - bar.floor - tolerance) / bar.axis.y),
   );
   if (distance > maximum)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "distance",
       value: distance,
@@ -232,8 +233,8 @@ export function prepareRopeFastSlide(
   }
 }
 
-function entryRefusal(axis: string, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+function entryRefusal(axis: string, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "base",
     axis,
     value: null,

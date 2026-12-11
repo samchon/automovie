@@ -181,7 +181,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The occurrence's seeded series.
    * @param props The centre, placement and radius refusal axis.
    * @returns A target that follows the surface at its read second.
-   * @throws {AutoMovieMotionHumanRefusal} For a negative radius.
+   * @throws {Error} For a negative radius.
    */
   export function surfacePatch(
     context: Pick<IAutoMovieMotionHumanActionContext, "series">,
@@ -258,7 +258,7 @@ export namespace AutoMovieMotionHumanFrame {
    *
    * @param props The shape, count, centre, spacing and facing.
    * @returns The places, world metres, in order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a count
+   * @throws {Error} `parameter` (axis `count`) for a count
    *   that is not a whole number of at least 1, and (axis `spacing`) for a
    *   spacing that is not positive: give positive values.
    */
@@ -278,7 +278,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The action's context.
    * @param props The two targets.
    * @returns The reader, at `t` seconds of the action: metres, not negative.
-   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`, for either target.
+   * @throws {Error} As `prepareAt`, for either target.
    */
   export function prepareDistance(
     context: IAutoMovieMotionHumanActionContext,
@@ -299,7 +299,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The action's context.
    * @param props The target.
    * @returns The reader, at `t` seconds of the action: whether it is level.
-   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`.
+   * @throws {Error} As `prepareAt`.
    */
   export function prepareLevel(
     context: IAutoMovieMotionHumanActionContext,
@@ -322,7 +322,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The action's context.
    * @param props The link and the share along it.
    * @returns The reader, at `t` seconds of the action: the lowest face.
-   * @throws {AutoMovieMotionHumanRefusal} As `prepareAt`, for the link's faces.
+   * @throws {Error} As `prepareAt`, for the link's faces.
    */
   export function prepareUnder(
     context: IAutoMovieMotionHumanActionContext,
@@ -381,7 +381,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The action's context.
    * @param props The target and the reaction delay.
    * @returns The reader, at `t` seconds of the action: the frame, world metres.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `target.prop`) for
+   * @throws {Error} `affordance` (axis `target.prop`) for
    *   a held prop no hand of the performer holds at its entry, `parameter`
    *   (axis `target.side`) for a place on the body (`carry`, `hang`, `clasp`,
    *   `behindHead`, `chinOnFists`, `aboveKnee`, `presented`, `shoulder`) with
@@ -419,7 +419,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param props The target and the reaction delay.
    * @returns The reader, at `t` seconds of the action: world metres, metres per
    *   second, radians per second and metres per second squared.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link prepareAt}.
+   * @throws {Error} As {@link prepareAt}.
    * @throws {Error} As {@link prepareAt}.
    */
   export function prepareSample(
@@ -443,7 +443,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param props The target and the frame it is expressed in.
    * @returns The reader, at `t` seconds of the action: the target's frame
    *   relative to `in`, metres.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link prepareAt}.
+   * @throws {Error} As {@link prepareAt}.
    * @throws {Error} As {@link prepareAt}.
    */
   export function prepareRelative(
@@ -475,7 +475,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param props The performer, the ray's length (`distance`, 1 m when
    *   absent), the links and the delay.
    * @returns The reader, of a ray and its second: the frame, world metres.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `direction`) for a
+   * @throws {Error} `parameter` (axis `direction`) for a
    *   zero direction or (axis `distance`) a length that is not positive, and
    *   `reach` (axis `direction`) when the ray passes the body within its length
    *   (fix: aim the ray at the body from outside it, or lengthen it).
@@ -511,7 +511,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @param context The action's context, whose entry heading `entry` reads.
    * @param props The screenplay target and the facing.
    * @returns The frame target.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `target`) for a
+   * @throws {Error} `parameter` (axis `target`) for a
    *   target that names nothing to read (`none`).
    */
   export function of(

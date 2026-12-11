@@ -7,9 +7,9 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { refuse } from "./HumanAidWalk-operations/refuse";
 import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanAidWalkGripFit", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -82,7 +82,7 @@ describe("humanAidWalkGripFit", () => {
           refuse,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "prop",
+        isHumanMotionAbort(err) && err.axis === "prop",
     );
 
     const unreachable = {
@@ -104,7 +104,7 @@ describe("humanAidWalkGripFit", () => {
           refuse,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "grip",
+        isHumanMotionAbort(err) && err.axis === "grip",
     );
   });
 });

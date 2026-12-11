@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanBalanceWalk } from "../../exercise/AutoMovieMotionHumanBalanceWalk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredBalanceWalk } from "./prepareAuthoredBalanceWalk";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareAuthoredBalanceWalk", () => {
   test("refuses invalid phase clocks, unheld poles, and undeclared beam props", async () => {
@@ -32,7 +32,7 @@ describe("prepareAuthoredBalanceWalk", () => {
           }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter",
+        isHumanMotionAbort(error) && error.kind === "parameter",
     );
 
     assert.throws(

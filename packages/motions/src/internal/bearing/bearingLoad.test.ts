@@ -4,12 +4,12 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 
 import { bearingLoad } from "./bearingLoad";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function refusal(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  return (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis;
 }
 
 function tipped(body: IAutoMovieMotionHumanBody, roll: number, pitch: number = 0) {

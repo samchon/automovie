@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieRandom,
@@ -31,7 +30,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWeapon,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -39,6 +37,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A weapon offer prepares a limb's striking capsules and active window, and a
@@ -141,8 +140,8 @@ describe("weapon", () => {
       assert.deepEqual(weapon.rides, ["weapon.rightArm"], "the capsule's ride");
 
     // 6. A window out of order.
-    const late: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const late: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanWeapon.offer(context, {
           phases,
@@ -175,8 +174,8 @@ describe("weapon", () => {
         nclose(feint.time("end"), 0.4, 1e-12) &&
         nclose(feint.end, 0.4, 1e-12), "a feint shows its share and returns in the same time");
     for (const share of [0, 1]) {
-      const found: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const found: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanWeapon.feint(context, { delivery: 0.5, share }),
       );
       assert.ok(found !== null &&
@@ -255,11 +254,11 @@ describe("weapon defend", () => {
   /*
    * The refusal a call throws, or null when it returns.
    */
-  function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  function refusal(run: () => unknown): HumanMotionAbort | null {
     try {
       run();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return null;
@@ -334,7 +333,7 @@ describe("weapon defend", () => {
     }
 
     // 5. Refusals.
-    const implausible: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+    const implausible: HumanMotionAbort | null = refusal(() =>
       AutoMovieMotionHumanWeapon.defend(context, {
         attack: { launch: 0, hit: 0.01, telegraph: 0.5, stretch: [1, 1] },
         movement: 0.2,
@@ -354,7 +353,7 @@ describe("weapon defend", () => {
       ],
     ];
     for (const [axis, props] of cases) {
-      const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+      const found: HumanMotionAbort | null = refusal(() =>
         AutoMovieMotionHumanWeapon.defend(context, props),
       );
       assert.ok(found !== null && found.kind === "parameter" && found.axis === axis, `a defence is refused on ${axis}`);
@@ -417,11 +416,11 @@ describe("weapon strike", () => {
   /*
    * The refusal a call throws, or null when it returns.
    */
-  function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  function refusal(run: () => unknown): HumanMotionAbort | null {
     try {
       run();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return null;
@@ -666,7 +665,7 @@ describe("weapon strike", () => {
       ["impact", () => strike({ type: "land" }, { impact: 1.5 })],
     ];
     for (const [axis, run] of cases) {
-      const found: IAutoMovieMotionHumanRefusal | null = refusal(run);
+      const found: HumanMotionAbort | null = refusal(run);
       assert.ok(found !== null &&
           found.kind === "parameter" &&
           found.axis === axis &&

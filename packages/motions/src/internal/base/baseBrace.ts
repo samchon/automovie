@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { prepareBrace } from "../floor-support/bracing/prepareBrace";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
 import { prepareBaseBracePalms } from "../material-contact/geometry/prepareBaseBracePalms";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Step into a wide, lowered stance with the palms raised toward the force.
@@ -26,7 +26,7 @@ export function baseBrace<Instant extends string>(
   >,
 ): IAutoMovieMotionHumanPreparedPart {
   expectHumanBase(context, "standing");
-  const set: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const set: number = HumanMotionBound.above(
     "time",
     props.phases.time(props.time),
     0,
@@ -38,6 +38,7 @@ export function baseBrace<Instant extends string>(
     context.offset,
     props.phases,
     context.time,
+    context.notice,
   );
   const palms: ReturnType<typeof prepareBaseBracePalms> | undefined =
     props.palms === undefined

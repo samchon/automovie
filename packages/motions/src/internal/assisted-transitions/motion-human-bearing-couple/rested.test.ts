@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
 
 import { captureRefusal } from "../../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { rested } from "./rested";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("rested", () => {
   const place = { region: "sternum", offset: { out: 0, up: 0, forward: 0 } } as const;
@@ -22,7 +22,7 @@ describe("rested", () => {
 
   test("refuses a key with neither resting regions nor a locked hand", () => {
     for (const [extra, value] of [[{}, null], [{ rests: "seat" }, "seat"], [{ on: "sternum" }, null]] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => rested({ ...bare, ...extra }, "secondKey"));
+      const refusal = captureRefusal(isHumanMotionAbort, () => rested({ ...bare, ...extra }, "secondKey"));
       assert.ok(refusal !== null, JSON.stringify(extra));
       assert.equal(refusal.kind, "parameter");
       assert.equal(refusal.axis, "secondKey.rests");

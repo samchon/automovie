@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { partName } from "../action-preparation/partName";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a modifier named as an earlier one of the motion.
@@ -18,7 +16,7 @@ export function admitHumanModifiers(
     (part: IAutoMovieMotionHumanPreparedPart, i: number): void =>
       (part.modifiers ?? []).forEach((name: string, j: number): void => {
         if (names.includes(name))
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `${partName(i)}.modifiers[${j}].name`,
             value: name,

@@ -36,7 +36,7 @@ export namespace AutoMovieMotionHumanJumping {
    * @param context The occurrence, with the landing point, apex and rotation
    *   bound.
    * @returns The prepared jump.
-   * @throws {AutoMovieMotionHumanRefusal} `base` when no foot is planted to
+   * @throws {Error} `base` when no foot is planted to
    *   push off from; `reach` on `apex` when the flight cannot reach the
    *   landing, and on `turns` when the rotation cannot land feet first;
    *   `parameter` on `turns` for an incomplete net rotation; `affordance` on

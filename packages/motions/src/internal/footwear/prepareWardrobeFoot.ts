@@ -30,7 +30,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 import { WARDROBE_GRIP_MISS } from "../apparel/hands/WARDROBE_GRIP_MISS";
 import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
@@ -104,6 +103,7 @@ import { splitWardrobeFootSpans } from "./splitWardrobeFootSpans";
 import { wardrobeFootMaterial } from "./wardrobeFootMaterial";
 import { wardrobeFootPassage } from "./wardrobeFootPassage";
 import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
 export function prepareWardrobeFoot(
@@ -376,9 +376,9 @@ export function prepareWardrobeFoot(
     obstacles: readHumanArmObstacleBones(),
     allowance: HUMAN_ARM_TRAJECTORY_DEPTH,
   });
-  let nearest: AutoMovieMotionHumanRefusal | undefined;
-  let nearestKey: AutoMovieMotionHumanRefusal | undefined;
-  let openingRefusal: AutoMovieMotionHumanRefusal | undefined;
+  let nearest: HumanMotionAbort | undefined;
+  let nearestKey: HumanMotionAbort | undefined;
+  let openingRefusal: HumanMotionAbort | undefined;
   const presentations = wardrobeFootPresentations(side, hand);
   // Certify the admitted presentations in rank order until one holds, as the
   // Fallbacks container of MoveIt Task Constructor tries its children in
@@ -517,7 +517,7 @@ export function prepareWardrobeFoot(
   }
 
   function remember(error: unknown, key: boolean = false): void {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    if (!(isHumanMotionAbort(error))) throw error;
     if (error.kind === "affordance" && error.axis === "opening") {
       openingRefusal ??= error;
       return;
@@ -1158,8 +1158,8 @@ export function prepareWardrobeFoot(
       if (time >= passTime) return seated;
       return donningSlide!((time - gripTime) / (passTime - gripTime));
     }
-    function heldRefusal(time: number, obstruction: string): AutoMovieMotionHumanRefusal {
-      return new AutoMovieMotionHumanRefusal({
+    function heldRefusal(time: number, obstruction: string): HumanMotionAbort {
+      return createHumanMotionAbort({
         kind: "reach",
         axis: "hand",
         value: undefined,
@@ -1349,7 +1349,7 @@ export function prepareWardrobeFoot(
             );
       const miss: number = AutoMovieEngineVector3.distance(displayed, asked);
       if (miss > WARDROBE_GRIP_MISS)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "hand",
           value: 1000 * miss,

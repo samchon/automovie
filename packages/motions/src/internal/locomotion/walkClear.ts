@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
 import type { IWalkClearContext } from "./IWalkClearContext";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses a walked way that goes through something solid: a wall with no
@@ -51,7 +51,7 @@ export function walkClear(
     if (block === null) continue;
     const where: string = `${block.subject} at (${block.at.x.toFixed(2)}, ${block.at.z.toFixed(2)}), ${block.distance.toFixed(2)} m along the way`;
     if (block.cause === "solid")
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "path",
         value: block.subject,
@@ -67,7 +67,7 @@ export function walkClear(
         reason: `the way goes through ${where}, which has no opening there`,
         fix: "pass by one of its openings, or by places that go round it",
       });
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "path",
       value: block.short?.has ?? null,

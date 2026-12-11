@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A pull's direction on the floor, unit; refused with no horizontal part.
@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function normalizeHumanHorizontalPull(direction: IAutoMovieVector3): IAutoMovieVector3 {
   const length: number = Math.hypot(direction.x, direction.z);
   if (length <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "direction",
       value: `${direction.x} ${direction.y} ${direction.z}`,

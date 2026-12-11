@@ -20,7 +20,6 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
@@ -30,6 +29,8 @@ import type { IPivots } from "./planSnowGlide-operations/IPivots";
 import { byShare } from "./planSnowGlide-operations/byShare";
 import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
@@ -112,7 +113,7 @@ export function planSnowGlide(
   }
   const stroke: IAutoMovieMotionHumanSurface.INordicStroke = params.nordic;
   const { start, end }: typeof stroke.window = stroke.window;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "nordic.window.start",
     start,
     0,
@@ -120,7 +121,7 @@ export function planSnowGlide(
     "s",
     "both",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "nordic.window.end",
     end,
     start,
@@ -128,7 +129,7 @@ export function planSnowGlide(
     "s",
     "both",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "nordic.kick",
     stroke.kick,
     0,
@@ -138,7 +139,7 @@ export function planSnowGlide(
   );
   const pole: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
   if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "nordic.grip",
       value: stroke.grip,

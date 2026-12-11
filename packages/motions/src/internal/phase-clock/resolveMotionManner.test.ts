@@ -2,8 +2,8 @@ import type { IAutoMovieMotionManner, IAutoMovieRandom } from "@automovie/interf
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveMotionManner } from "./resolveMotionManner";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A stream that draws the given value at each index. */
 function stream(draws: Record<number, number>): IAutoMovieRandom {
@@ -81,7 +81,7 @@ test("refuses each member outside its range on its own axis", () => {
     assert.throws(
       (): unknown => resolveMotionManner(manner, STILL, AXES),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === axis,
     );

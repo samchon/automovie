@@ -7,9 +7,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { varyHumanFault } from "./varyHumanFault";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SOURCE: IAutoMovieMotionHumanVariation.IUse["source"] = {
   type: "provisional",
@@ -66,7 +66,7 @@ describe("varyHumanFault", async () => {
           discipline,
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "key" &&
         error.feasible?.kind === "alternatives" &&
         error.feasible.values.includes("overstride"),
@@ -82,7 +82,7 @@ describe("varyHumanFault", async () => {
           discipline,
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "part",
+        isHumanMotionAbort(error) && error.axis === "part",
     );
   });
 

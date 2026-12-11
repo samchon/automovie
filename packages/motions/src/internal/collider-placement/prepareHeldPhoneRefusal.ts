@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 export function prepareHeldPhoneRefusal(
   context: IAutoMovieMotionHumanActionContext,
@@ -13,14 +13,14 @@ export function prepareHeldPhoneRefusal(
   t: number,
   reason: string,
   value: number | null,
-) => AutoMovieMotionHumanRefusal {
+) => HumanMotionAbort {
   const fix: string = `pick up ${subject} with its screen facing the ear in the ${side} hand, or choose a grip and hand that let the case and arm clear the head`;
   return (
     t: number,
     reason: string,
     value: number | null,
-  ): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  ): HumanMotionAbort =>
+    createHumanMotionAbort({
       kind: "reach",
       performer: context.subject,
       act: "handToFace",

@@ -1,9 +1,8 @@
-
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { trajectory } from "./trajectory";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("trajectory", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -38,7 +37,7 @@ describe("trajectory", () => {
   test("refuses empty station lists and non-positive station durations", () => {
     assert.throws(
       () => trajectory(start, { prop: "cane", kind: "cane", stations: [] }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "stations",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "stations",
     );
     assert.throws(
       () =>
@@ -47,7 +46,7 @@ describe("trajectory", () => {
           kind: "cane",
           stations: [{ x: 0, z: 0.2, duration: 0 }],
         }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "stations",
+      (err: unknown) => isHumanMotionAbort(err) && err.axis === "stations",
     );
   });
 });

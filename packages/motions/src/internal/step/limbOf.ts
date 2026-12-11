@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The limb that carries an effector to its goal, for `stance`'s reach reads:
@@ -35,7 +35,7 @@ export function limbOf(
     case "worn":
       break;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "goals",
     value: effector.type,

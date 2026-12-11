@@ -6,9 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { ballistic } from "../custody/ballistic";
 import {
   launches as throwObjectLaunchLaunches,
@@ -19,6 +16,8 @@ import {
 import type {
   IThrowInReleaseResult,
 } from "./throw-in-release/IThrowInReleaseResult";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare the soccer throw-in's held ball release: through `at` the authored
@@ -35,7 +34,7 @@ export function throwInRelease(
     params;
   if (prop === undefined) return undefined;
   if (at === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: null,
@@ -49,7 +48,7 @@ export function throwInRelease(
       : ballistic(
           point,
           at,
-          AutoMovieMotionHumanRefusal.Bound.above(
+          HumanMotionBound.above(
             "flightDuration",
             flightDuration,
             0,
@@ -57,7 +56,7 @@ export function throwInRelease(
           ),
         );
   if (velocity === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "at",
       value: at,

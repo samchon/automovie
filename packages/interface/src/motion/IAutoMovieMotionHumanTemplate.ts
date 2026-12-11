@@ -17,8 +17,14 @@ import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepa
  *
  * @template P The template's parameters.
  * @param context The occurrence, with the parameters bound.
- * @returns The prepared motion.
+ * @returns The prepared motion or the motion and findings from its attempt.
  */
 export type IAutoMovieMotionHumanTemplate<P extends object = object> = (
   context: IAutoMovieMotionHumanActionContext<P>,
-) => IAutoMovieMotionHumanPrepared;
+) => IAutoMovieMotionHumanPrepared | IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+>;
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";

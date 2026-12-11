@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanGuardFoot } from "../guard-footwork/IHumanGuardFoot";
@@ -40,6 +39,7 @@ import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
 import { readHumanGuardForm } from "./readHumanGuardForm";
 import { readHumanGuardHeading } from "./readHumanGuardHeading";
 import { readHumanGuardStance } from "./readHumanGuardStance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Form the guard with its stance, root and joint keys. */
 export function prepareHumanGuardTake<Instant extends string>(
@@ -53,7 +53,7 @@ export function prepareHumanGuardTake<Instant extends string>(
       ? props.phases.end
       : props.phases.time(props.holdEnd);
   if (formed <= start || end < formed)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: formed <= start ? "to" : "until",
       value: formed <= start ? props.end : props.holdEnd,

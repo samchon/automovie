@@ -12,9 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit a standing entry before a fixed ladder (`climbLadder`): facing it
@@ -42,7 +42,7 @@ export function admitLadderClimb(
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.near" });
   const drop: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.gripDrop" });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "facing",
     Math.abs(
       AutoMovieEngineMath.wrapDegrees(
@@ -64,7 +64,7 @@ export function admitLadderClimb(
     left: entered("leftToes"),
     right: entered("rightToes"),
   };
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "toes",
     -Math.max(
       local(toes.left).z,
@@ -78,7 +78,7 @@ export function admitLadderClimb(
     left: local(entered("leftFoot")).x,
     right: local(entered("rightFoot")).x,
   };
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "beside",
     Math.abs((feet.left + feet.right) / 2),
     0,
@@ -101,7 +101,7 @@ export function admitLadderClimb(
       ): number => (off(index) < off(nearest) ? index : nearest),
       0,
     );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "rungs",
     hands + count,
     1,
@@ -110,7 +110,7 @@ export function admitLadderClimb(
   );
   for (const rung of rungs.slice(0, count))
     for (const side of ["left", "right"] as const)
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         `${rung.id}.${side}Foot`,
         Math.abs(feet[side]),
         0,

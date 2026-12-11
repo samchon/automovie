@@ -1,14 +1,14 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The refusal of a choice none of whose candidates reaches: the first
  * candidate's facts, its reason followed by the others'.
  */
 export function humanTouchStanceRefuse(
-  first: AutoMovieMotionHumanRefusal,
-  all: readonly AutoMovieMotionHumanRefusal[],
+  first: HumanMotionAbort,
+  all: readonly HumanMotionAbort[],
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: first.kind,
     axis: first.axis,
     value: first.value,
@@ -18,7 +18,7 @@ export function humanTouchStanceRefuse(
         ? first.reason
         : `${first.reason}; no other candidate reaches: ${all
             .slice(1)
-            .map((other: AutoMovieMotionHumanRefusal): string => other.reason)
+            .map((other: HumanMotionAbort): string => other.reason)
             .join("; ")}`,
     fix: first.fix,
   });

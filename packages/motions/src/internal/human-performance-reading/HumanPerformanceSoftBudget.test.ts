@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../index";
-import {
   HumanPerformanceSoftBudget,
 } from "./HumanPerformanceSoftBudget";
 import { softPanel } from "../test/engine/softPanel";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `HumanPerformanceSoftBudget` counts the native soft steps a film duration
@@ -54,7 +52,7 @@ describe("HumanPerformanceSoftBudget", () => {
       HumanPerformanceSoftBudget("cloth", domain, 15.625 + 1 / 64);
       throw new Error("one step past the budget was admitted");
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal &&
+      assert.ok(isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "cloth.soft.solver.maxSteps" &&
           error.value === 1001 &&

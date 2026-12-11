@@ -12,8 +12,9 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a keeper's sideways arrival or a forward slide from a real push. */
 export function prepareGroundDefense(
@@ -28,12 +29,12 @@ export function prepareGroundDefense(
   const local = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(heading), p.velocity);
   const along = tackle ? local.z : mirror * local.x;
   if (!(along > 0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "velocity", value: p.velocity,
       reason: tackle ? "the tackle has to travel forward" : "the dive has to travel toward its selected side",
       fix: "aim the supported launch where the action carries the actor",
     });
-  const bound = AutoMovieMotionHumanRefusal.Bound;
+  const bound = HumanMotionBound;
   const push = bound.above("push", p.push, 0, "s");
   const settle = bound.above("settle", p.settle, 0, "s");
   const friction = bound.above("friction", p.friction, 0);

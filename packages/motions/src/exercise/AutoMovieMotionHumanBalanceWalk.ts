@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC8960253/
    * @param context The occurrence with support, footholds and phase cues.
    * @returns Prepared body tracks, contacts, phase cues and footfall events.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an unplanted entry foot
+   * @throws {Error} `base` for an unplanted entry foot
    *   in footwork. `parameter` for invalid phases, swing order, clearance,
    *   hip depths or keyed contact windows. `reach` for infeasible placements.
    *   `affordance` for a pole missing from either entry hand.

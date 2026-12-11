@@ -1,15 +1,16 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyJuggledBeat,
-  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Schedule vanilla siteswap by balancing its periodic landing slots.
@@ -24,9 +25,9 @@ export function measureCustodyJuggle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IJugglePattern,
   lead: AutoMovieHumanSide = "right",
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyJuggled> {
+): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError, null> {
   const { pattern, height, throws, dwell = 0.75 } = props;
-  const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+  const findings: IHumanMotionAbortProps[] = [];
   const syntax = /^[0-9a-z]+$/i.test(pattern);
   const notation: number[] = syntax ? [...pattern].map((digit) => parseInt(digit, 36)) : [];
   const first: number = notation.findIndex((toss) => toss > 0);
@@ -146,7 +147,7 @@ function invalid(
   axis: string,
   value: unknown,
   fix: string,
-): IAutoMovieMotionHumanRefusal.IProps {
+): IHumanMotionAbortProps {
   return {
     kind: "parameter",
     axis,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -322,7 +323,7 @@ describe("prepare", () => {
   });
 });
 
-function accept<T>(result: IAutoMovieEngineKernelError.IResult<T, string>): T {
+function accept<T>(result: IAutoMovieResult<T, IAutoMovieEngineKernelError<string>, null>): T {
   assert.ok(result.success && result.value !== null);
   return result.value;
 }

@@ -15,9 +15,9 @@ import type { IHumanFootPedalTransfer } from "./IHumanFootPedalTransfer";
 import { prepareHumanFootPedalTransfer } from "./prepareHumanFootPedalTransfer";
 import { readHumanFootSocketHeight } from "./readHumanFootSocketHeight";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const STAGING: IAutoMovieMotionHumanFoot.IPedalStaging = { start: 0, end: 0.5, clearance: 0.04 };
 
@@ -43,7 +43,7 @@ function transfer(
 }
 
 function refused(error: unknown): boolean {
-  return error instanceof AutoMovieMotionHumanRefusal && error.kind === "reach" && error.axis === "staging";
+  return isHumanMotionAbort(error) && error.kind === "reach" && error.axis === "staging";
 }
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

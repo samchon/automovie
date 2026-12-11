@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Declares the held prop the act works with as a tool: its working point and
@@ -26,7 +26,7 @@ export function custodyTool(
         ? "left"
         : undefined);
   if (side === undefined || context.entry.holds[side] !== props.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -40,7 +40,7 @@ export function custodyTool(
       point !== undefined &&
       !sites.some(({ id }: IAutoMovieAffordance): boolean => id === point)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "point",
         value: `${props.prop}.${point}`,

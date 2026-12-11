@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Report an action that needs a hand still carrying a different prop. */
 export function refuseHumanOccupiedHand(
@@ -10,7 +10,7 @@ export function refuseHumanOccupiedHand(
   otherOccupied: boolean,
   since?: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "hand",
     value: side,

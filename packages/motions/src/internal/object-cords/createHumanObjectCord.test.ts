@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanObject } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanObjectCord } from "./createHumanObjectCord";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const span: IAutoMovieMotionHumanObject.ISpanModel = {
   spans: [{ id: "strap", radius: 0.01, length: 10 }],
@@ -94,7 +94,7 @@ describe("preparing an object cord", () => {
       assert.throws(
         () => createHumanObjectCord(span, id, props),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );

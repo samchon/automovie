@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import type { IAdmittedHumanArmTrajectory } from "../solver/IAdmittedHumanArmTrajectory";
 import { planHumanArmTrajectory } from "../solver/planHumanArmTrajectory";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "./IMirrorTold";
 import type { IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
 import type { ISolved as IHumanArmTrajectorySolved } from "./ISolved";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve and certify the problem at its geometric stations and between them.
@@ -55,7 +55,7 @@ export function solve(
       told,
     );
   } catch (error) {
-    if (told.flip && error instanceof AutoMovieMotionHumanRefusal)
+    if (told.flip && isHumanMotionAbort(error))
       throw mirrorHumanArmRefusal(error);
     throw error;
   }

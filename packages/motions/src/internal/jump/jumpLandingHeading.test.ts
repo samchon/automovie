@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { jumpLandingHeading } from "./jumpLandingHeading";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const floor: IAutoMovieVector3 = { x: 1, y: 0, z: 1 };
 
@@ -39,6 +39,6 @@ test("locates upright and turned-support landing refusals", () => {
     assert.throws(
       () => jumpLandingHeading(params, 37),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+        isHumanMotionAbort(error) && error.axis === axis,
     );
 });

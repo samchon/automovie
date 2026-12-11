@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Lay out places for a group on the floor: a line, a column, a circle, an
@@ -14,11 +14,11 @@ import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
  * facing.
  */
 export function frameFormation(props: IAutoMovieMotionHumanFrame.IFormation): IAutoMovieRigidTransform[] {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     props.count,
   );
-  const spacing: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const spacing: number = HumanMotionBound.above(
     "spacing",
     props.spacing,
     0,

@@ -54,7 +54,7 @@ export namespace AutoMovieMotionHumanRepeat {
    *
    * @param props The bones and each axis's signed fraction.
    * @returns The midcycle and quarter-cycle offset tables, in degrees.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a share outside [-1, 1].
+   * @throws {Error} `parameter` for a share outside [-1, 1].
    */
   export function jointOrbit(props: IJointOrbit): IAutoMovieMotionHumanRepeatJoint {
     return prepareHumanRepeatJointOrbit(props);
@@ -91,7 +91,7 @@ export namespace AutoMovieMotionHumanRepeat {
    * @returns The part: its tracks, claiming no channel, the events
    *   `<events><n>` in seconds from the action start, the defaults the arm's goal reads
    *   and each cycle's amplitude and period draw.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
+   * @throws {Error} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
    *   count); (axis `end`) for a window that does not move forward (fix: name an
    *   end instant after the start instant); (axis `end`) for a trace whose
@@ -131,7 +131,7 @@ export namespace AutoMovieMotionHumanRepeat {
    * @param context The occurrence's context.
    * @param props The stroke, its point (for a pivot), the count and its pace or cycle seconds.
    * @returns Seconds.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
+   * @throws {Error} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
    *   count); (axis `speed`) for a pace that is not positive (fix: give a
    *   positive pace in metres per second); (axis `stroke`) for a twist, an aim
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanRepeat {
    * @param context The occurrence's context.
    * @param props The stroke.
    * @returns The first point's frame.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `stroke`) for a
+   * @throws {Error} `parameter` (axis `stroke`) for a
    *   twist, an aim or a joint stroke, which start wherever the hand or the
    *   joint is (fix: approach the goal the hand holds the tool at instead).
    */

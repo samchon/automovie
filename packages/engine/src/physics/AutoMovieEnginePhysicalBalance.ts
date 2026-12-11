@@ -11,7 +11,6 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSupportPatch,
   IAutoMoviePlanPhysicalBalanceTargets,
-  IAutoMoviePlanPhysicalSupportTargets,
   IAutoMovieRigidTransform,
   IAutoMovieStepPlanner,
   IAutoMovieVector3,
@@ -600,7 +599,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    */
   export function preparePlanTargets(
     fixed: IPlanTargetsFixed,
-  ): (moment: IPlanTargetsMoment) => IAutoMoviePlanPhysicalSupportTargets.IResult {
+  ): ReturnType<typeof preparePhysicalBalancePlanTargets> {
     return preparePhysicalBalancePlanTargets(fixed);
   }
 

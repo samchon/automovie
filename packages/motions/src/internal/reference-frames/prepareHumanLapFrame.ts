@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_LAP_LEGS } from "./HUMAN_LAP_LEGS";
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
@@ -19,6 +18,7 @@ import { humanLapMidpoint } from "./humanLapMidpoint";
 import { humanLapSitePoint } from "./humanLapSitePoint";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */
 export function prepareHumanLapFrame(
@@ -64,7 +64,7 @@ export function prepareHumanLapFrame(
     const dx: number = knees.x - hips.x;
     const dz: number = knees.z - hips.z;
     if (dx === 0 && dz === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "target.entity",
         value: subject,

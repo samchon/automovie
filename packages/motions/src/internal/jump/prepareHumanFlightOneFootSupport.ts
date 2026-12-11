@@ -24,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
@@ -46,6 +45,7 @@ import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareOneFootLandingCourse } from "./prepareOneFootLandingCourse";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
 import { prepareOneFootRocker } from "./prepareOneFootRocker";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a single displayed support through absorption or ball-pivot push. */
 export function prepareHumanFlightOneFootSupport(
@@ -54,8 +54,8 @@ export function prepareHumanFlightOneFootSupport(
 ): IAutoMovieMotionHumanPreparedPart {
   const { start, end, clockEnd, side, height }: IOneFootSupport = props;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-    AutoMovieMotionHumanRefusal.Bound;
+  const bound: typeof HumanMotionBound =
+    HumanMotionBound;
   const takeoff: boolean = props.type === "takeoff";
   const landing: boolean = props.type === "landing";
   bound.within("start", start, 0, clockEnd, "s");

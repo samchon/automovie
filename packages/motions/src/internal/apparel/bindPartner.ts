@@ -10,9 +10,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { partner as admitHumanBindingPartner } from "../law/admit-human-binding/partner";
 import { planDressPartner } from "./planDressPartner";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind another performer with a held restraint: handcuffs closed on a wrist and
@@ -37,7 +37,7 @@ export function bindPartner(
     context.params.link,
   );
   if (link.slack < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "link.slack",
       value: link.slack,
@@ -48,7 +48,7 @@ export function bindPartner(
     context.performer(context.params.partner).body.surfaces.regions;
   const worn: AutoMovieHumanoidBone = regions[context.params.region].bone;
   if (link.type === "region" && regions[link.region].bone === worn)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "link.region",
       value: link.region,

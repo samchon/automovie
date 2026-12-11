@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 import { admitLadderClimb } from "./admitLadderClimb";
@@ -32,6 +31,8 @@ import type { IMove } from "./prepare-ladder-course/IMove";
 import type { IPart } from "./prepare-ladder-course/IPart";
 import { ORDER } from "./prepare-ladder-course/ORDER";
 import { SLOWEST } from "./prepare-ladder-course/SLOWEST";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind the existing four-beat ladder schedule to the chosen grip material. */
 export function prepareLadderCourse(
@@ -51,7 +52,7 @@ export function prepareLadderCourse(
     hasArticulations === true || mounted !== undefined || worn !== undefined ||
     held !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ladder",
       value: subject,
@@ -62,7 +63,7 @@ export function prepareLadderCourse(
     ? undefined
     : prepareRead(prop, prepareHumanFrame(ladder.frame))(context.offset);
   if (grips === "rails" && rails === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "route.grips",
       value: grips,
@@ -264,7 +265,7 @@ export function prepareLadderCourse(
       }
       const height: number = ladder.rungs![index - 1]!.center.y;
       const along: number = (height - rail.center.y) / rail.axis.y;
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         rail.id,
         along,
         -rail.half,

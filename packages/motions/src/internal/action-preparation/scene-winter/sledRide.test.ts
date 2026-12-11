@@ -7,12 +7,13 @@ import type {
   IAutoMovieMotionHumanScene,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject, AutoMovieMotionHumanRefusal } from "../../../index";
+import { AutoMovieMotionHumanObject, HumanMotionAbort } from "../../../index";
 import { captureRefusal } from "../../test/motions/captureRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 import { sledRide } from "./sledRide";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A sled ride seats the rider on the deck of the sled its seat names as the
@@ -59,7 +60,7 @@ describe("sledRide", () => {
     for (const name of ["m-average", "f-small"] as const) {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       for (const model of MODELS) {
-        const refused = captureRefusal(AutoMovieMotionHumanRefusal, ride(body, model));
+        const refused = captureRefusal(isHumanMotionAbort, ride(body, model));
         assert.notEqual(refused?.axis, "deck", `${name} on ${model}: ${refused?.reason}`);
         assert.notEqual(refused?.axis, "grip", `${name} on ${model}: ${refused?.reason}`);
       }
@@ -71,20 +72,20 @@ describe("sledRide", () => {
     const hips: number =
       2 * (body.measure.hipHalfWidth + body.measure.thighRadius);
     const unseated = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       ride(body, "flexibleFlyer54", {
         seat: { at: { x: 0, y: 0.17, z: 0 }, yaw: 0 },
       }),
     );
     assert.equal(unseated?.axis, "seat");
     const missing = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       ride(body, "flexibleFlyer54", { deck: "roof" }),
     );
     assert.equal(missing?.axis, "deck");
     assert.equal(missing?.value, "roof");
     const narrow = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+      isHumanMotionAbort,
       ride(body, "flexibleFlyer54", { deck: "leftRail" }),
     );
     assert.equal(narrow?.axis, "deck");

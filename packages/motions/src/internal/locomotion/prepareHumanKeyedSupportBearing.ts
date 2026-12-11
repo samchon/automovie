@@ -39,7 +39,7 @@ export function prepareHumanKeyedSupportBearing(
     return (bones) => {
       const placed = bones[index]!;
       let lowest: number = Infinity;
-      const scored: { point: IAutoMovieVector3; height: number }[] = [];
+      const scored: IPalmBearingStation[] = [];
       for (const solid of read) {
         const { points, radius } = solid({ position: placed.worldPosition, rotation: placed.worldRotation });
         for (const core of points) {
@@ -54,4 +54,10 @@ export function prepareHumanKeyedSupportBearing(
         .map(({ point }) => point);
     };
   };
+}
+
+/** The palm bearing's world point and supporting height. */
+interface IPalmBearingStation {
+  point: IAutoMovieVector3;
+  height: number;
 }

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanPropFlight,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human-performance-hold/seat";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
@@ -25,6 +24,7 @@ import { placeGripArrivals } from "./prepare-human-performance/placeGripArrivals
 import { prepareFlightGripSeats } from "./prepare-human-performance/prepareFlightGripSeats";
 import { prepareHands } from "./prepare-human-performance/prepareHands";
 import { verify } from "./prepare-human-performance/verify";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare a resolved performance, each stage once: each prop's articulation
@@ -49,7 +49,7 @@ export function prepareHumanPerformance(
       try {
         tied.start = beginHumanTether(self, tied.tether);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(self, error);
       }
     }
@@ -92,7 +92,7 @@ export function prepareHumanPerformance(
           try {
             grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
           } catch (error) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+            if (!(isHumanMotionAbort(error))) throw error;
             recordHumanRefusal(self, error);
           }
         }
@@ -112,7 +112,7 @@ export function prepareHumanPerformance(
         try {
           flights = humanPropFlightPrepareSweep(self, state, seat)();
         } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          if (!(isHumanMotionAbort(error))) throw error;
           recordHumanRefusal(self, error);
         }
         state.flights =
@@ -123,7 +123,7 @@ export function prepareHumanPerformance(
             try {
               grip.offset = humanPerformanceHoldSeat(self, state.prop.subject, grips, grip);
             } catch (error) {
-              if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+              if (!(isHumanMotionAbort(error))) throw error;
               recordHumanRefusal(self, error);
             }
           }
@@ -170,7 +170,7 @@ export function prepareHumanPerformance(
       try {
         grip.offset = humanPerformanceHoldSeat(self, subject, grips, grip);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(self, error);
       }
     }
@@ -190,7 +190,7 @@ export function prepareHumanPerformance(
   try {
     hits = humanPerformanceHitsSolve(self);
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    if (!(isHumanMotionAbort(error))) throw error;
     recordHumanRefusal(self, error);
   }
   for (const state of self.props)
@@ -198,7 +198,7 @@ export function prepareHumanPerformance(
       try {
         state.soft = solveHumanPerformanceSoft(self, state);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(self, error);
       }
     }

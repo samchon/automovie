@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { cutHolds } from "../../human-contact-windows/human-performance-contacts/cutHolds";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { requireUnclaimed } from "./requireUnclaimed";
@@ -29,20 +29,16 @@ export function finish(
   state: Pick<IHumanPerformanceState, "clipped">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   entry: IAutoMovieScheduleEntry,
-): void {
+): readonly IAutoMovieMotionError[] {
   const overlay: IAutoMovieMotionHumanSegment.IOverlay =
     person.overlays.at(-1)!;
   overlay.end = entry.end;
-  if (entry.intent.until?.type !== "proximity") return;
-  try {
-    requireUnclaimed(person, overlay);
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    // The actual closing second rejected this provisional overlay. Its
-    // channels, events and holds must not outlive the rejected placement.
-    overlay.end = overlay.entryTime;
-    state.clipped[overlay.entry] = overlay.entryTime;
-    cutHolds(person, overlay.entry, overlay.entryTime).apply();
-    throw error;
-  }
+  if (entry.intent.until?.type !== "proximity") return [];
+  const errors = requireUnclaimed(person, overlay);
+  if (errors.length === 0) return errors;
+  // A refused overlay's channels, events and holds end at its entry.
+  overlay.end = overlay.entryTime;
+  state.clipped[overlay.entry] = overlay.entryTime;
+  cutHolds(person, overlay.entry, overlay.entryTime).apply();
+  return errors;
 }

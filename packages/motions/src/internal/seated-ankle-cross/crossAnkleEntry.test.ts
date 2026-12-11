@@ -9,8 +9,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { crossAnkleEntry } from "./crossAnkleEntry";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("crossAnkleEntry", () => {
   const seat: IAutoMovieMotionHumanSeated.ISeat = { at: { x: 0, y: 0.45, z: -0.1 }, yaw: 0 };
@@ -25,7 +25,7 @@ describe("crossAnkleEntry", () => {
   ];
   function refusesBase(error: unknown): boolean {
     return (
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "base" &&
       error.axis === "base" &&
       error.feasible?.kind === "alternatives" &&

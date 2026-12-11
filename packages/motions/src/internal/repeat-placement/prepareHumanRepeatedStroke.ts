@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRepeatedArm } from "./prepareHumanRepeatedArm";
 import { prepareHumanRepeatedJoints } from "./prepareHumanRepeatedJoints";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Dispatch an authored repeat window after resolving its phase bounds. */
 export function prepareHumanRepeatedStroke<Instant extends string>(
@@ -16,7 +16,7 @@ export function prepareHumanRepeatedStroke<Instant extends string>(
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
   if (ends <= begins)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: props.end,

@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const TO = { x: 0, y: 0, z: 3.048 };
 
@@ -37,7 +36,7 @@ describe("HumanGaitRegulated", () => {
     } catch (error: unknown) {
       refused = error;
     }
-    assert.ok(refused instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(refused));
     assert.deepEqual(
       [refused.axis, refused.value, refused.feasible],
       ["time", "quick", { kind: "alternatives", values: ["ordinary", "accelerated"] }],

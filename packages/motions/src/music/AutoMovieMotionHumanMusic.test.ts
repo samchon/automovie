@@ -26,7 +26,6 @@ import type {
 import {
   AutoMovieMotionHumanMusic,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -34,6 +33,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("music bow violin plan", () => {
   /** A fixture site with +Z along the hair or +X along the string. */
@@ -168,8 +168,8 @@ describe("music bow violin plan", () => {
       [{ duration: 0 }, [bow, violin], "duration"],
       [{}, [bow, portable], "violin"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanMusic.bowViolin(
             motionActionContext(
@@ -293,8 +293,8 @@ describe("music conduct plan", () => {
       [{ hand: "left" }, "baton"],
       [{ bars: 0 }, "bars"],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanMusic.conduct({
             ...context,

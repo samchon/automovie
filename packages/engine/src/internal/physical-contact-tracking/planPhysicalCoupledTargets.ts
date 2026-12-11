@@ -16,6 +16,7 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IPlanPhysicalCoupledTargetsInput } from "./IPlanPhysicalCoupledTargetsInput";
 import type { IPlanPhysicalCoupledTargetsPreparedBody } from "./IPlanPhysicalCoupledTargetsPreparedBody";
 import type { IPlanPhysicalCoupledTargetsResult } from "./IPlanPhysicalCoupledTargetsResult";
+import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
 import type { PlanPhysicalCoupledTargetsMember } from "./PlanPhysicalCoupledTargetsMember";
 import type { PlanPhysicalCoupledTargetsPlan } from "./PlanPhysicalCoupledTargetsPlan";
 import type { PlanPhysicalCoupledTargetsPreparedMember } from "./PlanPhysicalCoupledTargetsPreparedMember";
@@ -246,9 +247,9 @@ export function planPhysicalCoupledTargets(
       (member: (typeof prepared)[number]): number => member.iterations,
     ),
   );
-  let solved: ReturnType<ReturnType<typeof prepareSolvePhysicalTargetForest>>;
+  let fit: ReturnType<ReturnType<typeof prepareSolvePhysicalTargetForest>>;
   try {
-    solved = prepareSolvePhysicalTargetForest({
+    fit = prepareSolvePhysicalTargetForest({
       segments: Object.keys(initial).map((bone) => ({ bone })),
       joints,
       bones,
@@ -264,7 +265,27 @@ export function planPhysicalCoupledTargets(
     if (!(error instanceof Error)) throw error;
     return { kind: "refused", reason: "geometry", detail: error.message };
   }
-  const report: PlanPhysicalCoupledTargetsReport = {
+  if (!fit.success)
+    return {
+      kind: "refused", reason: "geometry",
+      detail: fit.errors.map((error) => error.reason).join("; "),
+      ...(fit.value === null ? {} : { attempt: measured(fit.value) }),
+    };
+  const solved = fit.value;
+  const report = measured(solved);
+  if (solved.residual > tolerance)
+    return {
+      ...report,
+      kind: "unconverged",
+      reason: solved.iterations === iterations ? "iteration-budget" : "stalled",
+    };
+  const targets: Record<string, IAutoMoviePoses> = Object.create(null);
+  for (const [index, member] of plans.entries())
+    targets[member.body] = localReaders[index]!(solved.targets);
+  return { ...report, kind: "converged", targets };
+
+  function measured(solved: IPhysicalTargetForestResult): PlanPhysicalCoupledTargetsReport {
+    return {
     tolerance,
     iterations: solved.iterations,
     residual: solved.residual,
@@ -288,21 +309,8 @@ export function planPhysicalCoupledTargets(
         ),
       ],
     ),
-  };
-  if (solved.residual > tolerance)
-    return {
-      ...report,
-      kind: "unconverged",
-      reason: solved.iterations === iterations ? "iteration-budget" : "stalled",
     };
-  const targets: Record<string, IAutoMoviePoses> = Object.create(null);
-  for (const [index, member] of plans.entries())
-    targets[member.body] = localReaders[index]!(solved.targets);
-  return {
-    ...report,
-    kind: "converged",
-    targets,
-  };
+  }
 
   /**
    * Outside bodies retain their original actual placements for the full fit.

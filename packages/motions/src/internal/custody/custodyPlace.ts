@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
@@ -26,6 +25,7 @@ import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareHumanCustodyPlaced } from "../prop-custody/prepareHumanCustodyPlaced";
 import { defaulted } from "./defaulted";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Set a held prop at a rest, wear or mount destination and release it.
@@ -40,7 +40,7 @@ export function custodyPlace<Instant extends string>(
     props.prop,
   );
   if (props.bond !== undefined && props.target.type !== "wear")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "bond",
       value: props.target.type,
@@ -106,7 +106,7 @@ export function custodyPlace<Instant extends string>(
     support !== undefined &&
     (support.side === props.side || props.phases.time(supportRelease) > end)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "support",
       value: support,
@@ -116,7 +116,7 @@ export function custodyPlace<Instant extends string>(
   const motionEnd: number = props.phases.end;
   const rest: boolean = props.target.type === "rest";
   if (rest && props.attitude !== undefined && props.attitude < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "attitude",
       value: props.attitude,

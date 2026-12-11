@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
 import type { Context } from "./Context";
 import { instant } from "./instant";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("instant", async () => {
   const body = await humanFixtureBody("m-average");
@@ -26,7 +26,7 @@ describe("instant", async () => {
   });
 
   it("refuses a track with no instant or several in the ride", () => {
-    assert.throws(() => instant(context([]), "jump", "jump"), AutoMovieMotionHumanRefusal);
-    assert.throws(() => instant(context([2, 3]), "jump", "jump"), AutoMovieMotionHumanRefusal);
+    assert.throws(() => instant(context([]), "jump", "jump"), isHumanMotionAbort);
+    assert.throws(() => instant(context([2, 3]), "jump", "jump"), isHumanMotionAbort);
   });
 });

@@ -13,26 +13,19 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { KINDS } from "../object-affordances/operation/operate-drive/KINDS";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStopScalarCurve } from "../prepared-tracks/prepareHumanStopScalarCurve";
 import { prepareHumanFrameScopeOther } from "../reference-frames/prepareHumanFrameScopeOther";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind one receiver's material site to the curve published for its hinge. */
 export function prepareHumanArticulatedToolTarget(
   context: IAutoMovieMotionHumanActionContext,
-  { target, start, end, angle }: {
-    target: Required<IAutoMovieMotionFrameTargetSite>;
-    start: number;
-    end: number;
-    angle: number;
-  },
-): {
-  drive: IAutoMovieMotionHumanPreparedDrive;
-  posed: IAutoMovieMotionHumanActionContext;
-} {
+  { target, start, end, angle }: IArticulatedToolTarget,
+): IPreparedArticulatedToolTarget {
   const receiver: IAutoMovieMotionHumanPropReader = context.prop(target.entity);
   const sites: readonly IAutoMovieAffordance[] = receiver.prop.affordances ?? [];
   const { rest, articulated } = prepareHumanObjectAffordance(receiver.prop, target.site);
@@ -43,7 +36,7 @@ export function prepareHumanArticulatedToolTarget(
     joint.follows !== undefined ||
     articulated === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target.site",
       value: target.site,
@@ -53,7 +46,7 @@ export function prepareHumanArticulatedToolTarget(
   const state: Readonly<Record<string, number>> = receiver.state?.(context.offset + start) ?? {};
   const base: number | null = AutoMovieEngineAffordanceArticulation.travel(sites, state, joint.id);
   if (base === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target.site",
       value: target.site,
@@ -61,10 +54,10 @@ export function prepareHumanArticulatedToolTarget(
       fix: "use a joint whose current state is inside its declared limits",
     });
   const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(joint);
-  const targetTravel: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const targetTravel: number = HumanMotionBound.within(
     "angle", base + angle, -Infinity, Infinity, "deg", "both",
   );
-  const finish: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const finish: number = HumanMotionBound.within(
     "angle",
     targetTravel,
     minimum ?? -Infinity,
@@ -88,7 +81,7 @@ export function prepareHumanArticulatedToolTarget(
       [articulation]: valueAt(film - context.offset),
     });
     if (at === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "target.site",
         value: target.site,
@@ -116,4 +109,18 @@ export function prepareHumanArticulatedToolTarget(
       prop: (name) => name === target.entity ? reader : context.prop(name),
     },
   };
+}
+
+/** The target site, clock and travel of an articulated tool. */
+interface IArticulatedToolTarget {
+  target: Required<IAutoMovieMotionFrameTargetSite>;
+  start: number;
+  end: number;
+  angle: number;
+}
+
+/** The tool drive and the context carrying its posed target. */
+interface IPreparedArticulatedToolTarget {
+  drive: IAutoMovieMotionHumanPreparedDrive;
+  posed: IAutoMovieMotionHumanActionContext;
 }

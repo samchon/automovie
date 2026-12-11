@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPickUpAlongContext } from "./IPickUpAlongContext";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A pick up's grasp target moved to the place along its grip's band the
@@ -25,7 +25,7 @@ export function placePickUpTargetAlongGrip<
   const along: IAutoMovieMotionHumanPickUp.Along | undefined =
     context.params.along;
   if (along === undefined) return target;
-  AutoMovieMotionHumanRefusal.Bound.within("along", along, 0, 1);
+  HumanMotionBound.within("along", along, 0, 1);
   const length: number =
     context
       .prop(context.params.prop)

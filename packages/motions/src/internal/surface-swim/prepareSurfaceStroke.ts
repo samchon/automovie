@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { motionManner } from "../phase-clock/motionManner";
@@ -14,6 +13,7 @@ import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
 import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { plan as swimStrokePlan } from "./swim-stroke/plan";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare the surface stroke from the displayed entry and water plane. The
@@ -30,13 +30,13 @@ export function prepareSurfaceStroke(
   const stationary: boolean = inPlace !== undefined;
   const cycles: number =
     inPlace?.cycles ??
-    AutoMovieMotionHumanRefusal.Bound.whole(
+    HumanMotionBound.whole(
       "count",
       count ?? (kind === "falter" ? 1 : 3),
     );
   if (!stationary && kind === "falter")
-    AutoMovieMotionHumanRefusal.Bound.within("count", cycles, 1, 1);
-  const trajectoryTurn: number = AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within("count", cycles, 1, 1);
+  const trajectoryTurn: number = HumanMotionBound.within(
     "turn",
     turn ?? 0,
     kind === "dogPaddle" ? -90 : 0,

@@ -18,8 +18,8 @@ import { AutoMovieMotionHumanEvaluator } from "../../index";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { checkWatch } from "./checkWatch";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("checkWatch", () => {
   test("presents the left wrist through the reading hold and returns to the entry pose", async (): Promise<void> => {
@@ -118,7 +118,7 @@ describe("checkWatch", () => {
     assert.throws(
       () => checkWatch(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand" &&
         error.value === "bag",

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The point a stroke moves, refused when neither the stroke stage nor the
@@ -19,7 +19,7 @@ export function humanStrokeNeeded(
       ? stroke.effector
       : props.effector;
   if (effector === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector",
       value: stroke.type,

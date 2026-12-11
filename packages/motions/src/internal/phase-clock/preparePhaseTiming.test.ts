@@ -11,12 +11,12 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import { motionClock } from "./motionClock";
 import { preparePhaseTiming } from "./preparePhaseTiming";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A still entity `wheel` whose cycle `turn` takes one second from film second 0. */
 const WHEEL: IAutoMovieMotionEntityReader = {
@@ -89,7 +89,7 @@ test("refuses a pin its phase opens after", () => {
   assert.throws(
     (): unknown => preparePhaseTiming(context, axes(2, { type: "at", time: 1.5 }), builder([]), LAYOUT),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "phases[1].length",
+      isHumanMotionAbort(error) && error.axis === "phases[1].length",
   );
 });
 

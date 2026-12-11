@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Report the failed boarding premise in the action's existing refusal form.
@@ -9,7 +9,7 @@ export function refuse(
   reason: string,
   fix: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis,
     value,

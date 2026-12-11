@@ -6,8 +6,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { custodySiteExtent } from "../prop-custody/custodySiteExtent";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Measure a prop's solid extent below a site's local XZ plane, in metres.
@@ -24,7 +24,7 @@ export function custodyDepth(
       affordance.id === props.site,
   )?.frame;
   if (site === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "site",
       value: props.site,

@@ -37,9 +37,6 @@ import {
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import type {
   AutoMovieMotionHumanCourt,
 } from "../../sport/AutoMovieMotionHumanCourt";
@@ -49,6 +46,7 @@ import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type { IChestPassGrip } from "./prepare-court-chest-pass/IChestPassGrip";
 import { chestPassGoal } from "./prepare-court-chest-pass/chestPassGoal";
 import { chestPassSphere } from "./prepare-court-chest-pass/chestPassSphere";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare a planted chest push and release toward the requested world target. */
 export function prepareCourtChestPass(
@@ -56,7 +54,7 @@ export function prepareCourtChestPass(
 ): IAutoMovieMotionHumanPrepared {
   const { prop, at, flightDuration = 0.42, manner } = context.params;
   if (context.carrier !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "over",
       value: context.carrier.name,

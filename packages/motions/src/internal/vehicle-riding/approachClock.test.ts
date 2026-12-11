@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { approachClock } from "./approachClock";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("vehicle-riding/approachClock", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -22,12 +22,12 @@ describe("vehicle-riding/approachClock", async () => {
     assert.throws(
       () => approachClock(context, 0, 1, "ride"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "approach",
+        isHumanMotionAbort(error) && error.axis === "approach",
     );
     assert.throws(
       () => approachClock(context, 0.5, -1, "ride"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "duration",
+        isHumanMotionAbort(error) && error.axis === "duration",
     );
   });
 });

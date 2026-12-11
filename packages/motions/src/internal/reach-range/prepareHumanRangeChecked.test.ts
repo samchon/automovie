@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanRangeChecked", () => {
   const check = prepareHumanRangeChecked(90, "shoulder.flexion");
@@ -28,13 +27,13 @@ describe("prepareHumanRangeChecked", () => {
     assert.throws(
       () => check({ type: "explicit", degrees: -0.5, source: "AAOS 1965" }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "shoulder.flexion",
     );
     assert.throws(
       () => check({ type: "explicit", degrees: 90.5, source: "AAOS 1965" }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "shoulder.flexion",
     );
   });

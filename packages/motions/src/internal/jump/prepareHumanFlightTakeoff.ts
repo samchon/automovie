@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -44,6 +43,8 @@ import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareJumpPath } from "./prepareJumpPath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Adapt the fixed-foot rocker and quintic push from AutoMovie eb9a001c, compose/airborne. */
 export function prepareHumanFlightTakeoff<Instant extends string>(
@@ -53,7 +54,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const { phases, feet, velocity, depth = 70, arms = true }: IAutoMovieMotionHumanFlight.ITakeoff<Instant> = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.time);
-  const { above, one, within } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, one, within } = HumanMotionBound;
   within("start", start, 0, phases.end, "s");
   within("time", end, start, phases.end, "s", "minimum");
   within("depth", depth, 0, 130, "deg");
@@ -74,7 +75,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const pushKind: string = feet === "both" ? "two-foot" : "one-foot";
   const beneath: number = context.beneath?.length ?? 0;
   if (beneath !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "beneath",
       value: beneath,
@@ -85,7 +86,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const linear: number = AutoMovieEngineVector3.length(context.entry.velocity.linear);
   const drift: number = AutoMovieEngineFilmTolerance.REFINEMENT / (end - start);
   if (feet === "both" && linear > drift)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "entry.velocity.linear",
       value: linear,
@@ -97,7 +98,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const turn: number =
     (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180 / (end - start);
   if (angular > turn)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "entry.velocity.angular",
       value: angular,

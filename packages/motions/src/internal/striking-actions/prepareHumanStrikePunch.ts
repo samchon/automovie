@@ -49,11 +49,7 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PLACEMENT_BASIS, type IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
-import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { STRIKING_MISS } from "./STRIKING_MISS";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
@@ -62,6 +58,7 @@ import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP"
 import { PUNCH_HOOK_FLEXION } from "./prepare-human-strike-punch/PUNCH_HOOK_FLEXION";
 import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
 import { readStrikeParams } from "./readStrikeParams";
+import { createHumanMotionAbort, isHumanMotionAbort, type IHumanMotionAbortFinding } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepares a staged punch with its placement and recovery. */
 export function prepareHumanStrikePunch(
@@ -69,7 +66,7 @@ export function prepareHumanStrikePunch(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPunch.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "feint",
       value: p.feint,
@@ -273,17 +270,18 @@ export function prepareHumanStrikePunch(
     try {
       return complete();
     } catch (error: unknown) {
-      if (!borrowed() || !(error instanceof AutoMovieMotionHumanRefusal) || error.structural)
+      if (!borrowed() || !(isHumanMotionAbort(error)) || error.structural)
         throw error;
       // Another placed action used this carrier's clock and frames already.
       // Preserve those real tracks and report the incomplete arm fit.
       const filmTime: number = context.offset + phases.time("impact");
-      const findings: readonly HumanMotionRefusals.IFinding[] = error instanceof HumanMotionRefusals ? error.findings : [{ refusal: error }];
+      const findings: readonly IHumanMotionAbortFinding[] = error.findings !== undefined ? error.findings : [{ refusal: error }];
       for (const finding of findings)
-        context.notice?.(finding.refusal, {
-          filmTime: finding.time ?? filmTime,
-          point: finding.point ?? context.entry.posture.root,
-        }, "error");
+        context.notice?.(toHumanMotionError(
+          finding.refusal,
+          finding.time ?? filmTime,
+          finding.point ?? context.entry.posture.root,
+        ));
       const fallback: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
         family: "punch", phases, base, parts: body,
       });
@@ -377,3 +375,4 @@ export function prepareHumanStrikePunch(
     });
   }
 }
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";

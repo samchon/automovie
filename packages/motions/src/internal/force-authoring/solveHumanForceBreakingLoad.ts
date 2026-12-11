@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** The constant horizontal pull that breaks a base at a declared instant. */
 export function solveHumanForceBreakingLoad(
@@ -19,7 +19,7 @@ export function solveHumanForceBreakingLoad(
   ];
   for (const { axis, value, unit } of positive)
     if (value <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value,

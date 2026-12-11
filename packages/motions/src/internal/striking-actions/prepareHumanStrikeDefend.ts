@@ -41,12 +41,10 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { DEFEND_FORM } from "./DEFEND_FORM";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { readStrikeParams } from "./readStrikeParams";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The instants of a defence, in the order its timing puts them. */
 type Instant = "wait" | "read" | "set" | "contact" | "release";
@@ -100,7 +98,7 @@ export function prepareHumanStrikeDefend(
     strike.params as { at?: IAutoMovieMotionTarget }
   ).at;
   if (at?.kind !== "person" || at.subject !== context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "against",
       value: p.against,
@@ -109,7 +107,7 @@ export function prepareHumanStrikeDefend(
     });
   const telegraph: number | undefined = telegraphOf(strike);
   if (telegraph === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "against",
       value: strike.name,
@@ -132,7 +130,7 @@ export function prepareHumanStrikeDefend(
     strike.motion.events.find((event) => event.name === strike.motion.decisive)
   )?.time;
   if (local === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "against",
       value: p.against,
@@ -163,7 +161,7 @@ export function prepareHumanStrikeDefend(
   const set: number = read + movement.value;
   const contact: number = decision.hit - context.offset;
   if (contact < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "against",
       value: context.offset,

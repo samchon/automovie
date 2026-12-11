@@ -9,7 +9,7 @@ import type { IConversationGazeProps } from "./IConversationGazeProps";
  * Longer face dwell while listening follows Acarturk et al. (2021),
  * Tables 3 and 5, through {@link AutoMovieMotionHumanLook.glances}.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns.start` below
+ * @throws {Error} `parameter` on `turns.start` below
  *   zero, `turns.end` outside the finite seconds after the turn's start, or
  *   `turns.anchor` for an empty or repeated anchor. Give each turn a positive
  *   span on the film clock and each anchored turn a distinct id.

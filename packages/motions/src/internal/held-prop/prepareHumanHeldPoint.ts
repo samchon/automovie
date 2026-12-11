@@ -6,8 +6,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanHeld,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * One of the prop's contacts in the hand's grip frame.
@@ -26,7 +26,7 @@ export function prepareHumanHeldPoint(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
     );
     if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "point",
         value: `${held.prop}.${id}`,

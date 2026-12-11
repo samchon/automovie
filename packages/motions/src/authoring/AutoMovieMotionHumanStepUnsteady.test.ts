@@ -13,12 +13,12 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanGait,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { WALK_TEMPO_HOLD } from "../internal/walk-tempo/WALK_TEMPO_HOLD";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const TO: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
 
@@ -60,7 +60,7 @@ function refused(axis: string, value: number, run: () => unknown): void {
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === axis &&
       error.value === value,

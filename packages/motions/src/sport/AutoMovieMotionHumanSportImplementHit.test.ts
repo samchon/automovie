@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrun
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each two-handed implement stroke names its model site and one decisive hit.
@@ -72,7 +72,7 @@ test("places club and bat faces on the same clock as their ball contact", async 
     }
     assert.throws(
       () => call({ ...rows[0][0], velocity: { x: 0, y: 1, z: 3 } }),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "velocity.y",
+      (error: unknown) => isHumanMotionAbort(error) && error.axis === "velocity.y",
     );
   } finally {
     reach.mockRestore();

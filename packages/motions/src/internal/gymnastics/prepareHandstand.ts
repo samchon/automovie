@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** The bearing hands, laid by the first stance's solve and kept there. */
 const HANDS: readonly IAutoMovieMotionHumanSupport.IContact[] = [
@@ -51,7 +51,7 @@ const INVERTED: IAutoMovieMotionHumanLieDown.IPose = {
  *
  * @param context The occurrence, with the hold and manner bound.
  * @returns The prepared handstand with `inverted` decisive.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is
+ * @throws {Error} `parameter` on `hold` when it is
  *   negative; the support plan's refusals.
  */
 export function prepareHandstand(
@@ -62,7 +62,7 @@ export function prepareHandstand(
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.entry" });
   const fold: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "handstand.fold" });
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     params.hold,
     0,

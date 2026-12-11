@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitFaces } from "./admitFaces";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const DEG: number = Math.PI / 180;
 const CENTRE: IAutoMovieVector3 = { x: 0.01, y: 0.02, z: 0.03 };
@@ -61,7 +61,7 @@ function refused(id: string, thumb: IAutoMovieAffordance, index: IAutoMovieAffor
   assert.throws(
     (): unknown => admitFaces(BOX, HINGE, thumb, index),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "fastener.button" &&
       error.value === id,

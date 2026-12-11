@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareFaced } from "./prepareFaced";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function near(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) <= 1e-9, `${actual} against ${expected}`);
@@ -47,7 +46,7 @@ test("locates nonpositive and nonincreasing heading keys at the authored time", 
   for (const [times, index] of [[[-1], 0], [[0], 0], [[1, 1], 1], [[2, 1], 1]] as const)
     assert.throws(
       () => prepareFaced({ type: "yaw", yaw: 0, keys: times.map((time) => ({ time, yaw: 15 })) }, 0),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      (error: unknown): boolean => isHumanMotionAbort(error) &&
         error.kind === "parameter" && error.axis === `facing.keys[${index}].time` &&
         error.value === times[index] && error.feasible?.kind === "range",
     );

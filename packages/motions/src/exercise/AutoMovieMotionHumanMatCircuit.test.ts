@@ -10,12 +10,13 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMat, AutoMovieMotionHumanObject, AutoMovieMotionHumanRefusal } from "../index";
+import { AutoMovieMotionHumanMat, AutoMovieMotionHumanObject } from "../index";
 import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The burpee transfers bearing before flight and the press works a real shaft on a real bench.
@@ -63,7 +64,7 @@ test("Burpee and loaded bench movements publish the ordered supports", async () 
   assert.equal(loaded.decisive, "locked");
   assert.ok(loaded.contacts.some(({ part, support }) => part === "back" && support.kind === "prop" && support.subject === "bench"));
   assert.ok(loaded.contacts.some(({ part, support }) => part === "rightHand" && support.kind === "prop" && support.subject === "bar"));
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanMat.benchPress({ ...context, params: { ...press, hold: 0 } }),
   )?.axis, "hold");
 });

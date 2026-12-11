@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../../reference-frames/UP";
 import type { IHumanTurningButton } from "./IHumanTurningButton";
 import { prepare } from "./prepare";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const HALF: number = Math.SQRT1_2;
 const OFFSET: number = 0.5;
@@ -232,7 +232,7 @@ function refused(axis: string, value: unknown, run: () => unknown): void {
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === axis &&
       error.value === value,
@@ -368,7 +368,7 @@ describe("prepare", () => {
         (): unknown => turning({}, { turn }),
         (error: unknown): boolean => {
           if (
-            !(error instanceof AutoMovieMotionHumanRefusal) ||
+            !(isHumanMotionAbort(error)) ||
             error.kind !== "parameter" ||
             error.axis !== "fastener.turn" ||
             error.value !== turn

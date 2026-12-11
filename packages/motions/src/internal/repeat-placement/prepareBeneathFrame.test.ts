@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBeneathFrame } from "./prepareBeneathFrame";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBeneathFrame", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -30,7 +30,7 @@ describe("prepareBeneathFrame", () => {
     });
     assert.throws(
       () => missingPropRead(ctx.entry.posture, 0),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal || err instanceof Error,
+      (err: unknown) => isHumanMotionAbort(err) || err instanceof Error,
     );
   });
 });

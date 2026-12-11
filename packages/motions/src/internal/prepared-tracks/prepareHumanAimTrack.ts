@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanPreparedAim,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Aim a bone chain at a live input on every sample.
@@ -21,7 +21,7 @@ export function prepareHumanAimTrack(
     keys.weights.at(-1) !== 1 ||
     keys.weights.some((weight: number): boolean => weight < 0 || weight > 1)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "weights",
       value: keys.weights,

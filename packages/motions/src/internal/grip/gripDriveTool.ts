@@ -6,13 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanArticulatedToolTarget } from "../object-articulation/prepareHumanArticulatedToolTarget";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fit one held tool to the material frame driven by its own turn. */
 export function gripDriveTool<Instant extends string>(
@@ -22,7 +23,7 @@ export function gripDriveTool<Instant extends string>(
   const { phases, side, target, tool } = props;
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(context, side, tool.prop);
   if (target.entity === tool.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target.entity",
       value: target.entity,
@@ -33,14 +34,14 @@ export function gripDriveTool<Instant extends string>(
   const turned: number = phases.time(props.holdEnd);
   const returned: number = phases.time(props.end);
   if (!(engaged < turned && turned < returned))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "holdEnd",
       value: turned,
       reason: "the tool needs distinct engagement, turn and return instants",
       fix: "put holdEnd after engagement and before return",
     });
-  const clearance: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const clearance: number = HumanMotionBound.least(
     "clearance",
     props.clearance,
     0,

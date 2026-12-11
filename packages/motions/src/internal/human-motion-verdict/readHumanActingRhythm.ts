@@ -15,13 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
 import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
 import { FORWARD } from "../reference-frames/FORWARD";
 import type { IMeasuredFocusSpan } from "./IMeasuredFocusSpan";
 import type { IMeasuredRhythmSpan } from "./IMeasuredRhythmSpan";
 import { prepareHumanRhythmBearing } from "./prepareHumanRhythmBearing";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Sample authored beats and pose continuity once in film order. */
 export function readHumanActingRhythm(
@@ -32,7 +32,7 @@ export function readHumanActingRhythm(
   IAutoMovieMotionHumanVerdicts.IActingRhythmReport,
   IAutoMovieActingRhythmError
 > {
-  const rate: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const rate: number = HumanMotionBound.above(
     "rate", options.rate ?? 24, 0, "frames/s",
   );
   const lattice = prepareHumanAuditLattice(0, performance.end - start, rate);

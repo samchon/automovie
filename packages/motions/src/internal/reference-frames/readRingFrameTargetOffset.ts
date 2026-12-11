@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "./frameHumanSurface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit the share and place the point from the centre's +X toward its +Z.
@@ -16,7 +16,7 @@ export function readRingFrameTargetOffset(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   target: Extract<IAutoMovieMotionFrameTarget, { type: "ring" }>,
 ): IAutoMovieMotionFrameTargetOffset {
-  const angle = 2 * Math.PI * AutoMovieMotionHumanRefusal.Bound.within(
+  const angle = 2 * Math.PI * HumanMotionBound.within(
     "target.share", target.share, 0, 1,
   );
   const centre = target.of;
@@ -28,7 +28,7 @@ export function readRingFrameTargetOffset(
       : undefined;
   const size: number | undefined =
     site?.kind === "circular-aperture" ? site.radius : undefined;
-  const radius: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const radius: number = HumanMotionBound.above(
     "target.radius",
     target.radius ?? size ?? (site?.aperture ?? 0) / 2,
     0,

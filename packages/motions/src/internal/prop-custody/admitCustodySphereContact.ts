@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A tangent sphere's centre lies one radius out along the surface normal. */
 export function admitCustodySphereContact(
@@ -31,7 +31,7 @@ export function admitCustodySphereContact(
   );
   const error: number = AutoMovieEngineVector3.distance(centre, expected);
   if (!(error <= tolerance.value))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "contact",
       value: error,

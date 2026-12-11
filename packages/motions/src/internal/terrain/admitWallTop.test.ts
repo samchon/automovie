@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitWallTop } from "./admitWallTop";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitWallTop", () => {
   const measure = { hipHeight: 0.9, shoulderHeight: 1.45, upperArm: 0.3, forearm: 0.25 };
@@ -20,7 +20,7 @@ describe("admitWallTop", () => {
     assert.throws(
       () => admitWallTop(0.2 + reach + 0.05, 0.2, measure, 0.5, "ledge"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "top" &&
         error.value === "ledge" &&

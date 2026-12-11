@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionTargetProp,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConditioning,
@@ -23,8 +24,9 @@ import { matSalutationPoses } from "../internal/exercise-floor/matSalutationPose
 import { matStances } from "../internal/exercise-floor/matStances";
 import { prepareBurpee } from "../internal/exercise-floor/prepareBurpee";
 import { prepareBenchPress } from "../internal/workout-planning/machine/prepareBenchPress";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanTerrain } from "../terrain/AutoMovieMotionHumanTerrain";
+import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Floor exercises on a mat, each a row of the supported-stance planner
@@ -51,7 +53,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing entry with foot and palm stations and an authored clock.
    * @returns The support sequence through the last landing.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing support, invalid timing or an infeasible fit.
+   * @throws {Error} For a missing support, invalid timing or an infeasible fit.
    * @see https://www.crossfit.com/essentials/the-burpee
    * @mechanics delegated
    */
@@ -69,7 +71,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing lifter, bench, bar and authored placement keys.
    * @returns The support transfer, chest pauses and final lockout.
-   * @throws {AutoMovieMotionHumanRefusal} For a bad entry, occupied hand, unsupported bench or unreachable bar pose.
+   * @throws {Error} For a bad entry, occupied hand, unsupported bench or unreachable bar pose.
    * @see https://www.powerlifting.sport/about-ipf/disciplines
    * @mechanics delegated
    */
@@ -94,7 +96,7 @@ export namespace AutoMovieMotionHumanMat {
   /** A supported hip thrust set at a bench. */
   export interface IHipThrust extends Pick<ISet, "count" | "hold"> {
     /** The level bench edge that bears the upper back. */
-    on: Extract<IAutoMovieMotionTarget, { kind: "prop" }>;
+    on: IAutoMovieMotionTargetProp;
     /** Seconds to lower from standing into the ready position. */
     enter: number;
     /** Seconds of the hip extension in each repetition. */
@@ -115,7 +117,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing performer, bench edge and repetition clock.
    * @returns The prepared support transfers and repetitions.
-   * @throws {AutoMovieMotionHumanRefusal} For unsupported entry, a bench edge
+   * @throws {Error} For unsupported entry, a bench edge
    *   the back cannot reach, or invalid times or lowering angle.
    * @mechanics delegated
    */
@@ -125,7 +127,7 @@ export namespace AutoMovieMotionHumanMat {
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
     AutoMovieMotionHumanEntry.planted(context);
     const { on, enter, rise, lower, recover, loweredAngle } = context.params;
-    const { above, integer, least, within } = AutoMovieMotionHumanRefusal.Bound;
+    const { above, integer, least, within } = HumanMotionBound;
     const count: number = integer("count", context.params.count);
     above("enter", enter, 0, "s");
     above("rise", rise, 0, "s");
@@ -261,7 +263,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when it is
+   * @throws {Error} `parameter` on `count` when it is
    *   not a positive whole number, on `on` when an `incline` or `decline`
    *   set lacks it or another variant names it, and as
    *   {@link AutoMovieMotionHumanTerrain.support} when a stance cannot be
@@ -275,7 +277,7 @@ export namespace AutoMovieMotionHumanMat {
     const variant: PushUpVariant = context.params.variant ?? "standard";
     const surface: boolean = variant === "incline" || variant === "decline";
     if (surface !== (on !== undefined))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "on",
         value: on ?? null,
@@ -308,7 +310,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the hold.
    * @returns The prepared side plank on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is not
+   * @throws {Error} `parameter` on `hold` when it is not
    *   above zero, and as {@link AutoMovieMotionHumanTerrain.support} when a
    *   stance cannot be reached.
    * @mechanics delegated
@@ -316,7 +318,7 @@ export namespace AutoMovieMotionHumanMat {
   export function sidePlank(
     context: IAutoMovieMotionHumanActionContext<ISidePlank>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const hold: number = HumanMotionBound.above(
       "hold",
       context.params.hold,
       0,
@@ -340,7 +342,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the hold.
    * @returns The prepared plank on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` when it is not
+   * @throws {Error} `parameter` on `hold` when it is not
    *   above zero, and as {@link AutoMovieMotionHumanTerrain.support} when a
    *   stance cannot be reached.
    * @mechanics delegated
@@ -348,7 +350,7 @@ export namespace AutoMovieMotionHumanMat {
   export function plank(
     context: IAutoMovieMotionHumanActionContext<IPlank>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const hold: number = HumanMotionBound.above(
       "hold",
       context.params.hold,
       0,
@@ -374,7 +376,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link pushUp}, and `parameter`
+   * @throws {Error} As {@link pushUp}, and `parameter`
    *   on a negative `hold`.
    * @mechanics delegated
    */
@@ -395,7 +397,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function crunch(
@@ -415,7 +417,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function sitUp(
@@ -436,7 +438,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function bicycleCrunch(
@@ -457,7 +459,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function lyingLegRaise(
@@ -477,7 +479,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function gluteBridge(
@@ -498,7 +500,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function russianTwist(
@@ -519,7 +521,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the set.
    * @returns The prepared set on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link mountainClimber}.
+   * @throws {Error} As {@link mountainClimber}.
    * @mechanics delegated
    */
   export function birdDog(
@@ -559,7 +561,7 @@ export namespace AutoMovieMotionHumanMat {
    *
    * @param context The standing or floor entry and the round.
    * @returns The prepared round on the support planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative `hold`,
+   * @throws {Error} `parameter` on a negative `hold`,
    *   on `body` when the body leaves free a range the postures reach the end
    *   of, and as {@link AutoMovieMotionHumanTerrain.support} when a stance
    *   cannot be reached.
@@ -576,7 +578,7 @@ export namespace AutoMovieMotionHumanMat {
     const hold: number =
       context.params.hold === undefined
         ? 0
-        : AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold, 0, "s");
+        : HumanMotionBound.least("hold", context.params.hold, 0, "s");
     return AutoMovieMotionHumanTerrain.support({
       ...context,
       params: {
@@ -597,14 +599,14 @@ export namespace AutoMovieMotionHumanMat {
     params: ISet,
     on?: IAutoMovieMotionTarget,
   ): IAutoMovieMotionHumanPrepared {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    const count: number = HumanMotionBound.integer(
       "count",
       params.count,
     );
     const hold: number =
       params.hold === undefined
         ? 0
-        : AutoMovieMotionHumanRefusal.Bound.least("hold", params.hold, 0, "s");
+        : HumanMotionBound.least("hold", params.hold, 0, "s");
     const rest = matStances.rest(row.family);
     return planned(
       context,

@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 import { expectHumanBase } from "../../entry-support/expectHumanBase";
@@ -50,6 +49,7 @@ import {
 import {
   resolvePlantedCrawlFoot,
 } from "./resolvePlantedCrawlFoot";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */
 export function prepareBaseCrawlDescent<Instant extends string>(
@@ -64,7 +64,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   const palms: number = phases.time(props.palms);
   const end: number = phases.time(props.end);
   if (start < 0 || palms <= start || end <= palms || phases.end < end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "palms",
       value: palms,
@@ -80,7 +80,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     (support.left.height ?? 0) !== 0 ||
     (support.right.height ?? 0) !== 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: props.posture === "prone" ? "posture" : "support",
       value: props.posture === "prone" ? props.posture : support,

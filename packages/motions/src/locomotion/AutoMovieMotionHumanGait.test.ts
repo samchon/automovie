@@ -39,6 +39,7 @@ import {
 import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation Names the two cuts and the contacts each handoff needs.
@@ -89,7 +90,7 @@ test("a look hands off to travel, and the last footfall hands back to a look", a
     const segments: readonly IAutoMovieMotionHumanSegment[] = take.segments("actor");
     assert.deepEqual(segments.map(({ id }) => id), ["before", "travel", "after"]);
     assert.equal(segments[1]!.entryTime, 0.5);
-    assert.equal(segments[2]!.entryTime, take.time({ of: "travel", event: "lastFootfall" }));
+    assert.equal(segments[2]!.entryTime, requireHumanValidation(take.time({ of: "travel", event: "lastFootfall" })));
     assert.ok(segments[2]!.context.entry.feet.left.planted);
     assert.ok(segments[2]!.context.entry.feet.right.planted);
     const findings = AutoMovieMotionHumanVerdicts.read(take).findings;
@@ -114,7 +115,7 @@ test("the last walk or run footfall carries planted legs into seating, gestures 
       });
     const reference = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: route.node });
     assert.ok(reference.success);
-    const stop = reference.value.time({ of: "travel", event: "lastFootfall" });
+    const stop = requireHumanValidation(reference.value.time({ of: "travel", event: "lastFootfall" }));
     const bones = reference.value.bones(performer.subject)(stop);
     const shoulder = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
     const left = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
@@ -135,7 +136,7 @@ test("the last walk or run footfall carries planted legs into seating, gestures 
       const result = AutoMovieMotionHumanPerformance.prepare({ ...design, composition: composition.node, props: [bottle] });
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       const next = result.value.segments(performer.subject)[1]!;
-      assert.equal(next.entryTime, result.value.time({ of: "travel", event: "lastFootfall" }));
+      assert.equal(next.entryTime, requireHumanValidation(result.value.time({ of: "travel", event: "lastFootfall" })));
       assert.ok(next.context.entry.feet.left.planted && next.context.entry.feet.right.planted);
       const findings = AutoMovieMotionHumanVerdicts.read(result.value).findings;
       assert.deepEqual(findings.filter(({ check }) => ["turn", "jump", "skate", "floor"].includes(check)), [], `${gait} to ${next.name}`);

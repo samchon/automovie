@@ -16,7 +16,8 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** One arrival in a two-hand material course. */
 interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
@@ -27,11 +28,12 @@ interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
 export function prepareHumanTextileCourse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.ICourse>,
   material: "panel" | "cord" | "anchored-cord",
-  course: readonly [ICourseKey, ...ICourseKey[]],
-  decisive: string = course.at(-1)!.name,
+  course: readonly ICourseKey[],
+  decisive?: string,
 ): IAutoMovieMotionHumanPrepared {
   const { prop, grasp, approach, hold, withdraw } = context.params;
-  const final: ICourseKey = course[course.length - 1]!;
+  const final: ICourseKey | undefined = course.at(-1);
+  if (final === undefined) throw new Error("A textile course must contain its final material key.");
   const domain = context.prop(prop).prop.soft;
   if (
     domain === undefined || !("lattice" in domain) ||
@@ -39,7 +41,7 @@ export function prepareHumanTextileCourse(
     (material === "anchored-cord" && !domain.anchors.some(({ particle }) =>
       particle > 0 && particle < domain.lattice.rows - 1))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -47,7 +49,7 @@ export function prepareHumanTextileCourse(
       fix: "place a matching textile, with an interior anchor for a lace",
     });
   if (grasp.left.particle === grasp.right.particle)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "grasp",
       value: grasp.left.particle,
@@ -61,7 +63,7 @@ export function prepareHumanTextileCourse(
     const { particle } = grasp[side];
     if (!Number.isInteger(particle) || particle < 0 || particle >= domain.rest.length / 3 ||
         domain.anchors.some((anchor) => anchor.particle === particle))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `grasp.${side}.particle`,
         value: particle,
@@ -118,5 +120,5 @@ function stage(
 
 /** Retain the authored duration and refuse an empty interval. */
 function positive(axis: string, value: number): number {
-  return AutoMovieMotionHumanRefusal.Bound.above(axis, value, 0, "s");
+  return HumanMotionBound.above(axis, value, 0, "s");
 }

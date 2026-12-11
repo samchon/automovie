@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
 import type { HumanPropLaunchRead } from "../../prop-flight/HumanPropLaunchRead";
 import type { IHumanPerformancePropFlightReader } from "../../prop-flight/IHumanPerformancePropFlightReader";
@@ -24,6 +23,7 @@ import { STEP } from "./STEP";
 import { TOLERANCE } from "./TOLERANCE";
 import { launched } from "./launched";
 import { sameWindow } from "./sameWindow";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export function read(
   context: IAutoMovieMotionHumanActionContext,
@@ -35,7 +35,7 @@ export function read(
     reader.prop.worn !== undefined ||
     reader.prop.motion !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -44,7 +44,7 @@ export function read(
     });
   const launchAt: IAutoMovieMotionHumanPropReader["launchAt"] = reader.launchAt;
   if (launchAt === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -131,7 +131,7 @@ export function read(
   if (selected === undefined) {
     selected = window(launchAt);
     if (selected === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "from",
         value: props.start,

@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A music clock's beat seconds, from the action's start: a tempo's closed
@@ -18,7 +18,7 @@ export function readHumanBeatTimes(
 ): number[] {
   if (source.type === "tempo") {
     if (source.bpm <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "source.bpm",
         value: source.bpm,
@@ -50,7 +50,7 @@ export function readHumanBeatTimes(
     if (cues.length === count) break;
   }
   if (cues.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "source.entity",
       value: source.entity,
@@ -58,7 +58,7 @@ export function readHumanBeatTimes(
       fix: "name a track that publishes the event after the start, or give a tempo",
     });
   if (count > cues.length)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: count,

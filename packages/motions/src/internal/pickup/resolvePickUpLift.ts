@@ -6,9 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { refuseHumanOccupiedHand } from "../law/refuseHumanOccupiedHand";
 import type { IPickUpLift } from "./IPickUpLift";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Admit the lift for the hand taking the grip, before choosing a grasp. */
 export function resolvePickUpLift(
@@ -27,7 +28,7 @@ export function resolvePickUpLift(
     );
   if (context.entry.holds[other] === prop) {
     if (lift !== undefined && lift !== 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "lift",
         value: lift,
@@ -39,13 +40,13 @@ export function resolvePickUpLift(
   }
   if (lift !== undefined)
     return {
-      height: AutoMovieMotionHumanRefusal.Bound.least("lift", lift, 0, "m"),
+      height: HumanMotionBound.least("lift", lift, 0, "m"),
       defaults: [],
     };
   const height: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
   return {
-    height: AutoMovieMotionHumanRefusal.Bound.least(
+    height: HumanMotionBound.least(
       "lift",
       height.value,
       0,

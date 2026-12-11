@@ -27,7 +27,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -53,6 +52,7 @@ import { admitHumanWarpMask } from "./admitHumanWarpMask";
 import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
 import { prepareHumanWarpEffectorTurn as prepareTurn } from "./prepareHumanWarpEffectorTurn";
 import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Warp the effector along the target frame while preserving its bound channels. */
 export function prepareHumanWarpEffector<Instant extends string>(
@@ -70,7 +70,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
   );
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
   if (props.effector.type !== "hand" && props.effector.type !== "foot")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector",
       value: props.effector,
@@ -330,7 +330,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         bend: AutoMovieEngineVector3.add(next.bend, miss),
       };
     }
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: desired,

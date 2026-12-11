@@ -90,7 +90,7 @@ export namespace AutoMovieMotionHumanTrace {
    * @param context The occurrence and its props and entry supports.
    * @param props The clock, contact instants, hand, screen and width shares.
    * @returns The prepared arm, finger and contact tracks.
-   * @throws {AutoMovieMotionHumanRefusal} For an occupied hand, an unsuitable
+   * @throws {Error} For an occupied hand, an unsuitable
    *   screen, coincident or out-of-range shares, a window too short for the
    *   trace rate limits, or a screen the hand cannot reach with its pad
    *   seated and facing the glass, or a withdrawal or approach that crosses it.
@@ -140,7 +140,7 @@ export namespace AutoMovieMotionHumanTrace {
    * @param props The phases, start, rigid held effector, polyline, frame, speed
    *   and optional elbow rule.
    * @returns A prepared arm track spanning the stroke.
-   * @throws {AutoMovieMotionHumanRefusal} For an unheld effector, a missing
+   * @throws {Error} For an unheld effector, a missing
    *   site, a held axis request, a course on the same prop, an invalid path
    *   or pace, a stroke that
    *   outlasts the action, or an arm key that cannot be fitted.
@@ -217,7 +217,7 @@ export namespace AutoMovieMotionHumanTrace {
    * @param props The phases, the effector, the path, its frame, the contact
    *   and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `effector`) for an
+   * @throws {Error} `parameter` (axis `effector`) for an
    *   effector that is neither a hand surface nor a held prop's point: for a
    *   foot or another body part, use `AutoMovieMotionHumanReach`. `parameter`
    *   (axis `ratios`) for ratios on a circle or ratios that do not match the
@@ -272,7 +272,7 @@ export namespace AutoMovieMotionHumanTrace {
    * @param context The occurrence's context.
    * @param props The path and its frame.
    * @returns The first point's frame target.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link along} does for the path's
+   * @throws {Error} As {@link along} does for the path's
    *   points and a circle's radius.
    */
   export function start(
@@ -311,7 +311,7 @@ export namespace AutoMovieMotionHumanTrace {
    * @param context The occurrence's context.
    * @param props The path, its frame and the pace.
    * @returns Seconds.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `speed`) for a pace
+   * @throws {Error} `parameter` (axis `speed`) for a pace
    *   that is not positive: give the pace in metres per second. As
    *   {@link along} does for the path's points and a circle's radius.
    */

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportFlight as IFlight } from "./IPrepareHumanKeyedSupportFlight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a keyed support's flights on its clock, in time order: each lands
@@ -23,7 +23,7 @@ export function prepareHumanKeyedSupportFlights<Instant extends string>(
       const start: number = phases.time(flight.start);
       const end: number = phases.time(flight.end);
       if (!(start < end))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: `flights[${index}]`, value: [start, end],
           reason: "a flight must land after it takes off",
           fix: "name a landing instant after the take-off",
@@ -34,7 +34,7 @@ export function prepareHumanKeyedSupportFlights<Instant extends string>(
   admitted.forEach((flight: IFlight, i: number): void => {
     const before: IFlight | undefined = admitted[i - 1];
     if (before !== undefined && flight.start < before.end)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
         reason: `the flight overlaps flights[${before.index}]`,
         fix: "land each flight before the next takes off",
@@ -44,19 +44,19 @@ export function prepareHumanKeyedSupportFlights<Instant extends string>(
         contact.start < flight.end && flight.start < contact.end,
     );
     if (bearing !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
         reason: `contacts[${bearing.index}] bears inside the flight`,
         fix: "end every contact at the take-off and start the landing's at the landing",
       });
     if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.end === flight.start))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `flights[${flight.index}]`, value: flight.start,
         reason: "no contact ends at the take-off, so nothing launches the flight",
         fix: "end the take-off's contacts at the flight's start",
       });
     if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start === flight.end))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `flights[${flight.index}]`, value: flight.end,
         reason: "no contact starts at the landing, so nothing catches the flight",
         fix: "start the landing's contacts at the flight's end",

@@ -11,16 +11,18 @@ import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidV
 export function straightConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.IStraightInput,
 ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
-  const pa: readonly number[] = input.host.jet(
+  const pa = input.host.jet(
     input.station,
     input.seam.startPhaseRad,
-  ).p;
-  const pb: readonly number[] = input.host.jet(
+  );
+  const pb = input.host.jet(
     input.station,
     input.seam.endPhaseRad,
-  ).p;
-  const A: AutoMovieVector3Tuple = [pa[0]!, pa[1]!, pa[2]!];
-  const B: AutoMovieVector3Tuple = [pb[0]!, pb[1]!, pb[2]!];
+  );
+  if (!pa.success) return pa;
+  if (!pb.success) return pb;
+  const A: AutoMovieVector3Tuple = pa.value.p;
+  const B: AutoMovieVector3Tuple = pb.value.p;
   const e1: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
     AutoMovieEngineSolidVector.sub(B, A),
   );

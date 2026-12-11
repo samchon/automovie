@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IOneFootRootCourse } from "./IOneFootRootCourse";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Apply the existing cubic absorption profile along the incoming tangent. */
 export function prepareOneFootLandingCourse(
@@ -19,7 +19,7 @@ export function prepareOneFootLandingCourse(
   );
   const seconds: number = (3 * depth) / -incoming.y;
   const bottom: number = start + seconds;
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, bottom, "s");
+  HumanMotionBound.above("end", end, bottom, "s");
   const lowest: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, travel);
   const rise: number = end - bottom;
   return {

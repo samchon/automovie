@@ -15,12 +15,12 @@ import type {
 } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBendForearmLevel } from "./prepareHumanBendForearmLevel";
 import { prepareHumanBendLevel } from "./prepareHumanBendLevel";
 import { prepareHumanBendSolve } from "./prepareHumanBendSolve";
 import { prepareHumanBendSolveAt } from "./prepareHumanBendSolveAt";
 import { prepareHumanBendSolveKeys } from "./prepareHumanBendSolveKeys";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const preparePreset = AutoMovieMotionHumanBend.prepareArm;
 
@@ -233,7 +233,7 @@ function assertOnWristCircle(
 
 /** Match the public elbow reach refusal without depending on message text. */
 function isElbowRefusal(error: unknown): boolean {
-  return error instanceof AutoMovieMotionHumanRefusal &&
+  return isHumanMotionAbort(error) &&
     error.kind === "reach" && error.axis === "elbow";
 }
 

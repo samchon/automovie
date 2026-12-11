@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TOUCH_EFFECTOR_AXES } from "./prepare-human-touch-effector-direction/HUMAN_TOUCH_EFFECTOR_AXES";
 import { readDirection } from "./prepare-human-touch-effector-direction/readDirection";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A direction of the hand in its rest frame.
@@ -47,7 +47,7 @@ export function prepareHumanTouchEffectorDirection(
       AutoMovieEngineVector3.scale(thumb, weights.thumb ?? 0),
     );
     if (AutoMovieEngineVector3.length(sum) <= 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "direction",
         value: direction,

@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFlightLanding } from "../jump/prepareHumanFlightLanding";
 import { flightImpactRefusal } from "./flightImpactRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Compose the neutral feet-first animated launch and its fixed-plane landing. */
 export function prepareHumanFlightImpact<Instant extends string>(
@@ -30,7 +30,7 @@ export function prepareHumanFlightImpact<Instant extends string>(
   const start: number = phases.time(props.start);
   const time: number = phases.time(props.time);
   const end: number = phases.time(props.end);
-  const { within } = AutoMovieMotionHumanRefusal.Bound;
+  const { within } = HumanMotionBound;
   within("start", start, 0, phases.end, "s");
   within("time", time, start, phases.end, "s", "minimum");
   within("end", end, time, phases.end, "s", "minimum");

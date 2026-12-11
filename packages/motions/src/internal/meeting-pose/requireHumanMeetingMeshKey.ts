@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require the role's authored mesh key. */
 export function requireHumanMeetingMeshKey(
@@ -10,7 +10,7 @@ export function requireHumanMeetingMeshKey(
   const found: IAutoMovieMotionHumanMeeting.IMeshKey | undefined =
     Object.hasOwn(props.pose, role) ? props.pose[role] : undefined;
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `pose.${role}`,
       value: Object.keys(props.pose),

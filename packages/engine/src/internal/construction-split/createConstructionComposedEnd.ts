@@ -8,11 +8,9 @@ import type {
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
-import type { ICreateConstructionComposedEndAtResult } from "./ICreateConstructionComposedEndAtResult";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
 import type { ICreateConstructionComposedEndNext } from "./ICreateConstructionComposedEndNext";
-import type { ICreateConstructionComposedEndReadResult } from "./ICreateConstructionComposedEndReadResult";
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,
@@ -73,14 +71,16 @@ export function createConstructionComposedEnd(
     ];
   }
 
-  const polygons: CreateConstructionComposedEndV2[][] = sections.map(
-    (s: IAutoMovieConstructionComposedEnd.ISection): CreateConstructionComposedEndV2[] =>
-      Array.from(
-        { length: m },
-        (_: unknown, k: number): CreateConstructionComposedEndV2 =>
-          flat(s.at((turn * k) / m).point),
-      ),
-  );
+  const polygons: CreateConstructionComposedEndV2[][] = [];
+  for (const section of sections) {
+    const points: CreateConstructionComposedEndV2[] = [];
+    for (let k = 0; k < m; k++) {
+      const read = section.at((turn * k) / m);
+      if (!read.success) return read;
+      points.push(flat(read.value.point));
+    }
+    polygons.push(points);
+  }
   const centres: CreateConstructionComposedEndV2[] = polygons.map(
     (q: CreateConstructionComposedEndV2[]): CreateConstructionComposedEndV2 => [
       q.reduce((sum: number, p: CreateConstructionComposedEndV2): number => sum + p[0], 0) / m,
@@ -138,12 +138,12 @@ export function createConstructionComposedEnd(
         ];
         let settled: boolean = false;
         for (let step: number = 0; step < 32 && !settled; ++step) {
-          const A: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[i]!.at(
-            x,
-          );
-          const B: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = sections[k]!.at(
-            y,
-          );
+          const first = sections[i]!.at(x);
+          if (!first.success) return first;
+          const second = sections[k]!.at(y);
+          if (!second.success) return second;
+          const A = first.value;
+          const B = second.value;
           const gap: CreateConstructionComposedEndV2 = lean(
             AutoMovieEngineSolidVector.sub(A.point, B.point),
           );
@@ -198,14 +198,12 @@ export function createConstructionComposedEnd(
     const met = crossing.value;
     if (met.length !== 2)
       return refuseGeometry("construction", `the sections of ${lower.name} and ${upper.name} cross ${met.length} times in the end plane, not twice`);
-    const forks: IAutoMovieConstructionComposedEnd.IFork[] = met.map(
-      (
-        phases: [number, number],
-      ): IAutoMovieConstructionComposedEnd.IFork => ({
-        point: lower.at(phases[0]).point,
-        phases,
-      }),
-    );
+    const forks: IAutoMovieConstructionComposedEnd.IFork[] = [];
+    for (const phases of met) {
+      const fork = lower.at(phases[0]);
+      if (!fork.success) return fork;
+      forks.push({ point: fork.value.point, phases });
+    }
     const across: CreateConstructionComposedEndV2 = [
       centres[i + 1]![0] - centres[i]![0],
       centres[i + 1]![1] - centres[i]![1],
@@ -270,16 +268,21 @@ export function createConstructionComposedEnd(
 
   // Each section's lobes: the arcs between its forks whose middle lies outside its neighbours.
   // Each lobe remembers the fork at each of its ends, as `seam * 2 + fork`.
-  type Lobe = { from: number; to: number; first: number; last: number };
-  const tagged: Lobe[][] = sections.map(
-    (s: IAutoMovieConstructionComposedEnd.ISection, i: number): Lobe[] => {
+  interface ILobe {
+    from: number;
+    to: number;
+    first: number;
+    last: number;
+  }
+  const tagged: ILobe[][] = [];
+  for (const [i, s] of sections.entries()) {
       const cuts: ICreateConstructionComposedEndCut[] = [
         ...(i > 0
           ? seams[i - 1]!.forks.map(
               (
                 f: IAutoMovieConstructionComposedEnd.IFork,
                 k: number,
-              ): { phase: number; fork: number } => ({
+              ): ICreateConstructionComposedEndCut => ({
                 phase: f.phases[1],
                 fork: 2 * (i - 1) + k,
               }),
@@ -290,23 +293,23 @@ export function createConstructionComposedEnd(
               (
                 f: IAutoMovieConstructionComposedEnd.IFork,
                 k: number,
-              ): { phase: number; fork: number } => ({
+              ): ICreateConstructionComposedEndCut => ({
                 phase: f.phases[0],
                 fork: 2 * i + k,
               }),
             )
           : []),
       ].sort(
-        (a: { phase: number }, b: { phase: number }): number =>
-          a.phase - b.phase,
+        (a, b): number => a.phase - b.phase,
       );
-      const out: Lobe[] = [];
-      cuts.forEach(
-        (from: { phase: number; fork: number }, k: number): void => {
+      const out: ILobe[] = [];
+      for (const [k, from] of cuts.entries()) {
           const next: ICreateConstructionComposedEndNext = cuts[(k + 1) % cuts.length]!;
           const to: number =
             k + 1 < cuts.length ? next.phase : next.phase + turn;
-          const middle: CreateConstructionComposedEndV2 = flat(s.at((from.phase + to) / 2).point);
+          const sampled = s.at((from.phase + to) / 2);
+          if (!sampled.success) return sampled;
+          const middle = flat(sampled.value.point);
           const covered: boolean =
             (i > 0 && inside(polygons[i - 1]!, middle)) ||
             (i + 1 < sections.length && inside(polygons[i + 1]!, middle));
@@ -317,16 +320,14 @@ export function createConstructionComposedEnd(
               first: from.fork,
               last: next.fork,
             });
-        },
-      );
-      return out;
-    },
-  );
+      }
+      tagged.push(out);
+  }
 
   // The outline: from the first section's lobe, each piece ends in a fork at which the neighbouring section's lobe begins.
   const pieces: IAutoMovieConstructionComposedEnd.IPiece[] = [];
   const total: number = tagged.reduce(
-    (sum: number, list: Lobe[]): number => sum + list.length,
+    (sum: number, list: ILobe[]): number => sum + list.length,
     0,
   );
   if (tagged[0]!.length !== 1)
@@ -341,8 +342,8 @@ export function createConstructionComposedEnd(
   while (pieces.length < total) {
     const seam: number = Math.floor(fork / 2);
     const other: number = section === seam ? seam + 1 : seam;
-    const lobe: Lobe | undefined = tagged[other]!.find(
-      (l: Lobe): boolean => l.first === fork || l.last === fork,
+    const lobe: ILobe | undefined = tagged[other]!.find(
+      (l: ILobe): boolean => l.first === fork || l.last === fork,
     );
     if (lobe === undefined) break;
     const forward: boolean = lobe.first === fork;
@@ -364,32 +365,34 @@ export function createConstructionComposedEnd(
   function read(
     piece: IAutoMovieConstructionComposedEnd.IPiece,
     share: number,
-  ): ICreateConstructionComposedEndReadResult {
+  ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
     const span: number = piece.to - piece.from;
-    const r: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple; second?: AutoMovieVector3Tuple } = sections[
-      piece.section
-    ]!.at(piece.from + span * share);
-    return {
+    const reading = sections[piece.section]!.at(piece.from + span * share);
+    if (!reading.success) return reading;
+    const r = reading.value;
+    return { ...reading, value: {
       point: r.point,
       first: AutoMovieEngineSolidVector.scale(r.first, span),
       ...(r.second === undefined
         ? {}
         : { second: AutoMovieEngineSolidVector.scale(r.second, span * span) }),
-    };
+    } };
   }
   // Each piece at `samples + 1` equal shares, in the plane: where a distance to the outline starts from.
-  const samples: CreateConstructionComposedEndV2[][] = pieces.map(
-    (piece: IAutoMovieConstructionComposedEnd.IPiece): CreateConstructionComposedEndV2[] =>
-      Array.from(
-        { length: m + 1 },
-        (_: unknown, k: number): CreateConstructionComposedEndV2 =>
-          flat(read(piece, k / m).point),
-      ),
-  );
+  const samples: CreateConstructionComposedEndV2[][] = [];
+  for (const piece of pieces) {
+    const points: CreateConstructionComposedEndV2[] = [];
+    for (let k = 0; k <= m; k++) {
+      const reading = read(piece, k / m);
+      if (!reading.success) return reading;
+      points.push(flat(reading.value.point));
+    }
+    samples.push(points);
+  }
   const composition: IAutoMovieConstructionComposedEnd.IComposition = {
     seams,
-    lobes: tagged.map((list: Lobe[]): [number, number][] =>
-      list.map((l: Lobe): [number, number] => [l.from, l.to]),
+    lobes: tagged.map((list: ILobe[]): [number, number][] =>
+      list.map((l: ILobe): [number, number] => [l.from, l.to]),
     ),
     centres: centres.map(
       (c: CreateConstructionComposedEndV2): AutoMovieVector3Tuple =>
@@ -397,13 +400,13 @@ export function createConstructionComposedEnd(
     ),
     outline: {
       pieces,
-      at: (t: number): ICreateConstructionComposedEndAtResult => {
+      at(t: number): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
         const x: number =
           ((t % pieces.length) + pieces.length) % pieces.length;
         const i: number = Math.min(pieces.length - 1, Math.floor(x));
         return read(pieces[i]!, x - i);
       },
-      distance: (point: AutoMovieVector3Tuple): number => {
+      distance(point: AutoMovieVector3Tuple): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["distance"]> {
         const q: CreateConstructionComposedEndV2 = flat(point);
         // Each piece's nearest sample; then, on the two pieces whose samples stand nearest, the foot on the section itself: each
         // step moves the share by the gap's part along the tangent over the tangent's length, held inside the piece, until it
@@ -413,7 +416,7 @@ export function createConstructionComposedEnd(
             (
               list: CreateConstructionComposedEndV2[],
               i: number,
-            ): { piece: number; share: number; d: number } => {
+            ): ICreateConstructionComposedEndNearestItem => {
               let [share, least]: [number, number] = [0, Infinity];
               list.forEach((p: CreateConstructionComposedEndV2, k: number): void => {
                 const d: number = Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -422,15 +425,17 @@ export function createConstructionComposedEnd(
               return { piece: i, share, d: least };
             },
           )
-          .sort((a: { d: number }, b: { d: number }): number => a.d - b.d);
+          .sort((a, b): number => a.d - b.d);
         let best: number = nearest[0]!.d;
         for (const start of nearest.slice(0, 2)) {
           const piece: IAutoMovieConstructionComposedEnd.IPiece =
             pieces[start.piece]!;
           let share: number = start.share;
           for (let step: number = 0; step < 32; ++step) {
-            const r: { point: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple } = read(piece, share);
-            const [p, d]: [CreateConstructionComposedEndV2, CreateConstructionComposedEndV2] = [flat(r.point), lean(r.first)];
+            const point = read(piece, share);
+            if (!point.success) return point;
+            const p = flat(point.value.point);
+            const d = lean(point.value.first);
             best = Math.min(best, Math.hypot(p[0] - q[0], p[1] - q[1]));
             const speed: number = d[0] * d[0] + d[1] * d[1];
             if (speed <= 0) break;
@@ -445,7 +450,7 @@ export function createConstructionComposedEnd(
             share = next;
           }
         }
-        return best;
+        return { success: true, value: best };
       },
     },
   };

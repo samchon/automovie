@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse steps that move nothing, repeat a part of a time, or ask a pivot foot
@@ -17,7 +17,7 @@ export function admitHumanShuffle<Instant extends string>(
 ): void {
   const moving: boolean = AutoMovieEngineVector3.length(shuffle.travel) > 0;
   if (!(Number.isInteger(shuffle.count) && shuffle.count >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: shuffle.count,
@@ -31,7 +31,7 @@ export function admitHumanShuffle<Instant extends string>(
     !shuffle.swap &&
     shuffle.airborne === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "travel",
       value: props.travel,
@@ -39,7 +39,7 @@ export function admitHumanShuffle<Instant extends string>(
       fix: "give a horizontal travel in metres, a turn or a new lead, or leave the feet to the base",
     });
   if (props.free === true && props.pivot === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "free",
       value: true,
@@ -47,7 +47,7 @@ export function admitHumanShuffle<Instant extends string>(
       fix: "name the pivot foot, or let the step move both feet",
     });
   if (props.pivot !== undefined && (moving || shuffle.swap))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "pivot",
       value: props.pivot,
@@ -55,7 +55,7 @@ export function admitHumanShuffle<Instant extends string>(
       fix: "drop the pivot, or give no travel and keep the lead",
     });
   if (props.first !== undefined && props.first === props.pivot)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "first",
       value: props.first,

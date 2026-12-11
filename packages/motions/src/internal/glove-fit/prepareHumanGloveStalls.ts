@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
@@ -31,6 +30,7 @@ import { gap } from "./prepare-human-glove-stalls/gap";
 import { mesh } from "./prepare-human-glove-stalls/mesh";
 import { refuse } from "./prepare-human-glove-stalls/refuse";
 import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the closed ends of five named glove stalls and certify their passage.
@@ -74,7 +74,7 @@ export function prepareHumanGloveStalls({
       }
       return { digit, bone: distal, surface, cap, solids, near: furthest(cap), far: furthest(surface) };
     } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal) throw error;
+      if (isHumanMotionAbort(error)) throw error;
       return refuse(digit, "the oriented entrance does not cap a closed-ended cloth patch");
     }
   });

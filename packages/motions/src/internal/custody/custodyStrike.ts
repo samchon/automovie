@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitCustodySphereContact } from "../prop-custody/admitCustodySphereContact";
 import { prepareCustodyImpactFrame } from "../prop-custody/prepareCustodyImpactFrame";
@@ -19,6 +18,7 @@ import { admitTargetFlight } from "./admitTargetFlight";
 import { launchAimPoint } from "./launchAimPoint";
 import { prepareAimed } from "./prepareAimed";
 import { sphered } from "./sphered";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Send a loose prop from its displayed frame at the impact instant.
@@ -46,7 +46,7 @@ export function custodyStrike<Instant extends string>(
     (reader.mountAt === undefined ? prop.mounted : reader.mountAt(filmTime)) !==
       undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -54,7 +54,7 @@ export function custodyStrike<Instant extends string>(
       fix: "strike a loose prop",
     });
   if (prop.body?.drag !== undefined && aim.type !== "velocity" && aim.type !== "deflect")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "aim",
       value: aim.type,
@@ -63,7 +63,7 @@ export function custodyStrike<Instant extends string>(
     });
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   if (props.contact === "sphere" && sphere === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "contact",
       value: props.prop,

@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanRepeatStart } from "./readHumanRepeatStart";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readHumanRepeatStart", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -69,7 +69,7 @@ describe("readHumanRepeatStart", () => {
     assert.throws(
       () => readHumanRepeatStart(ctx, { stroke: { type: "twist", effector: palm, angle: 30 } }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "stroke",
+        isHumanMotionAbort(err) && err.axis === "stroke",
     );
   });
 });

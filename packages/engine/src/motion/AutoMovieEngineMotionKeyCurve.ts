@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -291,7 +292,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   export function prepare(
     keys: readonly IKey[],
     options?: IOptions,
-  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+  ): IAutoMovieResult<IPrepared, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareImplementation(keys, options));
   }
 
@@ -299,7 +300,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   export function prepareVector(
     keys: readonly IVectorKey[],
     options?: IPeakOptions,
-  ): IAutoMovieEngineKernelError.IResult<IPreparedVector, RefusalKind> {
+  ): IAutoMovieResult<IPreparedVector, IAutoMovieEngineKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareVectorImplementation(keys, options));
   }
 
@@ -313,7 +314,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
    */
   export function prepareRotation(
     keys: readonly IRotationKey[],
-  ): IAutoMovieEngineKernelError.IResult<IPreparedRotation, "times" | "domain"> {
+  ): IAutoMovieResult<IPreparedRotation, IAutoMovieEngineKernelError<"times" | "domain">, null> {
     return admitKernelResult(prepareRotationImplementation(keys));
   }
 }

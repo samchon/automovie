@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -25,6 +26,8 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * the contact the object names instead of to coordinates written by hand.
  */
 export namespace IAutoMovieMotionHumanObject {
+  /** Place a declared seat and its linked supports in world space. */
+  export type SeatReader = (placement: IPlacement) => IAutoMovieMotionHumanSeated.ISeat;
   /** Select the attachment frame for a held or worn prop. */
   export interface IGrip {
     /** Selects a grip socket when `bone` is omitted. */

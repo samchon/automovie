@@ -9,8 +9,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { baseRequireStationarySeatAndFeet } from "./baseRequireStationarySeatAndFeet";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Two seconds from an entry at 1 s: the supports must rest through 3 s. */
 const PROPS = {
@@ -73,7 +73,7 @@ function context(
 /** Whether a call refuses the base at `part`. */
 function refusesAt(part: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "base" &&
     error.axis === "base" &&
     error.value === part &&

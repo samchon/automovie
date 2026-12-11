@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
 import { half as humanCrowdHalf } from "./half";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the fixed world offsets of an authored group on level ground.
  *
@@ -39,7 +39,7 @@ export function prepareCrowdPlacement(
         x - other.place.at.x, z - other.place.at.z,
       );
       if (depth > AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           performer: member.subject,
           axis: "crowd",

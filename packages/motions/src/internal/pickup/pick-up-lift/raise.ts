@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { BEND_LOWER_REACH } from "../../arm-placement/BEND_LOWER_REACH";
 import { prepareBendLowerSolve } from "../../bend-lowering/prepareBendLowerSolve";
 import { prepareBendLowerStance } from "../../bend-lowering/prepareBendLowerStance";
@@ -22,6 +21,7 @@ import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance
 import { ARM as PICK_UP_LIFT_ARM } from "./ARM";
 import type { IRaise as IPickUpLiftRaise } from "./IRaise";
 import { SCAN as PICK_UP_LIFT_SCAN } from "./SCAN";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The body that carries a pick up's lift, and the judgement of the lift.
@@ -152,7 +152,7 @@ export function raise(
         share: 1,
       };
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
     }
 
     // The stance, straightened the least share that reaches: scanned up

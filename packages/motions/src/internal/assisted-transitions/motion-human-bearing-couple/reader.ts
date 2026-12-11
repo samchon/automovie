@@ -3,10 +3,8 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { CastRole } from "./CastRole";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Another role's performer, refused on the role's axis when absent.
@@ -19,8 +17,8 @@ export function reader(
   try {
     return context.performer(subject);
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    if (!(isHumanMotionAbort(error))) throw error;
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: `partners.${role}`,
       value: subject,

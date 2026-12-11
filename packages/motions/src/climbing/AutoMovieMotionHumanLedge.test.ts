@@ -16,13 +16,13 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanLedge,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbing ledge plan", () => {
   /** Check the event names and seconds against the authored scene clock. */
@@ -370,8 +370,8 @@ describe("climbing ledge plan", () => {
       { part: "leftFoot", kind: "plant", from: 0.46, to: 0.5 },
       { part: "rightFoot", kind: "plant", from: 0.46, to: 0.5 },
     ]);
-    const standingDrop: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const standingDrop: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanLedge.dropDown({
           ...initial,
@@ -388,8 +388,8 @@ describe("climbing ledge plan", () => {
         axis: "phases",
       },
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanLedge.hang(context),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `refusal on ${axis}`);

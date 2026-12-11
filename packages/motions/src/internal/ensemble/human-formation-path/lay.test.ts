@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanFormationPath } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { lay } from "./lay";
 import { normalizeHeading } from "./normalizeHeading";
 import { normalizeSpeed } from "./normalizeSpeed";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("formation path", () => {
   const path: IAutoMovieMotionHumanFormationPath = {
@@ -51,7 +51,7 @@ describe("formation path", () => {
     assert.throws(
       () => lay({ ...path, speed: { marks: [{ time: 3, speed: 4 }] } }, 1, 1),
       (error: unknown): boolean => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.equal(error.axis, "frame.speed.marks");
         return true;
       },

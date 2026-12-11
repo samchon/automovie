@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The refusal of a goal whose continued arm lost every swivel connected to its
@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * no elbow path takes at all (`IAutoMovieSwivelSeed.unreached`) is not refused:
  * the fit refines its own seed and the rotation gives way (`fitHumanLimb`).
  */
-export class HumanLimbVanishedRefusal extends AutoMovieMotionHumanRefusal {
+export class HumanLimbVanishedRefusal extends HumanMotionAbort {
   public constructor(limb: "leftArm" | "rightArm") {
     super({
       kind: "reach",

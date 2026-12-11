@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanClimbLadder,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLadder } from "../climbing/HumanLadder";
 import type { IBaseClimbCourse as IClimbPlan } from "../climbing/IBaseClimbCourse";
 import { planTreeClimb } from "../climbing/planTreeClimb";
@@ -17,6 +16,7 @@ import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareBaseHandsCourse } from "./prepareBaseHandsCourse";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the fixed geometry and use the existing access or branch course. */
 function prepareCourse(
@@ -38,7 +38,7 @@ function prepareCourse(
     case "ladder": {
       const count: number = Math.abs(route.rungs);
       if (!(Number.isInteger(count) && count > 0))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: "route.rungs", value: route.rungs,
           reason: "the course changes by a nonzero whole number of rungs",
           fix: "give a positive rung count for ascent or a negative count for descent",
@@ -73,7 +73,7 @@ function prepareCourse(
         };
       }
       if (route.landing.direction !== undefined && route.landing.direction !== direction)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: "route.landing.direction", value: route.landing.direction,
           reason: "the landing direction and signed rung count disagree",
           fix: "match the landing direction to the sign of rungs",
@@ -112,8 +112,8 @@ function prepareCourse(
   return planHumanAction(source, at);
 }
 
-function unsupported(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+function unsupported(axis: string, value: unknown, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis,
     value,

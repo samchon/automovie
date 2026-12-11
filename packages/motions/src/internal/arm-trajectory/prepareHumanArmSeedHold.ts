@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmContactConfigurations } from "../arm-contact/HumanArmContactConfigurations";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
@@ -32,6 +31,7 @@ import {
 import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
 import { prepareHumanArmTrajectoryEvaluate } from "./solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareOptimise } from "./timing/human-arm-optimiser/prepareOptimise";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The arms' configuration at one waypoint of the hold with every hand on its
@@ -148,7 +148,7 @@ export function prepareHumanArmSeedHold(
   function refuseReach(): void {
     envelopes.forEach((envelope, a): void => {
       if (envelope !== undefined && envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "region",
           value: envelope.required,
@@ -297,7 +297,7 @@ export function prepareHumanArmSeedHold(
       if (tried.admitted !== undefined) return tried.admitted;
       closest = nearer(closest, tried.at!);
     }
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: closest!.evaluation.worst.axis,
       value: closest!.evaluation.worst.value,

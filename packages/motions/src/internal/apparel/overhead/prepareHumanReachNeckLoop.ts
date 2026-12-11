@@ -7,13 +7,13 @@ import type {
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(
@@ -26,7 +26,7 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
   if (
     lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: [lifted, placed, release],

@@ -3,6 +3,7 @@ import type {
   AutoMovieInspectionPosePreset,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieProductionFrameRate,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
@@ -88,8 +89,8 @@ export namespace IAutoMovieRenderDrawnVideoProps {
     readonly height: number;
     /** Exact number of frames to be streamed. */
     readonly frameCount: number;
-    /** Exact rational presentation rate `[numerator, denominator]`. */
-    readonly frameRate: readonly [number, number];
+    /** Exact rational presentation rate. */
+    readonly frameRate: IAutoMovieProductionFrameRate;
     /** True when wrapping straight-alpha PNGs into `.mov`; false for opaque raw RGBA. */
     readonly transparent: boolean;
   }

@@ -1,12 +1,11 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { landed } from "./landed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function refusedOn(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+    isHumanMotionAbort(error) && error.axis === axis;
 }
 
 function speedAt(profile: ReturnType<typeof landed>, t: number): number {

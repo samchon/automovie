@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionWeaponPath,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_MASK_ALL } from "../action-channels/HUMAN_CHANNEL_MASK_ALL";
 import { HUMAN_CHANNEL_MASK_LEGGED } from "../action-channels/HUMAN_CHANNEL_MASK_LEGGED";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
@@ -29,6 +28,7 @@ import type { IComposedHumanClaim } from "./IComposedHumanClaim";
 import type { IComposedHumanReads } from "./IComposedHumanReads";
 import { prepareHumanPrimitiveHolds } from "./prepareHumanPrimitiveHolds";
 import { prepareHumanPrimitiveReads } from "./prepareHumanPrimitiveReads";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An action composed of part primitives over a base.
@@ -62,7 +62,7 @@ import { prepareHumanPrimitiveReads } from "./prepareHumanPrimitiveReads";
  * When the base and the clock differ in duration, a primitive
  * claims no channel, a primitive's window is reversed or leaves the clock, or
  * two primitives claim one channel over overlapping windows; and whatever a
- * primitive's plan refuses with (a planned arm's `AutoMovieMotionHumanRefusal`).
+ * primitive's plan refuses with (a planned arm's `HumanMotionAbort`).
  */
 export function composeMotionHumanAction(
   props: IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction.IProps,
@@ -111,7 +111,7 @@ export function composeMotionHumanAction(
         const shared: AutoMovieMotionHumanChannel = a.channels.find(
           (c: AutoMovieMotionHumanChannel): boolean => (humanChannelBit(c) & other) !== 0,
         )!;
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "channel",
           axis: "channel",
           value: shared,

@@ -13,10 +13,10 @@ import { AutoMovieMotionHumanEvaluator } from "../../index";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { wipe } from "./wipe";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("wipe", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -109,7 +109,7 @@ describe("wipe", async () => {
     assert.throws(
       (): unknown => wipe(context("right", -0.15, 2.5)),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "count",
+        isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "count",
     );
   });
 });

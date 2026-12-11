@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
@@ -27,6 +26,7 @@ import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPo
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lower the hips into a crouch over planted legs.
@@ -34,7 +34,7 @@ import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLoweri
  * Squat depth follows Escamilla (2001). Ankle dorsiflexion follows Hyodo
  * et al. (2017), and descent joint order follows Zawadka et al. (2020).
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `depth` or `pitch`
+ * @throws {Error} `parameter`: on `depth` or `pitch`
  *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
  *   depth is not positive (fix: give the knee's flexion in positive degrees),
  *   or when its thigh leaves the hip's flexion range no room, with `feasible`
@@ -59,7 +59,7 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
     ["pitch", props.pitch],
   ] as const)
     if (value < 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value,

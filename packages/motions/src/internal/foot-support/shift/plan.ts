@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
@@ -34,6 +33,7 @@ import { prepareStandingLegs } from "../prepareStandingLegs";
 import { UNWEIGHT as SHIFT_UNWEIGHT } from "./UNWEIGHT";
 import { slideSeconds } from "./slideSeconds";
 import { travel as shiftTravel } from "./travel";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Shifting along a bench while seated: the seat socket slides sideways along
@@ -81,7 +81,7 @@ export function plan(
 
   // The shift pushes off the feet planted on the floor, which a high seat takes off it.
   if (seatedPreparePerched(body)(context.entry, origin, under))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: "a high seat",

@@ -41,7 +41,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSport,
   AutoMovieMotionHumanVariation,
 } from "../index";
@@ -51,6 +50,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanSport", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -103,7 +103,7 @@ describe("AutoMovieMotionHumanSport", () => {
     assert.throws(
       () => plan(45),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" && error.axis === "surface.point",
     );
   });
@@ -121,8 +121,8 @@ describe("AutoMovieMotionHumanSport", () => {
       frame: "world",
       at: { x: centre.x, y: 0, z: centre.z },
     };
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => strike(over),
     );
     assert.ok(
@@ -146,7 +146,7 @@ describe("AutoMovieMotionHumanSport", () => {
             ),
           ),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === (kind === "splitStep" ? "split" : "address"),
       );
@@ -324,7 +324,7 @@ describe("AutoMovieMotionHumanSport", () => {
       assert.throws(
         () => kick(params, props),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis,
         `${kind} on ${axis}`,
@@ -414,7 +414,7 @@ describe("AutoMovieMotionHumanSport", () => {
       assert.throws(
         () => header(params, props),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis,
         `${kind} on ${axis}`,
@@ -547,7 +547,7 @@ describe("AutoMovieMotionHumanSport", () => {
       assert.throws(
         () => swing(params, props, holds),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === kind &&
           error.axis === axis,
         `${kind} on ${axis}`,
@@ -608,7 +608,7 @@ describe("AutoMovieMotionHumanSport", () => {
     assert.throws(
       () => play(unsexed),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "sex",
     );
@@ -626,7 +626,7 @@ describe("AutoMovieMotionHumanSport", () => {
     await assert.rejects(
       play(-0.1),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "hold",
     );
@@ -846,12 +846,12 @@ describe("relay pass", async () => {
       params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
       axis: string,
       palm: IAutoMovieVector3 | null = PALM,
-    ): AutoMovieMotionHumanRefusal => {
+    ): HumanMotionAbort => {
       try {
         AutoMovieMotionHumanSport.relayPass(context(params, palm));
       } catch (error: unknown) {
         assert.ok(
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
             error.kind === "parameter" &&
             error.axis === axis,
           `${axis}: ${String(error)}`,
@@ -862,7 +862,7 @@ describe("relay pass", async () => {
     };
     refused({ baton: "baton", end: "front" }, "baton");
     refused({}, "palm", null);
-    const early: AutoMovieMotionHumanRefusal = refused({ time: OFFSET + 0.01 }, "time");
+    const early: HumanMotionAbort = refused({ time: OFFSET + 0.01 }, "time");
     assert.ok(
       early.feasible?.kind === "range" &&
         early.feasible.minimum !== null &&
@@ -983,7 +983,7 @@ describe("baseball", async () => {
       assert.throws(
         () => prepare(params),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
         axis,

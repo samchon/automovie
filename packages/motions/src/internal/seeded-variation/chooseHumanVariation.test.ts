@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { chooseHumanVariation } from "./chooseHumanVariation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const choice = (weights: readonly number[]): IAutoMovieMotionHumanVariation.IChoice => ({
   key: "stance",
@@ -37,6 +37,6 @@ describe("chooseHumanVariation", async () => {
   test("always picks a lone option, and refuses no options or a non-positive weight", () => {
     assert.equal(chooseHumanVariation(context("x"), choice([0.5])).value, 0);
     for (const weights of [[], [1, 0], [1, -1]])
-      assert.throws(() => chooseHumanVariation(context("x"), choice(weights)), AutoMovieMotionHumanRefusal);
+      assert.throws(() => chooseHumanVariation(context("x"), choice(weights)), isHumanMotionAbort);
   });
 });

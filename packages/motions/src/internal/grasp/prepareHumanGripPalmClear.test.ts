@@ -15,9 +15,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const identity: IAutoMovieRigidTransform = {
@@ -139,7 +139,7 @@ describe("prepareHumanGripPalmClear", () => {
       }
       return undefined;
     })();
-    assert.ok(refusal instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(refusal));
     assert.equal(refusal.kind, "reach");
     assert.ok(
       Math.abs(
@@ -164,7 +164,7 @@ describe("prepareHumanGripPalmClear", () => {
       colliders: [{ shape: obstruction, frame: identity }],
     });
 
-    assert.throws(() => read(nominal), AutoMovieMotionHumanRefusal);
+    assert.throws(() => read(nominal), isHumanMotionAbort);
   });
 });
 

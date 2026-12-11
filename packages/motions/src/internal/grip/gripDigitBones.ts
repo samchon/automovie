@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanGrip,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The digits this grip may write. An omitted selection keeps the full grip. */
 export function gripDigitBones(
@@ -21,7 +21,7 @@ export function gripDigitBones(
     digits.length === 0 ||
     digits.some((digit, i): boolean => !allowed.includes(digit) || digits.indexOf(digit) !== i)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "digits.close",
       value: digits.join(", "),

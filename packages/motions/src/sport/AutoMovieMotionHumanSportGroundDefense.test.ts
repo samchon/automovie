@@ -8,8 +8,8 @@ import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFli
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keeper dives and tackles hand measured flights to a grounded slide.
@@ -53,7 +53,7 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
     }
     assert.throws(
       () => AutoMovieMotionHumanSport.goalkeeperDive(motionActionContext(body, { ...dive, side: "left" })),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "velocity",
+      (error: unknown) => isHumanMotionAbort(error) && error.axis === "velocity",
     );
   } finally {
     takeoff.mockRestore();

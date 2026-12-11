@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPhases } from "@au
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseCrawlDescent } from "./prepareBaseCrawlDescent";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseCrawlDescent", () => {
   async function setup(toPalms: number, settle: number, base: "standing" | "crouched" = "standing") {
@@ -23,7 +23,7 @@ describe("prepareBaseCrawlDescent", () => {
     return { context, phases };
   }
   function refusal(error: unknown, kind: string, axis: string): boolean {
-    return error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+    return isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
   }
 
   test("admits a palm landing strictly inside the descent", async () => {

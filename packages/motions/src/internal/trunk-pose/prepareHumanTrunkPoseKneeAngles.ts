@@ -1,8 +1,8 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTrunkPoseKneeAngles } from "./IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A knee crouch's leg angles at its lowest pose: the shank tilts forward by
@@ -33,7 +33,7 @@ export function prepareHumanTrunkPoseKneeAngles(
     const shankTilt: number = dorsiflexion + heel;
     const thighTilt: number = knee - shankTilt;
     if (thighTilt >= hipRange)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: field,
         value: knee,

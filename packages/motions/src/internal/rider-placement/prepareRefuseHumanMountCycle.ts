@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a prop's read inside its own read at the same film second: a socket
@@ -22,7 +22,7 @@ export function prepareRefuseHumanMountCycle(
           visit.subject === subject && visit.time === t,
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `props.${subject}.mounted`,
         value: subject,

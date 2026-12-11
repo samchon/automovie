@@ -1,6 +1,8 @@
 import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieAffordance,
+  IAutoMovieConstraintError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionError,
@@ -8,7 +10,6 @@ import type {
   IAutoMovieMotionHumanObjectOver,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -198,16 +199,20 @@ export namespace AutoMovieMotionHumanObject {
    * @param model The model and its published `cloth` or `cord` record.
    * @param placement Where the textile begins, in world metres.
    * @param props Resolution, material contact, integration and named boundaries.
-   * @returns The performance prop with its validated world-space lattice.
-   * @throws {AutoMovieMotionHumanRefusal} If the material, dimensions or boundaries are inadmissible.
+   * @returns The performance prop with its validated world-space lattice, or
+   *   the authored material and solver findings.
    * @mechanics delegated
    */
   export function textile(
     subject: string,
-    model: IAutoMovieMotionHumanObject.IModel & { readonly record?: unknown },
+    model: IAutoMovieMotionHumanObject.IModel & ITextileObjectRecord,
     placement: IAutoMovieMotionHumanObject.IPlacement,
     props: ITextile,
-  ): IAutoMovieMotionHumanProp {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanProp,
+    IAutoMovieMotionError | IAutoMovieConstraintError,
+    null
+  > {
     return createHumanObjectTextile(prop(subject, model, placement), model.record, props);
   }
 
@@ -224,17 +229,14 @@ export namespace AutoMovieMotionHumanObject {
    *   a sit follows the seat in its frame and the seat's own contact within it
    *   (`IAutoMovieMotionHumanSeated.ISeat.carrier` and `point`); absent for a
    *   seat in the world that reads nothing of its object.
-   * @returns The reader of the seat where the scene puts the object.
-   * @throws {AutoMovieMotionHumanRefusal} When the object has no such seat, or
-   *   several and none is named, listing its seats.
+   * @returns The reader of the seat where the scene puts the object, or the
+   *   findings about its seat identity and linked supports.
    */
   export function prepareSeat(
     model: IAutoMovieMotionHumanObject.IModel,
     id?: string,
     carrier?: string,
-  ): (
-    placement: IAutoMovieMotionHumanObject.IPlacement,
-  ) => IAutoMovieMotionHumanSeated.ISeat {
+  ): IAutoMovieResult<IAutoMovieMotionHumanObject.SeatReader, IAutoMovieMotionError, null> {
     return prepareHumanObjectSeat(model, id, carrier);
   }
 
@@ -328,7 +330,7 @@ export namespace AutoMovieMotionHumanObject {
    * @param context The occurrence's context.
    * @param props The prop, its site, the kinds and the axis.
    * @returns The affordance, in the prop's own space at rest.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis` when the prop
+   * @throws {Error} `affordance` on `axis` when the prop
    *   declares no such site or declares it as another kind.
    */
   export function site(
@@ -373,7 +375,7 @@ export namespace AutoMovieMotionHumanObject {
   export function check(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ICheck,
-  ): IAutoMovieMotionError.IResult<null> {
+  ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
     return checkHumanObjectAdmission(context, props);
   }
 
@@ -407,7 +409,13 @@ export namespace AutoMovieMotionHumanObject {
   export function over(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.IOver,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanObjectOver> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError, null> {
     return readHumanObjectOverSurface(context, props);
+  }
+
+
+  /** The published shape and material data of a textile prop. */
+  interface ITextileObjectRecord {
+    readonly record?: unknown;
   }
 }

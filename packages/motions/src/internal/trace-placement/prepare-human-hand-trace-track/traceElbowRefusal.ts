@@ -1,14 +1,14 @@
 import type { AutoMovieHumanLimb } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Report the displayed pose that prevented an explicit elbow admission. */
 export function traceElbowRefusal(
   limb: AutoMovieHumanLimb,
   time: number,
   problem: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "elbow",
     value: time,

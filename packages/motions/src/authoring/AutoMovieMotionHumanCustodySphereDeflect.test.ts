@@ -16,11 +16,11 @@ import type {
 
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A deflecting effector can require the ball to touch the displayed surface.
@@ -111,7 +111,7 @@ test("checks the offset sphere's material tangency before deflection", async () 
     assert.deepEqual(tangent.defaults.map(({ key }) => key), ["contact.point"]);
     assert.throws(
       () => strike(2 * tolerance, aim),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
+      (error: unknown) => isHumanMotionAbort(error) &&
         error.kind === "reach" && error.axis === "contact",
     );
   }

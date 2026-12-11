@@ -19,7 +19,7 @@ export namespace AutoMovieMotionHumanPercussion {
    *
    * @param context The cymbal and stick subjects and the holding hand.
    * @returns The prepared full stroke, decisive at `contact1`.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `stick` for missing
+   * @throws {Error} `affordance` on `stick` for missing
    *   custody or stick sites, or on `cymbal` for a missing fixture or level
    *   edge. The arm reach also refuses an infeasible stroke.
    * @see https://zenodo.org/records/21360429
@@ -41,7 +41,7 @@ export namespace AutoMovieMotionHumanPercussion {
    * @param context The drum and stick subjects and the holding hand.
    * @returns The prepared `ready`, `contact1` and `recover` keys, decisive at
    *   `contact1`.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `stick` for missing
+   * @throws {Error} `affordance` on `stick` for missing
    *   custody or stick sites, or on `drum` for a missing fixture or level
    *   head. The arm reach also refuses an infeasible stroke.
    * @see https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf

@@ -651,7 +651,7 @@ export namespace AutoMovieMotionProp {
    * @param props The film, the ball and the fixed goal.
    * @returns The goals in flight order, each at the second the ball clears the
    *   plane.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `goal` for a movable
+   * @throws {Error} `affordance` on `goal` for a movable
    *   goal or a mouth without positive dimensions or a level frame: fix the goal
    *   with its mouth facing the field.
    */
@@ -678,7 +678,7 @@ export namespace AutoMovieMotionProp {
    * @param params The affordance ids and the drawn clearance, metres.
    * @returns The carrier with the seat, entry, slider and guide, the blade
    *   mounted on the seat, and the staged ids.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `mouth`, `tip` or
+   * @throws {Error} `affordance` on `mouth`, `tip` or
    *   `handle` a prop lacks, or a tip off the blade's +Y: name one it has.
    *   `parameter` on `clearance` that is not positive, and on `blade` for one
    *   already worn, mounted, moving or fixed: give a free blade.

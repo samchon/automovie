@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type {
   AutoMovieEngineMotionKeyChannels,
 } from "../../../motion/AutoMovieEngineMotionKeyChannels";
@@ -25,7 +26,7 @@ export function bindKeyChannelReads(
   locate: IMotionKeyClock["locate"],
   channels: readonly CompiledKeyChannel[],
   selections: readonly AutoMovieEngineMotionKeyChannels.IReadSelection[],
-): IAutoMovieEngineKernelError.IResult<(t: number) => readonly unknown[], "channel"> {
+): IAutoMovieResult<(t: number) => readonly unknown[], IAutoMovieEngineKernelError<"channel">, null> {
   if (selections.length === 0)
     return { success: true, value: (): readonly unknown[] => [] };
   const indexByChannel: number[] = new Array<number>(channels.length).fill(-1);

@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
@@ -28,6 +27,8 @@ import { UP } from "../reference-frames/UP";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { PREPARE_BASE_NESTLE_INPUT as INPUT } from "./PREPARE_BASE_NESTLE_INPUT";
 import { PREPARE_BASE_NESTLE_PARTS as PARTS } from "./PREPARE_BASE_NESTLE_PARTS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Translate the displayed entry across its support and attach at contact.
@@ -46,7 +47,7 @@ export function prepareBaseNestle<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (!(0 <= start && start < end && end <= phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -54,14 +55,14 @@ export function prepareBaseNestle<Instant extends string>(
       fix: "place the end after the start within the phases",
     });
   if (partner === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: partner,
       reason: "the receiving region must belong to another performer",
       fix: "name the partner carrying the receiving region",
     });
-  const gap: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const gap: number = HumanMotionBound.within(
     "gap",
     props.gap ?? 0,
     0,
@@ -102,7 +103,7 @@ export function prepareBaseNestle<Instant extends string>(
   );
   const slide: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wanted, own);
   if (Math.abs(slide.y) > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "region",
       value: slide.y,

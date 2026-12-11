@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanVariation } from "./motionHumanVariation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("motionHumanVariation", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {});
@@ -24,7 +24,7 @@ describe("motionHumanVariation", async () => {
       assert.throws(
         () => motionHumanVariation(context, manner),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );

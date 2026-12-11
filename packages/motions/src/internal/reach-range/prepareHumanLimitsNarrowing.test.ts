@@ -6,9 +6,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimitsNarrowing } from "./prepareHumanLimitsNarrowing";
 import { readHumanLimits } from "./readHumanLimits";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanLimitsNarrowing", async () => {
   const body = await humanFixtureBody("m-average");
@@ -58,7 +58,7 @@ describe("prepareHumanLimitsNarrowing", async () => {
           joints: {},
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "to",
+        isHumanMotionAbort(err) && err.axis === "to",
     );
   });
 
@@ -81,7 +81,7 @@ describe("prepareHumanLimitsNarrowing", async () => {
           },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "joints.leftLowerLeg.flexion",
     );
 
@@ -102,7 +102,7 @@ describe("prepareHumanLimitsNarrowing", async () => {
           },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "joints.leftLowerLeg.flexion",
     );
   });

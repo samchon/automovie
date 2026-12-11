@@ -17,8 +17,9 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../reference-frames/SIDES";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place the heel-ball transfer, returning foot and the optional release. */
 export function prepareHammerTurn(
@@ -26,13 +27,13 @@ export function prepareHammerTurn(
 ): IAutoMovieMotionHumanPrepared {
   const p = context.params;
   AutoMovieMotionHumanEntry.planted(context);
-  AutoMovieMotionHumanRefusal.Bound.least("turns.length", p.turns.length, 1);
+  HumanMotionBound.least("turns.length", p.turns.length, 1);
   const finish = p.release === true ? "release" : `turn${p.turns.length}`;
   const pivot = p.pivot;
   const step: AutoMovieHumanSide = pivot === "left" ? "right" : "left";
   const contact = (time: number, name: string) => ({
     name,
-    length: AutoMovieMotionHumanRefusal.Bound.above(`${name}.seconds`, time, 0, "s"),
+    length: HumanMotionBound.above(`${name}.seconds`, time, 0, "s"),
     fixed: true,
   });
   let previous = p.windup.posture.yaw;
@@ -51,7 +52,7 @@ export function prepareHammerTurn(
         return increment <= 0 || increment >= 180;
       })
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `turns[${index}]`, value: angles,
         reason: "the three successive keys must describe one whole turn in the same direction",
         fix: "use a 360-degree change in unwrapped yaw, with every key advancing less than half a turn",
@@ -142,7 +143,7 @@ function prepareHammerCustody(
     { phases, prop, sides: [lead], time: "release", aim: { type: "inherit" } },
   );
   const speed = AutoMovieEngineVector3.length(throwPart.launches[0]!.velocity);
-  AutoMovieMotionHumanRefusal.Bound.above("release.speed", speed, 0, "m/s");
+  HumanMotionBound.above("release.speed", speed, 0, "m/s");
   return [second, throwPart, AutoMovieMotionHumanHand.shape(context, {
     phases, side: lead, shape: "flat", start: "release",
   })];

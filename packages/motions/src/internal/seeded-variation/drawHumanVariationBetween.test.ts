@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { drawHumanVariationBetween } from "./drawHumanVariationBetween";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("drawHumanVariationBetween", () => {
   const props: IAutoMovieMotionHumanVariation.IBetween = {
@@ -53,7 +53,7 @@ describe("drawHumanVariationBetween", () => {
     await assert.rejects(
       draw("a", { ...props, maximum: 1 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "maximum",
     );
   });

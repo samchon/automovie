@@ -6,8 +6,8 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseBracePalms } from "./prepareBaseBracePalms";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseBracePalms", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -57,7 +57,7 @@ describe("prepareBaseBracePalms", () => {
     assert.throws(
       () => prepareBaseBracePalms(ctx, phases, "end", distinctPads, 2.0, null),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "time",
+        isHumanMotionAbort(err) && err.axis === "time",
     );
 
     assert.throws(
@@ -74,7 +74,7 @@ describe("prepareBaseBracePalms", () => {
           null,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "palms",
+        isHumanMotionAbort(err) && err.axis === "palms",
     );
 
     assert.throws(
@@ -87,7 +87,7 @@ describe("prepareBaseBracePalms", () => {
           ramp: { in: 0.2, out: 0.2 },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "palms",
+        isHumanMotionAbort(err) && err.axis === "palms",
     );
   });
 });

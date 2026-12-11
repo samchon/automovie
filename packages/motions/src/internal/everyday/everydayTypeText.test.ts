@@ -18,8 +18,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayTypeText } from "./everydayTypeText";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydayTypeText", () => {
   test("presses each key after the 0.3 s lead, moves only the later key by a pause and refuses a trailing pause", async () => {
@@ -70,8 +70,8 @@ describe("everydayTypeText", () => {
     assert.ok(nclose(paused.events[0]!.time, straight.events[0]!.time));
     assert.ok(nclose(paused.events[1]!.time - straight.events[1]!.time, 0.25));
     assert.ok(nclose(paused.end - straight.end, 0.25));
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         everydayTypeText({
           ...context,

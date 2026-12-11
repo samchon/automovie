@@ -15,7 +15,6 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
@@ -23,6 +22,7 @@ import type { IEnteredStation } from "./prepare-monkey-traverse-entry/IEnteredSt
 import type { IMonkeyTraverseEntry } from "./prepare-monkey-traverse-entry/IMonkeyTraverseEntry";
 import type { ILine } from "./rope-line/ILine";
 import { refusal } from "./rope-line/refusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the four stationary contacts that are still borne at the prior action's end. */
 export function prepareMonkeyTraverseEntry(
@@ -35,7 +35,7 @@ export function prepareMonkeyTraverseEntry(
   if (from === undefined || entry.pose.root === null || from.motion.ends?.kind !== "hanging")
     return refuse("base", "a placed hanging action must supply the opening supports");
   if (entry.time !== from.offset + from.motion.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "cut",
       axis: "cut",
       value: from.share,
@@ -107,7 +107,7 @@ export function prepareMonkeyTraverseEntry(
   }
 
   function refuse(value: string, reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value,

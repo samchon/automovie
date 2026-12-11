@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Loads carried at the sides with the arms hanging, performed over a walk
@@ -40,7 +40,7 @@ export function carryHang(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
   const duration: number = p.duration ?? SECONDS;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+  HumanMotionBound.above("duration", duration, 0, "s");
   // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
   const settle: number = Math.min(SETTLE, duration / 2);
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> =

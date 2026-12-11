@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { SIDES } from "../../reference-frames/SIDES";
 import type { IAnchor as IPrepareStepLocomotionTurnAnchor } from "./IAnchor";
 import { admitStepMovingOpening } from "./admitStepMovingOpening";
 import { fail as prepareStepLocomotionTurnFail } from "./fail";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Verify the existing stride continuation against the displayed cut pose. */
 export function prepare(
@@ -37,7 +37,7 @@ export function prepare(
     AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(first, entry.posture.root)),
     velocity,
   ) <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "entry",
       value: "moving",

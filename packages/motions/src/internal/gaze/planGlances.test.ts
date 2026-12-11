@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planGlances } from "./planGlances";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Turn = IAutoMovieMotionHumanConversation.ITurn;
 const random = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("plan-glances"));
@@ -32,6 +32,6 @@ test("keeps each turn's glances within it, in order", () => {
 test("refuses a reused anchor before planning", () => {
   assert.throws(
     () => planGlances(props([{ ...opening, anchor: "reply" }, reply])),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "turns.anchor",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "turns.anchor",
   );
 });

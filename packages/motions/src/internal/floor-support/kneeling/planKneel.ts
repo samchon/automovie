@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
@@ -50,6 +49,8 @@ import { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelPhases } from "./prepareKneelPhases";
 import { prepareKneelWrite } from "./prepareKneelWrite";
 import { solveKneelKeys } from "./solveKneelKeys";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a kneel.
@@ -72,7 +73,7 @@ export function planKneel(
   );
   const hold: number = context.params.hold ?? 1.5;
   const rise: boolean = context.params.rise ?? true;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     context.params.manner,
@@ -140,9 +141,10 @@ export function planKneel(
     context.offset,
     { end: display.end, events: display.events() },
     context.time,
+    context.notice,
   );
   if (window !== null && window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "balance.by",
       value: window.by,

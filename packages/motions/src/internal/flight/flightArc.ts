@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
@@ -17,6 +16,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { LAND_TOLERANCE } from "./LAND_TOLERANCE";
 import { prepareArcRotation } from "./prepareArcRotation";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The body's ballistic arc from `start` to `end`: the root moves as the
@@ -35,7 +35,7 @@ export function flightArc<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: end,
@@ -44,7 +44,7 @@ export function flightArc<Instant extends string>(
     });
   const g: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
   if (g < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "gravity",
       value: g,
@@ -79,7 +79,7 @@ export function flightArc<Instant extends string>(
     })(end).position.y;
     const reached: number = flying.y + (v.y - halfGravity * span) * span;
     if (Math.abs(reached - height) > LAND_TOLERANCE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "land",
         value: reached,

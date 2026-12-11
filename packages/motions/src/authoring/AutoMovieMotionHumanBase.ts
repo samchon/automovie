@@ -250,7 +250,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases and optional entry requirements and releases.
    * @returns The base, as data.
-   * @throws {AutoMovieMotionHumanRefusal} If `standing` is required and the
+   * @throws {Error} If `standing` is required and the
    *   entry has no carrier and is not standing.
    */
   export function entered(
@@ -269,7 +269,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The seated entry and its support readers.
    * @param props The required duration and the caller's refusal detail.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an inadmissible support.
+   * @throws {Error} `base` for an inadmissible support.
    */
   export function requireStationarySeatAndFeet(
     context: IAutoMovieMotionHumanActionContext,
@@ -293,7 +293,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants, seat, back and legs.
    * @returns The seating transition part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonstanding
+   * @throws {Error} `base` on `base` for a nonstanding
    *   entry or on `seat` outside 20 degrees of the seat heading. `affordance`
    *   on `back` when leaning without a backrest. `reach` on `seat` for a
    *   seat too low or too far. `parameter` for infeasible event or hold times.
@@ -360,7 +360,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants, push and facing.
    * @returns The standing transition part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonseated
+   * @throws {Error} `base` on `base` for a nonseated
    *   entry or a high seat with a foot off the floor. `affordance` on `seat`
    *   for a moving support, or on `push` for missing armrests or `"none"`.
    *   `parameter` on `to` for a turn, or on `at` unless
@@ -418,7 +418,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants, knees, lead, hands, palm and knee site.
    * @returns A kneeling or standing base with its contacts and events.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered landings
+   * @throws {Error} `parameter` for unordered landings
    *   or a missing approach or hold, `reach` for an infeasible site, `base`
    *   for an incompatible entry or lost support, and `affordance` for an
    *   unavailable floor face or a kneeling entry that cannot join the fitted rise.
@@ -441,7 +441,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's standing entry.
    * @param props The knee supports, manner, hold and optional rise.
    * @returns The prepared clock, base and composition cues.
-   * @throws {AutoMovieMotionHumanRefusal} For an inadmissible posture or hold.
+   * @throws {Error} For an inadmissible posture or hold.
    */
   export function prepareKneelTransition(
     context: IAutoMovieMotionHumanActionContext,
@@ -460,7 +460,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The knees and the manner.
    * @returns The descent seconds and the leading and trailing contact shares.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for an inadmissible manner.
+   * @throws {Error} `parameter` for an inadmissible manner.
    */
   export function measureKneel(
     context: IAutoMovieMotionHumanActionContext,
@@ -480,7 +480,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants, distance and side.
    * @returns The seated shift part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for a nonseated
+   * @throws {Error} `base` on `base` for a nonseated
    *   entry or a high seat with a foot off the floor. `affordance` on `seat`
    *   for a moving support. `reach` on `seat` outside named seat material.
    *   `parameter` on `by` beyond 0.35 thigh lengths, or on `at` unless
@@ -508,7 +508,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The distance along the seat.
    * @returns The slide's seconds and its seat events' shares.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `by` beyond 0.35 thigh
+   * @throws {Error} `parameter` on `by` beyond 0.35 thigh
    *   lengths.
    */
   export function measureScoot(
@@ -534,7 +534,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, set instant, kind of brace and optional pads.
    * @param anticipation The force source and optional balance correction.
    * @returns The stance with foot plants, any palm bearings and the `set` event.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on an entry other than standing
+   * @throws {Error} `base` on an entry other than standing
    *   or an unsupported stance, `parameter` for an invalid set instant or
    *   a shared pad, `affordance` for an unavailable hand or pad, and `reach`
    *   when a displayed palm cannot bear within its pad.
@@ -562,7 +562,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, instants, goal, hand, strategy and brace.
    * @returns The lowering and return with both feet bearing and the `deepest`
    *   and `upright` events on the action clock.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry,
+   * @throws {Error} `base` for a nonstanding entry,
    *   `parameter` for unordered times or a brace by the reaching hand, or
    *   `reach` when the bend planner cannot place the palm at the goal.
    */
@@ -580,7 +580,7 @@ export namespace AutoMovieMotionHumanBase {
    * reaches the authored depth at `times.deepest` and returns at `times.end`.
    * The `deepest` and `upright` events use action seconds.
    *
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or
+   * @throws {Error} `base` for a nonstanding or
    *   unplanted entry, `affordance` for moving supports, `parameter` for
    *   invalid instants or depth, or `reach` when the knees cannot take it.
    */
@@ -611,7 +611,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, window, footfalls, sink, weight, lift and support.
    * @returns Root and leg tracks, foot contacts and the landing events.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `steps[i].target`) for a
+   * @throws {Error} `reach` (axis `steps[i].target`) for a
    *   footfall beyond the leg's reach. `base` when either entry foot is
    *   unplanted. `parameter` for an invalid window, lift, sink or weight
    *   key, footfall order, or two overlapping swings.
@@ -643,7 +643,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, route, window and landing.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `end`) for an empty
+   * @throws {Error} `parameter` (axis `end`) for an empty
    *   or reversed window; `parameter` (axis `route`) for fewer
    *   than two points: give at least two; `parameter` (axis `land`) for a
    *   landing whose end lies off standing height: end the route at it.
@@ -671,7 +671,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, instants and partner.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   * @throws {Error} `participant` (axis `partner`) for an
    *   absent partner; `base` for an incompatible entry or lap height;
    *   `parameter` for a named instant off the fitted clock.
    */
@@ -689,7 +689,7 @@ export namespace AutoMovieMotionHumanBase {
    * holds the entry joint angles and closes along the receiver's outward
    * normal. From `end` the root follows the bone under the receiving region.
    *
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonlying entry,
+   * @throws {Error} `base` for a nonlying entry,
    *   `participant` for an unavailable partner, `parameter` for an invalid
    *   window or gap, or `reach` when the slide requires a height change.
    */
@@ -739,7 +739,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases and the stance's sway, side and support.
    * @returns The base, as data.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above; `parameter` on
+   * @throws {Error} `base`, as above; `parameter` on
    *   `sway` when it is negative.
    */
   export function stand(
@@ -801,7 +801,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base, as data.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @throws {Error} `base`, as above.
    */
   export function seat(
     context: IAutoMovieMotionHumanActionContext,
@@ -834,7 +834,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base, as data.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @throws {Error} `base`, as above.
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext,
@@ -868,7 +868,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The act's phases.
    * @returns The base, as data.
-   * @throws {AutoMovieMotionHumanRefusal} `base`, as above.
+   * @throws {Error} `base`, as above.
    */
   export function lie(
     context: IAutoMovieMotionHumanActionContext,
@@ -936,7 +936,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the site, the posture on it, the lean and attitude
    *   shares, the averaging and the foot sites.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` or `parameter`, as
+   * @throws {Error} `participant` or `parameter`, as
    *   above.
    * @throws {Error} When the context's scope has no such entity or site.
    */
@@ -1003,7 +1003,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The phases, the target posture and its frame, the via points
    *   and the window.
    * @returns The base, as data, lasting the phases' duration.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @throws {Error} `parameter`, as above.
    */
   export function settle(
     context: IAutoMovieMotionHumanActionContext,
@@ -1084,7 +1084,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the stances and whether the frame is braced.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `reach`, as above.
+   * @throws {Error} `parameter` or `reach`, as above.
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext,
@@ -1107,7 +1107,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's entry pose and staged prop readers.
    * @param route The bar, signed travel, manner and optional hanging entry.
    * @returns The prepared clock and base for an authored action.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, cut,
+   * @throws {Error} For an incompatible entry, cut,
    *   insufficient or unsupported bar span, or unreachable support.
    */
   export function prepareRopeTraverse(
@@ -1214,7 +1214,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The route, the phases and the window.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   * @throws {Error} `base` or `parameter`, as above.
    */
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1267,7 +1267,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the start and the route.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` or `base`, as above.
+   * @throws {Error} `parameter` or `base`, as above.
    */
   export function lieDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1301,7 +1301,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence, including its entry posture and supports.
    * @param props The receiving prop, posture route and named phase instants.
    * @returns The base, ending lying or seated.
-   * @throws {AutoMovieMotionHumanRefusal} `base` if descent lacks the named
+   * @throws {Error} `base` if descent lacks the named
    *   edge bearing or the rise lacks the named lying surface. `affordance`
    *   on `edge` or `surface` when the matching site is missing or the receiving face is
    *   undefined or tilted. Name a matching seat or dimensioned level face.
@@ -1336,7 +1336,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence and the entry on two planted feet.
    * @param props The act's phases, arrival instants and turn direction.
    * @returns The base, ending standing when the turn and rise finish.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `risen` for stages
+   * @throws {Error} `parameter` on `risen` for stages
    *   that do not advance. Name four distinct instants in order. `base` on
    *   `base` if either foot is unplanted. Start standing on both feet.
    */
@@ -1360,7 +1360,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence and its lying entry posture.
    * @param props The rolling side, counted or placed destination and manner.
    * @returns The phases, lying base and roll part for `Authoring.prepare`.
-   * @throws {AutoMovieMotionHumanRefusal} `base` if the body starts off the
+   * @throws {Error} `base` if the body starts off the
    *   lying base, `parameter` for an invalid count or destination variant,
    *   or `reach` if the point lies too near on the chosen side.
    */
@@ -1397,7 +1397,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence with its entry posture and prepared body.
    * @param props The crawl kind, cycle count, manner and optional balance.
    * @returns The crawl, lasting its own clock, with the base it ends on.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` for an entry outside
+   * @throws {Error} `base` on `base` for an entry outside
    *   standing, kneeling and crouched. Start on one of those bases. `parameter`
    *   on `count` if it rounds below one. Give at least one cycle. The inchworm
    *   also refuses a stance the body cannot bear on. Use a body that can fit
@@ -1449,7 +1449,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence with its body and entry posture.
    * @param props The travel, posture choices and act's named instants.
    * @returns The composed base from entry through arrival.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `height` outside the
+   * @throws {Error} `parameter` on `height` outside the
    *   body's limits. Use the reported range. `parameter` on `backbend` when the
    *   spine cannot reach the arch. Leave the backbend off. `parameter` on
    *   `arrived` for overlapping stages. Order the instants.
@@ -1471,7 +1471,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The entry-local displacement and posture options.
    * @param timing The settle and stride durations.
    * @returns The phases and base through arrival.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link crabWalk} refuses.
+   * @throws {Error} As {@link crabWalk} refuses.
    */
   export function prepareCrabWalk(
     context: IAutoMovieMotionHumanActionContext,
@@ -1491,7 +1491,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param context The occurrence's displayed entry.
    * @returns The route's starting posture.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link getUp} refuses its entry.
+   * @throws {Error} As {@link getUp} refuses its entry.
    */
   export function floorRiseEntry(
     context: IAutoMovieMotionHumanActionContext,
@@ -1543,7 +1543,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the start, the route and the leading foot.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` or `parameter`, as above.
+   * @throws {Error} `base` or `parameter`, as above.
    */
   export function getUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -1574,7 +1574,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The standing occurrence beside the door.
    * @param props The seat and the door's opening.
    * @returns The entry's clock and its base part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `aperture` for an opening
+   * @throws {Error} `reach` on `aperture` for an opening
    *   narrower than the chest, or so low that the crown stays above its top
    *   with the bowing joints flexed to the end of their range; each reports
    *   the size it needs.
@@ -1609,7 +1609,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The seated occurrence on the support.
    * @param props The support, the seconds and the seat, feet and hands.
    * @returns The ride's clock and its base part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` at zero or
+   * @throws {Error} `parameter` on `duration` at zero or
    *   below, or below the 0.6 s acquisition with `placeFeet`; `base` on
    *   `base` for an entry that is not seated (sit on the support first);
    *   `affordance` on `rising` when a foot rests on no stirrup, or on `seat`
@@ -1679,7 +1679,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, contacts, postures and balance.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `contacts` when an
+   * @throws {Error} `parameter` on `contacts` when an
    *   interval has no support, on `contacts[i].end` for a reversed or empty window,
    *   or on `keys[i].time` for a repeated or out-of-order key. `reach` on
    *   `contacts[i].target` when the contacts cannot be fit together. `base` on
@@ -1716,7 +1716,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the instants and the posture reached.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` when not entered
+   * @throws {Error} `base` on `base` when not entered
    *   standing: stand first; `parameter` on `palms` when the instants do not
    *   increase: order them; `affordance` for a prone descent or a support other
    *   than level ground.
@@ -1741,7 +1741,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, axis, turns, window, shape and ground.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for invalid turns or
+   * @throws {Error} `parameter` for invalid turns or
    *   times, `base` for a nonlying entry, `reach` for an absent pivot, or
    *   `affordance` for another axis, a different shape or an inclined plane.
    */
@@ -1779,7 +1779,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, part, window, velocity and friction.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` when the entry lacks the
+   * @throws {Error} `base` when the entry lacks the
    *   requested ground bearing; `parameter` for nonpositive friction,
    *   out-of-plane velocity, or a window shorter than the friction stop.
    *   A prepared approach must reach the declared part without passing through
@@ -1801,7 +1801,7 @@ export namespace AutoMovieMotionHumanBase {
    * starts, and its foot releases during the return. Turns lean inward by
    * the motorcycle balance law applied to the lateral acceleration.
    *
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or
+   * @throws {Error} `base` for a nonstanding or
    *   unplanted entry, `affordance` for a missing runner site, `reach` for
    *   an infeasible crouch, or `parameter` for an invalid path or clock.
    */
@@ -1836,7 +1836,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, the push, the catch and the spin.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a supported entry or a
+   * @throws {Error} `base` for a supported entry or a
    *   preceding independent track. `affordance` for a push, a spinning or
    *   immersed catch, or a catch without an admissible stationary handhold.
    *   `reach` when the palm misses the site. `parameter` for an empty clock,
@@ -1856,7 +1856,7 @@ export namespace AutoMovieMotionHumanBase {
    * They reverse on the backward half. Establish any named chain grips before
    * the pump. The seat continues to carry the rider after pumping.
    *
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonseated entry,
+   * @throws {Error} `base` for a nonseated entry,
    *   `participant` for a missing swing cycle, `reach` for an absent entry
    *   grip, or `parameter` for an invalid lean or window.
    */
@@ -1889,7 +1889,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, grips, amplitude, window, release and shapes.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an unsupported entry,
+   * @throws {Error} `base` for an unsupported entry,
    *   `parameter` for invalid amplitude or times, `reach` for an absent
    *   hinge, or `affordance` for changing shape or a giant.
    */
@@ -1921,7 +1921,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The athlete's displayed entry on the bar.
    * @param props The stationary holds and amplitude in degrees.
    * @returns The measured period and the placement stage.
-   * @throws {AutoMovieMotionHumanRefusal} As the swing's grip preparation refuses.
+   * @throws {Error} As the swing's grip preparation refuses.
    */
   export function prepareSwing(
     context: IAutoMovieMotionHumanActionContext,
@@ -1975,7 +1975,7 @@ export namespace AutoMovieMotionHumanBase {
    * carried at the bar's film second, including a hold before or after the
    * authored changes of station.
    *
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` for an unsupported
+   * @throws {Error} `affordance` for an unsupported
    *   course, `reach` for an unreachable hold, or `parameter` for an invalid
    *   window or one shorter than the fitted course.
    */
@@ -2008,7 +2008,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * @param props The anchor's frame at film second zero and its world velocity.
    * @returns A pure reader of the prop's frame at a film second.
-   * @throws {AutoMovieMotionHumanRefusal} For a nonfinite frame or a non-horizontal velocity.
+   * @throws {Error} For a nonfinite frame or a non-horizontal velocity.
    */
   export function ropeTranslation(
     props: IAutoMovieMotionHumanBase.IRopeTranslation,
@@ -2045,7 +2045,7 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The phases, stroke, path, cycles, water and window.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `water` when no water lies
+   * @throws {Error} `base` on `water` when no water lies
    *   under the body: give its height; `parameter` on `to` shorter than the swim,
    *   with the earliest second: end it later; `parameter` on butterfly's
    *   effective `tempo` outside [1, 1].

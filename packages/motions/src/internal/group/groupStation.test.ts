@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanFormation } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { groupStation } from "./groupStation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Two members; a refused station reads no anatomy. */
 function ensemble(formation?: IAutoMovieMotionHumanFormation, id: string = "file"): IAutoMovieMotionHumanEnsemble.IEnsemble {
@@ -42,7 +42,7 @@ const ONE_SLOT: IAutoMovieMotionHumanFormation = {
 };
 
 const refusedOn = (kind: string, axis: string) => (error: unknown): boolean =>
-  error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+  isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
 
 describe("groupStation", () => {
   test("refuses a member with no formation given or created", () => {

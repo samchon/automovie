@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a force whose window leaves the motion or that acts on the performer.
@@ -17,7 +17,7 @@ export function admitHumanForces(
   part.forces.forEach(
     (force: IAutoMovieMotionHumanForceSustainedInput, j: number): void => {
       if (force.start < 0 || force.start > force.end || force.end > end)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${name}.forces[${j}]`,
           value: { from: force.start, to: force.end },
@@ -26,7 +26,7 @@ export function admitHumanForces(
           fix: "give the force a window within the motion, its end at or after its start",
         });
       if (force.subject === subject)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${name}.forces[${j}].subject`,
           value: force.subject,

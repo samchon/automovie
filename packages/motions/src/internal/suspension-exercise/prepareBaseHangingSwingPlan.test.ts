@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseHangingSwingPlan } from "./prepareBaseHangingSwingPlan";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function refused(run: () => unknown, axis: string): boolean {
   try {
     run();
   } catch (error) {
-    return error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+    return isHumanMotionAbort(error) && error.axis === axis;
   }
   return false;
 }

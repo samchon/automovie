@@ -2,9 +2,9 @@ import type { IAutoMovieMotionClock } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "./motionClock";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A one-second clock naming the given instants, one each tenth of a second. */
 function clock(...names: string[]): IAutoMovieMotionClock {
@@ -17,7 +17,7 @@ function clock(...names: string[]): IAutoMovieMotionClock {
 /** Whether a call refuses the added name on the given axis. */
 function refuses(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis;
 }

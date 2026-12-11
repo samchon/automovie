@@ -4,8 +4,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { repeatHumanPhases } from "./repeatHumanPhases";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 let context: IAutoMovieMotionHumanActionContext;
 beforeAll(async (): Promise<void> => {
@@ -101,11 +101,11 @@ test("refuses a count that is not whole and a negative hold", () => {
   assert.throws(
     (): unknown => repeatHumanPhases(context, { ...spec, count: 1.5 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "count",
+      isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "count",
   );
   assert.throws(
     (): unknown => repeatHumanPhases(context, { ...spec, count: 1, hold: -0.5 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "hold",
+      isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "hold",
   );
 });

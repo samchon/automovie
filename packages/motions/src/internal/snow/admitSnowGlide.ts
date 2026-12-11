@@ -3,8 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../reference-frames/SIDES";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit the selected alpine edge transfer before planning the
@@ -21,7 +22,7 @@ export function admitSnowGlide(
   duration: number,
   transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer,
 ): void {
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "edgeTransfer.at",
     transfer.time,
     0,
@@ -29,7 +30,7 @@ export function admitSnowGlide(
     "s",
     "both",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "edgeTransfer.counter",
     transfer.counter,
     0,
@@ -40,7 +41,7 @@ export function admitSnowGlide(
     ["first", transfer.first],
     ["next", transfer.next],
   ] as const) {
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       `edgeTransfer.${name}.degrees`,
       edge.degrees,
       -45,
@@ -49,21 +50,21 @@ export function admitSnowGlide(
     );
     for (const side of SIDES) {
       const pivot: IAutoMovieVector3 = edge.pivots[side];
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         `edgeTransfer.${name}.pivots.${side}.x`,
         pivot.x,
         -1,
         1,
         "m",
       );
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         `edgeTransfer.${name}.pivots.${side}.y`,
         pivot.y,
         -1,
         1,
         "m",
       );
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         `edgeTransfer.${name}.pivots.${side}.z`,
         pivot.z,
         -1,
@@ -73,7 +74,7 @@ export function admitSnowGlide(
     }
   }
   if (transfer.first.degrees * transfer.next.degrees >= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "edgeTransfer.next.degrees",
       value: transfer.next.degrees,

@@ -6,8 +6,8 @@ import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanStageProp } from "./HumanStageProp";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("HumanStageProp", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -70,7 +70,7 @@ describe("HumanStageProp", () => {
           ),
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "duration",
+        isHumanMotionAbort(err) && err.axis === "duration",
     );
 
     assert.throws(
@@ -87,7 +87,7 @@ describe("HumanStageProp", () => {
           ),
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "support",
+        isHumanMotionAbort(err) && err.axis === "support",
     );
 
     assert.throws(
@@ -107,7 +107,7 @@ describe("HumanStageProp", () => {
           ),
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "support",
+        isHumanMotionAbort(err) && err.axis === "support",
     );
   });
 });

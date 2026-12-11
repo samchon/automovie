@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { checkHumanVoiceStrum } from "./checkHumanVoiceStrum";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 function refusal(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  return (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis;
 }
 
 test("passes the last crossing on with the envelope that encloses the crossings", () => {

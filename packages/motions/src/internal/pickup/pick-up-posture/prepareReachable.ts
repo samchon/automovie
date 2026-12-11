@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the check that refuses a wrist goal beyond the straight arm's reach
@@ -37,7 +37,7 @@ export function prepareReachable(
         AutoMovieEngineVector3.subtract(wrist, from),
       );
       if (distance > limit + 1e-6)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "prop",
           value: distance,

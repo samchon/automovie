@@ -149,11 +149,9 @@ export function* grappleCases(
         ],
       });
     }
-    for (const [label, scene] of STAGE_SCENES) {
+    for (const { label, scene } of STAGE_SCENES) {
       const name: string = `grapple-stage-${label}${suffix}`;
-      const composition: IAutoMovieComposition = AutoMovieMotionHumanChain.together<
-        [IAutoMovieMotionHumanGrapple.IParams, IAutoMovieMotionHumanGrapple.IParams]
-      >([
+      const composition: IAutoMovieComposition = AutoMovieMotionHumanChain.together<readonly IAutoMovieMotionHumanGrapple.IParams[]>([
         {
           chain: AutoMovieMotionHumanChain.subject("a"),
           playing: {
@@ -216,13 +214,19 @@ export function* grappleCases(
 /*
  * The record of `IGrappleCasesWorst`'s site.
  */
-type IGrappleCasesWorst = { value: number; where: string };
+interface IGrappleCasesWorst {
+  value: number;
+  where: string;
+}
+
+interface IGrappleStageCase {
+  readonly label: string;
+  readonly scene: IAutoMovieMotionHumanGrapple.IRehearsedScene;
+}
 
 /** Stage beats displaying each stock result at independent actor marks. */
-const STAGE_SCENES: readonly (
-  readonly [string, IAutoMovieMotionHumanGrapple.IRehearsedScene]
-)[] = [
-  ["back", { kind: "seoiNage", outcome: "complete" }],
-  ["side", { kind: "singleLeg", outcome: "complete" }],
-  ["denied", { kind: "singleLeg", outcome: "denied" }],
+const STAGE_SCENES: readonly IGrappleStageCase[] = [
+  { label: "back", scene: { kind: "seoiNage", outcome: "complete" } },
+  { label: "side", scene: { kind: "singleLeg", outcome: "complete" } },
+  { label: "denied", scene: { kind: "singleLeg", outcome: "denied" } },
 ];

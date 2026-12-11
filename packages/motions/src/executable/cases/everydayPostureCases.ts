@@ -133,12 +133,7 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
     { at: { x: 0, y: 0, z: 0.405 }, yaw: 180, fixed: true },
   );
   const measured = FamilyCaseKit.attempt(out, name, () => {
-    let entry: {
-      standOff: ReturnType<typeof AutoMovieMotionHumanStep.measureOver>["standOff"];
-      at: IAutoMovieVector3;
-      distance: number;
-      obstacle: ReturnType<ReturnType<typeof prepareHumanObstacle>>;
-    } | undefined;
+    let entry: IStepOverCasePlacement | undefined;
     FamilyCaseKit.perform(
       "everyday",
       [{ subject: "a", body }],
@@ -198,4 +193,12 @@ function step(c: everydayCaseKit.IContext, out: IMotionCaptureCase[]): void {
       ...everydayVerdicts.standard(performance, "a", body),
     ],
   });
+}
+
+/** The reachable stance and authored obstacle of the step-over case. */
+interface IStepOverCasePlacement {
+  standOff: ReturnType<typeof AutoMovieMotionHumanStep.measureOver>["standOff"];
+  at: IAutoMovieVector3;
+  distance: number;
+  obstacle: ReturnType<ReturnType<typeof prepareHumanObstacle>>;
 }

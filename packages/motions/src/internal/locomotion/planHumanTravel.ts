@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
 import { planHumanTravelPassing as passing } from "./planHumanTravelPassing";
 import { prepareHumanTravelArrived as prepareArrived } from "./prepareHumanTravelArrived";
 import { prepareHumanTravelPosture as prepareTravelPosture } from "./prepareHumanTravelPosture";
 import { prepareStand } from "./prepareStand";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A travel's plan: the entry held, the route's walks and a quiet stand from the
@@ -28,7 +28,7 @@ export function planHumanTravel<Instant extends string>(
   const walked: IHumanPlan = prepareRouted(context, props)(start);
   const seconds: number = walked.end;
   if (end - start < seconds - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "from",
       value: props.start,

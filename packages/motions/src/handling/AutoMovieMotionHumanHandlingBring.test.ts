@@ -15,13 +15,13 @@ import type {
 
 import {
   AutoMovieMotionHumanHandling,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { HeldToolPlan } from "../internal/test/motions/handling/HeldToolPlan";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanHandling.bring", () => {
   const { IDENTITY, ZERO, heldEntry, prepareToolPoint } = HeldToolPlan;
@@ -127,7 +127,7 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
       [params(0.05, -1), "hold"],
     ] as const)
       assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(bring))?.axis,
+        captureRefusal(isHumanMotionAbort, () => prepare(bring))?.axis,
         axis,
       );
   });

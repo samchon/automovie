@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const G: number = AutoMovieEngineGravity.STANDARD;
 const TAKEOFF: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -30,9 +30,9 @@ test("reaches a higher landing on the way down", () => {
 
 test("refuses an asked apex at or below the landing's climb", () => {
   const solve = prepareJumpFlightSolve(TAKEOFF, 0.3, 0.9, 0.3);
-  assert.throws(() => solve({ x: 0, y: 1.3, z: 0.5 }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => solve({ x: 0, y: 1.3, z: 0.5 }), isHumanMotionAbort);
   assert.doesNotThrow(() => solve({ x: 0, y: 1.29, z: 0.5 }));
-  assert.throws(() => prepareJumpFlightSolve(TAKEOFF, 0, 0.9, 0)({ x: 0, y: 1, z: 1 }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => prepareJumpFlightSolve(TAKEOFF, 0, 0.9, 0)({ x: 0, y: 1, z: 1 }), isHumanMotionAbort);
 });
 
 test("defaults the apex to rise with the jump's length and its climb", () => {

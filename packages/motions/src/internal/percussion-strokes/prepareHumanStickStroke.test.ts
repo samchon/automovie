@@ -15,10 +15,10 @@ import { prepareHumanStickStroke } from "./prepareHumanStickStroke";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
@@ -99,7 +99,7 @@ test("refuses a non-positive height, the free hand, a tilted head and a portable
   const axis =
     (name: string) =>
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === name;
+      isHumanMotionAbort(error) && error.axis === name;
   assert.throws(() => stroke(context, "right", fixedHeight(0)), axis("height"));
   assert.throws(() => stroke(context, "left"), axis("stick"));
   const tilted = await stage({ tilt: 30 });

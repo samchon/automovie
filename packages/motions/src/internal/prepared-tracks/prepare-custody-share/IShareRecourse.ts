@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IShareBinding } from "./IShareBinding";
 import type { IShareHands } from "./IShareHands";
+import type { HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export interface IShareRecourse {
   context: IAutoMovieMotionHumanActionContext;
@@ -18,5 +18,5 @@ export interface IShareRecourse {
   prepareKeys: (
     at: (t: number) => IAutoMovieMotionHumanPosture,
   ) => IShareHands["at"];
-  error: AutoMovieMotionHumanRefusal;
+  error: HumanMotionAbort;
 }

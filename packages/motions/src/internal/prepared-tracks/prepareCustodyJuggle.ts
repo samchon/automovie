@@ -25,7 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -46,6 +45,7 @@ import type { IBeat } from "./prepare-custody-juggle/IBeat";
 import type { IHand } from "./prepare-custody-juggle/IHand";
 import { refuse } from "./prepare-custody-juggle/refuse";
 import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(
@@ -276,7 +276,7 @@ export function prepareCustodyJuggle<Instant extends string>(
       entry.holds[side] !== name &&
       (holder?.subject !== context.subject || holder.side !== side)
     ))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance", axis: `props[${index}]`, value: name,
         reason: `${name} must be a portable sphere staged in the ${side} hand`,
         fix: "give the throwing hand a sphere for this first-release slot",

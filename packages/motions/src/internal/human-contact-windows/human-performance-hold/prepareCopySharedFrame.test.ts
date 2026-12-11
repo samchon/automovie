@@ -5,9 +5,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareCopySharedFrame", () => {
   test("isolates both records returned by a re-used rigid-frame reader", () => {
@@ -38,7 +38,7 @@ describe("prepareCopySharedFrame", () => {
     })));
 
     assert.throws(() => read(2), (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "sharedCarry.carton");
       assert.equal(error.value, "carton");

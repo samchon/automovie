@@ -16,10 +16,11 @@ import type {
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../../index";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { humanCoverMoveInCover } from "./HumanCover";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("cover travel", () => {
   /**
@@ -156,7 +157,7 @@ describe("cover travel", () => {
       try {
         run(params, sill);
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         return error.axis === axis;
       }
       return false;

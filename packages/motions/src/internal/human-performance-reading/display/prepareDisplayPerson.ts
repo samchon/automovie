@@ -10,7 +10,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
@@ -25,12 +24,13 @@ import type { Show } from "./Show";
 import type { DisplayedFrame } from "./prepare-display-person/DisplayedFrame";
 import type { IDisplayPersonReader } from "./prepare-display-person/IDisplayPersonReader";
 import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a person's requested pose, bones and hand geometry to their displayed frame. */
 export function prepareDisplayPerson(
   demand: IPersonDemand,
   show: (subject: string) => Show | undefined,
-  refuse?: (error: AutoMovieMotionHumanRefusal) => void,
+  refuse?: (error: HumanMotionAbort) => void,
 ): IDisplayPersonReader {
   const { body, subject }: IAutoMovieMotionHumanPerformer =
     demand.person.performer;
@@ -51,7 +51,7 @@ export function prepareDisplayPerson(
       return [hand];
     } catch (error) {
       if (!(error instanceof TypeError)) throw error;
-      const refusal: AutoMovieMotionHumanRefusal = new AutoMovieMotionHumanRefusal({
+      const refusal: HumanMotionAbort = createHumanMotionAbort({
         kind: "affordance",
         axis: "handSurface",
         value: { side, surface },

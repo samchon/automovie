@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperateDrive,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A hinged leaf's line: the vertical through the point the mechanism names (a
@@ -26,7 +26,7 @@ export function hinge(
       point: context.prepareAim(mechanism.hinge)(context.offset).point,
     };
   if (part?.line !== undefined) return part.line;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "kind",
     value: "hinge",

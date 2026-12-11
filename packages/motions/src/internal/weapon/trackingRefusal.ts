@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A prescribed hinge or a feint reach has no superposed strike delivery. */
-export function trackingRefusal(path: "head strike" | "feint"): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function trackingRefusal(path: "head strike" | "feint"): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis: "tracking",
     value: "corrected",

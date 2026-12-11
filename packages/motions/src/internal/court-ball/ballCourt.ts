@@ -38,9 +38,6 @@ import {
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
@@ -54,6 +51,7 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -85,7 +83,7 @@ import { prepareBallCourtHand } from "./prepareBallCourtHand";
  * @param kind The selected court phrase.
  * @returns Planted motion with named beats and, for a release, a grip window
  * and the one prop launch.
- * @throws {AutoMovieMotionHumanRefusal} When the spherical prop or required aim is unavailable.
+ * @throws {Error} When the spherical prop or required aim is unavailable.
  */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
@@ -103,7 +101,7 @@ export function ballCourt(
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
   if (prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "prop",
       value: prop,
@@ -111,7 +109,7 @@ export function ballCourt(
       fix: "name the ball the performer is holding",
     });
   if (!dribble && target === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: target,

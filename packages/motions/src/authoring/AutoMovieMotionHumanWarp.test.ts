@@ -27,7 +27,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWarp,
 } from "../index";
 import {
@@ -44,6 +43,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * An effector warp moves a hand's or a foot's authored path onto a target by
@@ -375,7 +375,7 @@ describe("warp effector", () => {
 
     // 6. Refusals.
     const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
+      captureRefusal(isHumanMotionAbort, run)?.axis === axis;
     assert.ok(refused("effector", () =>
         plan(() => raised, { effector: { type: "head" }, target: point(goal) }),
       ) &&
@@ -935,7 +935,7 @@ describe("warp root", () => {
 
     // 10. Refusals.
     const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
+      captureRefusal(isHumanMotionAbort, run)?.axis === axis;
     expect(
       "a landing not after the opening, a weight above 1 and a slow turn are refused",
       refused("time", () =>

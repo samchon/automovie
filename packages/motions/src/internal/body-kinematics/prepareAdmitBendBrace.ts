@@ -12,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { KNEE } from "./prepare-admit-bend-brace/KNEE";
 import { THIGH } from "./prepare-admit-bend-brace/THIGH";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a bend's bracing palm on its thigh at the deepest second. A point-only
@@ -71,7 +71,7 @@ export function prepareAdmitBendBrace(
       station < margin ||
       AutoMovieEngineVector3.length(femur) - station < margin
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "region",
         value: `${free}UpperLeg`,

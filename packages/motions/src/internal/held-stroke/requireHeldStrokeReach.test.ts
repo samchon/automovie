@@ -12,9 +12,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { requireHeldStrokeReach } from "./requireHeldStrokeReach";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireHeldStrokeReach", () => {
   test("accepts empty targets without evaluating arm reach, admits wrist points inside upperArm + forearm, and refuses targets whose lever-shifted wrist exceeds reach", async () => {
@@ -44,7 +44,7 @@ describe("requireHeldStrokeReach", () => {
       (): void =>
         requireHeldStrokeReach(context, "right", [insideTarget, beyondTarget], lever),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "reach" &&
         err.axis === "prop" &&
         typeof err.value === "number" &&

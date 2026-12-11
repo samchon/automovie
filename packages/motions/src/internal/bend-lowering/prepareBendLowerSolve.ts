@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBalanceSupport } from "../balance-reading/prepareHumanBalanceSupport";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
@@ -19,6 +18,7 @@ import type { BendLowerWristAt } from "./BendLowerWristAt";
 import type { IInstant as IBendLowerSolveInstant } from "./bend-lower-solve/IInstant";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Find the least inclination whose moving shoulder reaches the wrist. A
@@ -75,7 +75,7 @@ export function prepareBendLowerSolve(
     const weight: number = prepareWeightAt(window)(instant?.seconds ?? 0);
     if (window === null || weight === 0) return { strategy, lean, pitch: deg };
     if (window.by !== "hips")
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "balance.by",
         value: window.by,

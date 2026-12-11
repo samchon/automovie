@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "../action-placement";
 import {
   prepareHumanPerformanceProp,
@@ -17,6 +16,7 @@ import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefu
 import { prepareDrivenHumanObject } from "../object-articulation/prepareDrivenHumanObject";
 import { createHumanCordRestParticles } from "../object-cords/createHumanCordRestParticles";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
 export function prepareHumanSoftBoundarySeed(
@@ -27,7 +27,7 @@ export function prepareHumanSoftBoundarySeed(
 ): IHumanSoftBoundarySeedResult {
   if (span === undefined) return { seed: domain };
   if (!("lattice" in domain)) {
-    recordHumanRefusal(state, new AutoMovieMotionHumanRefusal({
+    recordHumanRefusal(state, createHumanMotionAbort({
         kind: "parameter",
         axis: "softSpan",
         value: span.id,

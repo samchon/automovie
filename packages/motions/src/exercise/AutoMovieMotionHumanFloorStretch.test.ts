@@ -6,12 +6,12 @@ import type { IAutoMovieMotionHumanFloorStretch, IAutoMovieMotionHumanPosture } 
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFloor,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStretching,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep a supine bearing across the raised-leg contract-relax window.
@@ -44,10 +44,10 @@ test("The supine contract and relaxation preserve the back support and leg owner
   assert.ok(nclose(cue("reachEnd2") - cue("relax"), props.deepen, 1e-12));
   assert.equal(plan.decisive, "reachEnd2");
   assert.ok(plan.contacts.some(({ part, start, end }) => part === "back" && start === 0 && end === 1));
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanStretching.pnfHamstring({ ...context, params: { ...props, relaxed: props.initial } }),
   )?.axis, "relaxed");
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanStretching.pnfHamstring(motionActionContext(body, props)),
   )?.kind, "base");
 });

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function affordance(id: string, kind: IAutoMovieAffordance["kind"]): IAutoMovieAffordance {
   return {
@@ -31,11 +31,11 @@ describe("lieOnSurfaceSite", () => {
       assert.throws(
         () => lieOnSurfaceSite(reader, id, kind),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "affordance" &&
           error.axis === axis &&
           error.value === id,
       );
-    assert.throws(() => lieOnSurfaceSite({ prop: {} }, "mattress", "surface"), AutoMovieMotionHumanRefusal);
+    assert.throws(() => lieOnSurfaceSite({ prop: {} }, "mattress", "surface"), isHumanMotionAbort);
   });
 });

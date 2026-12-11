@@ -1,6 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Return the later root of the toss's height at the catching plane.
@@ -14,7 +14,7 @@ export function tossFlight(
 ): number {
   const g: number = AutoMovieEngineGravity.STANDARD;
   if (vy * vy + 2 * g * fall < 0 || vy <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: partner,

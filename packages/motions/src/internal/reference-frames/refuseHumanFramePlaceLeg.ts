@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionFrameTargetPlace } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** A leg can use only the hanging place. */
 export function refuseHumanFramePlaceLeg(
   target: IAutoMovieMotionFrameTargetPlace,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis: "target.limb",
     value: "leg",

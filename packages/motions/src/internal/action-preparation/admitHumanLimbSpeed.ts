@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { closeHumanArmPaceDuration } from "../arm-trajectory/timing/closeHumanArmPaceDuration";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Square the speed to bracket its largest sampled value with nine reads and
@@ -33,7 +33,7 @@ export function admitHumanLimbSpeed(
       ) / limit;
   const span: number = curve.times[curve.times.length - 1]! - curve.times[0]!;
   if (total > 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "duration",
       value: span,

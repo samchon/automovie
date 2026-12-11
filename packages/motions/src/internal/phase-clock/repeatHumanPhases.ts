@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IRepeatedHumanPhase } from "./IRepeatedHumanPhase";
 import { prepareAuthoredHumanPhaseSequence } from "./prepareAuthoredHumanPhaseSequence";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare numbered events and advancing keys for repeated legs.
@@ -17,13 +17,13 @@ export function repeatHumanPhases<Value>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
 ): IAutoMovieMotionHumanPhases.IRepeated<Value> {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     props.count,
   );
   const hold: number | undefined = props.hold === undefined
     ? undefined
-    : AutoMovieMotionHumanRefusal.Bound.least("hold", props.hold, 0, "s");
+    : HumanMotionBound.least("hold", props.hold, 0, "s");
   const cycle: readonly IRepeatedHumanPhase<Value>[] = Array.from(
     { length: count },
     (_, index: number): IRepeatedHumanPhase<Value>[] => props.steps.map(

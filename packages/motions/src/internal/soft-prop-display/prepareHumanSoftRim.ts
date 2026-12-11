@@ -3,11 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind an opening's material vertices to the prepared soft trajectory. */
 export function prepareHumanSoftRim(
@@ -19,7 +19,7 @@ export function prepareHumanSoftRim(
     readSolvedHumanSoftProp(state, subject);
   const rim: readonly number[] | undefined = solved.rims?.get(name);
   if (rim === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "rim",
       value: name,

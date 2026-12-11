@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHelmetCapture } from "./prepare-human-reach-helmet-capture/IHelmetCapture";
 import {
   prepareHumanHelmetRemovalRoute as prepareRoute,
 } from "./prepareHumanHelmetRemovalRoute";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the two-hand capture and admit the shell's full axial lift. */
 export function prepareHumanReachHelmetCapture<Instant extends string>(
@@ -18,7 +18,7 @@ export function prepareHumanReachHelmetCapture<Instant extends string>(
   const lifted: number = props.phases.time(props.times.lifted);
   const carried: number = props.phases.time(props.times.release);
   if (capture <= 0 || lifted <= capture || carried < lifted || carried > props.phases.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: [capture, lifted, carried],

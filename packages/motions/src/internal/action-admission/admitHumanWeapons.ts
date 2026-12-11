@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a weapon named as an earlier one of the motion.
@@ -26,7 +26,7 @@ export function admitHumanWeapons(
             other.id === weapon.id,
         )
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${name}.weapons[${j}].id`,
           value: weapon.id,

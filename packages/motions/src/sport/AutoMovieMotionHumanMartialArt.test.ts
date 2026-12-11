@@ -7,10 +7,11 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMartialArt, AutoMovieMotionHumanRefusal } from "../index";
+import { AutoMovieMotionHumanMartialArt } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanMartialArt", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -97,14 +98,14 @@ describe("AutoMovieMotionHumanMartialArt", () => {
     assert.throws(
       () => play(performer, { kind: "chokuZuki", count: 0.4 }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "count",
     );
     assert.throws(
       () => play(performer, { kind: "horseStance", hold: -0.2 }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "hold",
     );

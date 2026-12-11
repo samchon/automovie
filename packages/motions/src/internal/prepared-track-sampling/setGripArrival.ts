@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
@@ -14,6 +13,7 @@ import type { IGripArrivalRates } from "./set-grip-arrival/IGripArrivalRates";
 import { gripAngleArrival } from "./set-grip-arrival/gripAngleArrival";
 import { gripArrivalRates } from "./set-grip-arrival/gripArrivalRates";
 import { replaceGripSpans } from "./set-grip-arrival/replaceGripSpans";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Match the translating site's velocity and keep the wrist's closure attitude. */
 export function setGripArrival(
@@ -49,7 +49,7 @@ export function setGripArrival(
       Math.max(0, 3 * outgoing),
     );
     if (velocity[axis] < low || velocity[axis] > high)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `arrive.velocity.${axis}`,
         value: velocity[axis],

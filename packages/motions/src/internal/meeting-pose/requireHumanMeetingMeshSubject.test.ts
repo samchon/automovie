@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionMeeting } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const MEETING: IAutoMovieMotionMeeting = {
   kind: "lift",
@@ -28,7 +28,7 @@ describe("requireHumanMeetingMeshSubject", () => {
     assert.throws(
       () => requireHumanMeetingMeshSubject(MEETING, "spotter", 2),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "roles[2]" &&
         error.value === "spotter" &&

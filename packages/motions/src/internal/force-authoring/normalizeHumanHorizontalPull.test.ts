@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("normalizeHumanHorizontalPull", () => {
   test("drops the vertical part and scales the floor part to unit length", () => {
@@ -27,7 +27,7 @@ describe("normalizeHumanHorizontalPull", () => {
       assert.throws(
         () => normalizeHumanHorizontalPull(direction),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "direction",
+          isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "direction",
       );
   });
 });

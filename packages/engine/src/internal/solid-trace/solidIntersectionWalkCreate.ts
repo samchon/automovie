@@ -49,7 +49,7 @@ export function solidIntersectionWalkCreate(
       part,
       p.s,
       p.phi,
-    );
+    ).value;
 
     /*
      * Current host-face partials at the same meeting.
@@ -58,7 +58,7 @@ export function solidIntersectionWalkCreate(
       host.faces[p.face]!,
       p.y,
       p.theta,
-    );
+    ).value;
     if (a === null || b === null)
       return recordSolidTraceFailure(
         observation,
@@ -128,7 +128,7 @@ export function solidIntersectionWalkCreate(
     part,
     x0[0],
     x0[1],
-  );
+  ).value;
 
   /*
    * Host jet used by the seed-plane tangent.
@@ -137,7 +137,7 @@ export function solidIntersectionWalkCreate(
     host.faces[face0]!,
     x0[2],
     x0[3],
-  );
+  ).value;
   if (a0 === null || b0 === null)
     return refuseGeometry("mesh", "the seed has no owned regular surface chart");
 

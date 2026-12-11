@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTravelDoorWayWay } from "./IHumanTravelDoorWayWay";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The way through a door: the named obstacle's named opening (its only one when
@@ -38,7 +38,7 @@ export function prepareHumanTravelDoorWay(
             a.id === params.aperture,
         );
   if (obstacle === undefined || opening === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: obstacle === undefined ? "through" : "aperture",
       value:

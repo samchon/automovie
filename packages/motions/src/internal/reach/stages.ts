@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import type { IHumanReachTrajectoryHold } from "../reach-placement/IHumanReachTrajectoryHold";
@@ -42,6 +41,7 @@ import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
 import { straight } from "./straight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The goal stages of an arm or a leg as one trajectory: validated in clock order,
@@ -66,7 +66,7 @@ export function stages(
   const phases: IAutoMovieMotionHumanPhases<string> = props.phases;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (props.stages.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "stages",
       value: [],
@@ -103,7 +103,7 @@ export function stages(
             (ends < next || (last && back === undefined))
           )
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.start}-${stage.end}`,
@@ -166,7 +166,7 @@ export function stages(
             (ends < next || (last && back === undefined))
           )
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.start}-${stage.end}`,
@@ -176,7 +176,7 @@ export function stages(
         const tracer: IAutoMovieMotionHumanEffector | undefined =
           stage.effector ?? effector;
         if (tracer === undefined)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `stages[${i}].effector`,
             value: "trace",
@@ -317,7 +317,7 @@ export function stages(
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "stages",
           value: `${i}: ${stage.start}${stage.end === undefined ? "" : `-${stage.end}`}`,
@@ -370,7 +370,7 @@ export function stages(
           stage.goal.effector.type !== "hand" ||
           stage.goal.freedom?.type !== "fixed"
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `stages[${i}].fixedWrist`,
             value: true,

@@ -23,7 +23,6 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
@@ -41,6 +40,7 @@ import { hingeTarget } from "./prepare-human-grip-fixed-hinge-drive-profile/hing
 import { readProp } from "./prepare-human-grip-fixed-hinge-drive-profile/readProp";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Stage a rest-to-rest swing on a fixed hinge and bind the grip to its live site.
@@ -57,7 +57,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { profile, start, held, end, back, duration }: IWindow = window;
   if (profile.type !== "minimum-jerk")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "profile.type",
       value: profile.type,
@@ -66,7 +66,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       fix: "use a minimum-jerk profile",
     });
   if (profile.from !== 0 || profile.start < held || profile.end <= profile.start || end < profile.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "profile",
       value: profile,
@@ -75,7 +75,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     });
   const { target, mechanism, effector }: IAutoMovieMotionHumanGrip.IDrive<Instant> = props;
   if (mechanism.type !== "swing" || mechanism.hinge !== undefined || effector.surface !== "grip")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "profile",
       value: mechanism.type,
@@ -83,7 +83,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       fix: "use a grip effector and a swing without an explicit hinge frame",
     });
   if (context.carrier !== undefined || (context.beneath?.length ?? 0) > 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "profile",
       value: target,
@@ -131,7 +131,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const low: number = Math.max(-180, towardMinimum);
   const high: number = Math.min(180, towardMaximum);
   if (profile.to < low || high < profile.to)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "profile.to",
       value: profile.to,

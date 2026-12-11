@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Apply the same short-step reach bound as the named dock crossing. */
 export function assertReach(side: AutoMovieHumanSide, distance: number, maximum: number): void {
   if (distance <= maximum) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "onto",
     value: distance,

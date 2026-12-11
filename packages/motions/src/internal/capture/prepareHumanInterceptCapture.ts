@@ -13,10 +13,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { FLIGHT_ANGLE } from "./FLIGHT_ANGLE";
 import { FLIGHT_POSITION } from "./FLIGHT_POSITION";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the launch and full world frame required at grip closure. */
 export function prepareHumanInterceptCapture(
@@ -39,7 +39,7 @@ export function prepareHumanInterceptCapture(
     grip?.kind !== "handle" ||
     grip.grip === "two-hand"
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -62,7 +62,7 @@ export function prepareHumanInterceptCapture(
     AutoMovieEngineVector3.distance(sphere.centre, shape.transform.position) >
       FLIGHT_POSITION
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: prop,
@@ -85,7 +85,7 @@ export function prepareHumanInterceptCapture(
     ) > FLIGHT_POSITION ||
     !matches(gripFrame)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: prop,

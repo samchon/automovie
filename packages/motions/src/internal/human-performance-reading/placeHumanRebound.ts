@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCustodyReboundBall";
 import type { IReboundContact } from "./place-human-rebound/IReboundContact";
 import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(
@@ -44,7 +44,7 @@ export function placeHumanRebound(
       : prepareHumanCustodyReboundBall(prop.body, sphere)(sphere.radius),
   )(origin, destination, to - from);
   if (velocity === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "aim.at",
       value: aim.time,

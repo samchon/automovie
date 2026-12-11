@@ -1,8 +1,8 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { CRAB_WALK_BOUNDS_HIGHEST } from "./CRAB_WALK_BOUNDS_HIGHEST";
 import { CRAB_WALK_BOUNDS_LOWEST } from "./CRAB_WALK_BOUNDS_LOWEST";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The pelvis's height over the floor.
@@ -19,7 +19,7 @@ export function prepareCrabWalkBoundsHeight(
   return (share: number): number => {
     const metres: number = share * measure.stature;
     if (metres < lowest || metres > highest)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "height",
         value: share,

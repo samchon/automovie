@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import type { PocketContext } from "./prepare-catch-glove-pocket/PocketContext";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -50,7 +50,7 @@ export function prepareCatchGlovePocket(
     worn.subject !== context.subject ||
     worn.bone !== `${side}Hand`
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "glove",
       value: subject,
@@ -64,7 +64,7 @@ export function prepareCatchGlovePocket(
     read.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === "pocket");
   if (pocket === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "glove",
       value: subject,

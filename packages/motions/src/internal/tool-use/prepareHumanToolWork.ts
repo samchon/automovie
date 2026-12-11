@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import type { IOfWork } from "./prepare-human-tool-work/IOfWork";
 import type { OfContext } from "./prepare-human-tool-work/OfContext";
 import { prepareHumanToolStir } from "./prepareHumanToolStir";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Locate the work point of the held tool or its stirring circle.
@@ -35,7 +35,7 @@ export function prepareHumanToolWork(
     };
   }
   if (work.on.kind !== "prop" || work.on.point !== "inside")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: work.on.kind,
@@ -52,7 +52,7 @@ export function prepareHumanToolWork(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
     if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "on",
         value: subject,

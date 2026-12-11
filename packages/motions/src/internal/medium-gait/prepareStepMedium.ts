@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { FORWARD } from "../reference-frames/FORWARD";
@@ -26,6 +25,8 @@ import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-wa
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
 import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { prepareHumanWadePace } from "./prepareHumanWadePace";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bind the entry body and media for a level route. Soft ground and water set
@@ -50,7 +51,7 @@ export function prepareStepMedium(
   for (const medium of media) {
     if (medium.type === "wind") wind.push(medium);
     else if (medium.type === "water") {
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         "medium.depth",
         medium.depth,
         0,
@@ -59,7 +60,7 @@ export function prepareStepMedium(
       );
       if (medium.depth > 0) water.push(medium);
     } else {
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         "medium.depth",
         medium.depth,
         0,
@@ -67,7 +68,7 @@ export function prepareStepMedium(
         "m",
       );
       if (medium.friction !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: "medium.friction", value: medium.friction,
           reason: "the level gait does not solve friction-limited contacts",
           fix: "omit friction, or use a contact command that admits a friction bound",

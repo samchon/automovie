@@ -7,11 +7,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A held prop's site (its origin when none is named) in the carrying hand's
@@ -46,7 +46,7 @@ export function prepareHeldSite(
     if (effector.site === undefined) return inHand(held);
     const site: IAutoMovieRigidTransform | undefined = siteAt?.(film);
     if (site === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "effector.site",
         value: effector.site,

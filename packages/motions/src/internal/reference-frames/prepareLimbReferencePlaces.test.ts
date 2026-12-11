@@ -24,8 +24,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const origin = { x: 0, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -195,7 +195,7 @@ test("leaves missing sides and a carrying leg to the typed target refusal", asyn
   ];
   for (const [target, axis, value] of cases) assert.throws(
     () => prepareHumanFrameReader(context, target)().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal &&
+    (error) => isHumanMotionAbort(error) &&
       error.kind === "parameter" && error.axis === axis && error.value === value &&
       error.feasible === null,
   );

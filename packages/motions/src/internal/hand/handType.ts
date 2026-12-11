@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Type text on a keyboard prop with the index fingertips.
@@ -20,7 +20,7 @@ export function handType<Instant extends string>(
     { ...context, offset: context.offset + start },
     { ...props, placement: props.placement ?? "overlay" },
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "typing.end",
     start + prepared.end,
     start,

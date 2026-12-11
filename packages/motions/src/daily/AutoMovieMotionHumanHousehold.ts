@@ -40,7 +40,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The entry grip, receiving frame and cue lengths.
    * @returns The placement and release, decisive at `loaded`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody or placement site,
+   * @throws {Error} For missing custody or placement site,
    *   an unreachable destination or invalid phase lengths.
    * @see https://producthelp.whirlpool.com/Laundry/Washers/Product_Info/Washer_Tips_and_Tricks/Preventing_Damaged_Clothing_in_a_Top_Load_HE_Washer
    * @mechanics delegated
@@ -62,7 +62,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The sponge grip, dish frame, sponge poses and cue lengths.
    * @returns The prepared sponge course, decisive at `scrubStart`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody, an unavailable
+   * @throws {Error} For missing custody, an unavailable
    *   frame, a sponge pose beyond the arm's fit or invalid phase lengths.
    * @see https://www.fda.gov/media/164194/download#page=130
    * @mechanics delegated
@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The knife grip, board frame, knife poses and cue lengths.
    * @returns The prepared stroke, decisive at `cut`, with the knife still held.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody, an unavailable
+   * @throws {Error} For missing custody, an unavailable
    *   board frame, an unreachable knife pose or invalid phase lengths.
    * @see https://ext.vt.edu/content/pubs_ext_vt_edu/en/FST/FST-268/FST-268.html
    * @mechanics delegated
@@ -105,7 +105,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The cup grip, mouth frame, cup poses and cue lengths.
    * @returns The prepared cup course, decisive at `tipped`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody, an unavailable
+   * @throws {Error} For missing custody, an unavailable
    *   mouth frame, an unreachable cup pose or invalid phase lengths.
    * @see https://www.accessdata.fda.gov/drugsatfda_docs/label/2009/022011s002lbl.pdf#page=21
    * @mechanics delegated
@@ -127,7 +127,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The inhaler grip, mouth frame, poses, digit and cue lengths.
    * @returns The prepared inhaler and digit tracks, decisive at `actuated`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody, an unavailable
+   * @throws {Error} For missing custody, an unavailable
    *   frame, an unreachable pose, invalid phase lengths or an infeasible key.
    * @see https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/219622Orig1s000lbl.pdf#page=31
    * @mechanics delegated
@@ -148,7 +148,7 @@ export namespace AutoMovieMotionHumanHousehold {
    *
    * @param context The entry grip and the hold and opening cue lengths.
    * @returns The grip window, opening hand and prop launch, decisive at `dropped`.
-   * @throws {AutoMovieMotionHumanRefusal} For missing custody or invalid lengths.
+   * @throws {Error} For missing custody or invalid lengths.
    * @see https://openstax.org/books/university-physics-volume-1/pages/3-5-free-fall
    * @mechanics delegated
    */

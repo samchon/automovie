@@ -15,20 +15,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { prepareHumanHeldPoint } from "../prepareHumanHeldPoint";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   prop: string,
-  pivot: {
-    site: string;
-    place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
-  },
+  pivot: IFaceGripPivot,
   aim: IAutoMovieMotionHumanHandToFace.IAim,
   grip: IAutoMovieMotionHumanGrasp.IKey,
 ): IAutoMovieMotionHumanGrasp.IKey {
@@ -60,7 +57,7 @@ export function prepareAimedFaceGrip(
     !(forward > 0) ||
     AutoMovieEngineVector3.dot(toward, pivot.place.normal) <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,
@@ -96,4 +93,10 @@ export function prepareAimedFaceGrip(
       rotation,
     },
   };
+}
+
+/** The held material site and its fitted world placement. */
+interface IFaceGripPivot {
+  site: string;
+  place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
 }

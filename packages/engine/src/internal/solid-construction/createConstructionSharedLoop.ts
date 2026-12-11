@@ -60,6 +60,11 @@ export function createConstructionSharedLoop(
       ...(start === undefined ? {} : { start }),
     });
   if (made.shared === null) {
+    if (made.errors !== undefined)
+      return annotate(
+        { success: false, value: null, errors: made.errors },
+        made.diagnostics[0]?.contract ?? "shared loop",
+      );
     return made.diagnostics.length === 0
       ? refuse("shared loop", "the contact could not be built", "$input.loop", loop)
       : {

@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
@@ -22,6 +21,7 @@ import { SPRINT_BLOCK_LATERAL_FRACTION } from "./SPRINT_BLOCK_LATERAL_FRACTION";
 import type { SprintBlockPlateId } from "./SprintBlockPlateId";
 import type { SprintBlockPlatesEntry } from "./SprintBlockPlatesEntry";
 import type { SprintBlocksContext } from "./SprintBlocksContext";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read and admit the two placed block faces and the chosen lead foot. */
 export function sprintStartBlocks(
@@ -32,7 +32,7 @@ export function sprintStartBlocks(
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: subject,
@@ -123,7 +123,7 @@ export function sprintStartBlocks(
     );
   const front: AutoMovieHumanSide = lateral > 0 ? "left" : "right";
   if (preferred !== undefined && preferred !== front)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "front",
       value: preferred,

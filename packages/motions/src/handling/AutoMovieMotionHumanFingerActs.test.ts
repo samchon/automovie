@@ -39,7 +39,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -49,6 +48,7 @@ import {
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("handling finger acts plan", () => {
   /** Check alternating contacts, recovery, fixed cues and refusal. */
@@ -175,7 +175,7 @@ describe("handling finger acts plan", () => {
         seed: "another",
       });
     assert.deepStrictEqual(AutoMovieMotionHumanFingerActs.text({ ...other, prop: stationary }), motion, "a different seed keeps both exact finger plans");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () => AutoMovieMotionHumanFingerActs.text(context))?.kind, "reach", "a screen without a stationary material window refuses");
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanFingerActs.text(context))?.kind, "reach", "a screen without a stationary material window refuses");
   }
 
   /** Check the hinge and edge named by the book template. */
@@ -245,8 +245,8 @@ describe("handling finger acts plan", () => {
       const { page, hinge } = state(time);
       assert.ok(nclose(page ?? 0, angle, 1e-9) && nclose(hinge ?? 0, 180, 1e-9), `only the leaf turns at ${time} s`);
     }
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanFingerActs.turnPage({
           ...context,
@@ -426,13 +426,13 @@ describe("handling finger regrasp plan", () => {
       "the twist ends at the same cue and keeps the hold",
     );
     assertDeepClose(summary(AutoMovieMotionHumanFingerActs.regrasp(held("another"))), expected, "another seed keeps the cue and the window");
-    const instant: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const instant: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, duration: 0 } }),
     );
     assert.deepStrictEqual([instant?.kind, instant?.axis], ["parameter", "duration"], "a move that takes no time refuses");
-    const free: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const free: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanFingerActs.regrasp({ ...context, params: { ...params, side: "left" } }),
     );
     assert.deepStrictEqual([free?.kind, free?.axis], ["affordance", "prop"], "the free hand refuses");
@@ -561,8 +561,8 @@ describe("handling finger piece placement plan", () => {
             AutoMovieEngineFilmTolerance.SITE,
           ), piece.subject + " bears at its mark at " + time + " s");
       }
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => template({ ...context, params: { ...params, side: "left" } }),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["affordance", "prop"], piece.subject + " refuses a free hand");

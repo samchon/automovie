@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route, facing and remaining styled-gait options.
    * @returns The forefoot gait prepared on its own footfall clock.
-   * @throws {AutoMovieMotionHumanRefusal} For route, cadence and stance limits
+   * @throws {Error} For route, cadence and stance limits
    *   enforced by the gait command.
    * @see https://doi.org/10.3389/fbioe.2022.810560
    * @see https://pubmed.ncbi.nlm.nih.gov/30326414/
@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional stride 0.9 and arm swing 0.8.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @throws {Error} As {@link walk}.
    * @mechanics delegated
    */
   export function stroll(
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining walk options.
    * @returns The fast {@link walk} row with provisional stride 1.1 and arm swing 1.3.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @throws {Error} As {@link walk}.
    * @mechanics delegated
    */
   export function hurry(
@@ -108,7 +108,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional stride 0.8 and arm swing 0.4.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @throws {Error} As {@link walk}.
    * @mechanics delegated
    */
   export function trudge(
@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining walk options.
    * @returns The {@link walk} row with provisional arm swing 1.5 and elbows 20 degrees out.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link walk}.
+   * @throws {Error} As {@link walk}.
    * @mechanics delegated
    */
   export function swagger(
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining run options.
    * @returns The jog row of {@link run}, with its footfalls and cuts.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link run}.
+   * @throws {Error} As {@link run}.
    * @mechanics delegated
    */
   export function jog(
@@ -150,7 +150,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The route and remaining run options.
    * @returns The sprint row of {@link run}, with its footfalls and cuts.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link run}.
+   * @throws {Error} As {@link run}.
    * @mechanics delegated
    */
   export function sprint(
@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The occurrence with the target, gap and route options.
    * @returns The prepared approach with its footfalls and arrival.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanStep.approach}
+   * @throws {Error} As {@link AutoMovieMotionHumanStep.approach}
    *   refuses.
    * @mechanics delegated
    */
@@ -204,7 +204,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The person and the remaining approach options.
    * @returns The tracking row of {@link approach}, decisive at `arrive`.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @throws {Error} As {@link approach}.
    * @mechanics delegated
    */
   export function follow(
@@ -220,7 +220,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The person, composed first, and the remaining approach options.
    * @returns The left-side tracking row of {@link approach}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @throws {Error} As {@link approach}.
    * @mechanics delegated
    */
   export function escort(
@@ -236,7 +236,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The person and the remaining approach options, including tracking.
    * @returns The front-side row of {@link approach}.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link approach}.
+   * @throws {Error} As {@link approach}.
    * @mechanics delegated
    */
   export function confront(
@@ -266,7 +266,7 @@ export namespace AutoMovieMotionHumanGait {
    * @param context The occurrence, with the destination `to`, the waypoints
    *   `via`, the `pace`, `facing`, `face`, `stride`, `armSwing` and `elbows`.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `limp.share` outside
+   * @throws {Error} `parameter` on `limp.share` outside
    *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4];
    *   otherwise as `AutoMovieMotionHumanStep.locomote` refuses.
    * For a manner, station, cadence, support or authored turn, the gait

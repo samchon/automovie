@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { readWardrobeAffordance } from "./readWardrobeAffordance";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const HANDLE: IAutoMovieAffordance = contact("collar", "handle");
 const APERTURE: IAutoMovieAffordance = contact("collar", "aperture");
@@ -36,7 +36,7 @@ describe("readWardrobeAffordance", () => {
       assert.throws(
         () => readWardrobeAffordance(prop, id, kind),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "affordance" &&
           error.axis === "opening" &&
           error.value === id &&

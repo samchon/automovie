@@ -10,9 +10,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { placeHumanDrivenProps } from "./placeHumanDrivenProps";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("placeHumanDrivenProps", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -91,7 +91,7 @@ describe("placeHumanDrivenProps", () => {
           },
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "props.cart.track",
     );
 
@@ -105,7 +105,7 @@ describe("placeHumanDrivenProps", () => {
     assert.throws(
       () => placeHumanDrivenProps(fixedSelf, action),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "props.cart.track",
     );
   });

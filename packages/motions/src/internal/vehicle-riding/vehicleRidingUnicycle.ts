@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { plants } from "./plants";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Carry a seated unicyclist on its saddle, with both balls of the feet on
@@ -27,7 +27,7 @@ export function vehicleRidingUnicycle(
     phases: [
       {
         name: "pedal",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "duration",
           duration,
           0,

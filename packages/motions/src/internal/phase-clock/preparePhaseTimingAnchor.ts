@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import { prepareCycleSpanSeconds } from "./prepareCycleSpanSeconds";
 import { readPhaseCycle } from "./readPhaseCycle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A phase's anchor: a cycle span's or a pinned phase's, none for a length of
@@ -46,7 +46,7 @@ export function preparePhaseTimingAnchor(
         Math.max(0, length.time - opening),
       check: (opening: number): void => {
         if (length.time < opening - 1e-9)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: axis.axis,
             value: length,

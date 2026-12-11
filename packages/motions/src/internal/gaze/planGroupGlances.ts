@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanGaze,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planGlances } from "./planGlances";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bind the face each group member attends to in every authored span.
@@ -21,7 +22,7 @@ export function planGroupGlances(
   const { subject, participants, turns, random, eyes } = props;
   const roster: ReadonlySet<string> = new Set(participants);
   if (roster.size !== participants.length || roster.has(""))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "participants",
       value: participants.join(", "),
@@ -31,7 +32,7 @@ export function planGroupGlances(
 
   function admit(axis: string, member: string): void {
     if (roster.has(member)) return;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis,
       value: member,
@@ -41,13 +42,13 @@ export function planGroupGlances(
   }
 
   admit("subject", subject);
-  AutoMovieMotionHumanRefusal.Bound.above("eyes", eyes, 0, "m");
+  HumanMotionBound.above("eyes", eyes, 0, "m");
   const partners: Map<IAutoMovieMotionHumanConversation.ITurn, string> = new Map();
   for (const turn of turns) {
     admit("turns.speaker", turn.speaker);
     admit("turns.addressee", turn.addressee);
     if (turn.speaker === turn.addressee)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "turns.addressee",
         value: turn.addressee,
@@ -68,7 +69,7 @@ export function planGroupGlances(
     eyes,
     release: true,
     partner: (turn: IAutoMovieMotionHumanConversation.ITurn): string => {
-      AutoMovieMotionHumanRefusal.Bound.least(
+      HumanMotionBound.least(
         "turns.start",
         turn.start,
         previousEnd,

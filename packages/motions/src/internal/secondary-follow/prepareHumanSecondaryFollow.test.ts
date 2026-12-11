@@ -10,8 +10,8 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSecondaryFollow } from "./prepareHumanSecondaryFollow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanSecondaryFollow", async () => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -73,12 +73,12 @@ test("refuses a broken chain, a non-positive frequency and a negative damping", 
   assert.throws(
     () => prepareHumanSecondaryFollow(context, { ...props, chain: [] }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "chain",
+      isHumanMotionAbort(error) && error.axis === "chain",
   );
   assert.throws(
     () => prepareHumanSecondaryFollow(context, { ...props, frequency: 0 }),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "frequency");
       assert.equal(error.value, 0);
@@ -95,7 +95,7 @@ test("refuses a broken chain, a non-positive frequency and a negative damping", 
   assert.throws(
     () => prepareHumanSecondaryFollow(context, { ...props, damping: -1 }),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "parameter");
       assert.equal(error.axis, "damping");
       assert.equal(error.value, -1);

@@ -10,9 +10,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { LIE_DOWN_STAGE } from "./LIE_DOWN_STAGE";
 import { lieDownRoutes } from "./lieDownRoutes";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Lower to the floor and hold the chosen posture.
@@ -22,7 +22,7 @@ export function floorLieDown(
 ): IAutoMovieMotionHumanPrepared {
   const position: IAutoMovieMotionHumanLieDown.Position =
     context.params.kind ?? "supine";
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     context.params.hold ?? 2,
     0,

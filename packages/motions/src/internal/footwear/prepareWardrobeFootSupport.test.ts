@@ -24,7 +24,7 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../index";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { planHumanAction } from "../action-preparation/planHumanAction";
@@ -46,6 +46,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { wardrobeTemplatePlanFixtures } from "../test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read a material point in the displayed skeleton. */
 function socketPoint(
@@ -155,7 +156,7 @@ describe("prepareWardrobeFootSupport", () => {
         deepest = trial;
         pitch = next;
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
           throw error;
       }
     }

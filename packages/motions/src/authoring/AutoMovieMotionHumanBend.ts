@@ -254,7 +254,7 @@ export namespace AutoMovieMotionHumanBend {
    * @returns The reader, of the posture or its trunk, the wrist's place and the
    *   hand's rotation: the elbow's place, world metres, usable as a bend hint;
    *   the `fallback` preset's hint when no place is allowed.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `elbow`, when the wrist is
+   * @throws {Error} `reach` on `elbow`, when the wrist is
    *   farther from the shoulder than the arm is long or no place on the circle
    *   is allowed, and no `fallback` is given.
    */
@@ -280,7 +280,7 @@ export namespace AutoMovieMotionHumanBend {
    * @param keys Fixed requests in finite, strictly increasing action seconds.
    * @returns A reader of the stored hint in world metres at an exact key, or
    *   undefined elsewhere. Reading a key does not fit or interpolate it.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for non-finite or
+   * @throws {Error} `parameter` for non-finite or
    *   non-increasing key times, or `reach` on `elbow` for a key without an
    *   allowed hint or fallback.
    */
@@ -302,7 +302,7 @@ export namespace AutoMovieMotionHumanBend {
    * @param props The body, the arm and the `fallback`.
    * @returns The stage of the posture or its trunk, then the reader of a wrist
    *   place and optional hand rotation. The hint is in world metres.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `elbow` when reading a goal
+   * @throws {Error} `reach` on `elbow` when reading a goal
    *   without an admissible place or a fallback.
    */
   export function prepareSolveAt(
@@ -320,7 +320,7 @@ export namespace AutoMovieMotionHumanBend {
    * @param props The body, the arm and the `fallback`.
    * @returns The reader, of the posture or its trunk, the wrist's place and the
    *   hand's rotation: the elbow's place, world metres, usable as a bend hint.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `elbow`, offering the
+   * @throws {Error} `reach` on `elbow`, offering the
    *   `natural` elbow, when the wrist is out of reach or no place on the
    *   circle is allowed, and no `fallback` is given.
    */
@@ -342,7 +342,7 @@ export namespace AutoMovieMotionHumanBend {
    * @param props The body, the arm and the `fallback`.
    * @returns The reader, of the posture or its trunk, the wrist's place and the
    *   hand's rotation: the elbow's place, world metres, usable as a bend hint.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `elbow`, offering the
+   * @throws {Error} `reach` on `elbow`, offering the
    *   `natural` elbow, when the wrist is out of reach or no place on the
    *   circle is allowed, and no `fallback` is given.
    */

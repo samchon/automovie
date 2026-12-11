@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
@@ -28,6 +27,7 @@ import type { IScreen } from "./prepare-human-trace-swipe/IScreen";
 import type { ISwipe } from "./prepare-human-trace-swipe/ISwipe";
 import { prepareScreen } from "./prepare-human-trace-swipe/prepareScreen";
 import { prepareSwipeTracks } from "./prepare-human-trace-swipe/prepareSwipeTracks";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the screen, finger posture and a wrist turn that displays contact. */
 export function prepareHumanTraceSwipe(
@@ -43,7 +43,7 @@ export function prepareHumanTraceSwipe(
     entry.holds[side] !== undefined ||
     entry.supports.some((support): boolean => support.part === hand)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "side",
       value: side,
@@ -62,7 +62,7 @@ export function prepareHumanTraceSwipe(
     ),
   );
   if (start < 0 || end > duration || end - start < minimum)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end - start,
@@ -77,7 +77,7 @@ export function prepareHumanTraceSwipe(
       props.travel[1] <= end ||
       duration < props.travel[1])
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "travel",
       value: props.travel,

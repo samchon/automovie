@@ -10,9 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import {
@@ -32,6 +29,7 @@ import {
   prepareSymmetricFeet,
 } from "./motion-human-get-up/prepareSymmetricFeet";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -64,7 +62,7 @@ export function motionHumanGetUp<Instant extends string>(
   const route: readonly IAutoMovieMotionHumanBase.IRiseStage<Instant>[] =
     props.route;
   if (route.at(-1)?.stage !== "stood")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "route",
       value: route.at(-1)?.stage ?? "empty",

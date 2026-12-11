@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require every selected foot to bear at entry. */
 export function requireHumanEntryPlanted(
@@ -17,7 +17,7 @@ export function requireHumanEntryPlanted(
         : !context.entry.feet.right.planted,
   );
   if (off.length === 0) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "base",
     axis: "base",
     value: off,

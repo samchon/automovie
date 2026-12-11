@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prefixed } from "./prefixed";
 import { armBone } from "./reach-both/armBone";
 import { ride } from "./reach-both/ride";
 import { withParts } from "./withParts";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Both arms moved through their stages, each as `arm` moves it: an arm
@@ -29,7 +29,7 @@ export function reachBoth<Instant extends string>(
     { side: "right", named: props.right.side },
   ] as const)
     if (named !== side)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `${side}.side`,
         value: named,

@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanRitual {
    * @param context The occurrence, the signing hand (the right when absent)
    *   and the rite (Latin when absent).
    * @returns The prepared reach, the four touches and the return.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` when the hand cannot reach a
+   * @throws {Error} `reach` when the hand cannot reach a
    *   region.
    * @mechanics delegated
    */
@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanRitual {
    *
    * @param context The occurrence, standing, and its manner.
    * @returns The prepared kneel and rise.
-   * @throws {AutoMovieMotionHumanRefusal} As
+   * @throws {Error} As
    *   `AutoMovieMotionHumanEveryday.kneel` refuses.
    * @mechanics delegated
    */

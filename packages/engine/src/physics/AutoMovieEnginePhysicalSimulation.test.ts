@@ -1649,10 +1649,10 @@ describe("AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget", (): void
     );
 
     // Rerooting on the left shank inverts its knee and hip only.
-    const rerooted: P = AutoMovieEnginePhysics.rerootPhysicalProfile(
+    const rerooted: P = requirePhysicalSimulationFixture(AutoMovieEnginePhysics.rerootPhysicalProfile(
       profile,
       "leftLowerLeg",
-    );
+    ));
     const changed: string[] = rerooted.joints
       .filter(
         (joint: IAutoMoviePhysicalJoint, k: number): boolean =>
@@ -1693,7 +1693,7 @@ describe("AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget", (): void
         IAutoMovieFitPhysicalWholeBodyTarget.IInput["goal"]["approach"]
       >,
     ): IAutoMovieFitPhysicalWholeBodyTarget.IResult {
-      return AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget({
+      return requirePhysicalSimulationFixture(AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget({
         profile,
         support: {
           bone: "leftLowerLeg",
@@ -1712,7 +1712,7 @@ describe("AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget", (): void
           point: goal,
           ...(approach ? { approach } : {}),
         },
-      });
+      }));
     }
     const legOnly: IAutoMovieFitPhysicalWholeBodyTarget.IResult = fit([
       "rightUpperLeg",

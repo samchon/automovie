@@ -37,7 +37,6 @@ import {
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { IDENTITY } from "../internal/reference-frames/IDENTITY";
@@ -49,6 +48,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the bilateral apparatus hold on its own clock.
@@ -274,8 +274,8 @@ describe("exercise apparatus hold plan", () => {
         "stances[0].holds[0].target",
       ],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanApparatus.hold({
             ...context,
@@ -400,7 +400,7 @@ describe("exercise rope swing template plan", () => {
     assert.equal(plan.contacts[2]!.end, 1);
     assert.deepEqual(plan.interrupts.stand?.[0]?.keep, ["stanceFoot"]);
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanApparatus.ropeSwing({
           ...context,
           params: { ...params, seconds: timing.touchdown },
@@ -477,7 +477,7 @@ describe("exercise trampoline template plan", () => {
     );
     assert.deepEqual(plan.interrupts.stand?.[0]?.keep, ["stanceFoot"]);
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanApparatus.trampolineBounce({
           ...context,
           params: { ...context.params, seconds: duration / 2 },
@@ -624,7 +624,7 @@ describe("rope monkey traverse", () => {
       { kind: "base", axis: "base", context: { ...context, params: remaining } },
     ];
     for (const expected of refusals) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanApparatus.monkeyTraverse(expected.context),
       );
       assert.equal(refusal?.kind, expected.kind);
@@ -914,7 +914,7 @@ describe("rope monkey traverse", () => {
         },
       ];
       for (const control of controls) {
-        const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        const refusal = captureRefusal(isHumanMotionAbort, () =>
           AutoMovieMotionHumanApparatus.monkeyTraverse(control.context),
         );
         assert.equal(refusal?.kind, control.kind);
@@ -1223,8 +1223,8 @@ describe("exercise apparatus swing plan", () => {
         "holds",
       ],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => AutoMovieMotionHumanApparatus.swing(trial),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], `${axis} refusal`);
@@ -1322,7 +1322,7 @@ describe("exercise rope traverse template plan", () => {
     assert.equal(plan.interrupts.ropeTraverse?.[0]?.window.start, "settle");
     assert.deepEqual(plan.interrupts.ropeTraverse?.[0]?.keep, ["grip"]);
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanApparatus.ropeTraverse({
         ...context,
         params: { ...params, seconds: 0 },

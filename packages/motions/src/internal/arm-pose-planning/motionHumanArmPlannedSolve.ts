@@ -1,3 +1,4 @@
+import { HUMAN_ARM_PREPARATION_ABORT } from "./HUMAN_ARM_PREPARATION_ABORT";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
@@ -6,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
 import { motionHumanArmRetimed } from "../arm-motion-phrases/motionHumanArmRetimed";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../arm-trajectory/human-arm-trajectory-model/IEvaluation";
@@ -25,6 +25,7 @@ import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
 import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the
@@ -74,7 +75,7 @@ export function motionHumanArmPlannedSolve(
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
     function reject(error: unknown): never {
-      if (!tentative) plan?.refuse?.(key, error, plan.stretches === true);
+      if (!tentative) plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(key, error, plan.stretches === true);
       const refused: IHumanArmPlannedRefusal | undefined = refusal();
       if (refused !== undefined) {
         refused.group = key;
@@ -91,8 +92,8 @@ export function motionHumanArmPlannedSolve(
           ? evaluation.placement
           : evaluation?.worst;
       const duration: boolean = worst?.axis === "duration";
-      const failure: AutoMovieMotionHumanRefusal =
-        new AutoMovieMotionHumanRefusal({
+      const failure: HumanMotionAbort =
+        createHumanMotionAbort({
           kind: "reach",
           axis: worst?.axis ?? "target",
           value: duration ? span.end - span.start : (worst?.value ?? span.ready),
@@ -250,7 +251,7 @@ export function motionHumanArmPlannedSolve(
         );
       return prepareCertifyHumanArmTracks(trajectory.read.context)(tracks);
     } catch (error: unknown) {
-      if (error === outside || error instanceof AutoMovieMotionHumanRefusal)
+      if (error === outside || isHumanMotionAbort(error))
         return undefined;
       throw error;
     }

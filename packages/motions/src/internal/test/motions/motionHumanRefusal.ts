@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+import type { IAutoMovieMotionError } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
 
@@ -13,7 +13,7 @@ import type { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovie
 export function motionHumanRefusal(
   task: () => AutoMovieMotionHumanPerformance,
   expected: {
-    kind: IAutoMovieMotionHumanRefusal.Kind;
+    kind: IAutoMovieMotionError.Kind;
     axis: string;
     act: string;
   },

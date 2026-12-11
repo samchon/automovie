@@ -78,7 +78,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTrace,
   AutoMovieMotionHumanVariation,
 } from "../index";
@@ -137,6 +136,8 @@ import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanClearance } from "./AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Refuse a shell whose heel seat does not lie below the opening.
@@ -195,7 +196,7 @@ describe("footwear refuses shallow shell", () => {
           held: { hand: "left", site: "hold" },
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "opening" &&
         error.value === "opening" &&
@@ -373,7 +374,7 @@ describe("reach ankle cross", () => {
         motion.contacts.some(
           ({ part, start, end }) => part === "seat" && start === 0 && end === 1,
         ), "the hold identifies the other thigh and preserves the seat");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.leg(motionActionContext(body, {}), options),
     );
     assert.ok(refused?.kind === "base" && refused.axis === "base", "the ankle cross requires a stationary seat with grounded feet");
@@ -387,7 +388,7 @@ describe("reach ankle cross", () => {
         twist: locked(entered.twist),
       },
     });
-    const unreachable = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const unreachable = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.leg({ ...context, body: constrained }, options),
     );
     assert.ok(unreachable?.kind === "reach" && unreachable.axis === "target", "a hip locked at its entered angles cannot admit the crossing");
@@ -680,7 +681,7 @@ describe("reach closed collar", () => {
       ...context,
       prop: () => ({ prop: tooNarrow, frame: () => collar.frame }),
     };
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureThread(narrow, request),
     );
     assert.equal(refusal?.kind, "reach");
@@ -697,7 +698,7 @@ describe("reach closed collar", () => {
       ...context,
       prop: () => ({ prop: blocked, frame: () => collar.frame }),
     };
-    const collision = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const collision = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.thread(obstructed, {
         ...request,
         phases,
@@ -800,7 +801,7 @@ describe("reach elbow", () => {
     assert.ok(Math.abs(level.elbow.y - level.shoulder.y) < 1e-3, "level places the elbow at the shoulder's height");
     const forearm = atContact({ type: "forearmLevel" });
     assert.ok(Math.abs(forearm.elbow.y - forearm.wrist.y) < 1e-3, "forearmLevel places the elbow at the wrist's height");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -909,7 +910,7 @@ describe("reach leg fold", () => {
 
     const flexion: number =
       AutoMovieMotionHumanLimits.of(context).joints.rightLowerLeg!.flexion!.maximum;
-    const past = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const past = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -930,7 +931,7 @@ describe("reach leg fold", () => {
       }),
     );
     assert.ok(past?.kind === "parameter" && past.axis === "fold", "a fold past the knee's range is refused");
-    const footOnly = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const footOnly = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.leg(context, {
         phases,
         side: "right",
@@ -1221,8 +1222,8 @@ describe("reach face", () => {
     const refuse = (
       overrides: Partial<IAutoMovieMotionHumanReach.IFace<Instant>>,
       input: IAutoMovieMotionHumanActionContext = context,
-    ): AutoMovieMotionHumanRefusal | null =>
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    ): HumanMotionAbort | null =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanReach.face(input, {
           phases,
           start: "arrive",
@@ -2148,13 +2149,13 @@ describe("reach meet", () => {
       contact: "palms",
       times: { contact: "arrive", release: "separate" },
     };
-    const same = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const same = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.meet(context, {
         ...request,
         times: { ...request.times, release: "arrive" },
       }),
     );
-    const far = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const far = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.meet(context, {
         ...request,
         site: {
@@ -2163,7 +2164,7 @@ describe("reach meet", () => {
         },
       }),
     );
-    const held = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const held = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.meet(
         { ...context, entry: { ...context.entry, holds: { left: "cup" } } },
         request,
@@ -2302,7 +2303,7 @@ describe("reach neck loop", () => {
           : site,
       ),
     };
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureOverHead(entry(narrow), params),
     );
     assert.equal(refusal?.kind, "affordance");
@@ -2740,14 +2741,14 @@ describe("reach over head", () => {
         );
       }
     }
-    const reversed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const reversed = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.overHead(context, {
         ...props,
         times: { ...props.times, lifted: "seated" },
       }),
     );
     assert.equal(reversed?.axis, "times");
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureOverHead(context, {
         ...input,
         wear: "absent",
@@ -2839,7 +2840,7 @@ describe("reach point", () => {
         entered[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         AutoMovieEngineFilmTolerance.REFINEMENT,
       ), "the hand returns to its displayed entry place");
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.point(context, {
         phases,
         times: { point: "contact" },
@@ -2924,7 +2925,7 @@ describe("reach posture beneath", () => {
         shape: "flat",
       });
     }
-    const denied = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const denied = captureRefusal(isHumanMotionAbort, () =>
       reach(upright),
     );
     assert.ok(denied?.kind === "reach" && denied.axis === "stages[0].goal.target", "standing, the thigh rest is refused");
@@ -3303,8 +3304,8 @@ describe("reach remove closed collar", () => {
     });
     const history: IAutoMovieMotionHumanPropReader | undefined = observation.reader;
     assert.ok(history);
-    const captured: number = film.time({ of: "remove", event: "grip" });
-    const cleared: number = film.time({ of: "remove", event: "collarClear" });
+    const captured: number = requireHumanValidation(film.time({ of: "remove", event: "grip" }));
+    const cleared: number = requireHumanValidation(film.time({ of: "remove", event: "collarClear" }));
     const read = film.prop(COLLAR);
     const wrist = film.preparePerformer(ACTOR).prepareBones(["rightHand"]);
     assert.deepEqual(history.wearerAt?.(captured - 1e-5), {
@@ -3404,7 +3405,7 @@ describe("reach remove closed collar", () => {
         wearerAt: () => ({ subject: ACTOR, bone: "head" }),
       }),
     };
-    const wrongBone = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const wrongBone = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureThread(wrong, request),
     );
     assert.equal(wrongBone?.axis, "opening");
@@ -3421,7 +3422,7 @@ describe("reach remove closed collar", () => {
         },
       }),
     };
-    const tooSmall = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooSmall = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureThread(narrow, request),
     );
     assert.equal(tooSmall?.kind, "reach");
@@ -3564,7 +3565,7 @@ describe("reach remove helmet", () => {
               ],
             });
             const props = { ...input, phases, times: { placed: "capture", lifted: "clear", release: "carry" } } as const;
-            const reversed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+            const reversed = captureRefusal(isHumanMotionAbort, () =>
               AutoMovieMotionHumanReach.overHead(context, {
                 ...props, times: { ...props.times, lifted: "capture" },
               }),
@@ -3585,7 +3586,7 @@ describe("reach remove helmet", () => {
           template: (context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared => {
             observations.reader = context.prop(helmet.subject);
             observations.holds = context.entry.holds;
-            const stale = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+            const stale = captureRefusal(isHumanMotionAbort, () =>
               AutoMovieMotionHumanReach.measureOverHead({
                 ...context, entry: { ...context.entry, holds: {} },
               }, input),
@@ -3617,7 +3618,7 @@ describe("reach remove helmet", () => {
       AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, blocked)(headFrame, seated) <
         -AutoMovieEngineFilmTolerance.RIGID,
     ), "the obstructing insert intersects the displayed head at the fitted seat");
-    const obstructed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const obstructed = captureRefusal(isHumanMotionAbort, () =>
       place({ ...helmet, shapes: [...helmet.shapes!, blocked] }),
     );
     assert.equal(obstructed?.kind, "reach", obstructed?.message);
@@ -3625,9 +3626,9 @@ describe("reach remove helmet", () => {
 
     const film: AutoMovieMotionHumanPerformance = place(helmet);
     const action: string = "remove-helmet";
-    const capture: number = film.time({ of: action, event: "capture" });
-    const clear: number = film.time({ of: action, event: "lifted" });
-    const carried: number = film.time({ of: action, event: "carried" });
+    const capture: number = requireHumanValidation(film.time({ of: action, event: "capture" }));
+    const clear: number = requireHumanValidation(film.time({ of: action, event: "lifted" }));
+    const carried: number = requireHumanValidation(film.time({ of: action, event: "carried" }));
     assert.equal(capture, 1);
     assert.equal(clear, 2);
     assert.equal(carried, 2.5);
@@ -4146,16 +4147,16 @@ describe("reach strike", () => {
         1e-6 &&
         AutoMovieEngineVector3.distance(landedWrist(stop), landedWrist(stop + 1e-3)) <
           1e-6, "after each stop the wrist drifts less than one micrometre in one millisecond");
-    const speedRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const speedRefusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanReach.strike(context, {
           ...props,
           drive: { type: "speed", speed: 0 },
         }),
     );
-    const followRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const followRefusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanReach.strike(context, { ...props, follow: 5 }),
     );
     assert.ok(speedRefusal?.kind === "parameter" && speedRefusal.axis === "drive.speed", "zero drive speed is refused");
@@ -4305,14 +4306,14 @@ describe("reach thread", () => {
         "the approach starts at the displayed entry grip",
       );
       assert.ok(nclose(grip(start).z, crossing.z));
-      const badClock = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const badClock = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanReach.thread(entry, {
           ...props,
           times: { opening: "clear", clear: "opening" },
         }),
       );
       assert.equal(badClock?.axis, "times");
-      const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const missing = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanReach.measureThread(entry, {
           ...input,
           opening: "missing",
@@ -4321,7 +4322,7 @@ describe("reach thread", () => {
       assert.equal(missing?.kind, "affordance");
       assert.equal(missing?.axis, "opening");
     }
-    const standing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const standing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.measureThread(entry, {
         limb: "leftLeg",
         garment: jacket.subject,
@@ -4385,7 +4386,7 @@ describe("reach thread", () => {
           times: { opening: "opening", clear: "clear" },
         }),
     ]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, prepare);
+      const refusal = captureRefusal(isHumanMotionAbort, prepare);
       assert.equal(refusal?.kind, "affordance");
       assert.equal(refusal?.axis, "opening");
       assert.equal(refusal?.value, opening.id);
@@ -5376,7 +5377,7 @@ describe("reach thread glove stalls", () => {
       }
     }
     const refuses = (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.kind === "affordance" && error.axis === "opening";
+      isHumanMotionAbort(error) && error.kind === "affordance" && error.axis === "opening";
     assert.throws(
       () =>
         thread(
@@ -6151,7 +6152,7 @@ describe("reach thread sock", () => {
         perform(variant, staged);
         findings.push(`the ${name} admitted the passage`);
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "affordance" ||
+        if (!(isHumanMotionAbort(error)) || error.kind !== "affordance" ||
             error.axis !== "opening" || !error.reason.includes("clearance"))
           findings.push(`the ${name} refused for a different cause: ${String(error)}`);
       }
@@ -6163,7 +6164,7 @@ describe("reach thread sock", () => {
     try {
       film = perform(garment, before);
     } catch (error) {
-      const fitted: unknown = error instanceof AutoMovieMotionHumanRefusal
+      const fitted: unknown = isHumanMotionAbort(error)
         ? error.value
         : undefined;
       throw new Error(
@@ -6405,7 +6406,7 @@ describe("reach thread sock", () => {
       );
     }
     const refused = (axis: string, reason: string): ((error: unknown) => boolean) =>
-      (error): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      (error): boolean => isHumanMotionAbort(error) &&
         error.kind === "affordance" && error.axis === `sock.soft.cuffHandoff.${axis}` && error.reason.includes(reason);
     assert.throws(
       () =>
@@ -7012,12 +7013,12 @@ describe("reach trace", () => {
       ).y < -0.999, "the trace inherits the preceding goal's palm-down alignment");
 
     const hurried = laid(context, 0.02);
-    const shortWindow: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const shortWindow: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
     );
-    const missingEffector: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const missingEffector: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanReach.arm(context, {
           ...props,
@@ -7168,11 +7169,11 @@ describe("reach wrap", () => {
     assert.deepEqual([work.length, samples.length], [previousFitCount, previousReadCount], "replay repeats no fits or partner reads");
     assert.ok(samples.includes(4) && samples.every((time) => time >= 3), "the independently placed partner is read in film seconds");
 
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.wrap(measured, { ...props, partner: "missing" }),
     );
     assert.deepEqual({ kind: missing?.kind, axis: missing?.axis }, { kind: "participant", axis: "partner" }, "missing partner");
-    const clasp = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const clasp = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanReach.wrap(measured, { ...props, hands: "clasp" }),
     );
     assert.deepEqual({ kind: clasp?.kind, axis: clasp?.axis }, { kind: "parameter", axis: "hands" }, "unsupported clasp");

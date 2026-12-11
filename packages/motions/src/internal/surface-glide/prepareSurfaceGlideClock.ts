@@ -1,4 +1,3 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
 import type { ISurfaceGlideClockInput } from "./ISurfaceGlideClockInput";
 import type { ISurfaceGlideSample } from "./ISurfaceGlideSample";
@@ -6,18 +5,19 @@ import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { rampIntegral } from "./prepareSurfaceGlideClock-operations/rampIntegral";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Admit and prepare the analytic clock before placing either foot.
  */
 export function prepareSurfaceGlideClock(params: ISurfaceGlideClockInput): ISurfaceGlideClock {
-  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = HumanMotionBound.above(
     "duration",
     params.duration,
     0,
     "s",
   );
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const speed: number = HumanMotionBound.above(
     "speed",
     params.speed,
     0,

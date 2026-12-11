@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
@@ -49,6 +48,8 @@ import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { isTakenSwordAttack } from "./isTakenSwordAttack";
 import { motionClockPhrase } from "./motionClockPhrase";
 import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Parry: the strong of the blade brought across an incoming blade where its
@@ -178,7 +179,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         motionClockPhrase({
           prepare: Math.max(0, lead - natural),
           attack: natural,
-          hold: AutoMovieMotionHumanRefusal.Bound.least(
+          hold: HumanMotionBound.least(
             "hold",
             context.params.hold ?? met.stays,
             0,
@@ -290,7 +291,7 @@ function prepareHumanSwordParryMeet(
   const attack: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
   const theirs: string | undefined = attack.motion.wields?.prop;
   if (theirs === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "against",
       value: p.against,
@@ -314,7 +315,7 @@ function prepareHumanSwordParryMeet(
   const tip: IAutoMovieMotionHumanProp["points"][string] | undefined =
     held.prop.points.point;
   if (tip === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "against",
       value: `${theirs}.point`,

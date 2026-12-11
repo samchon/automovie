@@ -1,9 +1,9 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit a positive whole number of repeated stroke cycles. */
 export function admitHumanRepeatCount(count: number): void {
   if (!Number.isInteger(count) || count < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: count,

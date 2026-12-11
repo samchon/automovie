@@ -11,9 +11,9 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareCustodyToss } from "../prop-custody/prepareCustodyToss";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Toss a held ball underhand with one hand and a stated release velocity.
@@ -37,7 +37,7 @@ export function custodyToss<Instant extends string>(
       followDisplayedHand: true,
     },
   );
-  AutoMovieMotionHumanRefusal.Bound.reach(
+  HumanMotionBound.reach(
     "point",
     AutoMovieEngineVector3.distance(flight.launches[0]!.point, point),
     AutoMovieEngineFilmTolerance.REFINEMENT,

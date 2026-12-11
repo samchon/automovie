@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import { graspUseRegion } from "./graspUseRegion";
 import { placeGraspUse } from "./placeGraspUse";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The tool line's rise above the level line when presented, degrees, by use.
@@ -65,7 +65,7 @@ export function prepareGraspUseGeometry(
   const handle: IAutoMovieAffordance | undefined = contact(props.handle);
   const tip: IAutoMovieAffordance | undefined = contact(props.use.tip);
   if (handle === undefined || tip === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "use",
       value: `${props.prop}.${props.use.tip}`,
@@ -135,7 +135,7 @@ export function prepareGraspUseGeometry(
     (props.use.line === "along" || props.use.line === "worn") &&
     placed === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "use",
       value: props.use.line,

@@ -16,7 +16,7 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * @param context The seated entry, authored bend and seconds.
    * @returns The seated movement and its held reach.
-   * @throws {AutoMovieMotionHumanRefusal} For an unseated entry, invalid times or an infeasible fit.
+   * @throws {Error} For an unseated entry, invalid times or an infeasible fit.
    * @mechanics delegated
    */
   export function seatedFold(
@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * @param context The seated entry, extended side and authored leg angles.
    * @returns The same seated reach clock with a held relative foot contact.
-   * @throws {AutoMovieMotionHumanRefusal} As seatedFold, or for a missed inner thigh contact.
+   * @throws {Error} As seatedFold, or for a missed inner thigh contact.
    * @mechanics delegated
    */
   export function hurdlerStretch(
@@ -50,7 +50,7 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * @param context The supine entry and authored leg angles and phase seconds.
    * @returns The stretched performer's movement and the partner's timing cues.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry or invalid angle, timing or joint fit.
+   * @throws {Error} For an incompatible entry or invalid angle, timing or joint fit.
    * @see https://doi.org/10.1136/bjsm.2003.010967
    * @mechanics delegated
    */
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionHumanStretching {
    *
    * @param context The standing entry and the stretch.
    * @returns The prepared stretch.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative `hold`,
+   * @throws {Error} `parameter` on a negative `hold`,
    *   or on `kind` when a split stance needs more ankle dorsiflexion. `base`
    *   on an incompatible entry, `reach` if the same-body targets cannot be
    *   fitted within the performer's joint ranges.

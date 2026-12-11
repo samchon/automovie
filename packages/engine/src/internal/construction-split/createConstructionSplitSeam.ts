@@ -18,16 +18,20 @@ export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
   matchCurvature: boolean = false,
 ): IAutoMovieResult<IAutoMovieConstructionSplitSeam.ISeam, IAutoMovieGeometryError, null> {
-  const first: IAutoMovieSolidSurface.IJet = input.host.jet(
+  const a = input.host.jet(
     input.station,
     input.seam.startPhaseRad,
   );
-  const second: IAutoMovieSolidSurface.IJet = input.host.jet(
+  const b = input.host.jet(
     input.station,
     input.seam.endPhaseRad,
   );
-  const A: AutoMovieVector3Tuple = [first.p[0]!, first.p[1]!, first.p[2]!];
-  const B: AutoMovieVector3Tuple = [second.p[0]!, second.p[1]!, second.p[2]!];
+  if (!a.success) return a;
+  if (!b.success) return b;
+  const first: IAutoMovieSolidSurface.IJet = a.value;
+  const second: IAutoMovieSolidSurface.IJet = b.value;
+  const A: AutoMovieVector3Tuple = first.p;
+  const B: AutoMovieVector3Tuple = second.p;
   const chord: number = AutoMovieEngineSolidVector.norm(
     AutoMovieEngineSolidVector.sub(B, A),
   );

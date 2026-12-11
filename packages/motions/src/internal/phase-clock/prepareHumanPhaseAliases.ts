@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPhaseAlias } from "./IHumanPhaseAlias";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The added names with the instant each names on the clock, each refused on its
@@ -25,7 +25,7 @@ export function prepareHumanPhaseAliases(
   return Object.entries(names).map(
     ([instant, alias]: [string, string | undefined]): IHumanPhaseAlias => {
       if (alias === undefined || occupied.has(alias))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${axis}.${instant}`,
           value: alias,

@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
 import { HUMAN_QUEUE_LINE_TOLERANCE as LINE_TOLERANCE } from "./HUMAN_QUEUE_LINE_TOLERANCE";
 import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMember";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a single-file service queue's release (`humanQueueAdvance`): the queue
@@ -20,7 +20,7 @@ import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMem
  * @param request The release's exit and wait.
  * @returns Each member's distance along the queue line from the head toward the
  * exit, metres.
- * @throws {AutoMovieMotionHumanRefusal} If the queue is empty, the wait is negative or not a
+ * @throws {Error} If the queue is empty, the wait is negative or not a
  * number, the exit is not a distinct mark at the head's level, a rank is off
  * the line or not fully performed, or two neighbours are out of order or too
  * close at either layout.
@@ -31,7 +31,7 @@ export function humanQueueMarks(
 ): number[] {
   const head: IHumanQueueMarksMember | undefined = members[0];
   if (head === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "queue",
       value: 0,
@@ -41,7 +41,7 @@ export function humanQueueMarks(
 
   const wait: number = request.delay ?? 0;
   if (wait < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "wait",
       value: wait,
@@ -57,7 +57,7 @@ export function humanQueueMarks(
     distance <= LINE_TOLERANCE ||
     Math.abs(request.exit.y - origin.y) > LINE_TOLERANCE
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       performer: head.subject,
       axis: "exit",
@@ -80,7 +80,7 @@ export function humanQueueMarks(
         Math.abs(at.y - origin.y) > LINE_TOLERANCE ||
         Math.abs(offsetX * z - offsetZ * x) > LINE_TOLERANCE
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "participant",
           performer: member.subject,
           axis: "queue",
@@ -102,7 +102,7 @@ export function humanQueueMarks(
       (rank === 1 ? distance : marks[rank - 2]!) - marks[rank - 1]!;
     const minimum: number = humanCrowdHalf(ahead) + humanCrowdHalf(member);
     if (Math.min(before, after) < minimum)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         performer: member.subject,
         axis: "queue",

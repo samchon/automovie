@@ -7,11 +7,12 @@ import type {
   IAutoMovieMotionHumanRide,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase, AutoMovieMotionHumanRefusal } from "../index";
+import { AutoMovieMotionHumanBase } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRiderFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanBase.seatedRide", () => {
   /**
@@ -54,8 +55,8 @@ describe("AutoMovieMotionHumanBase.seatedRide", () => {
     const refuse = (
       props: IAutoMovieMotionHumanRide.IParams,
       options: motionActionContext.IOptions = seated,
-    ): AutoMovieMotionHumanRefusal | null =>
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    ): HumanMotionAbort | null =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanBase.seatedRide(
           motionActionContext(body, props, options),
           props,

@@ -81,7 +81,7 @@ export namespace AutoMovieEngineConstructionPortBand {
     edge: IConstructionPortBandCurve2,
     direction: IConstructionPortBandCurve2,
     share: number,
-  ): IConstructionPortBandJet2 {
+  ): IAutoMovieResult<IConstructionPortBandJet2, IAutoMovieGeometryError, null> {
     return extendKeptSideConstructionPortBand(surface, edge, direction, share);
   }
 }

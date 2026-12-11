@@ -31,7 +31,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
@@ -57,6 +56,7 @@ import { prepareTrunkHeadClearance } from "./prepareTrunkHeadClearance";
 import { prepareTrunkHeadHangingArms } from "./prepareTrunkHeadHangingArms";
 import { prepareTrunkHeadRecourse } from "./prepareTrunkHeadRecourse";
 import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Brings a head point to a goal with the spine and the neck: a kiss, a chin
@@ -115,7 +115,7 @@ import { resolveHumanHeadTargetRegion } from "./resolveHumanHeadTargetRegion";
  * @param context The occurrence's context.
  * @param props The phases, the head goal and its instants.
  * @returns The part.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `goal.effector` for an
+ * @throws {Error} `parameter` on `goal.effector` for an
  *   effector other than a head point (fix: bring a hand with
  *   `AutoMovieMotionHumanReach.arm`, or name a head point); `parameter`, as
  *   the phases' influence refuses its window, when `time` comes before `start`
@@ -134,7 +134,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
   const effector: IAutoMovieMotionHumanEffectorGoal["effector"] =
     props.goal.effector;
   if (effector.type !== "head")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "goal.effector",
       value: effector.type,
@@ -385,7 +385,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
               : recourse(beneath, first, from, (fitted): number => fitted.result.residual);
           const miss: number = solved.result.residual;
           if (contact && miss > tolerance.value)
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "reach",
               axis: "goal.target",
               value: miss,
@@ -508,7 +508,7 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
             }
           }
           if (best >= minimum) return { ...key, beneath, changed: nearest };
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "goal.target",
             value: -best,

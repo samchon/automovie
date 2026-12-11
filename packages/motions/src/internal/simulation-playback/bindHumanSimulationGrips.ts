@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/personContactSupport";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IArm } from "./bind-human-simulation-grips/IArm";
@@ -19,6 +18,7 @@ import { nearest } from "./bind-human-simulation-grips/nearest";
 import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
 import { rides } from "./bind-human-simulation-grips/rides";
 import { steps } from "./bind-human-simulation-grips/steps";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The grips one simulated performer holds on another inside a window, each as
@@ -70,7 +70,7 @@ export function bindHumanSimulationGrips(
         const arm: IArm = window.part === "leftHand" ? LEFT_ARM : RIGHT_ARM;
         for (const bone of arm.chain)
           if (own.places[AutoMovieEngineBoneIndex[bone]] === undefined)
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "parameter",
               axis: "window.subjects",
               value: subject,

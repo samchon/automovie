@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ILadderAccessGrip } from "../climbing/ILadderAccessGrip";
 import { prepareRung as humanLadderPrepareRung } from "../climbing/human-ladder/prepareRung";
 import type { IPair as ILadderAccessRailsPair } from "../climbing/ladder-access-rails/IPair";
@@ -64,6 +63,7 @@ import { planSupport } from "./planSupport";
 import {
   supportContactPlacements,
 } from "./supportContactPlacements";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -95,7 +95,7 @@ export function planLadderAccess(
     exit.point,
   );
   function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "landing.point",
       value: exit.point,

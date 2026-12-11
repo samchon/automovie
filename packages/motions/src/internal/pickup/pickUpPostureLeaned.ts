@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareRested as seatedHandsPrepareRested } from "../body-kinematics/seated-hands/prepareRested";
@@ -28,6 +27,7 @@ import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPos
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
 import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
 import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
@@ -222,7 +222,7 @@ export function pickUpPostureLeaned(
     AutoMovieEngineVector3.subtract(grip, from),
   );
   if (away > extent)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: away,
@@ -232,7 +232,7 @@ export function pickUpPostureLeaned(
     });
   const farthestLean: number = far(PICK_UP_POSTURE_SEATED_LEAN);
   if (farthestLean > limit)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: farthestLean,

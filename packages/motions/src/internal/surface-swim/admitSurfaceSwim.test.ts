@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { prepareBaseSwimPath } from "./prepareBaseSwimPath";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("defaults to three surface cycles, or one falter", () => {
   assert.deepEqual(admitSurfaceSwim({ stroke: "frontCrawl", water: 0 }), {
@@ -41,7 +41,7 @@ test("requires declared water before validating the stroke count", () => {
     assert.throws(
       () => admitSurfaceSwim(props),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === axis &&
         error.kind === kind,
     );
@@ -61,7 +61,7 @@ test("refuses the same missing water plane before stationary count or path check
     assert.throws(
       prepare,
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "water" &&
         error.value === undefined &&

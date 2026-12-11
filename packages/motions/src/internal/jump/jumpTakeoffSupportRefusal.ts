@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpTakeoffSupportRefusalNearest } from "./IJumpTakeoffSupportRefusalNearest";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * On an unsupported cut, read the nearest actual plant or pivot interval
@@ -10,7 +10,7 @@ import type { IJumpTakeoffSupportRefusalNearest } from "./IJumpTakeoffSupportRef
  */
 export function jumpTakeoffSupportRefusal(
   entry: IAutoMovieMotionHumanEntryState,
-): AutoMovieMotionHumanRefusal {
+): HumanMotionAbort {
   const previous: IAutoMovieMotionHumanEntryState["from"] = entry.from;
   if (previous !== undefined) {
     const t: number = previous.share * previous.motion.end;
@@ -39,7 +39,7 @@ export function jumpTakeoffSupportRefusal(
         };
     }
     if (nearest !== undefined)
-      return new AutoMovieMotionHumanRefusal({
+      return createHumanMotionAbort({
         kind: "base",
         axis: "base",
         value: t,
@@ -53,7 +53,7 @@ export function jumpTakeoffSupportRefusal(
         fix: `move the ${previous.name} cut into that support interval and re-evaluate the jump`,
       });
   }
-  return new AutoMovieMotionHumanRefusal({
+  return createHumanMotionAbort({
     kind: "base",
     axis: "base",
     value: null,

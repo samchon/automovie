@@ -25,9 +25,6 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../authoring/AutoMovieMotionHumanVariation";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { CollapseInstant } from "./collapse/CollapseInstant";
 import { HANDS } from "./collapse/HANDS";
@@ -39,6 +36,7 @@ import { away } from "./collapse/away";
 import { braced } from "./collapse/braced";
 import { folded } from "./collapse/folded";
 import { route } from "./collapse/route";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A collapse's act: the sag, the fall along the direction's route, the hold.
@@ -55,13 +53,13 @@ export function collapse(
   const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
   const direction: IAutoMovieMotionHumanCollapse.Direction =
     p.direction ?? "forward";
-  const sag: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const sag: number = HumanMotionBound.least(
     "sag",
     p.sag ?? 0,
     0,
     "s",
   );
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     p.hold ?? 1,
     0,

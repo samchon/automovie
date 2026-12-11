@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanFencing {
    *
    * @param context The occurrence holding the blade, the guard and its seconds.
    * @returns The prepared guard.
-   * @throws {AutoMovieMotionHumanRefusal} As the staged guard refuses a
+   * @throws {Error} As the staged guard refuses a
    *   negative duration or an unreachable guard.
    * @mechanics delegated
    */
@@ -61,7 +61,7 @@ export namespace AutoMovieMotionHumanFencing {
    *
    * @param context The occurrence holding the blade, and the cut.
    * @returns The prepared cut.
-   * @throws {AutoMovieMotionHumanRefusal} As the staged cut refuses its target
+   * @throws {Error} As the staged cut refuses its target
    *   or feint share.
    * @mechanics delegated
    */
@@ -89,7 +89,7 @@ export namespace AutoMovieMotionHumanFencing {
    *
    * @param context The occurrence holding the blade, and the thrust.
    * @returns The prepared thrust.
-   * @throws {AutoMovieMotionHumanRefusal} As the staged thrust refuses its
+   * @throws {Error} As the staged thrust refuses its
    *   target or feint share.
    * @mechanics delegated
    */

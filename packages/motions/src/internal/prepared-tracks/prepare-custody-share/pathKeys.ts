@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IShareKey } from "./IShareKey";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve authored key times before reading frames or fitting arms. */
 export function pathKeys<Instant extends string>(
@@ -9,7 +9,7 @@ export function pathKeys<Instant extends string>(
 ): readonly IShareKey[] {
   const keys: IShareKey[] = [];
   if (props.path.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path",
       value: 0,
@@ -23,7 +23,7 @@ export function pathKeys<Instant extends string>(
       seconds > props.phases.end ||
       (i > 0 && seconds <= keys[i - 1]!.time)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `path[${i}].time`,
         value: seconds,

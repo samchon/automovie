@@ -41,7 +41,7 @@ import { refuse } from "./refuse";
  * squared.
  * @param turn Metres of path over which its heading turns at a corner.
  * @returns The laid frame.
- * @throws {AutoMovieMotionHumanRefusal} When the path has fewer than two distinct corners, a
+ * @throws {Error} When the path has fewer than two distinct corners, a
  * speed or mark is not finite and nonnegative, marks overlap a change still
  * under way, or the path is too short to stop on after the last mark.
  */

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a distinct performer for a partner-only action.
@@ -14,7 +14,7 @@ export function requireOtherPerformer(
   reason: string,
 ): void {
   if (partner === subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "partner",
       value: partner,

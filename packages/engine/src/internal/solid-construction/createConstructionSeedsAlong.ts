@@ -41,7 +41,7 @@ export function createConstructionSeedsAlong(
   let guess: [number, number] | null = null;
   for (const s of steps) {
     const at: IAutoMovieSolidSurface.IJet | null =
-      AutoMovieEngineSolidDomain.jet(part, s, phase);
+      AutoMovieEngineSolidDomain.jet(part, s, phase).value;
     if (at === null) continue;
     const p: AutoMovieVector3Tuple = at.p;
     const start: [number, number] = guess ?? createConstructionSeedsNearest(host, p);

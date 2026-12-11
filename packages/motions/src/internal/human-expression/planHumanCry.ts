@@ -27,7 +27,7 @@ import { RELEASE_CUTS } from "./RELEASE_CUTS";
  *
  * @param context The occurrence and its entry support.
  * @returns The covered sob with `cover` as its decisive event.
- * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when the
+ * @throws {Error} `affordance` on `hand` when the
  *   right hand holds an object or bears on a support.
  * @see https://doi.org/10.1111/j.1469-8986.1994.tb01049.x
  */

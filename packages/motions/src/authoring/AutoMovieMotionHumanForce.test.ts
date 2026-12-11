@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieMotionHumanSustainedForceConstant,
 } from "@automovie/interface";
@@ -22,11 +21,9 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanForce } from "./AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The force exchange's owner computes the pull, the break and the resistance
@@ -65,11 +62,11 @@ describe("force", () => {
   /*
    * The refusal a call throws, or null when it returns.
    */
-  function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  function refusal(run: () => unknown): HumanMotionAbort | null {
     try {
       run();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return null;
@@ -145,7 +142,7 @@ describe("force", () => {
     > = { mass: "kg", frequency: "1/s", edge: "m", duration: "s" };
     for (const axis of ["mass", "frequency", "edge", "duration"] as const)
       for (const value of [0, -1]) {
-        const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+        const found: HumanMotionAbort | null = refusal(() =>
           AutoMovieMotionHumanForce.breaking({ ...valid, [axis]: value }),
         );
         assert.ok(found !== null &&
@@ -251,7 +248,7 @@ describe("force", () => {
       ["direction", { direction: { x: 0, y: 1, z: 0 } }],
     ];
     for (const [axis, more] of pullCases) {
-      const found: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+      const found: HumanMotionAbort | null = refusal(() =>
         AutoMovieMotionHumanForce.pull(puller, { ...props, ...more }),
       );
       assert.ok(found !== null && found.kind === "parameter" && found.axis === axis, `a pull is refused on ${axis}`);
@@ -307,7 +304,7 @@ describe("force", () => {
         start: "answer",
         end: "end",
       });
-    const stated: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+    const stated: HumanMotionAbort | null = refusal(() =>
       AutoMovieMotionHumanForce.respond(heavy, {
         phases: answer,
         start: "answer",
@@ -315,7 +312,7 @@ describe("force", () => {
         outcome: "resist",
       }),
     );
-    const none: IAutoMovieMotionHumanRefusal | null = refusal(() =>
+    const none: HumanMotionAbort | null = refusal(() =>
       AutoMovieMotionHumanForce.respond(motionActionContext(body, {}), {
         phases: answer,
         start: "answer",

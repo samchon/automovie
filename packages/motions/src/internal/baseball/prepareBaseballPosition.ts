@@ -18,11 +18,12 @@ import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CROUCH_DESCENT } from "../everyday/CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "../everyday/CROUCH_INCLINE";
 import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The glove palm's attitude along the root frame: the palm's outward normal
@@ -43,7 +44,7 @@ const BALL = (9.125 * 0.0254) / Math.PI;
  *
  * @param context The occurrence, with the kind, hold, glove and manner bound.
  * @returns The prepared position with `ready` decisive.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `glove` when a
+ * @throws {Error} `parameter` on `glove` when a
  *   catcher's crouch gives none, on `hold` when it is
  *   negative; the crouch's and the reach's refusals.
  */
@@ -53,7 +54,7 @@ export function prepareBaseballPosition(
   const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
   const catcher: boolean = params.kind === "catcherCrouch";
   if (catcher && params.glove === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "glove",
       value: params.glove,
@@ -82,7 +83,7 @@ export function prepareBaseballPosition(
       { name: "set", length: down },
       {
         name: "ready",
-        length: AutoMovieMotionHumanRefusal.Bound.least(
+        length: HumanMotionBound.least(
           "hold",
           params.hold,
           0,

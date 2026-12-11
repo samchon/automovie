@@ -11,9 +11,9 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { readPhaseCycle } from "./readPhaseCycle";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const TURN: IAutoMovieMotionCycle = AutoMovieEngineMotionCycle.prepareFromTime({
   name: "turn",
@@ -52,7 +52,7 @@ function span(cycle: string, start: number, end: number): IAutoMovieMotionPhases
 
 function refuses(kind: string, axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+    isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
 }
 
 test("reads the cycle the span's entity publishes", () => {

@@ -103,7 +103,7 @@ export namespace AutoMovieEngineSchedulePlace {
       if (!timed.success) return timed;
       const prepared: ReturnType<IAutoMovieScheduleLaws["timing"]> = timed.value;
       if (prepared.warnings !== undefined) walk.warnings.push(...prepared.warnings);
-      if (!prepared.success) {
+      if (!prepared.success && prepared.errors.length !== 0) {
         walk.errors.push(...prepared.errors);
         if (prepared.value === null || prepared.value.duration < 0)
           return { success: true, value: start };
@@ -111,6 +111,7 @@ export namespace AutoMovieEngineSchedulePlace {
         walk.previewEnd = Math.max(walk.previewEnd, end);
         return { success: true, value: end };
       }
+      if (prepared.value === null) return { success: true, value: start };
       const checkedCut: ReturnType<typeof cutOf> | undefined = checked;
       if (checkedCut?.success === false) return checkedCut;
       const timing: IAutoMovieIntentTiming = prepared.value;

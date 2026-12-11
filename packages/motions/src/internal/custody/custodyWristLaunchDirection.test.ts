@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { custodyWristLaunchDirection } from "./custodyWristLaunchDirection";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("custodyWristLaunchDirection", () => {
   test("solves a unit launch direction in the release frame that hits an ahead target under gravity", () => {
@@ -34,7 +34,7 @@ describe("custodyWristLaunchDirection", () => {
     assert.throws(
       () => custodyWristLaunchDirection(frame, { x: 0, y: 1.5, z: -2 }, 12),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "target" &&
         error.reason.includes("ahead"),
@@ -42,7 +42,7 @@ describe("custodyWristLaunchDirection", () => {
     assert.throws(
       () => custodyWristLaunchDirection(frame, { x: 0, y: 1.5, z: 50 }, 5),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "target" &&
         error.reason.includes("cannot reach"),

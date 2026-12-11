@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeShared } from "./humanStrokeShared";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("humanStrokeShared lays equal cycles over the window at the nominal amplitude", () => {
   assert.deepEqual(humanStrokeShared({ count: 4, start: 1, end: 3 }), {
@@ -21,5 +21,5 @@ test("humanStrokeShared shapes a sine-squared envelope at each cycle's middle", 
 });
 
 test("humanStrokeShared refuses as the clock window does", () => {
-  assert.throws(() => humanStrokeShared({ count: 2, start: 1, end: 1 }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => humanStrokeShared({ count: 2, start: 1, end: 1 }), isHumanMotionAbort);
 });

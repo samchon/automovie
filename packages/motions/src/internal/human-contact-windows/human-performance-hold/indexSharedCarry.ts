@@ -6,13 +6,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "../../action-placement/index";
 import { refuseHumanSharedCarry } from "../../assisted-transitions/refuseHumanSharedCarry";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Index independent paths before the placed actions read them. */
 export function indexSharedCarry(
@@ -27,7 +27,7 @@ export function indexSharedCarry(
     try {
       index(episode);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(self, error, episode.start, findHumanProp(self, episode.prop)?.prop.frame.position);
     }
   }
@@ -43,7 +43,7 @@ export function indexSharedCarry(
       try {
         refuseHumanSharedCarry(episode, "place nonoverlapping episodes on separate intervals");
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(self, error, episode.start, prop.frame.position);
       }
     }

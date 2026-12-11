@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A fixed aperture and a level frame give the rule its scoring plane.
  */
 export function invalidGoal(
   goal: IAutoMovieMotionHumanProp,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: "goal",
     value: goal.subject,

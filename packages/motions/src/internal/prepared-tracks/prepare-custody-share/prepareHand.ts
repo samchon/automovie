@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
 import { admitHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
@@ -26,6 +25,7 @@ import type { IShareFitKey } from "./IShareFitKey";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
 import { handTimes } from "./handTimes";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
 export function prepareHand<Instant extends string>(
@@ -105,11 +105,11 @@ export function prepareHand<Instant extends string>(
       );
   } catch (error: unknown) {
     if (
-      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      !(isHumanMotionAbort(error)) ||
       error.kind !== "reach"
     )
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: `holders[${index}].${error.axis}`,
       value: error.value,

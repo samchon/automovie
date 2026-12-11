@@ -7,8 +7,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayShiftStandingWeight } from "./everydayShiftStandingWeight";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Params = Parameters<typeof everydayShiftStandingWeight>[0]["params"];
 
@@ -35,7 +35,7 @@ describe("everydayShiftStandingWeight", () => {
       [{ by: 0.05, hold: -0.1 }, "hold"],
       [{ by: 0.05, returnDuration: 0 }, "returnSeconds"],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         everydayShiftStandingWeight(motionActionContext<Params>(body, params)),
       );
       assert.equal(refusal?.axis, axis);

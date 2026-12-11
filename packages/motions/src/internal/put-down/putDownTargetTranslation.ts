@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
 import { putDownTargetTrack } from "./putDownTargetTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit horizontal translation of a directly placed rigid receiver. The
@@ -86,7 +86,7 @@ export function putDownTargetTranslation(
       !samePosition(frame.position, expected) ||
       AutoMovieEngineQuaternion.angle(entry.rotation, frame.rotation) > 1e-6
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "onto",
         value: onto.prop,
@@ -124,7 +124,7 @@ export function putDownTargetTranslation(
     receiver.prop.soft !== undefined ||
     (receiver.prop.hasArticulations ?? receiver.prop.articulate !== undefined)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "onto",
       value: onto.prop,

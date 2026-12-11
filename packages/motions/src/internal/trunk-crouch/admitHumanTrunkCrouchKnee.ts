@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanTrunkKnee,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a knee depth's own domain: a knee flexion that is not positive, and
@@ -14,7 +14,7 @@ export function admitHumanTrunkCrouchKnee(
   knee: IAutoMovieMotionHumanTrunkKnee,
 ): void {
   if (knee.degrees <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "depth.degrees",
       value: knee.degrees,
@@ -29,7 +29,7 @@ export function admitHumanTrunkCrouchKnee(
       fix: "give the knee's flexion at the lowest pose in positive degrees",
     });
   if (props.back !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "back",
       value: props.back,
@@ -38,7 +38,7 @@ export function admitHumanTrunkCrouchKnee(
       fix: "omit back, or give the depth in metres",
     });
   if (props.legs !== undefined && props.legs.length !== 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "legs",
       value: props.legs,

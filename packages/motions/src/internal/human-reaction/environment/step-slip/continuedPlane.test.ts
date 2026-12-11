@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanEntryState, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { continuedPlane } from "./continuedPlane";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 // A 20° incline about the x axis, its origin on the floor.
 const incline: IAutoMovieRigidTransform = {
@@ -22,11 +22,11 @@ function entry(overrides: object = {}): IAutoMovieMotionHumanEntryState {
     ...overrides,
   } as unknown as IAutoMovieMotionHumanEntryState;
 }
-function refused(run: () => unknown): AutoMovieMotionHumanRefusal {
+function refused(run: () => unknown): HumanMotionAbort {
   try {
     run();
   } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error;
+    if (isHumanMotionAbort(error)) return error;
     throw error;
   }
   assert.fail("expected a refusal");

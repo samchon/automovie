@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
@@ -18,6 +17,7 @@ import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
 import { hipFlexion } from "./hipFlexion";
 import { hipRange } from "./hipRange";
 import { humanMountSpan } from "./humanMountSpan";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A foot's end on a high seat.
@@ -70,7 +70,7 @@ export function HumanMountPlace(
       const flexion: number = hipFlexion(body, hip, ankle, bend, yaw, pitch);
       const most: number = hipRange(body, side);
       if (flexion > most)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "footrests",
           value: flexion,

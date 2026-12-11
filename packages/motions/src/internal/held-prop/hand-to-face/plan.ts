@@ -24,7 +24,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanJointsAdd } from "../../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../../action-channels/humanJointsChannels";
 import { prepareHumanArmObservationReachingGoal } from "../../arm-observation/prepareHumanArmObservationReachingGoal";
@@ -70,6 +69,8 @@ import { admitHold } from "./admitHold";
 import { admitTask } from "./admitTask";
 import { prepareAimedFaceGrip } from "./prepareAimedFaceGrip";
 import { turnResolution as handToFaceTurnResolution } from "./turnResolution";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * A hand-to-face task of daily living while standing: drinking, sipping, eating
@@ -131,14 +132,14 @@ export function plan(
     task.type === "named" ? HAND_TO_FACE_ROWS[task.name] : task.row;
   const isPhone: boolean = task.type === "named" && task.name === "phone";
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "count",
     p.count ?? row.count,
   );
   const authoredStroke: number | undefined =
     p.strokeSeconds === undefined
       ? undefined
-      : AutoMovieMotionHumanRefusal.Bound.least(
+      : HumanMotionBound.least(
           "strokeSeconds",
           p.strokeSeconds,
           0,
@@ -149,13 +150,13 @@ export function plan(
   );
   let hold: number;
   if (duration.type === "range") {
-    const lower: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const lower: number = HumanMotionBound.least(
       "seconds.between[0]",
       duration.between.minimumDuration,
       0,
       "s",
     );
-    const upper: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const upper: number = HumanMotionBound.least(
       "seconds.between[1]",
       duration.between.maximumDuration,
       lower,
@@ -166,7 +167,7 @@ export function plan(
       (upper - lower) *
         prepareHumanVariationDrawUniforms(1)(context.series("seconds"))[0]!;
   } else
-    hold = AutoMovieMotionHumanRefusal.Bound.least(
+    hold = HumanMotionBound.least(
       "hold",
       duration.duration,
       0,
@@ -274,7 +275,7 @@ export function plan(
       p.aim.target === undefined ||
       row.upright === true
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "aim",
         value: p.aim,
@@ -312,7 +313,7 @@ export function plan(
       context.entry.holds[first] === subject &&
       !handToFaceDrinkable(context.entry.uses[first], firstName)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "facing",
         value: first,

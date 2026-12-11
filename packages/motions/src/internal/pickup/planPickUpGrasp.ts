@@ -29,7 +29,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
@@ -60,6 +59,7 @@ import type { pickUpIntercept } from "./pickUpIntercept";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -224,7 +224,7 @@ export function planPickUpGrasp(
   // A key the search never built leaves its demand wholly unmet.
   const unmet: number = chosen.keys[lift > 0 ? 2 : 1]?.judged ?? Infinity;
   if (context.params.use !== undefined && unmet > STRIKING_ROLL_LIMITS.MISS)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "use",
       value: unmet,
@@ -575,8 +575,8 @@ export function planPickUpGrasp(
       return { ...laid, joints: { ...laid.joints, ...digits(t / reach) } };
     };
   }
-  function cannotGrip(): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function cannotGrip(): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "grip",
       value: context.params.handle,

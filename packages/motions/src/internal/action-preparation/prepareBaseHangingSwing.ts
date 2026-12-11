@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
@@ -21,6 +20,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IBaseHangingSwingPlan } from "../suspension-exercise/IBaseHangingSwingPlan";
 import { prepareBaseHangingSwingPlan as prepareSwing } from "../suspension-exercise/prepareBaseHangingSwingPlan";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Sample the exact elliptic pendulum on the authored window. */
 export function prepareBaseHangingSwing<Instant extends string>(
@@ -42,19 +42,19 @@ export function placeBaseHangingSwing<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (!(0 <= start && start < end && end === phases.end && end < Infinity))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       reason: "the pendulum's crossings need a finite action ending at the swing boundary",
       fix: "end the action at the last swing second",
     });
   if ((props.keys?.length ?? 0) !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "keys", value: props.keys,
       reason: "the elliptic clock uses the displayed shape's constant inertia",
       fix: "keep the displayed shape throughout this swing",
     });
   if (props.draw !== undefined && start === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "start", value: start,
       reason: "the controlled draw needs time before the swing starts",
       fix: "place the passive swing after a positive draw interval",
@@ -63,7 +63,7 @@ export function placeBaseHangingSwing<Instant extends string>(
   admitEnd(end);
   const amplitude: number = profile.at(0).value;
   if (props.draw === undefined && Math.abs(Math.abs(opening) - amplitude) > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "amplitude", value: amplitude,
       reason: "the displayed body must begin at the requested turning angle",
       fix: "enter hanging at that turning point",
@@ -120,7 +120,7 @@ function drawSign(axis: IAutoMovieVector3, yaw: number, draw: "forward" | "backw
   if (Math.abs(forward) <= Math.sin(
     AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD,
   ))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "draw", value: draw,
       reason: "the athlete's heading is along the hinge and has no draw side",
       fix: "face across the bar before beginning the draw",

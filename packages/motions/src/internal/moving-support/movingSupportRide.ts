@@ -12,8 +12,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { INTERRUPTS } from "./INTERRUPTS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Ride a moving deck while standing on both feet.
@@ -36,7 +37,7 @@ export function movingSupportRide(
     left.support.subject !== carrier ||
     right.support.subject !== carrier
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "carrier",
       value: carrier,
@@ -51,7 +52,7 @@ export function movingSupportRide(
     phases: [
       {
         name: "riding",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "duration",
           duration,
           0,

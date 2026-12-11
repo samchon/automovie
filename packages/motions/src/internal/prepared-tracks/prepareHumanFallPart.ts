@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "../human-reaction/fall/prepare-human-fall/IHumanFallPath";
@@ -19,6 +18,7 @@ import { sameInstant } from "./prepare-human-fall-part/sameInstant";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place the fall and its airborne shape keys on the action clock. */
 export function prepareHumanFallPart<Instant extends string>(
@@ -48,7 +48,7 @@ export function prepareHumanFallPart<Instant extends string>(
   const shapes: IShape[] = (props.keys ?? []).map((key, index: number): IShape => {
     const time: number = phases.time(key.time);
     if (time < start || time > end || time <= previous)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `keys[${index}].time`,
         value: time,

@@ -98,12 +98,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       IPoseInput,
       "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
     >,
-  ): (
-    moment: Omit<
-      IPoseInput,
-      "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
-    >,
-  ) => IPoseResult {
+  ): ReturnType<typeof preparePhysicalSwingReferencePose> {
     return preparePhysicalSwingReferencePose(fixed);
   }
 

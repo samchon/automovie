@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
 import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit a declared endpoint on the mesh cast. */
 export function requireHumanMeetingMeshJoint(
@@ -13,7 +13,7 @@ export function requireHumanMeetingMeshJoint(
 ): IHumanHoldMeshJoint {
   const role: number | undefined = index.get(endpoint.role);
   if (role === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.role`,
       value: endpoint.role,

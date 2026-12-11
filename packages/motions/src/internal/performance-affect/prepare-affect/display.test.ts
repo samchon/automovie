@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { display } from "./display";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 test("keys each pulse's bones as additive tracks over the display", () => {
   const tracks: readonly IAutoMovieMotionHumanPreparedJoint[] = display({ kind: "yawn", time: 3 });
@@ -37,7 +37,7 @@ test("stretches a display to its given duration", () => {
 });
 
 test("refuses a sneeze too short for its burst and admits one just longer", () => {
-  assert.throws(() => display({ kind: "sneeze", time: 0, duration: 0.3 }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => display({ kind: "sneeze", time: 0, duration: 0.3 }), isHumanMotionAbort);
   assert.ok(display({ kind: "sneeze", time: 0, duration: 0.34 }).length > 0);
 });
 

@@ -1,7 +1,7 @@
 import { throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineScheduleWalk } from "@automovie/engine";
+import { AutoMovieEngineComposition, AutoMovieEngineSchedule } from "@automovie/engine";
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCue } from "./AutoMovieMotionHumanCue";
@@ -61,13 +61,20 @@ describe("AutoMovieMotionHumanCue", () => {
       listed(shifted),
       "downbeat@-1 beat@-1 beat@7 downbeat@15 beat@15",
     );
-    assert.deepEqual(
-      [
-        AutoMovieEngineScheduleWalk.instant("pulse", shifted, "beat", 1, undefined),
-        AutoMovieEngineScheduleWalk.instant("pulse", shifted, "downbeat", 1, undefined),
-      ],
-      [7, 15],
+    const composition = AutoMovieEngineComposition.parallel(
+      ...["beat", "downbeat"].map((event) => AutoMovieEngineComposition.at(
+        "pulse",
+        AutoMovieEngineComposition.sequence({ subject: event, capability: "mark" }),
+        0,
+        { event, index: 1 },
+      )),
     );
+    const placed = AutoMovieEngineSchedule.resolveResult(composition, {
+      cues: { pulse: shifted },
+      timing: () => ({ success: true, value: { duration: 1 } }),
+    });
+    assert.ok(placed.success);
+    assert.deepEqual(placed.value.entries.map((entry) => entry.start), [7, 15]);
   });
 
   test("refuses a beat track past array capacity before emitting it", () => {

@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Deal cards from the top of the deck round the seats, face down.
@@ -18,7 +18,7 @@ export function humanTabletopDeal(
   params: IAutoMovieMotionHumanTabletop.IDeal,
 ): AutoMovieMotionHumanChain {
   if (params.seats.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "seats",
       value: 0,

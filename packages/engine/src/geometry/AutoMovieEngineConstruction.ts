@@ -253,7 +253,7 @@ export namespace AutoMovieEngineConstruction {
    */
   export function constructionKnownPort(
     source: IAutoMovieConstructionKnownPortSource,
-  ): IAutoMoviePreparedConstructionKnownPort.IPrepared {
+  ): IAutoMovieResult<IAutoMoviePreparedConstructionKnownPort.IPrepared, IAutoMovieGeometryError, null> {
     return constructionKnownPortImplementation(source);
   }
 
@@ -1170,10 +1170,9 @@ export namespace AutoMovieEngineConstruction {
    * come chain by chain in the realization's order: sections in layer order,
    * guides 0 to 3, then the axis.
    *
-   * It throws an `Error` unless `phases` is a safe integer of at least 8 that
-   * four divides and `steps` is a positive safe integer. It also throws for a
-   * missing named surface or an unordered station range. Errors from the
-   * original surface propagate.
+   * A refusal retains the curves and guide points sampled before the missing
+   * surface, unordered station range, or source failure. Invalid sample
+   * settings produce no curves.
    *
    * @param realization The chains, their surfaces and the diagnostics of one
    *   realization. It is read and not changed.
@@ -1188,7 +1187,7 @@ export namespace AutoMovieEngineConstruction {
       "chains" | "surfaces" | "diagnostics"
     >,
     options?: IAutoMovieSampleConstructionCurves.IOptions,
-  ): IAutoMovieConstructionCurve[] {
+  ): IAutoMovieResult<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
     return sampleConstructionCurvesImplementation(realization, options);
   }
 

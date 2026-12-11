@@ -8,7 +8,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
@@ -21,6 +20,7 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
 import { prepareAuthoredHumanForcePath } from "./prepareAuthoredHumanForcePath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A drawn body turned over the thrower's fulcrum and thrown: from the break
@@ -51,7 +51,7 @@ export function prepareAuthoredHumanForcePivot<Instant extends string>(
   // Phases sized on `response` sum the same seconds in another order, so a
   // landing within rounding of their end is in them.
   if (land > end + 1e-9 * Math.max(1, end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "phases",
       value: end,

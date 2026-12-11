@@ -1,11 +1,11 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { Angles } from "./Angles";
 import type { IBoundContact } from "./IBoundContact";
 import { sameAngles } from "./sameAngles";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /** A hold cannot end at another pose without an intervening release interval. */
 export function keepHeldAngles(
@@ -20,7 +20,7 @@ export function keepHeldAngles(
         return !sameAngles(before[slot] ?? ZERO, after[slot] ?? ZERO);
       })
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: contact.axis,
         value: contact.authored.digit,

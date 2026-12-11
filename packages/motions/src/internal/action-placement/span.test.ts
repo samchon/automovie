@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { span } from "./span";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("span", () => {
   // A reach refusal of a 0.4 s duration that needs at least 0.75 s.
   function short(
-    props: Partial<ConstructorParameters<typeof AutoMovieMotionHumanRefusal>[0]> = {},
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+    props: Partial<Parameters<typeof createHumanMotionAbort>[0]> = {},
+  ): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "duration",
       value: 0.4,

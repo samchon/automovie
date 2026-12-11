@@ -162,7 +162,7 @@ export function solidIntersectionTraceCreate(
       part,
       input.seed.s,
       input.seed.phi,
-    );
+    ).value;
     if (seedJet === null)
       return report(
         "one loop per contact",
@@ -272,7 +272,7 @@ export function solidIntersectionTraceCreate(
     part,
     first.s,
     first.phi,
-  );
+  ).value;
 
   /*
    * Host metric at the original starting chart point.
@@ -281,7 +281,7 @@ export function solidIntersectionTraceCreate(
     home,
     first.y,
     first.theta,
-  );
+  ).value;
   if (a0 === null || b0 === null)
     return report(
       "regular chart",

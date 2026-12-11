@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Lie down on a raised surface from sitting on its edge, or sit back up.
@@ -17,7 +17,7 @@ export function floorLieOnSurface(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieOnSurface>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanLieOnSurface = context.params;
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     p.hold ?? 0,
     0,

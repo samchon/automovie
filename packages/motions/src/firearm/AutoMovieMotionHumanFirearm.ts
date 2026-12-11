@@ -20,7 +20,7 @@ import { FIREARM_POSES } from "../internal/firearm/FIREARM_POSES";
 import { firearmEyeFrame } from "../internal/firearm/firearmEyeFrame";
 import { humanWeaponFirearmDraw } from "../internal/staged-motion/prop-poses/humanWeaponFirearmDraw";
 import { humanWeaponFirearmHolster } from "../internal/staged-motion/prop-poses/humanWeaponFirearmHolster";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A handgun drawn from its holster, presented and fired, holstered again, and
@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanFirearm {
    *
    * @param context The standing entry, with the firearm as `prop`.
    * @returns The prepared draw.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanHandling.pickUp`.
    * @mechanics delegated
    */
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanFirearm {
    *   and the holster's place: a world point (`to`), a bone's frame (`on`),
    *   such as the hips', or a prop's socket (`onto`).
    * @returns The prepared holstering.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanHandling.putDown`.
    * @mechanics delegated
    */
@@ -120,7 +120,7 @@ export namespace AutoMovieMotionHumanFirearm {
    *
    * @param context The standing entry with the gun in hand and the carriage.
    * @returns The prepared presentation.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` below 0, and
+   * @throws {Error} `parameter` on `hold` below 0, and
    *   the reach's refusals when the hand does not hold the gun or the pose is
    *   beyond the arm.
    * @mechanics delegated
@@ -128,7 +128,7 @@ export namespace AutoMovieMotionHumanFirearm {
   export function present(
     context: IAutoMovieMotionHumanActionContext<IPresent>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const hold: number = HumanMotionBound.least(
       "hold",
       context.params.hold ?? 1,
       0,
@@ -160,7 +160,7 @@ export namespace AutoMovieMotionHumanFirearm {
    *
    * @param context The standing entry with the gun in hand and the target.
    * @returns The prepared shot.
-   * @throws {AutoMovieMotionHumanRefusal} The reach's refusals when the hand
+   * @throws {Error} The reach's refusals when the hand
    *   does not hold the gun or the line of aim is beyond the arm.
    * @mechanics delegated
    */
@@ -197,14 +197,14 @@ export namespace AutoMovieMotionHumanFirearm {
    *
    * @param context The standing entry with empty hands and the hold.
    * @returns The prepared surrender.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `hold` below 0, and
+   * @throws {Error} `parameter` on `hold` below 0, and
    *   the reach's refusals when a hand holds a prop or cannot reach the head.
    * @mechanics delegated
    */
   export function surrender(
     context: IAutoMovieMotionHumanActionContext<ISurrender>,
   ): IAutoMovieMotionHumanPrepared {
-    const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+    const hold: number = HumanMotionBound.least(
       "hold",
       context.params.hold ?? 2,
       0,

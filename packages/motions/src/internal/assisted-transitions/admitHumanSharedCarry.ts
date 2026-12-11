@@ -10,7 +10,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
@@ -18,6 +17,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { SHARED_CLOCK } from "./admit-human-shared-carry/SHARED_CLOCK";
 import { admitRole } from "./admit-human-shared-carry/admitRole";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit every declared shared carry against the realized segments and their
@@ -44,7 +44,7 @@ export function admitHumanSharedCarry(
         try {
           admitRole(self, episode, role);
         } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          if (!(isHumanMotionAbort(error))) throw error;
           recordHumanRefusal(self, error.locate({ performer: role.subject, act: role.anchor, instance: 0 }),
             role.start, prop.frame.position);
           accepted = false;
@@ -54,7 +54,7 @@ export function admitHumanSharedCarry(
         try {
           admit(episode);
         } catch (error) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+          if (!(isHumanMotionAbort(error))) throw error;
           recordHumanRefusal(self, error, episode.start, prop.frame.position);
           accepted = false;
         }

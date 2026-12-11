@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareCrabWalkBoundsHeight } from "./prepareCrabWalkBoundsHeight";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareCrabWalkBoundsHeight", () => {
   // A 1.8 m body with 0.9 m hips holds its pelvis from 0.1 statures (0.18 m)
@@ -19,7 +19,7 @@ describe("prepareCrabWalkBoundsHeight", () => {
       assert.throws(
         () => height(share),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "height" &&
           error.value === share &&

@@ -17,7 +17,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -34,6 +33,7 @@ import { prepareHumanMeetingBearing } from "./prepareHumanMeetingBearing";
 import { prepareHumanMeetingLinkedFollow } from "./prepareHumanMeetingLinkedFollow";
 import { readHumanMeetingLinkPartner } from "./readHumanMeetingLinkPartner";
 import { readHumanMeetingLinkTimes } from "./readHumanMeetingLinkTimes";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare one-way hand constraints or a staged segment bearing contact.
@@ -54,7 +54,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
     ? phases.end
     : phases.time(props.end);
   if (start < 0 || end <= start || end > phases.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: { start, end },
@@ -63,7 +63,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
       fix: "give an end after the start and within the action",
     });
   if (holds.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "holds",
       value: 0,
@@ -71,7 +71,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
       fix: "give at least one hold on the partner",
     });
   if (partner === subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: partner,
@@ -79,7 +79,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
       fix: "name a different performer as the partner",
     });
   if (props.compliance !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "compliance",
       value: props.compliance,
@@ -104,7 +104,7 @@ export function prepareHumanMeetingLink<Instant extends string>(
     (hold: IAutoMovieMotionHumanMeeting.ILinkHold, index: number): IHumanMeetingLinkHand => {
       const hand: IHumanMeetingLinkHand = admitHumanMeetingLinkHand(context, other, partner, hold, index);
       if (seen.has(hand.bone))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `holds[${index}].effector`,
           value: hand.effector,

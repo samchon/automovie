@@ -82,7 +82,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The performer and their underlying motion.
    * @param props The contacted site, hand, turn and named instants.
    * @returns The fitted arm, grip claim, events and dorsal contact window.
-   * @throws {AutoMovieMotionHumanRefusal} As the reach or site claim refuses.
+   * @throws {Error} As the reach or site claim refuses.
    */
   export function handBack<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -99,7 +99,7 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The occurrence, including the prop, site, side and lift.
    * @returns The phases and prepared parts of the pickup.
-   * @throws {AutoMovieMotionHumanRefusal} When the grip cannot be reached or
+   * @throws {Error} When the grip cannot be reached or
    *   closed, or the lift is negative or asked of the steadying hand.
    */
   export function preparePickUp(
@@ -258,7 +258,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The site, the hand, the instants, the stages and the options.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `affordance` as `prepareAt`
+   * @throws {Error} `reach` on `affordance` as `prepareAt`
    *   refuses a prop site (an affordance the prop does not declare, a prop with
    *   no solid, a grasp a digit would close inside); `parameter` on `take` for
    *   a take with a release or on a body: let the prop go through
@@ -369,7 +369,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param props The site, the hand and the grip kind.
    * @returns The reader, at `t` seconds since the action's start, the instant
    *   the prop's frame is read at: the resolved grip.
-   * @throws {AutoMovieMotionHumanRefusal} With kind `reach`, axis `affordance`:
+   * @throws {Error} With kind `reach`, axis `affordance`:
    *   for a site that names no prop, give the prop's subject as
    *   `target.entity`; for a prop that declares no such affordance, name one it
    *   declares; for a prop with no collider shapes, give the prop its shapes;
@@ -425,7 +425,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The site, the hand and the grip kind.
    * @returns The freedom, in the hand's rest frame.
-   * @throws {AutoMovieMotionHumanRefusal} With kind `reach`, axis `affordance`,
+   * @throws {Error} With kind `reach`, axis `affordance`,
    *   for a site that names no prop: give the prop's subject as
    *   `target.entity`. Also for a prop that declares no such affordance: name
    *   an affordance the prop declares.
@@ -459,7 +459,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The target, the hand and the grip kind.
    * @returns The width, metres.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `target` for a target
+   * @throws {Error} `parameter` on `target` for a target
    *   that is not a site of a prop: name the prop's affordance as a site;
    *   `reach` on `affordance` for an affordance the prop does not declare: name
    *   one it declares; `affordance` on `target` for a prop with no solids whose
@@ -482,7 +482,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The staged prop reader and the action's first film second.
    * @param props The prop, slider, endpoint and input to name in a refusal.
    * @returns Signed drive travel and unsigned timing distance, in metres.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `axis` when the
+   * @throws {Error} `affordance` on `axis` when the
    *   slider is incompatible, or `parameter` on `kind` for invalid joint state.
    * @throws {Error} When the occurrence cannot read the prop.
    * @see https://box2d.org/doc_version_2_4/classb2_prismatic_joint.html
@@ -561,7 +561,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param props The target, the hand surface, the mechanism, the profile and
    *   the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` or `to` for
+   * @throws {Error} `parameter` on `at` or `to` for
    *   instants out of clock order, and on `until` for one not after `at`: name
    *   them in order; `parameter` on `mechanism.travel` for a press with no
    *   travel where the target's articulation states none: give the travel;
@@ -589,7 +589,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The held tool and receiving mechanism.
    * @param props The mating sites, phases, signed angle and axial clearance.
    * @returns The fitted arm, continued tool custody and receiving drive.
-   * @throws {AutoMovieMotionHumanRefusal} For an absent grip or joint, an
+   * @throws {Error} For an absent grip or joint, an
    *   out-of-range turn, an invalid window or an unreachable mating frame.
    */
   export function driveTool<Instant extends string>(
@@ -625,7 +625,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param props The mechanism, hand and manner, with optional balance.
    * @returns The part: the body's motion read by time, its events and contacts, and
    *   the driven articulation's travel.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `kind` for a swing
+   * @throws {Error} `affordance` on `kind` for a swing
    *   without a hinge. Name its hinge point or a handle that rides a hinge.
    *   `reach` on `target` when the mechanism exceeds the arm's supported lean,
    *   or on `at` when the carrier keeps a needed lean. Move nearer first or
@@ -693,7 +693,7 @@ export namespace AutoMovieMotionHumanGrip {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the prop and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `until` when it does
+   * @throws {Error} `parameter` on `until` when it does
    *   not come after `at`, and on `at` when `from` comes after it: name the
    *   instants in order. A material grip requires a soft prop. Performance
    *   preparation refuses an unavailable particle or one outside the contact bound.

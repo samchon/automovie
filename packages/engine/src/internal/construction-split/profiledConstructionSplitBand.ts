@@ -31,9 +31,7 @@ export function profiledConstructionSplitBand(
   );
   if (made === null)
     return refuseGeometry("construction", "the profiled strip has no positive span or no outward side");
-  const surface: IAutoMovieSolidSurface | null =
-    AutoMovieEngineSolidChain.surface(made.chain);
-  if (surface === null)
-    return refuseGeometry("construction", "the profiled strip chain carries no surface");
-  return { success: true, value: { chain: made.chain, surface } };
+  const surface = AutoMovieEngineSolidChain.surface(made.chain);
+  if (!surface.success) return surface;
+  return { success: true, value: { chain: made.chain, surface: surface.value } };
 }

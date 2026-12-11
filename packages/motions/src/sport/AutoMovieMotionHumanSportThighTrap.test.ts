@@ -8,8 +8,8 @@ import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCu
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The ball meets the active thigh and the other sole stays planted.
@@ -48,7 +48,7 @@ test("fits a left bearing sole while the right thigh damps the ball at the trap 
     assert.equal(plan.events.find(({ name }) => name === "trap")?.time, 0.5);
     assert.throws(
       () => AutoMovieMotionHumanSport.thighTrap({ ...context, params: { ...params, share: 1 } }),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "share",
+      (error: unknown) => isHumanMotionAbort(error) && error.axis === "share",
     );
   } finally {
     base.mockRestore();

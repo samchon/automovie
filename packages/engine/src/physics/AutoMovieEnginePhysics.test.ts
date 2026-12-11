@@ -1465,7 +1465,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
           ],
         ),
       );
-      const result =
+      const result = requirePhysicalSimulationFixture(
         AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets({
           profile,
           pattern,
@@ -1481,7 +1481,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
             (limb: IAutoMovieFootfallPattern["limbs"][number]): string =>
               limb.bone,
           ),
-        });
+        }));
       inspect(result.targets);
       for (const limb of pattern.limbs) {
         const segment: IAutoMoviePhysicalSegment = profile.segments.find(
@@ -1519,7 +1519,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
       }
       // Unreachable and free endpoints are count-independent; read them once.
       if (count !== 4) continue;
-      const unreachable =
+      const unreachable = requirePhysicalSimulationFixture(
         AutoMovieEnginePhysics.preparePlanPhysicalFloorSupportTargets({
           profile,
           pattern,
@@ -1532,12 +1532,12 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
           targets,
           goals: { ...goals, "support-0": { x: 100, y: 0.05, z: 0 } },
           planted: ["support-0"],
-        });
+        }));
       assert.ok(
         unreachable.residuals["support-0"]! > 90 && unreachable.rootDrop <= 0.05,
         "unreachable intent stays explicit",
       );
-      const free = AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
+      const free = requirePhysicalSimulationFixture(AutoMovieEnginePhysicalFloorChainTarget.prepareSolve({
         profile,
         chain: pattern.limbs[0]!.chain,
         contacts: ["support-0"],
@@ -1548,7 +1548,7 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
         goal: { x: 0.4, y: 0.2, z: 0.3 },
         endpointHeight: 0.2,
         floor: 0,
-      });
+      }));
       inspect(free.targets);
       assert.ok(
         free.residual < 0.002,
@@ -1600,6 +1600,31 @@ describe("AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits", (): void =>
 });
 
 describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void => {
+  test("an invalid linearization preserves the last measured articulated pose", () => {
+    const profile = PhysicalPointFixtures.profile();
+    const targets: Record<string, IAutoMovieRigidTransform> = Object.create(null);
+    for (const segment of profile.segments)
+      targets[segment.bone] = structuredClone(segment.neutral);
+    const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+      profile, bones: ["carrier"],
+    });
+    let measured: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined;
+    const result = solve({
+      targets, iterations: 24, tolerance: 0.001,
+      measure: (poses) => {
+        measured = poses;
+        return [0.5];
+      },
+      linearize: () => () => [0.5, 0.25],
+    });
+    assert(!result.success);
+    assert(result.value !== null);
+    assert.equal(result.value.residual, 0.5);
+    assert.equal(result.value.targets, measured);
+    assert.equal(result.errors[0]!.path, "$input.linearize");
+    assert.equal(result.errors[0]!.value, 2);
+  });
+
   /**
    * Explicit relationship budgets bound the actual simultaneous geometry
    * consumer.
@@ -3708,7 +3733,7 @@ describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets rows", 
     );
     const original: string = JSON.stringify(targets);
     const published: { poses: Poses; before: string }[] = [];
-    const result = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
+    const result = requirePhysicalSimulationFixture(AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
       {
         profile,
         bones: ["carrier"],
@@ -3721,7 +3746,7 @@ describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets rows", 
         published.push({ poses, before: JSON.stringify(poses) });
         return [poses.source!.position.y - 1.5];
       },
-    });
+    }));
     assert.ok(
       nclose(result.residual, 0, SOLVE),
       "endpoint reaches its original goal",
@@ -5516,7 +5541,7 @@ describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets", (): v
       y: 1 + point.x * Math.sin(0.8),
       z: 0,
     };
-    const result: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
+    const result: IAutoMovieSolvePhysicalArticulationTargets.IResult = requirePhysicalSimulationFixture(solve({
       targets,
       iterations: 64,
       tolerance: 0.0001,
@@ -5529,7 +5554,7 @@ describe("AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets", (): v
         );
         return [difference.x, difference.y, difference.z];
       },
-    });
+    }));
     assert.ok(
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(

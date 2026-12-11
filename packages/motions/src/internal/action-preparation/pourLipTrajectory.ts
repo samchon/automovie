@@ -22,7 +22,6 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
@@ -30,6 +29,7 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { UP } from "../reference-frames/UP";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the held lip's offset and the recipient's stage placements. During
@@ -179,7 +179,7 @@ export function pourLipTrajectory(
       effector: { type: "held", prop: source, site: "lip" },
     })(t);
     if (reach.slack < 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `stages[${index}].goal.target`,
         value: reach.distance,

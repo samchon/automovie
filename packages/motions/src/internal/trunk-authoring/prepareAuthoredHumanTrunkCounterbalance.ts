@@ -25,7 +25,7 @@ import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
  * shift that puts the centre of mass of the posture at `time` over the feet
  * where they bear.
  *
- * @throws {AutoMovieMotionHumanRefusal} `base` on `balance` when no place of
+ * @throws {Error} `base` on `balance` when no place of
  *   the hips the search reaches brings the centre of mass inside the feet
  *   (fix: pitch the trunk less, hold the limbs nearer, or give the body a
  *   support or a step).

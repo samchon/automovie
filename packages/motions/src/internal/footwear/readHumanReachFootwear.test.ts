@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readHumanReachFootwear", () => {
   test("works the foot with the cross-body hand unless a hold names one", () => {
@@ -142,7 +142,7 @@ function refusal(
   reason: string,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === kind &&
     error.axis === axis &&
     error.value === value &&

@@ -26,7 +26,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { HUMAN_ARM_SWING_PHASES } from "../../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
@@ -84,6 +83,7 @@ import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -145,7 +145,7 @@ export function humanMountOffPlan(
 
   // A seat got onto from one side only is got off on that side.
   if (sat?.astride === true && side !== undefined && to !== side)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: to,

@@ -36,6 +36,7 @@ import {
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 describe("AutoMovieMotionHumanScene recipes", () => {
   const CLOCK_ERROR: number = 1e-9;
@@ -110,7 +111,7 @@ describe("AutoMovieMotionHumanScene recipes", () => {
         .map(({ part }) => part)
         .sort((left, right): number => (left < right ? -1 : left > right ? 1 : 0)), ["leftFoot", "rightFoot"], "both feet stay planted on the ground during the response");
     if (answer.name === "look") {
-      const gaze: number = take.time({ of: "answer", event: "gazeOn" });
+      const gaze: number = requireHumanValidation(take.time({ of: "answer", event: "gazeOn" }));
       assert.ok(start < gaze && gaze < answer.end, "gaze follows the response's cue and precedes its end");
     }
     const gesture: IAutoMovieMotionHumanSegment | undefined = actions[1];
@@ -234,11 +235,11 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     checkResponse(look, body, SETTLED + OFFSET, ["look"]);
     checkResponse(nod, body, SETTLED + OFFSET, ["look", "gesture"]);
     checkResponse(still, body, TAPE + OFFSET, ["stand"]);
-    assert.ok(nclose(nod.time({ of: LIVE_CUE.of, event: "end" }), SETTLED, CLOCK_ERROR) &&
+    assert.ok(nclose(requireHumanValidation(nod.time({ of: LIVE_CUE.of, event: "end" })), SETTLED, CLOCK_ERROR) &&
         nclose(nod.time(LIVE_CUE), SETTLED + OFFSET, CLOCK_ERROR), "the exact boundary keeps the decisive cue");
-    assert.ok(nclose(still.time({ of: LIVE_CUE.of, event: "end" }), EARLY, CLOCK_ERROR) &&
+    assert.ok(nclose(requireHumanValidation(still.time({ of: LIVE_CUE.of, event: "end" })), EARLY, CLOCK_ERROR) &&
         nclose(
-          still.time({ of: "speaker-replacement", event: "start" }),
+          requireHumanValidation(still.time({ of: "speaker-replacement", event: "start" })),
           EARLY,
           CLOCK_ERROR,
         ) &&
@@ -328,8 +329,8 @@ describe("AutoMovieMotionHumanScene recipes", () => {
     const actions: readonly IAutoMovieMotionHumanSegment[] =
       take.segments(mover.subject);
     assert.deepStrictEqual(actions.map(({ name }) => name), ["pickUp", "putDown", "stand"], "the same episode picks up, deposits and continues");
-    const placed: number = take.time({ of: "put-away", event: "placed" });
-    const release: number = take.time({ of: "put-away", event: "release" });
+    const placed: number = requireHumanValidation(take.time({ of: "put-away", event: "placed" }));
+    const release: number = requireHumanValidation(take.time({ of: "put-away", event: "release" }));
     const putDown: IAutoMovieMotionHumanSegment = actions[1]!;
     const stand: IAutoMovieMotionHumanSegment = actions[2]!;
     assert.ok(putDown.context.entry.holds.right === mug.subject &&

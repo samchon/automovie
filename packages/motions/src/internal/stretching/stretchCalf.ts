@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The standing calf stretch: the weight shifts over the other foot from
@@ -56,7 +56,7 @@ export function stretchCalf(
   const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(context);
   const range: number | undefined = limits.joints[`${rear}Foot`]?.flexion.maximum;
   if (range === undefined || !Number.isFinite(range) || range <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind",
       value: "calf",

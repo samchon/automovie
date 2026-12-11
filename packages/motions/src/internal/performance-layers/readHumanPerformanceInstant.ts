@@ -1,11 +1,12 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanScheduledInstantSource,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { findHumanAnchor } from "../action-placement";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
@@ -19,6 +20,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { findHumanLayer } from "./findHumanLayer";
 import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Resolve a film second or named occurrence. A placed action takes priority
@@ -28,11 +30,11 @@ export function readHumanPerformanceInstant(
   self: IHumanPerformanceState,
   input: AutoMovieMotionHumanScheduledInstant,
   entries?: readonly IAutoMovieScheduleEntry[],
-): number {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const at: IAutoMovieMotionHumanScheduledInstantSource = normalizeHumanScheduledInstant(
     input,
   );
-  if (at.type === "film") return at.time;
+  if (at.type === "film") return { success: true, value: at.time };
   const placed = findHumanAnchor(self, at.of);
   // A layer's instants are known once its window is placed; a layer later
   // in a person's list, or one that waits for an action, is not placed
@@ -43,7 +45,7 @@ export function readHumanPerformanceInstant(
     self.cues[at.of] ??
     (waiting === undefined || waiting.length === 0 ? undefined : waiting);
   if (placed === undefined && track === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return { success: false, value: null, errors: [toHumanMotionError({
         kind: "participant",
         axis: "of",
         value: at.of,
@@ -63,7 +65,7 @@ export function readHumanPerformanceInstant(
           waiting === undefined
             ? "name an action's anchor, a cue track or an anchored layer"
             : "name a layer given earlier in the list, or give that layer a window of film seconds and cue instants",
-    });
+    })] };
   const entry: IAutoMovieScheduleEntry | undefined =
     placed === undefined
       ? undefined
@@ -81,11 +83,10 @@ export function readHumanPerformanceInstant(
         : (self.clipped[entry.index] ?? entry.end);
     if (at.event === undefined) {
       const contact: number | undefined = entry?.contact;
-      return (
-        (contact !== undefined && contact >= start && contact <= end
-          ? contact
-          : start) + (at.offset ?? 0)
-      );
+      return {
+        success: true,
+        value: (contact !== undefined && contact >= start && contact <= end ? contact : start) + (at.offset ?? 0),
+      };
     }
     events = [
       { name: "start", time: start },
@@ -105,7 +106,7 @@ export function readHumanPerformanceInstant(
     (e: IAutoMovieScheduleCue): boolean => e.name === at.event,
   )[at.index ?? 0];
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return { success: false, value: null, errors: [toHumanMotionError({
         kind: "parameter",
         axis: "event",
         value:
@@ -129,6 +130,6 @@ export function readHumanPerformanceInstant(
           lost === undefined
             ? "name one of its events, or a lower index of a repeated one"
             : UNPLAYED_HUMAN_ACTION_EVENT_FIX,
-    });
-  return found.time + (at.offset ?? 0);
+    }, placed === undefined ? undefined : stopped)] };
+  return { success: true, value: found.time + (at.offset ?? 0) };
 }

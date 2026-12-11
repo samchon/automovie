@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanRangeExplicit } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuses explicit degrees that are unsourced, negative or past a limit.
@@ -12,7 +12,7 @@ export function prepareHumanRangeChecked(
   return (amount: IAutoMovieMotionHumanRangeExplicit): void => {
     if (amount.source.trim() === "")
       throw new Error("Explicit degrees state their source");
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       what,
       amount.degrees,
       0,

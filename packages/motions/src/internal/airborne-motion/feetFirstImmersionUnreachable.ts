@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-export function feetFirstImmersionUnreachable(value: unknown): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function feetFirstImmersionUnreachable(value: unknown): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "water",
     value,

@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionPropWearLink,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanCustodyWorn } from "./IHumanCustodyWorn";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The records a placement leaves from the ratio it lands at: a wear on its
@@ -85,7 +85,7 @@ function humanCustodyWorn(
     .site as AutoMovieHumanoidRegion;
   const found: { bone: AutoMovieHumanoidBone } | undefined = regions[region];
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target.on",
       value: destination.on.site,
@@ -125,7 +125,7 @@ function humanCustodyLink(
       target: { kind: "point", at: to.transform.position, frame: "world" },
       slack: bond.length,
     };
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "bond.to",
     value: to.type,

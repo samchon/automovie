@@ -37,9 +37,6 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/AutoMovieMotionHumanWeapon";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_MISS } from "../STRIKING_MISS";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
 import { readStrikeParams } from "../readStrikeParams";
@@ -49,13 +46,14 @@ import { PUSH } from "./PUSH";
 import { SHIN } from "./SHIN";
 import { chambered } from "./chambered";
 import { deliver } from "./deliver";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export function planKick(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
 ): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanKick.IParams = context.params;
   if (p.feint !== undefined && (p.feint <= 0 || p.feint > CHAMBER))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "feint",
       value: p.feint,
@@ -84,7 +82,7 @@ export function planKick(
   const lifting: "lead" | "rear" =
     source?.leg ?? (source?.technique === "round" ? "rear" : "lead");
   if (lifted !== undefined && p.leg !== undefined && p.leg !== lifting)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "leg",
       value: p.leg,

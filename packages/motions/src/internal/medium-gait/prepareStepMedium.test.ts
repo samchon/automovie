@@ -8,10 +8,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { walkWalking } from "../locomotion/walkWalking";
 import { prepareStepMedium } from "./prepareStepMedium";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareStepMedium", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -70,12 +70,12 @@ describe("prepareStepMedium", async () => {
     assert.throws(
       () => prepareStepMedium(context, [{ type: "ice", depth: 0.01 }]),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "medium.depth",
+        isHumanMotionAbort(err) && err.axis === "medium.depth",
     );
     assert.throws(
       () => prepareStepMedium(context, [{ type: "sand", depth: 0.02, friction: 0.4 }]),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "medium.friction",
+        isHumanMotionAbort(err) && err.axis === "medium.friction",
     );
   });
 });

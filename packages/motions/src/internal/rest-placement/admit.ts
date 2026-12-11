@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PAIRED } from "./PAIRED";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse places that cannot be held together.
@@ -15,7 +15,7 @@ export function admit(
 ): void {
   for (const place of PAIRED)
     if ((left === place) !== (right === place))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "rest",
         value: place,
@@ -26,7 +26,7 @@ export function admit(
     (left === "elbowSupport" && right !== "chinRest") ||
     (right === "elbowSupport" && left !== "chinRest")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "rest",
       value: "elbowSupport",

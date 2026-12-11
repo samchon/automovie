@@ -7,8 +7,8 @@ import type {
 import type {
   AutoMovieMotionHumanEntry,
 } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanEntrySupport } from "./readHumanEntrySupport";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Require the hand to hold nothing and bear no weight at entry. */
 export function requireHumanEntryFreeHand(
@@ -24,7 +24,7 @@ export function requireHumanEntryFreeHand(
     `${props.side}Hand`,
   );
   if (prop === undefined && borne === null) return props.side;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: props.axis,
     value: prop ?? `${props.side}Hand`,

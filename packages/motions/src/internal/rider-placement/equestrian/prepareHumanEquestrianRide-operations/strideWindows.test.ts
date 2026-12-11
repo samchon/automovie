@@ -5,9 +5,9 @@ import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { Context } from "./Context";
 import { strideWindows } from "./strideWindows";
+import { isHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("strideWindows", async () => {
   const body = await humanFixtureBody("m-average");
@@ -56,12 +56,12 @@ describe("strideWindows", async () => {
     assert.throws(
       () => strideWindows(context, { type: "sequence", tracks: [] }, 4),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "equestrian.stride",
+        isHumanMotionAbort(err) && err.axis === "equestrian.stride",
     );
     assert.throws(
       () => strideWindows(context, { type: "track", cue: "outside", gait: "walk" }, 4),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "equestrian.stride.cue",
+        isHumanMotionAbort(err) && err.axis === "equestrian.stride.cue",
     );
     assert.throws(
       () =>
@@ -77,7 +77,7 @@ describe("strideWindows", async () => {
           4,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "equestrian.stride",
+        isHumanMotionAbort(err) && err.axis === "equestrian.stride",
     );
   });
 });

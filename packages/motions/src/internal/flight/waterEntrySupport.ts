@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** The horizontal launch surface, frozen at action origin. */
 export function waterEntrySupport(
@@ -38,7 +38,7 @@ export function waterEntrySupport(
         point: support.point,
       })(context.offset);
   } catch {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "support",
       value: support.point ?? support.subject,
@@ -50,7 +50,7 @@ export function waterEntrySupport(
     surface.normal.y <
     Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "support",
       value: surface.normal.y,

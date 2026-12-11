@@ -4,9 +4,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IMember } from "./human-queue-marks/IMember";
 import { humanQueueMarks } from "./humanQueueMarks";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -45,21 +45,21 @@ describe("humanQueueMarks", () => {
     assert.throws(
       () => humanQueueMarks([], { exit }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.axis === "queue",
     );
     assert.throws(
       () => humanQueueMarks([rank(body, "head", 0)], { exit, delay: -0.1 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "wait",
     );
     assert.throws(
       () => humanQueueMarks([rank(body, "head", 0)], { exit: { x: 0, y: 0, z: 0 } }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "exit",
     );
@@ -70,7 +70,7 @@ describe("humanQueueMarks", () => {
           { exit },
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.performer === "off",
     );
@@ -81,7 +81,7 @@ describe("humanQueueMarks", () => {
           { exit },
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "participant" &&
         error.performer === "close",
     );

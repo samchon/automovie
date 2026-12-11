@@ -8,7 +8,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { type LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";
 import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
@@ -18,6 +17,7 @@ import type { ILeggedFittedArticulationKey } from "./leggedFittedArticulation-op
 import type { ILeggedFittedArticulationProps } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationProps";
 import type { ILeggedFittedArticulationSuccess } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationSuccess";
 import { readLeggedAttitudeDegrees } from "./leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit a limb's joint track against its displayed sole's path.
@@ -94,13 +94,13 @@ export function prepareLeggedFittedArticulation(
     });
     return { success: true, value: guide };
   } catch (error) {
-    if (error instanceof AutoMovieMotionHumanRefusal && worst !== undefined && error.value === worst.time)
+    if (isHumanMotionAbort(error) && worst !== undefined && error.value === worst.time)
       return {
         success: false,
         reason: `The displayed sole differs by ${worst.position} m and ${worst.attitude} degrees at ${worst.time} s. ${error.reason}`,
       };
     if (
-      error instanceof AutoMovieMotionHumanRefusal ||
+      isHumanMotionAbort(error) ||
       error instanceof RangeError
     )
       return { success: false, reason: error.message };

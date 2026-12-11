@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTabletopChessMove } from "./humanTabletopChessMove";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("humanTabletopChessMove", () => {
   test("lifts the piece 5 cm and sets it by its base on the target square", () => {
@@ -35,7 +35,7 @@ describe("humanTabletopChessMove", () => {
       assert.throws(
         () => humanTabletopChessMove(chain, params),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
         axis,

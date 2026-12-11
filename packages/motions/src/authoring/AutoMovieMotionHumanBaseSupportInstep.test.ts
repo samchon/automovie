@@ -15,11 +15,11 @@ import type {
 import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanBase.support instep", () => {
   /**
@@ -69,9 +69,9 @@ describe("AutoMovieMotionHumanBase.support instep", () => {
       { effector: { type: "foot", side: "left" }, target: floor("soleLeft") },
       { effector: { type: "foot", side: "left", point: "ball" }, target: floor("ballLeft") },
     ] as const)
-      assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, support(left)), null, `${left.effector.point ?? "sole"} bears`);
+      assert.equal(captureRefusal(isHumanMotionAbort, support(left)), null, `${left.effector.point ?? "sole"} bears`);
 
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, support({
+    const refused = captureRefusal(isHumanMotionAbort, support({
       effector: { type: "foot", side: "left", point: "instep" },
       target: floor("instepLeft"),
     }));

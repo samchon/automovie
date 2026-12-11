@@ -34,7 +34,6 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTrunk,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -43,6 +42,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit head contact and clearance at preparation keys.
@@ -340,7 +340,7 @@ describe("trunk head", () => {
       { x: 0, y: -depth, z: 0 },
     );
     const lowerGoal: IAutoMovieMotionHumanEffectorGoal = goal(below);
-    const standingMiss = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const standingMiss = captureRefusal(isHumanMotionAbort, () =>
       build(lowerGoal, undefined, crouchContext),
     );
     assert.ok(standingMiss?.kind === "reach" &&
@@ -412,11 +412,11 @@ describe("trunk head", () => {
     assert.deepEqual(backward, forward, "backward sampling matches forward");
     assert.deepEqual(shuffled, forward, "shuffled sampling matches forward");
 
-    const reach = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const reach = captureRefusal(isHumanMotionAbort, () =>
       build(goal(AutoMovieEngineVector3.add(start, { x: 0, y: 0, z: 1 }))),
     );
     assert.deepEqual([reach?.kind, reach?.axis], ["reach", "goal.target"], "a goal a metre ahead is refused as out of reach");
-    const hand = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const hand = captureRefusal(isHumanMotionAbort, () =>
       build(goal(target, { type: "hand", side: "right" })),
     );
     assert.deepEqual([hand?.kind, hand?.axis], ["parameter", "goal.effector"], "a hand effector is refused");
@@ -492,7 +492,7 @@ describe("trunk head partner clearance", () => {
       hold: 0.4,
       release: 0.4,
     });
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refused = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTrunk.head(context, {
         phases,
         start: "start",
@@ -602,7 +602,7 @@ describe("trunk head partner clearance", () => {
       },
       delay,
     } as const;
-    const frozen = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const frozen = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTrunk.head(
         setup((film: number) => film < filmOffset ? apart : posture),
         { ...window, goal: { ...goal, track: "frozen" } },
@@ -741,7 +741,7 @@ describe("trunk head rise", () => {
         ...(recourse === undefined ? {} : { recourse }),
       });
     }
-    const standing = captureRefusal(AutoMovieMotionHumanRefusal, () => headAt());
+    const standing = captureRefusal(isHumanMotionAbort, () => headAt());
     assert.ok(raise.y > 0.025 && standing?.kind === "reach" && standing.axis === "goal.target", "standing cannot reach the raised forehead goal");
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
@@ -821,8 +821,8 @@ describe("trunk refusal", () => {
       below?: number,
       short?: true,
     ): void {
-      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const error: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         build,
       );
       assert.deepEqual([error?.kind, error?.axis], [kind, axis], title);
@@ -1705,8 +1705,8 @@ describe("trunk within head", () => {
       ), "the neck and the head joints are untouched");
 
     const beyond: IAutoMovieVector3 = turned(20, 0.5);
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => within(goal(beyond)),
     );
     const feasible = refused?.feasible;
@@ -1728,10 +1728,10 @@ describe("trunk within head", () => {
       beyond,
       AutoMovieEngineVector3.scale(toward, (maximum ?? 0) - 1e-4),
     );
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () => within(goal(moved))), null, "the goal moved by the feasible offset is admitted");
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () => within(goal(moved))), null, "the goal moved by the feasible offset is admitted");
 
-    const foot: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const foot: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => within(goal(peek, { type: "foot", side: "right" })),
     );
     assert.deepEqual([foot?.kind, foot?.axis], ["parameter", "leans[0].goal.effector"], "a foot goal is refused");
@@ -1877,12 +1877,12 @@ describe("trunk within read", () => {
     for (const s of seconds) busy.write(s);
     assert.ok(quiet.reads.length === 0 && busy.reads.length === 0, "both fitted leans sample without rereading the moving body");
 
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => lean(2.5, undefined),
     );
-    const admitted: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const admitted: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => lean(2.5, at),
     );
     assert.deepEqual([refused?.kind, refused?.axis, admitted], ["reach", "leans[0].goal.target", null], "a goal out of reach by the hold's end is refused only when read there");

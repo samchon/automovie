@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
 import { feetFirstImmersionUnreachable } from "./feetFirstImmersionUnreachable";
 import { prepareFeetFirstImmersionPath } from "./prepareFeetFirstImmersionPath";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the marker measurement to one constant-gravity path on the action clock. */
 export function measureHumanFlightFeetFirstImmersion(
@@ -29,7 +29,7 @@ export function measureHumanFlightFeetFirstImmersion(
       UP,
     );
     if (normal.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "support",
         value: normal.y,

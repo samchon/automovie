@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
 import type { IPlaceRideFeetRideFoot } from "../IPlaceRideFeetRideFoot";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolve an explicitly acquired support to its live pedal or tread surface.
@@ -40,7 +40,7 @@ export function placeRideFeetPlacedRideFoot(
     surface === undefined ||
     !["pedal", "bar", "stirrup", "surface"].includes(surface.kind)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "feet",
       value: id,

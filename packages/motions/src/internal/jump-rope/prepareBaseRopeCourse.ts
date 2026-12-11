@@ -23,7 +23,6 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
@@ -44,6 +43,7 @@ import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
 import { ropeCourseRefusal } from "./ropeCourseRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit a signed station change in the vertical line's opening frame. */
 export function prepareBaseRopeCourse(
@@ -202,7 +202,7 @@ export function prepareBaseRopeCourse(
   }
   const lowest: number = Math.min(low, feet.left.y, feet.right.y);
   if (lowest + Math.min(0, rise) < minimum || high + Math.max(0, rise) > maximum)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "route.rise", value: rise,
       feasible: { kind: "range", minimum: minimum - lowest, maximum: maximum - high, unit: "m" },
       reason: "the grip or foot lock would pass an end of the line",

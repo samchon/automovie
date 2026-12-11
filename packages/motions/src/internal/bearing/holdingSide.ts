@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Read the hand holding a prop at entry and refuse when neither does. */
 export function holdingSide(
@@ -13,7 +13,7 @@ export function holdingSide(
 ): AutoMovieHumanSide {
   if (context.entry.holds.left === effector.prop) return "left";
   if (context.entry.holds.right === effector.prop) return "right";
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "participant",
     axis: "effector.prop",
     value: effector.prop,

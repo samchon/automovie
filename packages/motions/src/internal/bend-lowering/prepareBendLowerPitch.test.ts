@@ -10,9 +10,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { DEEPEST } from "./DEEPEST";
 import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -62,7 +62,7 @@ describe("prepareBendLowerPitch", () => {
     assert.throws(
       () => pitchOf(upright, { x: 0, y: 0.5, z: 5 }, 0.05),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "target",
     );

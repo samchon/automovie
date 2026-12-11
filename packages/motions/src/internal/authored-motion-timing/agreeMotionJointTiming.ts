@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Agree a mutual act's phase timing from every role's needs
@@ -33,7 +33,7 @@ export function agreeMotionJointTiming(
     let last: number = -1;
     for (const need of role.needs) {
       if (need.least < 0)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "needs",
           value: need.least,
@@ -58,7 +58,7 @@ export function agreeMotionJointTiming(
         const names: string[] = order.map(
           (phase: IPhaseNeed): string => phase.name,
         );
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "needs",
           value: role.needs.map(

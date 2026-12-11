@@ -29,7 +29,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
@@ -38,6 +37,7 @@ import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan keyed presses by the free thumb of the hand that holds a prop.
@@ -81,7 +81,7 @@ export function manipulateHeld(
         window.inHand !== undefined,
     ) === true
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: held.prop,
@@ -91,7 +91,7 @@ export function manipulateHeld(
   const contacts: readonly IAutoMovieMotionHumanManipulate.IContact[] =
     context.params.contacts ?? [];
   if (contacts.length === 0 || context.params.text !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contacts",
       value: contacts.length,
@@ -105,7 +105,7 @@ export function manipulateHeld(
         (contact.time !== undefined) !== timed,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contacts.at",
       value: timed,
@@ -130,7 +130,7 @@ export function manipulateHeld(
       side === "left" ? "thumbTipLeft" : "thumbTipRight"
     ];
   if (chain.length !== bones.length + 1 || tip === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "thumb",
       value: side,
@@ -185,7 +185,7 @@ export function manipulateHeld(
       time < HUMAN_SEGMENT_CLOCK_FADE ||
       (previous !== undefined && time <= previous)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "contacts.at",
         value: time,
@@ -197,7 +197,7 @@ export function manipulateHeld(
       (contact.hand !== undefined && contact.hand !== side) ||
       (contact.digit !== undefined && contact.digit !== "thumb")
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "channel",
         axis: "contacts",
         value: contact.site,
@@ -217,7 +217,7 @@ export function manipulateHeld(
             affordance.kind,
           )))
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "contacts.site",
         value: contact.site,
@@ -226,7 +226,7 @@ export function manipulateHeld(
       });
     const depth: number = contact.depth ?? affordance.travel ?? 0;
     if (depth < 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "contacts.depth",
         value: depth,
@@ -246,7 +246,7 @@ export function manipulateHeld(
       AutoMovieEngineVector3.scale(site.direction, -1),
     );
     if (fit.residual > CONTACT_BOUND)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "contacts.site",
         value: contact.site,

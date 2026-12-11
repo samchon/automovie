@@ -20,9 +20,9 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit a standing arrival, then time and close the two real grips. */
 export function carrierApproachCart(
@@ -106,8 +106,8 @@ export function carrierApproachCart(
     decisive: "handlesOn",
   });
 
-  function refused(axis: string, value: unknown, reason: string): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function refused(axis: string, value: unknown, reason: string): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach", axis, value, reason, fix: "stage the performer within reach of two separate cart handles",
     });
   }

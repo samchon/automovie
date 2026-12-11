@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { varyHumanCoordination } from "./varyHumanCoordination";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("varyHumanCoordination", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {});
@@ -18,7 +18,7 @@ describe("varyHumanCoordination", async () => {
       assert.throws(
         () => varyHumanCoordination(context, props),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+          isHumanMotionAbort(error) && error.axis === axis,
       );
     }
   });

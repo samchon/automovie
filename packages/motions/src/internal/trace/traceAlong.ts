@@ -10,7 +10,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -28,6 +27,7 @@ import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfac
 import type { IHeld } from "./IHeld";
 import { handOf } from "./handOf";
 import { holdAt } from "./holdAt";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Move a hand surface or a point of a held prop along a path over a window.
@@ -38,7 +38,7 @@ export function traceAlong<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   if (props.effector.type === "held") {
     if (props.contact !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "contact",
         value: props.contact,

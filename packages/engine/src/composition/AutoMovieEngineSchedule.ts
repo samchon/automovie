@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCheckLegality,
   IAutoMovieComposition,
+  IAutoMovieConstraintError,
   IAutoMovieError,
   IAutoMovieEvaluateSchedule,
   IAutoMovieIntent,
@@ -49,20 +50,28 @@ export namespace AutoMovieEngineSchedule {
    *   checked value may move from its reading there before it can violate, in
    *   the unit `travel` gives, zero or negative certifying nothing: the least index in `(at, end]` that is not certified, or `end + 1`
    *   when every instant to the end is.
-   * @throws {RangeError} When the bound is negative or not a number.
    */
   export function prepareAdvanceGrid(
     end: number,
     travel: (from: number, to: number) => number | undefined,
-  ): (at: number, margin: number) => number {
-    return (at: number, margin: number): number => {
-      if (margin <= 0 || at >= end) return at + 1;
-      function certified(j: number): boolean {
-        const moved: number | undefined = travel(at, j);
-        if (moved === undefined) return false;
-        if (moved < 0)
-        throw new RangeError(`A grid advancement's bound is negative, ${moved}`);
-        return moved < margin;
+  ): (at: number, margin: number) => IAutoMovieResult<number, IAutoMovieConstraintError> {
+    return (at: number, margin: number): IAutoMovieResult<number, IAutoMovieConstraintError> => {
+      if (margin <= 0 || at >= end) return { success: true, value: at + 1 };
+      function refused(moved: number): IAutoMovieResult.IFailure<number, IAutoMovieConstraintError> {
+        return {
+          success: false,
+          value: at + 1,
+          errors: [{
+            domain: "constraint",
+            kind: "range",
+            severity: "error",
+            path: "travel",
+            value: moved,
+            expected: "A nonnegative upper bound on motion between samples",
+            reason: `A grid advancement's bound is negative, ${moved}`,
+            fix: "Supply the accumulated travel of the sampled geometry.",
+          }],
+        };
       }
 
     // Gallop: `lo` is the last index known certified, `hi` the first known not.
@@ -70,21 +79,25 @@ export namespace AutoMovieEngineSchedule {
       let hi: number = end + 1;
       for (let step: number = 1; ; step *= 2) {
         const j: number = Math.min(end, at + step);
-        if (!certified(j)) {
+        const moved: number | undefined = travel(at, j);
+        if (moved !== undefined && moved < 0) return refused(moved);
+        if (moved === undefined || !(moved < margin)) {
           hi = j;
           break;
         }
         lo = j;
-        if (j === end) return end + 1;
+        if (j === end) return { success: true, value: end + 1 };
       }
 
     // Halve the last gallop to the first index not certified.
       while (hi - lo > 1) {
         const mid: number = lo + Math.floor((hi - lo) / 2);
-        if (certified(mid)) lo = mid;
+        const moved: number | undefined = travel(at, mid);
+        if (moved !== undefined && moved < 0) return refused(moved);
+        if (moved !== undefined && moved < margin) lo = mid;
         else hi = mid;
       }
-      return hi;
+      return { success: true, value: hi };
     };
   }
 

@@ -15,9 +15,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const zero = { x: 0, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -179,7 +179,7 @@ test("refuses competing film-time custody, missing wear and unnamed sites", asyn
   close(keep.at(0.25).position, translateOn(hand, wear.position));
   for (const second of [0.5, 0.75]) assert.throws(
     () => keep.at(second),
-    (error) => error instanceof AutoMovieMotionHumanRefusal &&
+    (error) => isHumanMotionAbort(error) &&
       error.kind === "participant" && error.axis === "target.prop" && error.value === "glove",
   );
   const removed = prepareHumanFrameReader({
@@ -189,9 +189,9 @@ test("refuses competing film-time custody, missing wear and unnamed sites", asyn
     ...target, site: "missing",
   })();
   assert.throws(() => removed.at(0.25), (error) =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "participant" && error.axis === "target.prop");
   assert.throws(() => missing.at(0.25), (error) =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "affordance" && error.axis === "target.site" && error.value === "missing");
 });

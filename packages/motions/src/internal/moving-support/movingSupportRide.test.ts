@@ -8,8 +8,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { movingSupportRide } from "./movingSupportRide";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const FERRY: IAutoMovieMotionHumanProp = {
   subject: "ferry",
@@ -46,7 +46,7 @@ describe("movingSupportRide", async () => {
           motionActionContext(body, { carrier: "ferry", duration: 1.0 }, { props: [FERRY] }),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "carrier",
+        isHumanMotionAbort(err) && err.axis === "carrier",
     );
     assert.throws(
       () =>
@@ -58,7 +58,7 @@ describe("movingSupportRide", async () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "hands",
+        isHumanMotionAbort(err) && err.axis === "hands",
     );
     assert.throws(
       () =>
@@ -70,7 +70,7 @@ describe("movingSupportRide", async () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "duration",
+        isHumanMotionAbort(err) && err.axis === "duration",
     );
   });
 });

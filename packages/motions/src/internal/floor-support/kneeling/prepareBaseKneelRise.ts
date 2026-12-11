@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   AutoMovieMotionHumanEvaluator,
 } from "../../../perform/AutoMovieMotionHumanEvaluator";
@@ -35,6 +34,7 @@ import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 import { findSupport } from "./findSupport";
 import { prepareEnteredDescent } from "./prepareEnteredDescent";
 import { unavailable } from "./unavailable";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Reverse the fitted half-kneel phases from the displayed entry. */
 export function prepareBaseKneelRise<Instant extends string>(
@@ -45,7 +45,7 @@ export function prepareBaseKneelRise<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = props.phases.end;
   if (contact <= 0 || settled <= contact || end <= settled)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { contact, settled },

@@ -15,8 +15,9 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IImplementAddress } from "./IImplementAddress";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Place the feet, trunk and two hands of an authored sporting setup. */
 export function prepareImplementAddress(
@@ -25,7 +26,7 @@ export function prepareImplementAddress(
 ): IAutoMovieMotionHumanPrepared {
   const { address, family, prop, hand, manner }: IImplementAddress = props;
   if (address === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "address",
       value: address,
@@ -34,7 +35,7 @@ export function prepareImplementAddress(
     });
   const { tool, hands }: IAutoMovieMotionHumanRacket.IAddress = address;
   if (prop === undefined && hands === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "address.hands",
       value: undefined,
@@ -42,7 +43,7 @@ export function prepareImplementAddress(
       fix: "author both hand frames or name the held implement",
     });
   if (prop !== undefined && tool === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "address.tool",
       value: undefined,
@@ -50,25 +51,25 @@ export function prepareImplementAddress(
       fix: "author the held pose and support site",
     });
 
-  const first: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const first: number = HumanMotionBound.above(
     "address.step[0]",
     address.step[0],
     0,
     "s",
   );
-  const following: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const following: number = HumanMotionBound.above(
     "address.step[1]",
     address.step[1],
     first,
     "s",
   );
-  const recovery: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const recovery: number = HumanMotionBound.above(
     "address.recovery",
     address.recovery,
     0,
     "s",
   );
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     props.hold ?? 0,
     0,
@@ -78,7 +79,7 @@ export function prepareImplementAddress(
   const excursion: number =
     waggle === undefined
       ? 0
-      : AutoMovieMotionHumanRefusal.Bound.above(
+      : HumanMotionBound.above(
           "address.tool.waggle.seconds",
           waggle.seconds,
           0,

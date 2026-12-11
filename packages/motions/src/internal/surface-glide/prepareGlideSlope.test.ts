@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IGlideSlope } from "./IGlideSlope";
 import { prepareGlideSlope } from "./prepareGlideSlope";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A fixed deck at the origin with one 1 m by 3 m top face, or none. */
 function context(tilt?: IAutoMovieQuaternion): Parameters<typeof prepareGlideSlope>[0] {
@@ -47,7 +47,7 @@ function refused(run: () => unknown): boolean {
   try {
     run();
   } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal) return error.axis === "slope";
+    if (isHumanMotionAbort(error)) return error.axis === "slope";
     throw error;
   }
   return false;

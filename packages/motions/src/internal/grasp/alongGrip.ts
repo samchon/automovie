@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve the chosen bar point in affordance-local metres. */
 export function alongGrip<Instant extends string>(
@@ -25,7 +25,7 @@ export function alongGrip<Instant extends string>(
 ): number {
   const length: number | undefined = affordance.length;
   if (length === undefined || length <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "along",
       value: along,
@@ -34,7 +34,7 @@ export function alongGrip<Instant extends string>(
     });
   if (along !== "nearest") {
     if (along >= 0 && along <= 1) return (along - 0.5) * length;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "along",
       value: along,

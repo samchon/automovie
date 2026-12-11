@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IOneFootRebound } from "./IOneFootRebound";
 import { prepareOneFootPushCourse } from "./prepareOneFootPushCourse";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const ROOT: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const V0: IAutoMovieVector3 = { x: 0, y: -0.5, z: 1 };
@@ -60,12 +60,12 @@ test("refuses endpoint velocities that would turn the quintic back", () => {
   // Descent up to 2.5 · 0.2 / 0.4 = 1.25 m/s and release up to
   // 2.5 · (0.2 + 0.1) / 0.3 = 2.5 m/s keep the derivative's coefficients signed.
   assert.doesNotThrow(() => prepareOneFootPushCourse(ROOT, { ...V0, y: -1.25 }, PUSH, 0.2, 0.1, (r: number): number => r));
-  assert.throws(() => prepareOneFootPushCourse(ROOT, { ...V0, y: -1.3 }, PUSH, 0.2, 0.1, (r: number): number => r), AutoMovieMotionHumanRefusal);
+  assert.throws(() => prepareOneFootPushCourse(ROOT, { ...V0, y: -1.3 }, PUSH, 0.2, 0.1, (r: number): number => r), isHumanMotionAbort);
   assert.doesNotThrow(() =>
     prepareOneFootPushCourse(ROOT, V0, { ...PUSH, velocity: { x: 0, y: 2.5, z: 1.5 } }, 0.2, 0.1, (r: number): number => r),
   );
   assert.throws(
     () => prepareOneFootPushCourse(ROOT, V0, { ...PUSH, velocity: { x: 0, y: 2.6, z: 1.5 } }, 0.2, 0.1, (r: number): number => r),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
 });

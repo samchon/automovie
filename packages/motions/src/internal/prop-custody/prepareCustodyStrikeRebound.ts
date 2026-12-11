@@ -12,9 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { UP } from "../reference-frames/UP";
 import { prepareCustodyImpactFrame } from "./prepareCustodyImpactFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Resolve a prop's authored bounce from one incoming approach and contact normal. */
 export function prepareCustodyStrikeRebound(
@@ -28,14 +29,14 @@ export function prepareCustodyStrikeRebound(
   const restitution: number | undefined =
     aim.restitution ?? reader.prop.body?.restitution;
   if (restitution === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "aim.restitution",
       value: reader.prop.subject,
       reason: "the prop has no normal restitution",
       fix: "give the deflection or the prop a restitution between zero and one",
     });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "aim.restitution",
     restitution,
     0,
@@ -46,7 +47,7 @@ export function prepareCustodyStrikeRebound(
   const approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     span > 0 ? reader.flightApproach?.(film, film - span) : undefined;
   if (approach === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "time",
       value: time,
@@ -68,7 +69,7 @@ export function prepareCustodyStrikeRebound(
   );
   const toward: number = AutoMovieEngineVector3.dot(velocity, normal);
   if (toward >= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "effector",
       value: effector.type,

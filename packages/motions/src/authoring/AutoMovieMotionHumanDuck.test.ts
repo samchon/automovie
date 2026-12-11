@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareHumanCollidersPlaced,
@@ -34,6 +33,7 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { AutoMovieMotionHumanDuck } from "./AutoMovieMotionHumanDuck";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanDuck` bows the least that clears an edge, drops the
@@ -94,12 +94,12 @@ describe("duck", () => {
     run: () => unknown,
     height: number,
   ): readonly [string, string, boolean] | null {
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     if (refused === null) return null;
-    const feasible: AutoMovieMotionHumanRefusal["feasible"] = refused.feasible;
+    const feasible: HumanMotionAbort["feasible"] = refused.feasible;
     return [
       refused.kind,
       refused.axis,

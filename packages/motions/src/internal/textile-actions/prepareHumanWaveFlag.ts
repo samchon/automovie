@@ -7,7 +7,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Wave a rigid staff and let the cloth solver follow the sewn hoist. */
 export function prepareHumanWaveFlag(
@@ -18,7 +19,7 @@ export function prepareHumanWaveFlag(
   if (domain === undefined || !("lattice" in domain) || domain.lattice.columns < 2 ||
       domain.anchors.filter(({ particle, binding }) => particle < domain.lattice.columns &&
         binding?.kind === "node" && binding.node === staff).length !== domain.lattice.columns)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "flag",
       value: flag,
@@ -54,5 +55,5 @@ export function prepareHumanWaveFlag(
 
 /** Admit a positive authored stage duration. */
 function seconds(axis: string, value: number): number {
-  return AutoMovieMotionHumanRefusal.Bound.above(axis, value, 0, "s");
+  return HumanMotionBound.above(axis, value, 0, "s");
 }

@@ -4,10 +4,10 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import { captureRefusal } from "../../../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { Angles } from "./Angles";
 import type { IBoundContact } from "./IBoundContact";
 import { keepHeldAngles } from "./keepHeldAngles";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 const contact: IBoundContact = {
   axis: "keys[1].digits[0]",
@@ -33,7 +33,7 @@ describe("keepHeldAngles", () => {
   });
 
   test("refuses a held digit that moves before releasing, on the contact's axis", () => {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
       keepHeldAngles([contact], keyed(40), keyed(41)),
     );
     assert.equal(refusal?.kind, "reach");

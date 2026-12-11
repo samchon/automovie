@@ -9,11 +9,11 @@ import {
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../locomotion/AutoMovieMotionHumanLocomotion";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Plan both route legs and hold the intermediate stance until departure. */
 export function prepareHumanRouteWithStop(
@@ -21,8 +21,8 @@ export function prepareHumanRouteWithStop(
 ): IAutoMovieMotionHumanPrepared {
   const { stop, firstSeconds, secondSeconds, ...route }: AutoMovieMotionHumanLocomotion.IRouteWithStop =
     context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("firstSeconds", firstSeconds, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.above(
+  HumanMotionBound.above("firstSeconds", firstSeconds, 0, "s");
+  HumanMotionBound.above(
     "secondSeconds",
     secondSeconds,
     0,

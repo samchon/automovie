@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admit } from "./admit";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admit", (): void => {
   const refused = (
@@ -14,7 +14,7 @@ describe("admit", (): void => {
       admit(left, right);
       return undefined;
     } catch (error: unknown) {
-      return error instanceof AutoMovieMotionHumanRefusal
+      return isHumanMotionAbort(error)
         ? [error.axis, error.value]
         : error;
     }

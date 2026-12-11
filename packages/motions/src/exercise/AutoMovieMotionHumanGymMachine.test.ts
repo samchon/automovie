@@ -11,7 +11,6 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSeatedTransitions,
   AutoMovieMotionHumanWorkout,
 } from "../index";
@@ -21,6 +20,7 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A mounted rider tracks real pedal or slider sites on the equipment clock.
@@ -82,7 +82,7 @@ test("The equipment plan shares one travel with the five material contacts", asy
   const materials = stroke.contacts.flatMap(({ support }) => support.kind === "prop" && support.subject === "erg" ? [support.point] : []);
   for (const site of ["seat", "leftFoot", "rightFoot", "leftGrip", "rightGrip"])
     assert.ok(materials.includes(site), site);
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanWorkout.rowing({ ...loaded, params: { ...rowing, seatStroke: 2, handleStroke: 2.5 } }),
   )?.axis, "seatTravel");
 });

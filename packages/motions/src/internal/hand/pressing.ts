@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { defaulted } from "../grip/defaulted";
 import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
@@ -29,6 +28,7 @@ import { entryHand } from "./entryHand";
 import { prepareWristAt } from "./prepareWristAt";
 import { pressDrive } from "./pressDrive";
 import { surfaceOf } from "./surfaceOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * One hand's press (`press`, `chord`): every key's digit on its key's point
@@ -60,7 +60,7 @@ export function pressing<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const down: number = props.phases.time(props.time);
   if (down <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: String(props.time),
@@ -69,7 +69,7 @@ export function pressing<Instant extends string>(
     });
   keys.forEach((key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
     if (key.travel <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: axis === "" ? "travel" : `${axis}[${i}].travel`,
         value: key.travel,
@@ -93,7 +93,7 @@ export function pressing<Instant extends string>(
   );
   if (chord !== undefined && (lifts < down || up < lifts ||
       (up === lifts && props.end !== undefined && up < props.phases.end)))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: lifts < down ? "holdEnd" : "end",
       value: lifts < down ? lifts : up,
       reason: "the chord's lift and return must follow the downstroke in order",

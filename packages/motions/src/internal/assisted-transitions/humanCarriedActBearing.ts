@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CARRIED_COUPLING_FIRST } from "./HUMAN_CARRIED_COUPLING_FIRST";
 import type { Instant } from "./Instant";
 import type { Rows } from "./Rows";
@@ -15,6 +14,7 @@ import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A bearer's act: the first bearer's, or the second helper's when its carry
@@ -34,7 +34,7 @@ export function humanCarriedActBearing(
   const params: IAutoMovieMotionHumanCarried.IBearing = context.params;
   const of: string | undefined = params.of;
   if (of === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "of",
       value: null,

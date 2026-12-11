@@ -93,7 +93,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    * @param context The template's context.
    * @param props The phases, the base and the parts.
    * @returns The prepared motion.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
+   * @throws {Error} `parameter`: axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
    *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that
    *   rides a modifier the motion lacks (name one a part adds), axis
@@ -106,7 +106,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   `limits[i].joints.<bone>.<axis>` for two narrowings that leave a joint no
    *   range (narrow to ranges that overlap, or at other times); axis `decisive`
    *   for no event of the motion (name one in `feasible`).
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis
+   * @throws {Error} `affordance` (axis
    *   `parts[i].claims[j]`) for a slot two parts claim at once: claim it in one
    *   part, or at times that do not overlap; (axis `weapons`) for two weapons
    *   that each carry a strike record: record the strike on one.

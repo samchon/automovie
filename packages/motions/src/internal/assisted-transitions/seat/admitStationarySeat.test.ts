@@ -3,8 +3,8 @@ import { test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { captureRefusal } from "../../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitStationarySeat } from "./admitStationarySeat";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const context = (supports: unknown[], props: Record<string, unknown>) =>
   ({ offset: 0, entry: { supports }, prop: (subject: string) => props[subject] }) as unknown as IAutoMovieMotionHumanActionContext;
@@ -22,7 +22,7 @@ test("refuses a moving prop or a person under the seat or feet as an affordance 
     [[{ part: "leftFoot", support: { kind: "prop", subject: "cart" } }], { cart: { prop: {}, restsThrough: () => false } }],
     [[seat({ kind: "person", subject: "ben" })], {}],
   ] as const) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => admitStationarySeat(context([...supports], props), 2));
+    const refusal = captureRefusal(isHumanMotionAbort, () => admitStationarySeat(context([...supports], props), 2));
     assert.equal(refusal?.axis, "seat");
     assert.equal(refusal?.kind, "affordance");
   }

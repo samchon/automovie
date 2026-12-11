@@ -6,9 +6,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform } from "@autom
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { alongGrip } from "./alongGrip";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -66,7 +66,7 @@ describe("alongGrip", () => {
     assert.throws(
       () => alongGrip(context, props, pointSite, frame, 0, 0.5),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "along",
     );
@@ -78,7 +78,7 @@ describe("alongGrip", () => {
       assert.throws(
         () => alongGrip(context, props, bar, frame, 0, share),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "along",
       );

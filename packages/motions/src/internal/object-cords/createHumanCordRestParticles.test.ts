@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("projects gravity sideways off the span before placing the sag", () => {
   const rest = createHumanCordRestParticles(
@@ -69,6 +68,6 @@ test("refuses ends farther apart than the cord and one end on the other", () => 
           { x: 0, y: -9.81, z: 0 },
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "span",
+        isHumanMotionAbort(error) && error.axis === "span",
     );
 });

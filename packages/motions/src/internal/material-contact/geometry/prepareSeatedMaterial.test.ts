@@ -7,9 +7,9 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareSeatedMaterial", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -65,7 +65,7 @@ describe("prepareSeatedMaterial", () => {
           carrier: "chair",
           point: "underside",
         }),
-      (err: unknown) => err instanceof AutoMovieMotionHumanRefusal,
+      (err: unknown) => isHumanMotionAbort(err),
     );
 
     const bound = prepareSeatedMaterial(ctx, {
@@ -137,7 +137,7 @@ describe("prepareSeatedMaterial", () => {
     assert.throws(
       () => prepareSeatedMaterial(ctx, { at: { x: 0, y: 0.45, z: 0.2 }, yaw: 0, carrier: "pair" }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "seat.point" &&
         err.feasible?.kind === "alternatives" &&
         err.feasible.values.join() === "left,right",

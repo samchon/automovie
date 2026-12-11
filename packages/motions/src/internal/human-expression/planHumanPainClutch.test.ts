@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanPainClutch } from "./planHumanPainClutch";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("planHumanPainClutch", () => {
   test("plans a self-grip on sternum and lower back with fixed 0.625 s reach, requested hold, and 0.5 s return", async () => {
@@ -43,7 +43,7 @@ describe("planHumanPainClutch", () => {
     assert.throws(
       () => planHumanPainClutch(occupied),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand",
     );
@@ -56,7 +56,7 @@ describe("planHumanPainClutch", () => {
           }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter",
+        isHumanMotionAbort(error) && error.kind === "parameter",
     );
   });
 });

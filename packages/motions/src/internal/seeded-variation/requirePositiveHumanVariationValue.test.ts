@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requirePositiveHumanVariationValue } from "./requirePositiveHumanVariationValue";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requirePositiveHumanVariationValue", () => {
   test("admits the least positive duration and refuses zero with the open range (0, ∞) s", () => {
@@ -9,7 +9,7 @@ describe("requirePositiveHumanVariationValue", () => {
     assert.throws(
       () => requirePositiveHumanVariationValue("duration", 0),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "duration" &&
         error.feasible !== null &&
         error.feasible.kind === "range" &&

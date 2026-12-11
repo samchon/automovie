@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanIntercept,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IArm } from "./IArm";
 import type { ICandidate } from "./ICandidate";
 import type { IFlight } from "./IFlight";
 import { first } from "./first";
 import { meeting } from "./meeting";
 import { span } from "./span";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export function earliest(
   props: IAutoMovieMotionHumanIntercept.ISolve,
@@ -39,7 +39,7 @@ export function earliest(
     undefined,
   );
   if (chosen === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "from",
       value: props.start,

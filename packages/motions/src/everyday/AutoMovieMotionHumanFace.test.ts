@@ -28,7 +28,6 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFace,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -36,11 +35,12 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("everyday hand to face", () => {
   /** One bare-hand row and its expected contact and action times in seconds. */
   interface IHandCase {
-    contact: { type: "touch" | "cover" | "wipe"; region: AutoMovieHumanoidRegion };
+    contact: IFaceContactExpectation;
     hand?: AutoMovieHumanSide;
     shownRegion?: AutoMovieHumanoidRegion;
     hold?: number;
@@ -240,26 +240,26 @@ describe("everyday hand to face", () => {
     function refuse(
       params: IAutoMovieMotionHumanHandToFace.IParams,
       options?: motionActionContext.IOptions,
-    ): AutoMovieMotionHumanRefusal | null {
-      return captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    ): HumanMotionAbort | null {
+      return captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanFace.handToFace(
           motionActionContext(body, params, options),
         ),
       );
     }
-    const busy: AutoMovieMotionHumanRefusal | null = refuse(
+    const busy: HumanMotionAbort | null = refuse(
       { kind: authored({ type: "cover", region: "cheekRight" }, 1.2) },
       { holds: { right: "bag" } },
     );
     assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "the occupied bare hand refuses");
-    const wrongHand: AutoMovieMotionHumanRefusal | null = refuse(
+    const wrongHand: HumanMotionAbort | null = refuse(
       { kind: "phone", prop: "phone", hand: "left" },
       { holds: { right: "phone" } },
     );
     assert.deepStrictEqual([wrongHand?.kind, wrongHand?.axis], ["affordance", "prop"], "the phone must be in the selected hand");
-    const negative: AutoMovieMotionHumanRefusal | null = refuse({ kind: "wipeMouth", hold: -0.01 });
+    const negative: HumanMotionAbort | null = refuse({ kind: "wipeMouth", hold: -0.01 });
     assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "hold"], "authored dwell is nonnegative");
-    const stroke: AutoMovieMotionHumanRefusal | null = refuse({ kind: "wipeMouth", strokeSeconds: -0.01 });
+    const stroke: HumanMotionAbort | null = refuse({ kind: "wipeMouth", strokeSeconds: -0.01 });
     assert.deepStrictEqual([stroke?.kind, stroke?.axis], ["parameter", "strokeSeconds"], "an authored stroke has nonnegative seconds");
     const zero = AutoMovieMotionHumanFace.handToFace(motionActionContext(body, { kind: "wipeMouth", hold: 0 }));
     assert.ok(instant(zero, "strokeEnd") > instant(zero, "strokeStart"));
@@ -378,8 +378,8 @@ describe("everyday hand to face", () => {
       );
       checkClock(kind, plan, contact, dwell);
       assert.deepStrictEqual(plan.holds, [], `${kind} transfers no prop`);
-      const busy: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const busy: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanFace.handToFace(
             motionActionContext(body, params, { holds: { right: "bag" } }),
@@ -488,7 +488,7 @@ describe("everyday hand to face", () => {
         },
       }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "prop",
+        isHumanMotionAbort(error) && error.axis === "prop",
     );
   });
 
@@ -576,3 +576,9 @@ describe("everyday hand to face", () => {
     assert.deepEqual(fan.holds, []);
   });
 });
+
+/** The kind and anatomical region of an expected contact. */
+interface IFaceContactExpectation {
+  type: "touch" | "cover" | "wipe";
+  region: AutoMovieHumanoidRegion;
+}

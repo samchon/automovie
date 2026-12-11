@@ -4,9 +4,9 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { applauseDraw } from "./applauseDraw";
 import { clapTimes } from "./clapTimes";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Time every member's claps, alone or falling into step.
@@ -15,13 +15,13 @@ export function groupApplause(
   props: IAutoMovieMotionHumanGroup.IApplause,
 ): readonly IAutoMovieMotionHumanGroup.IClaps[] {
   const { ensemble, start, end }: IAutoMovieMotionHumanGroup.IApplause = props;
-  const sync: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const sync: number = HumanMotionBound.within(
     "sync",
     props.sync ?? 0,
     0,
     1,
   );
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
+  HumanMotionBound.above("end", end, start, "s");
   const locked: boolean[] = ensemble.members.map(
     (member: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
       sync === 1 ||

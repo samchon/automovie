@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -29,6 +28,8 @@ import type { IPreparedStepFollow } from "../secondary-follow/IPreparedStepFollo
 import { WALK_FOOT_EVENT } from "../walk-step-schedule/WALK_FOOT_EVENT";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Certify source tracks without depending on how the source was selected. */
 export function prepareStepFollowSource(
@@ -45,9 +46,9 @@ export function prepareStepFollowSource(
     : context.offset + props.end;
   const start: number = props.start + props.delay;
   const end: number = (props.end ?? filmEnd - context.offset) + props.delay;
-  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
+  HumanMotionBound.above("end", end, start, "s");
   if (placed.subject !== subject || filmStart < placed.entryTime || filmEnd > placed.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "anchor",
       value: anchor,
@@ -68,7 +69,7 @@ export function prepareStepFollowSource(
       placed.offset + end * motion.end > filmStart,
     );
   function refuse(reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "anchor",
       value: anchor,
@@ -124,7 +125,7 @@ export function prepareStepFollowSource(
     return { events: [], place: () => prepareHumanPart({}) };
   }
   function refuseWindow(lastPlant: number): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: props.holdEnd,

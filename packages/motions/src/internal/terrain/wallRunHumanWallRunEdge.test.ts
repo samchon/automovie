@@ -7,8 +7,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { wallRunHumanWallRunEdge } from "./wallRunHumanWallRunEdge";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("wallRunHumanWallRunEdge", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -38,7 +38,7 @@ describe("wallRunHumanWallRunEdge", async () => {
     assert.throws(
       () => wallRunHumanWallRunEdge(context, "wall", "missing"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "top" &&
         error.value === "missing",

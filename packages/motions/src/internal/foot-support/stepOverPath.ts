@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
 import type { IObstacle as IHumanObstacleObstacle } from "../obstacle-clearance/human-obstacle/IObstacle";
 import type { ILanding as IStepOverLandingLanding } from "../obstacle-clearance/step-over-landing/ILanding";
@@ -25,6 +24,7 @@ import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
 import type { IPlan as IStepOverPathPlan } from "./step-over-path/IPlan";
 import type { IWindow } from "./step-over-path/IWindow";
 import { measureStart } from "./step-over-path/measureStart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The footprints, timing and swings of a step over.
@@ -54,7 +54,7 @@ export function stepOverPath(
     measureStart(context, obstacle, lead);
   const { minimum: toes, actual: near } = standOff;
   if (near < toes || near > leg)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "obstacle",
       value: near,
@@ -70,7 +70,7 @@ export function stepOverPath(
   const far: number = near + obstacle.depth;
   const nearest: number = far + heelRoom;
   if (nearest > farthest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "obstacle",
       value: obstacle.depth,

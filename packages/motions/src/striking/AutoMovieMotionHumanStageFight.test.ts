@@ -24,7 +24,7 @@ import {
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
@@ -81,7 +81,7 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
     assert.throws(
       (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand",
     );
@@ -97,7 +97,7 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
     assert.throws(
       (): IAutoMovieMotionHumanPrepared => AutoMovieMotionHumanStageFight.propCue(context),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "hand",
     );

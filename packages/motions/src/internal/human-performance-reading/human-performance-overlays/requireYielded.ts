@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannelClaim,
   AutoMovieHumanLimb,
@@ -6,9 +7,9 @@ import type {
   IAutoMovieMotionInterval,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanChannelClaims } from "../../action-channels/humanChannelClaims";
 import { findHumanContactLimb } from "../../action-preparation/findHumanContactLimb";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Refuses a claimed channel that the carrier keeps or needs for a bearing
@@ -19,7 +20,7 @@ export function requireYielded(
   name: AutoMovieMotionHumanActionKey,
   channels: readonly AutoMovieMotionHumanChannelClaim[],
   span: IAutoMovieMotionInterval,
-): void {
+): readonly IAutoMovieMotionError[] {
   const support: AutoMovieMotionHumanChannelClaim[] = [];
   for (const contact of carrier.motion.contacts) {
     if (
@@ -45,13 +46,12 @@ export function requireYielded(
     (c: AutoMovieMotionHumanChannelClaim): boolean =>
       !humanChannelClaims(yielded, c),
   );
-  if (kept.length !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+  return kept.length === 0 ? [] : [toHumanMotionError({
       kind: "channel",
       axis: "over",
       value: kept,
       feasible: { kind: "alternatives", values: [...yielded] },
       reason: `${name} claims ${channels.join(", ")}, and ${carrier.name} (${carrier.id}) keeps ${kept.join(", ")} for itself (it yields ${yielded.join(", ") || "nothing"})`,
       fix: `end ${name} before ${carrier.name} begins, use a yielded channel, or perform ${name} as an action of its own`,
-    });
+    }, span.start)];
 }

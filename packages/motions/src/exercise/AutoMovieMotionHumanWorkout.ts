@@ -39,7 +39,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The standing entry, rope geometry and repetition clock.
    * @returns The prepared footfalls, handle grips and cable rotation.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid support, rhythm, reach,
+   * @throws {Error} For invalid support, rhythm, reach,
    *   or an arch that misses the floor-to-foot crossing or head clearance.
    * @see https://doi.org/10.5007/1980-0037.2009v11n4p379
    * @mechanics local ballistic flight sets the underpass and ground-depth keys
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The seated rider, rigged machine and revolution clock.
    * @returns The five material contacts on the machine and its driven crank.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, support, crank or reach.
+   * @throws {Error} For invalid timing, support, crank or reach.
    * @see https://doi.org/10.1371/journal.pone.0264346
    * @mechanics delegated
    */
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The seated rower, rigged ergometer and stroke clock.
    * @returns The synchronized seated contacts and machine travels.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing, support, travel or reach.
+   * @throws {Error} For invalid timing, support, travel or reach.
    * @see https://www.concept2.com/training/rowing-technique
    * @mechanics delegated
    */
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The standing entry, first knee and rhythmic key poses.
    * @returns The prepared one-foot contacts and airborne intervals.
-   * @throws {AutoMovieMotionHumanRefusal} For missing standing support, a
+   * @throws {Error} For missing standing support, a
    *   holding hand, invalid timing or an infeasible foot or joint fit.
    * @mechanics delegated
    */
@@ -309,7 +309,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @returns The prepared figure with one beat cue per beat, and one footfall
    *   cue per landing of a stepping figure; a turn's `step<k>` at each
    *   landing.
-   * @throws {AutoMovieMotionHumanRefusal} For an invalid beat clock, an
+   * @throws {Error} For an invalid beat clock, an
    *   unplanted entry foot or an infeasible footfall; `parameter` on
    *   `excursion` for a planted figure's excursion that is not positive, or
    *   a sway's past one ankle; `parameter` on `count` for a turn of fewer
@@ -342,7 +342,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The occurrence with the stand's optional sway and support.
    * @returns The standing plan and its settled cue.
-   * @throws {AutoMovieMotionHumanRefusal} As the standing plan refuses the entry.
+   * @throws {Error} As the standing plan refuses the entry.
    * @mechanics delegated
    */
   export function mountainPose(
@@ -413,7 +413,7 @@ export namespace AutoMovieMotionHumanWorkout {
    * @param context The standing entry and the exercise.
    * @returns The prepared repetitions with their cues and the feet's
    *   supports.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or
+   * @throws {Error} `base` on a nonstanding or
    *   unplanted entry; `parameter` on a count that is not a positive whole
    *   number or a negative tempo span, on `on` missing from a step-up or
    *   given to another kind, on a step-up's bottom pause or zero-second
@@ -466,7 +466,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The performer, standing entry and selected exercise.
    * @returns The prepared exercise, including its cues and support windows.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding entry or
+   * @throws {Error} `base` on a nonstanding entry or
    *   an unplanted entry foot,
    *   `parameter` on an invalid count or negative hold, `reach` on a
    *   stance beyond the contact fit, `affordance` on a load absent
@@ -494,7 +494,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The staged pose, floor frames and fixed clock.
    * @returns The prepared floor hold and its four support windows.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
+   * @throws {Error} `parameter` for nonpositive
    *   approach or hold, `reach` if the stations cannot be reached together,
    *   or `base` if the fitted body is outside its support polygon.
    * @mechanics delegated
@@ -514,7 +514,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The staged dead hang, both grip sites and the fixed clock.
    * @returns The prepared static bar hang.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
+   * @throws {Error} `parameter` for nonpositive
    *   approach or hold or a site on the performer, and `reach` when both
    *   grips cannot be reached together.
    * @mechanics delegated
@@ -535,7 +535,7 @@ export namespace AutoMovieMotionHumanWorkout {
    *
    * @param context The staged performer, ring sites and fixed seconds.
    * @returns The prepared two-grip hang.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for nonpositive
+   * @throws {Error} `parameter` for nonpositive
    *   approach or hold or a site on the performer, and `reach` when both
    *   grips cannot be reached together.
    * @mechanics delegated

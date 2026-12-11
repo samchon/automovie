@@ -24,7 +24,6 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVehicleRiding,
   AutoMovieMotionHumanVehicleRiding as Riding,
 } from "../index";
@@ -34,6 +33,7 @@ import { vehicleAdmissionContext } from "../internal/test/motions/fixtures/vehic
 import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRiderFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const handlebars: AutoMovieMotionHumanVehicleRiding.IHandlebarRide = {
   site: site("saddle"),
@@ -62,7 +62,7 @@ test("names the occupied bar hand for either seated handlebar ride", () => {
     assert.throws(
       () => plan(vehicleAdmissionContext(handlebars, { [side]: "bag" })),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === `grips.${side}` &&
         error.value === "bag",
@@ -75,7 +75,7 @@ test("admits the free hand on a one-handed ride even while the other holds a pro
       vehicleAdmissionContext({ ...bull, duration: 0 }, { left: "flag" }),
     ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "duration",
   );
@@ -84,7 +84,7 @@ test("admits the free hand on a one-handed ride even while the other holds a pro
       vehicleAdmissionContext(bull, { right: "flag" }),
     ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "hand" &&
       error.value === "flag",
@@ -236,7 +236,7 @@ describe("riding rows", () => {
       feet: { ...params.feet, left: params.grips.left },
     };
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         Riding.rideMotorcycle(motionActionContext(body, other, seated)),
       )?.axis,
       "feet.left",
@@ -249,7 +249,7 @@ describe("riding rows", () => {
     ]) {
       const bad = { ...carrier, points: { ...carrier.points, [left]: changed } };
       assert.equal(
-        captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        captureRefusal(isHumanMotionAbort, () =>
           Riding.rideMotorcycle(
             motionActionContext(body, params, {
               ...seated,
@@ -276,7 +276,7 @@ describe("riding rows", () => {
             }
           : undefined,
     };
-    const dynamic = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const dynamic = captureRefusal(isHumanMotionAbort, () =>
       Riding.rideMotorcycle(
         motionActionContext(body, params, {
           ...seated,
@@ -453,7 +453,7 @@ describe("riding rows", () => {
     );
     assert.ok(vclose(skateAt(1.5).root, coast, 1e-10));
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         Riding.rollerSkate(
           motionActionContext(body, { ...roll, speed: 0.99 }, rollerOptions),
         ),
@@ -493,7 +493,7 @@ describe("riding rows", () => {
       checkContacts(plan, ["leftFoot", "rightFoot"], ["leftHand", "rightHand"]);
     }
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         Riding.waterSki(
           motionActionContext(body, water, {
             ...standing,
@@ -504,7 +504,7 @@ describe("riding rows", () => {
       "grips.left",
     );
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         Riding.kitesurf(
           motionActionContext(
             body,
@@ -645,7 +645,7 @@ describe("riding rows", () => {
       );
     }
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         Riding.unicycle(
           motionActionContext(body, pedalling, {
             ...seated,

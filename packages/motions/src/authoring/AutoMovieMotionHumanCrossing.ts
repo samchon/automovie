@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanCrossing {
    *
    * @param context The planted entry, raised top and optional bearing hand.
    * @returns The fitted base and its duration.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable, sloped or
+   * @throws {Error} For an unavailable, sloped or
    *   unreachable top, a missed bearing contact or an obstructed crossing.
    */
   export function prepareVault(
@@ -47,12 +47,12 @@ export namespace AutoMovieMotionHumanCrossing {
    *
    * @param context The prepared body parts and stationary props.
    * @param props The obstacles and the number of action seconds to check.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable stationary shape
+   * @throws {Error} For an unavailable stationary shape
    *   or a displayed body collider that enters it beyond crossing tolerance.
    */
   export function clear(
     context: IAutoMovieMotionHumanActionContext,
-    props: { obstacles: readonly string[]; end: number },
+    props: ICrossingAdmission,
   ): void {
     prepareCrossingClearance(context, props.obstacles)({
       end: props.end,
@@ -60,5 +60,12 @@ export namespace AutoMovieMotionHumanCrossing {
       events: [],
       posture: prepareHumanBeneath(context, props.end),
     });
+  }
+
+
+  /** An obstacle reservation within the crossing's local clock. */
+  interface ICrossingAdmission {
+    obstacles: readonly string[];
+    end: number;
   }
 }

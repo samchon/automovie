@@ -11,9 +11,9 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanTextile } from "./AutoMovieMotionHumanTextile";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 const PLACEMENT = { at: { x: 0, y: 1.17, z: 0.3 }, yaw: 0 };
@@ -68,18 +68,32 @@ function watch(plan: IAutoMovieMotionHumanPrepared, names: string[]): number[] {
  * @evidence contracts/development/testing.md#independent-expectations The authored quarter seconds, material particle indices and flag hoist ownership fix the expected plan.
  */
 describe("AutoMovieMotionHumanTextile", () => {
+  test("returns a located finding for each invalid textile lattice dimension", () => {
+    const model = requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "towel" }));
+    const result = AutoMovieMotionHumanObject.textile("towel", model, PLACEMENT,
+      { ...GRID, columns: 1, rows: 1 });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map((error) => error.path), ["textile.columns", "textile.rows"]);
+    assert.ok(result.errors.every((error) =>
+      error.location?.subject === "towel" && error.location.point === PLACEMENT.at,
+    ));
+  });
+
   test("folds with two native material grips through the lift and lay", async () => {
     const body = await humanFixtureBody("m-average");
-    const towel = AutoMovieMotionHumanObject.textile(
+    const towelResult = AutoMovieMotionHumanObject.textile(
       "towel", requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "towel" })), PLACEMENT, GRID,
     );
+    assert.ok(towelResult.success);
+    const towel = towelResult.value;
     const props = { ...course(towel), lift: heldStroke(1.28, 0.29), fold: heldStroke(1.205, 0.44) };
     const context = motionActionContext(body, props, { props: [towel] });
     const plan = AutoMovieMotionHumanTextile.foldTowel(context);
     assert.equal(plan.decisive, "folded");
     assert.deepEqual(watch(plan, ["grasped", "lifted", "folded", "released"]), [0.25, 0.5, 0.75, 1]);
     pins(plan, towel.subject, 1);
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTextile.foldTowel({ ...context, params: { ...props, grasp: {
         left: props.grasp.left, right: { ...props.grasp.right, particle: 0 },
       } } }))?.axis, "grasp");
@@ -87,23 +101,27 @@ describe("AutoMovieMotionHumanTextile", () => {
 
   test("opens, snaps and catches on the three authored sheet keys", async () => {
     const body = await humanFixtureBody("m-average");
-    const sheet = AutoMovieMotionHumanObject.textile(
+    const sheetResult = AutoMovieMotionHumanObject.textile(
       "sheet", requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "sheet" })), PLACEMENT, GRID,
     );
+    assert.ok(sheetResult.success);
+    const sheet = sheetResult.value;
     const props = { ...course(sheet), open: heldStroke(1.36, 0.29), snap: heldStroke(1.17, 0.45), catch: heldStroke(1.24, 0.36) };
     const context = motionActionContext(body, props, { props: [sheet] });
     const plan = AutoMovieMotionHumanTextile.shakeSheet(context);
     assert.equal(plan.decisive, "snapped");
     assert.deepEqual(watch(plan, ["opened", "snapped", "caught", "released"]), [0.5, 0.75, 1, 1.25]);
     pins(plan, sheet.subject, 1.25);
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTextile.shakeSheet({ ...context, params: { ...props, snap: { ...props.snap, seconds: 0 } } }))?.axis, "snapped");
   });
 
   test("draws a cord without taking over its rigid root", async () => {
     const body = await humanFixtureBody("m-average");
     const model = requireArchetypeFixture(AutoMovieArchetypeCord.create({ model: "rope" }));
-    const rope = AutoMovieMotionHumanObject.textile("rope", model, PLACEMENT, { ...GRID, columns: 1 });
+    const ropeResult = AutoMovieMotionHumanObject.textile("rope", model, PLACEMENT, { ...GRID, columns: 1 });
+    assert.ok(ropeResult.success);
+    const rope = ropeResult.value;
     const props = { ...course(rope), pull: heldStroke(1.23, 0.15) };
     const context = motionActionContext(body, props, { props: [rope] });
     const plan = AutoMovieMotionHumanTextile.pullRope(context);
@@ -112,22 +130,26 @@ describe("AutoMovieMotionHumanTextile", () => {
     assert.equal(plan.holds.length, 0);
     pins(plan, rope.subject, 0.75);
     const rigid = AutoMovieMotionHumanObject.prop(rope.subject, model, PLACEMENT);
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTextile.pullRope(motionActionContext(body, props, { props: [rigid] })))?.axis, "prop");
   });
 
   test("threads and cinches an anchored lace through the same two grips", async () => {
     const body = await humanFixtureBody("m-average");
     const model = requireArchetypeFixture(AutoMovieArchetypeCord.create({ model: "lace", diameter: 0.004 }));
-    const lace = AutoMovieMotionHumanObject.textile("lace", model, PLACEMENT,
+    const laceResult = AutoMovieMotionHumanObject.textile("lace", model, PLACEMENT,
       { ...GRID, columns: 1, anchors: [{ id: "eye", particle: 2, position: null }] });
+    assert.ok(laceResult.success);
+    const lace = laceResult.value;
     const props = { ...course(lace), cross: heldStroke(1.32, 0.33), thread: heldStroke(1.25, 0.39), cinch: heldStroke(1.27, 0.25) };
     const plan = AutoMovieMotionHumanTextile.tieShoelace(motionActionContext(body, props, { props: [lace] }));
     assert.equal(plan.decisive, "cinched");
     assert.deepEqual(watch(plan, ["crossed", "threaded", "cinched", "released"]), [0.5, 0.75, 1, 1.25]);
     pins(plan, lace.subject, 1.25);
-    const loose = AutoMovieMotionHumanObject.textile(lace.subject, model, PLACEMENT, { ...GRID, columns: 1 });
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const looseResult = AutoMovieMotionHumanObject.textile(lace.subject, model, PLACEMENT, { ...GRID, columns: 1 });
+    assert.ok(looseResult.success);
+    const loose = looseResult.value;
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTextile.tieShoelace(motionActionContext(body, props, { props: [loose] })))?.axis, "prop");
   });
 
@@ -135,7 +157,9 @@ describe("AutoMovieMotionHumanTextile", () => {
     const body = await humanFixtureBody("m-average");
     const model = requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "flag" }));
     const rigid = AutoMovieMotionHumanObject.prop("staff", model, PLACEMENT);
-    const soft = AutoMovieMotionHumanObject.textile("flag", model, PLACEMENT, { ...GRID, staff: rigid.subject });
+    const softResult = AutoMovieMotionHumanObject.textile("flag", model, PLACEMENT, { ...GRID, staff: rigid.subject });
+    assert.ok(softResult.success);
+    const soft = softResult.value;
     const props: AutoMovieMotionHumanTextile.IWave = {
       flag: soft.subject, staff: rigid.subject, side: "right", frame: at(0, 0, 0),
       outward: { seconds: 0.25, pose: { ...rigid.frame, position: { ...rigid.frame.position, x: -0.03 } } },
@@ -147,7 +171,7 @@ describe("AutoMovieMotionHumanTextile", () => {
     assert.equal(plan.decisive, "reversed");
     assert.deepEqual(watch(plan, ["extended", "reversed", "settled"]), [0.25, 0.5, 0.75]);
     assert.ok(plan.holds.some(({ prop, side }) => prop === rigid.subject && side === "right"));
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanTextile.waveFlag({ ...context, params: { ...props, staff: "other" } }))?.axis, "flag");
   });
 });

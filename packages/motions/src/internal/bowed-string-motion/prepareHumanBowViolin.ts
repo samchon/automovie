@@ -19,13 +19,13 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { HUMAN_BOW_LIFT } from "./HUMAN_BOW_LIFT";
 import { HUMAN_BOW_TILT } from "./HUMAN_BOW_TILT";
 import { HUMAN_BOW_TRAVEL } from "./HUMAN_BOW_TRAVEL";
 import type { HumanBowInstant } from "./HumanBowInstant";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Stage violin contact, the sounding stroke and aerated recovery.
@@ -46,14 +46,14 @@ export function prepareHumanBowViolin(
     side: "right",
     axis: "bow",
   });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "bow holders",
     AutoMovieMotionHumanEntry.holding(context, bow).length,
     1,
     1,
     "hands",
   );
-  const stroke: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const stroke: number = HumanMotionBound.above(
     "duration",
     context.params.duration ?? 1,
     0,

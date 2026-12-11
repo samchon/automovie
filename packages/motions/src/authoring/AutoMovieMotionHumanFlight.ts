@@ -78,7 +78,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The support, water plane, keys and release conditions.
    * @returns The placed entry, its event and contacts, the airborne hips
    *   reader and the preparation stage for the terminal display.
-   * @throws {AutoMovieMotionHumanRefusal} When the support, keys or crossing
+   * @throws {Error} When the support, keys or crossing
    *   fall outside the hands-first flight model. The immersion stage refuses
    *   an off-clock or wet line-up, unsupported entry shape or shallow stop.
    */
@@ -104,7 +104,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence with both feet planted on the launch support.
    * @param props The support, patch, direct entry shape and launch conditions.
    * @returns The leading foot contact and its display preparation stage.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable release, infeasible
+   * @throws {Error} For an unavailable release, infeasible
    *   marker crossing, wet line-up, shallow stop or drift outside the patch.
    */
   export function prepareFeetFirstWaterEntry(
@@ -127,7 +127,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The two points and the apex or the time.
    * @returns The take-off velocity and the flight's seconds.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `apex` when neither
+   * @throws {Error} `parameter`: on `apex` when neither
    *   or both of `apex` and `duration` are given (fix: give exactly one); on
    *   `apex` or `seconds` when it is not positive (fix: give a positive
    *   value). `reach`: on `apex` when it lies below the rise to `end`,
@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The phases, the window, the take-off velocity, the flying
    *   point, gravity and the landing.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `to` when it does
+   * @throws {Error} `parameter`: on `to` when it does
    *   not come after `start` (fix: order the instants); on `gravity` when it is
    *   negative (fix: give standard gravity or 0). `reach`: on
    *   `land` when the flying point at `end` misses the landing's height by
@@ -220,7 +220,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context; its body sets the mass.
    * @param props The bed, its spring and the bouncing.
    * @returns The bout's timing, seconds from its start.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `keep` outside (0,
+   * @throws {Error} `parameter` on `keep` outside (0,
    *   1], on `push` or `stiffness.linear` not positive, on `stiffness.cubic`
    *   negative, or on `count` not a whole number of at least 1 (fix: give a
    *   value in the stated range); `parameter` on `apex` above
@@ -258,7 +258,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, the window, the bed and the bouncing.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} The parameter refusals from
+   * @throws {Error} The parameter refusals from
    *   `bounced`, `affordance` on an unsupported bed frame, `base` when
    *   a foot starts above or below the bed, and `parameter` on a short `end`.
    */
@@ -288,7 +288,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context; its body sets the hips.
    * @param props The anchor and the landing.
    * @returns The swing's timing, seconds from the take-off.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `landing` when the
+   * @throws {Error} `reach` on `landing` when the
    *   prepared release search finds no touchdown within site tolerance, or
    *   on `anchor` when the hips start at or above it or on its vertical.
    */
@@ -318,7 +318,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The phases, the instants, the anchor, the rope and the
    *   landing.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on an unsupported rope,
+   * @throws {Error} `reach` on an unsupported rope,
    *   missed grip, pivot or landing. `parameter` when `release` or `end`
    *   disagrees with the measured clock.
    */
@@ -352,7 +352,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The phases, the window, the drop, the stop, the braking bound
    *   and the hold.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `drop` not positive
+   * @throws {Error} `parameter` on `drop` not positive
    *   or on `stop` negative (fix: give a value in range); `parameter` on `stop`
    *   when no room is left above it after the drop, with `feasible` the stops
    *   that leave room (fix: drop less, stop lower, or raise the body first);
@@ -398,7 +398,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, instants, feet, velocity, depth and arms.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `beneath` for a part laid
+   * @throws {Error} `base` on `beneath` for a part laid
    *   beneath the push; `base` on `entry.velocity.linear` for a two-foot push
    *   whose entry moves the root more than the film's refinement over the push,
    *   and on `entry.velocity.angular` for either push whose entry turns it more
@@ -432,7 +432,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, instants, feet, targets and depth.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable incoming tangent,
+   * @throws {Error} For an unavailable incoming tangent,
    *   a staggered landing, an off-plane or unreachable sole, or an end cue
    *   before the stance can rise.
    */
@@ -454,7 +454,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence over its displayed incoming flight.
    * @param props The contact instants, foot, compression and outgoing velocity.
    * @returns The support and release part.
-   * @throws {AutoMovieMotionHumanRefusal} If the strike, support reach, free
+   * @throws {Error} If the strike, support reach, free
    *   leg clearance or requested root rates fall outside the prepared contact.
    */
   export function supportOneFoot<Instant extends string>(
@@ -474,7 +474,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence over the prepared incoming flight.
    * @param props The finite mat site, material response and search window.
    * @returns The bearing motion and the receiving layer's drive.
-   * @throws {AutoMovieMotionHumanRefusal} For a missed face, wrong bearing part,
+   * @throws {Error} For a missed face, wrong bearing part,
    *   unsuitable mat layer or a response exceeding its available compression.
    */
   export function landOnMat<Instant extends string>(
@@ -495,7 +495,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The supported occurrence over its launch motion.
    * @param props The release second, water, entry shape and launch conditions.
    * @returns The water measurement and its dry line-up preparation stage.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable release pose,
+   * @throws {Error} For an unavailable release pose,
    *   an infeasible entry or a marker that cannot stay dry before line-up.
    */
   export function prepareDive(
@@ -531,7 +531,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, turns, shape, velocity, instants and landing.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on an off-clock `end`,
+   * @throws {Error} `parameter` on an off-clock `end`,
    *   unordered shape instants or an unmet turn request, and `reach` on a
    *   missed landing.
    */
@@ -589,7 +589,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The named instants, exit velocity, drag areas in m², landing
    *   frame and optional shape keys in strictly increasing order.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} The same physical refusals as
+   * @throws {Error} The same physical refusals as
    *   `measureFall`; `parameter` on a missing or mismatched `open` or `end`, a
    *   key outside the ordered fall window, or a path too sharp for the film's
    *   finest key spacing.
@@ -613,7 +613,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The exit velocity, drag, canopy and landing frame.
    * @param start The exit second on the action clock. Defaults to zero.
    * @returns The elapsed measures and the placement command.
-   * @throws {AutoMovieMotionHumanRefusal} For a negative exit second or the
+   * @throws {Error} For a negative exit second or the
    *   physical refusals of {@link fall}. Placement applies its cue and key refusals.
    */
   export function prepareFall(
@@ -683,7 +683,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, launch, instants, landing part, surface and postures.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For a launch with spin, an impulse,
+   * @throws {Error} For a launch with spin, an impulse,
    *   a non-foot contact, airborne shape keys, or an infeasible landing.
    */
   export function impact<Instant extends string>(
@@ -705,7 +705,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, seat, push and instants.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For an unmatched seated support,
+   * @throws {Error} For an unmatched seated support,
    *   infeasible floor crossing, mismatched touchdown cue or short rise.
    */
   export function leap<Instant extends string>(
@@ -746,7 +746,7 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The phases, anchor, cord, window and velocity.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} For an off-axis start or velocity,
+   * @throws {Error} For an off-axis start or velocity,
    *   a nonpositive length or stiffness, an invalid damping ratio or a path
    *   below the scene floor.
    */

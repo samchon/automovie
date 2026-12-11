@@ -31,7 +31,6 @@ import {
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVariation,
 } from "../index";
 import {
@@ -43,6 +42,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A prepared head clearance keeps its margin by turning free joints.
@@ -185,12 +185,12 @@ describe("clearance keep", () => {
     assert.ok(JSON.stringify(clear(1)) === JSON.stringify(unchanged(1)), "a posture already clear is left as it is");
 
     // 4. Refusals.
-    const refused = (task: () => unknown): AutoMovieMotionHumanRefusal | null =>
-      captureRefusal(AutoMovieMotionHumanRefusal, task);
-    const arm: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const refused = (task: () => unknown): HumanMotionAbort | null =>
+      captureRefusal(isHumanMotionAbort, task);
+    const arm: HumanMotionAbort | null = refused(() =>
       keep({ parts: ["leftLowerArm"] }),
     );
-    const hips: AutoMovieMotionHumanRefusal | null = refused(() =>
+    const hips: HumanMotionAbort | null = refused(() =>
       keep({ parts: ["hips"] }),
     );
     const unreachable = refused(() => keep({ margin: 2 }));
@@ -317,7 +317,7 @@ describe("clearance query", () => {
       return false;
     } catch (error) {
       return (
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === kind &&
         error.axis === axis
       );
@@ -490,8 +490,8 @@ describe("walk arm swing clearance", () => {
               distance >= -AutoMovieEngineFilmTolerance.REFINEMENT,
           ), `both hands clear the thighs at ${t} s`);
     }
-    const failure: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const failure: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => prepareWalk(-1),
     );
     assert.ok(failure?.kind === "parameter" && failure.axis === "clearance.armSwing", "a negative cap refuses on clearance.armSwing during preparation");

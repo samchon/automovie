@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planBendStrategy } from "../bend-lowering/planBendStrategy";
 import { admitBasePhaseSupport } from "../phase-clock/admitBasePhaseSupport";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit the chosen lowering and place its deepest pose on the authored clock. */
 export function prepareBaseLower<Instant extends string>(
@@ -24,7 +24,7 @@ export function prepareBaseLower<Instant extends string>(
   const deepest: number = phases.time(times.deepest);
   const end: number = phases.time(times.end);
   if (!(0 <= start && start < deepest && deepest < end && end <= phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { start, deepest, end },
@@ -32,7 +32,7 @@ export function prepareBaseLower<Instant extends string>(
       fix: "order start, deepest and end within the phases",
     });
   if (brace === hand)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "brace",
       value: brace,
@@ -73,12 +73,12 @@ export function prepareBaseLower<Instant extends string>(
     );
   } catch (error) {
     if (
-      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      !(isHumanMotionAbort(error)) ||
       error.kind !== "reach" ||
       error.axis !== "target"
     )
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "goal",
       value: error.value,

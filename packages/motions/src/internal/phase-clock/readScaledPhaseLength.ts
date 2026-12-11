@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPhasesScaled,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitPhaseDuration } from "./admitPhaseDuration";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolve a body's scaled phase length before laying out the clock.
@@ -20,7 +20,7 @@ export function readScaledPhaseLength(
   length: IAutoMovieMotionHumanPhasesScaled,
 ): number {
   if (length.reference <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.reference`,
       value: length.reference,

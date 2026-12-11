@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Explain the material-frame requirement. */
-export function siteRefusal(axis: string, side: AutoMovieHumanSide): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function siteRefusal(axis: string, side: AutoMovieHumanSide): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis,
     value: side,

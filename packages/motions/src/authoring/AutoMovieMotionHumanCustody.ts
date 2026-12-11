@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieBodyMeasure,
   IAutoMovieMotionError,
@@ -174,7 +175,7 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence, including the held prop and destination.
    * @returns The placement's phases and prepared parts.
-   * @throws {AutoMovieMotionHumanRefusal} When the destination or approach
+   * @throws {Error} When the destination or approach
    *   cannot be reached.
    */
   export function preparePutDown(
@@ -199,7 +200,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence, the held prop, the hand and the
    *   receptacle's sites.
    * @returns The placement's phases and prepared parts.
-   * @throws {AutoMovieMotionHumanRefusal} As `preparePutDown`, and `reach`
+   * @throws {Error} As `preparePutDown`, and `reach`
    *   when the opening or a stop lies beyond the arm.
    */
   export function preparePutDownAperture(
@@ -216,7 +217,7 @@ export namespace AutoMovieMotionHumanCustody {
    * Settlement mounts the selected item and the retained item stays in hand.
    * Compose the returned phases and base with the action's authoring data.
    *
-   * @throws {AutoMovieMotionHumanRefusal} If the grips, tabletop or displayed
+   * @throws {Error} If the grips, tabletop or displayed
    *   transport cannot keep purchase and clearance.
    *
    * @evidence contracts/development/common.md#meaningful-documentation The working hand acquires both named loose items and keeps one in its palm while placing and releasing the other.
@@ -244,7 +245,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, instant, prop, crook and sway.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
+   * @throws {Error} `affordance` (axis `prop`) for a prop
    *   without a crook site: give it one.
    */
   export function cradle<Instant extends string>(
@@ -273,7 +274,7 @@ export namespace AutoMovieMotionHumanCustody {
    * For a deflection, prepare the meeting beneath this part so the effector's
    * outward normal is read on its displayed impact pose. A `segment` names a
    * collider face at a share of the performer's own rig link.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `prop` for a fixed,
+   * @throws {Error} `affordance` on `prop` for a fixed,
    *   held, worn or mounted prop, `parameter` on `aim.seconds` for a target
    *   flight time that is not positive, `affordance` on `aim` for a target or
    *   angle aim with drag, or `reach` on `aim.elevation` when no launch at the
@@ -309,7 +310,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, prop, plant, top hand and window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) for a prop
+   * @throws {Error} `affordance` (axis `prop`) for a prop
    *   with no hinges: give it a hinged rig; `reach` (axis `plant`) when the
    *   chord exceeds the pole's length: plant nearer.
    */
@@ -335,7 +336,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, prop, partner, hand, grip and instant.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `from`) for a
+   * @throws {Error} `participant` (axis `from`) for a
    *   partner that does not hold the prop at `at`: seize it while held;
    *   `affordance` (axis `hand`) for a hand already holding: free it. The
    *   receiving grip needs a reachable prop affordance.
@@ -360,7 +361,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The phases, prop, partner and instant.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `prop`) when no
+   * @throws {Error} `affordance` (axis `prop`) when no
    *   hand holds the prop: hold it first; `participant` (axis `to`) for a
    *   partner whose plan seizes nothing then: place its `seize` earlier.
    */
@@ -380,7 +381,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop and its site.
    * @returns The nonnegative depth in metres.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `site` when the prop
+   * @throws {Error} `affordance` on `site` when the prop
    *   lacks the named site.
    */
   export function depth(
@@ -418,7 +419,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, its holders, its path and the path's frame.
    * @returns The acting performer's part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for an empty or unordered
+   * @throws {Error} `parameter` for an empty or unordered
    *   path, an implicit subject in a multi-person list, a backwards or
    *   overlapping same-hand window, a gap in custody along the path, or a
    *   jump from the held entry pose. `participant` when this performer has no
@@ -481,7 +482,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence with its base prepared beneath the push.
    * @param props The carrier, its handles, the travel window and resistance.
    * @returns The carrier root track, arm and trunk tracks, and grip contacts.
-   * @throws {AutoMovieMotionHumanRefusal} For the same effort failures as
+   * @throws {Error} For the same effort failures as
    *   `measurePush`, reversed windows, a `set` after `start` (`parameter` on
    *   `set`, with the start as its bound), unordered keys, or an unreachable
    *   grip.
@@ -507,7 +508,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context A standing entry with both feet planted.
    * @param props The fixed prop, palm sites, force and its direction.
    * @returns The aimed travel and the prepared placement command.
-   * @throws {AutoMovieMotionHumanRefusal} For a moving support, an unavailable
+   * @throws {Error} For a moving support, an unavailable
    *   hand or material site, an infeasible force, a press with unordered
    *   instants, or an unreachable palm contact.
    */
@@ -536,7 +537,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function measurePush(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMeasurePush,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPushed> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError, null> {
     return custodyMeasurePush(context, props);
   }
 
@@ -556,7 +557,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, hand, world release frame, velocity and instants.
    * @returns The arm stroke, grip window, cues and ball launch.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on unsupported styles,
+   * @throws {Error} `parameter` on unsupported styles,
    *   aims, hand counts, frames or clocks, `affordance` when the prop is outside
    *   the one-handed rigid ball domain, and `reach` when the stroke or release
    *   cannot reach its authored geometry.
@@ -593,7 +594,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The pattern, its height and dwell, the props and the start.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `pattern`) for a
+   * @throws {Error} `parameter` (axis `pattern`) for a
    *   siteswap that is invalid or collides: use one `measureJuggle` accepts.
    *   `parameter` (axis `props`) for a count other than the pattern's: pass that
    *   many. `affordance` (axis `props[i]`) for a prop not in its hand: take it
@@ -626,7 +627,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function measureJuggle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJugglePattern,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyJuggled> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError, null> {
     return measureCustodyJuggle(context, props);
   }
 
@@ -655,7 +656,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function pace(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPace,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPaced> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError, null> {
     return custodyPace(context, props);
   }
 
@@ -769,7 +770,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence's context.
    * @param props The prop, the hand, the destination and the instants.
    * @returns The reach, hand opening and custody transfer as one part.
-   * @throws {AutoMovieMotionHumanRefusal} When the held prop, timing, bond or
+   * @throws {Error} When the held prop, timing, bond or
    *   target cannot be admitted, including a rest outside its contact bounds.
    */
   export function place<Instant extends string>(
@@ -939,7 +940,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @param context The occurrence providing both props.
    * @param props The two props, receiving contact and custody cue.
    * @returns The part that publishes the mount.
-   * @throws {AutoMovieMotionHumanRefusal} For a self mount, an independently
+   * @throws {Error} For a self mount, an independently
    *   driven or held source, or an absent receiving contact.
    */
   export function mount<Instant extends string>(

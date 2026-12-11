@@ -11,7 +11,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { findHumanProp } from "../../action-placement";
 import { prepareHumanPerformanceProp } from "../../human-performance-reading/prepareHumanPerformanceProp";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
@@ -19,6 +18,7 @@ import { prepareHumanObjectActiveTravel } from "../../object-articulation/prepar
 import { prepareHumanObjectPoint } from "../../object-articulation/prepareHumanObjectPoint";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { HumanAimReader } from "../HumanAimReader";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The aim at a prop's point.
@@ -57,7 +57,7 @@ export function preparePropAim(
   ): IAutoMovieMotionHumanPerformanceAim.IResult => {
     // A part an act has moved is where the prop's state poses it.
     if (point === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "target",
         value: `${target.subject}.${target.point}`,

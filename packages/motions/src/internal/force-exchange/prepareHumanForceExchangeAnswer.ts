@@ -14,7 +14,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -27,6 +26,7 @@ import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The pulled body's answer from `start` seconds since the action's start.
@@ -72,7 +72,7 @@ export function prepareHumanForceExchangeAnswer(
   );
   const force: number = Math.hypot(sum.x, sum.z);
   if (open.length === 0 || force <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: stated ?? null,
@@ -213,7 +213,7 @@ export function prepareHumanForceExchangeAnswer(
     stated ?? (resists ? "resist" : "drawn");
   if (outcome === "resist") {
     if (!resists)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "outcome",
         value: outcome,
@@ -256,7 +256,7 @@ export function prepareHumanForceExchangeAnswer(
   const ahead: number = edge(direction);
   const broken: number = Math.log1p((ahead * mass * w * w) / force) / w;
   if (!(broken <= span))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: outcome,

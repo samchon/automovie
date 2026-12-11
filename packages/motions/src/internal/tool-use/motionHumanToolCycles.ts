@@ -24,7 +24,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
@@ -68,6 +67,8 @@ import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
 import { useToolPose } from "./useToolPose";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -81,7 +82,7 @@ export function motionHumanToolCycles(
     context.params.hand ?? selectHeldPropHand(context.entry.holds, subject, undefined);
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const cycles: number = HumanMotionBound.whole(
     "count",
     context.params.count ?? 4,
   );
@@ -120,7 +121,7 @@ export function motionHumanToolCycles(
   // thickness, bounded by the wrist's radius, lies inside the fist and
   // gives the tool no line to lay on the work.
   if (length <= m.forearmRadius)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: subject,
@@ -370,7 +371,7 @@ export function motionHumanToolCycles(
       const ceiling: number = contactReach.length ** 2 - lateral ** 2;
       const height: number =
         contactReach.root.y + on.y - wrist.y + Math.sqrt(Math.max(0, ceiling));
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "on",
         value: on.y,

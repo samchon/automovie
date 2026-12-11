@@ -11,9 +11,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
 import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("motionHumanMeetingKind", async () => {
   const body = await humanFixtureBody("m-average");
@@ -102,14 +102,14 @@ describe("motionHumanMeetingKind", async () => {
     assert.throws(
       () => mismatchedShake.surfaces!([alice, bob]),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "roles",
+        isHumanMotionAbort(err) && err.axis === "roles",
     );
 
     // Out-of-reach separation refuses with kind "reach".
     assert.throws(
       () => kind.surfaces!([alice, roleAt("responder", "bob", 3.5, 180)]),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.kind === "reach",
+        isHumanMotionAbort(err) && err.kind === "reach",
     );
   });
 

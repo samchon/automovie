@@ -3,28 +3,29 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareAuthoredHumanBalanceMeasure } from "./prepareAuthoredHumanBalanceMeasure";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a lateral weight shift over the standing entry's feet.
  *
- * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding entry, or
+ * @throws {Error} `base` for a nonstanding entry, or
  *   `parameter` on `by` for zero travel or a shifted centre outside the support.
  */
 export function prepareHumanBalanceLateralShift(
   context: IAutoMovieMotionHumanActionContext,
   by: number,
 ): Required<Pick<IAutoMovieMotionHumanTrunk.ILean, "toward" | "shift">> {
-  const shift: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const shift: number = HumanMotionBound.above(
     "by",
     Math.abs(by),
     0,
     "m",
   );
   if (context.entry.base.kind !== "standing")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,
@@ -32,7 +33,7 @@ export function prepareHumanBalanceLateralShift(
       reason: "a planted weight shift requires both feet planted on the ground",
       fix: "establish a standing pose on both feet before shifting",
     });
-  AutoMovieMotionHumanRefusal.Bound.least(
+  HumanMotionBound.least(
     "by",
     prepareAuthoredHumanBalanceMeasure(context)({
       posture: placeHumanRoot(context.entry.posture, {

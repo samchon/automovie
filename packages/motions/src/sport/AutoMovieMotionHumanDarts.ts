@@ -47,7 +47,7 @@ export namespace AutoMovieMotionHumanDarts {
    *
    * @param context The thrower, held dart, board site, arm keys and clock.
    * @returns The delivery plan with one launch and `release` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} On an unsupported stance, missing
+   * @throws {Error} On an unsupported stance, missing
    *   dart custody, or timing, joint or aim inputs refused by the commands.
    * @see https://doi.org/10.1371/journal.pone.0088536 Nasu, Matsuo and Kadota (2014), release timing and throwing-arm trajectory.
    * @mechanics delegated

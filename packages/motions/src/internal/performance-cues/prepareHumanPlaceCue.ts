@@ -2,8 +2,8 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind a cue reader to the performance's live tracks. A missing track offers
@@ -16,7 +16,7 @@ export function prepareHumanPlaceCue(
   return (track: string): readonly IAutoMovieScheduleCue[] => {
     const cues: readonly IAutoMovieScheduleCue[] | undefined = self.cues[track];
     if (cues === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: named(track, "cue"),
         value: track,

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -6,31 +7,31 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_OBJECT_TRAVEL_TOLERANCES } from "./check-human-object-admission/HUMAN_OBJECT_TRAVEL_TOLERANCES";
 import type { IHumanObjectTravelTolerance } from "./check-human-object-admission/IHumanObjectTravelTolerance";
 import { readHumanObjectPropKind } from "./check-human-object-admission/readHumanObjectPropKind";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Check required object kind, sites, travel, and custody at the requested film second. */
 export function checkHumanObjectAdmission(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.ICheck,
-): IAutoMovieMotionError.IResult<null> {
+): IAutoMovieResult<null, IAutoMovieMotionError, null> {
   const t: number = context.offset + (props.time ?? 0);
   let reader: IAutoMovieMotionHumanPropReader;
   try {
     reader = context.prop(props.prop);
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || !error.structural || error.kind !== "affordance" || error.value !== props.prop)
+    if (!(isHumanMotionAbort(error)) || !error.structural || error.kind !== "affordance" || error.value !== props.prop)
       throw error;
-    return { success: false, value: null, errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...error, axis: "prop" }), t)] };
+    return { success: false, value: null, errors: [toHumanMotionError(createHumanMotionAbort({ ...error, axis: "prop" }), t)] };
   }
   const prop: IAutoMovieMotionHumanProp = reader.prop;
-  const findings: Omit<IAutoMovieMotionHumanRefusal.IProps, "kind">[] = [];
+  const findings: Omit<IHumanMotionAbortProps, "kind">[] = [];
   if (props.kind !== undefined) {
     const kind: "ball" | "portable" | "fixture" = readHumanObjectPropKind(prop);
     if (props.kind !== kind && !(props.kind === "portable" && kind === "ball"))
@@ -124,7 +125,7 @@ export function checkHumanObjectAdmission(
     success: false,
     value: null,
     errors: findings.map((finding) => toHumanMotionError(
-      new AutoMovieMotionHumanRefusal({ ...finding, performer: context.subject, kind: "affordance" }),
+      createHumanMotionAbort({ ...finding, performer: context.subject, kind: "affordance" }),
       t,
       point,
     )),

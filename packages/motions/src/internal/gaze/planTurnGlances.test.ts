@@ -4,12 +4,12 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanLook } from "@automovie/interface";
 
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GLANCE_LISTENING } from "./GLANCE_LISTENING";
 import { GLANCE_SPEAKING } from "./GLANCE_SPEAKING";
 import type { IGlanceDraws } from "./IGlanceDraws";
 import { glanceAway } from "./glanceAway";
 import { planTurnGlances } from "./planTurnGlances";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("planTurnGlances", () => {
   const props = (release?: boolean): IAutoMovieMotionHumanLook.IGlances =>
@@ -55,7 +55,7 @@ describe("planTurnGlances", () => {
   });
 
   test("refuses a turn that ends before it starts on turns.end", () => {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => planTurnGlances(props(), turn("b", 2, 1), draws(0.25).recorded, 0));
+    const refusal = captureRefusal(isHumanMotionAbort, () => planTurnGlances(props(), turn("b", 2, 1), draws(0.25).recorded, 0));
     assert.equal(refusal?.axis, "turns.end");
   });
 });

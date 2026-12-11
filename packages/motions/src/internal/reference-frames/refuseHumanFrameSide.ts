@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionFrameTargetPlace } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { refuseHumanFramePlaceLeg } from "./refuseHumanFramePlaceLeg";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A sided body place needs a side. Only a hang accepts a leg. */
 export function refuseHumanFrameSide(
   target: IAutoMovieMotionFrameTargetPlace,
-): AutoMovieMotionHumanRefusal | undefined {
+): HumanMotionAbort | undefined {
   if (target.side === undefined)
-    return new AutoMovieMotionHumanRefusal({
+    return createHumanMotionAbort({
       kind: "parameter",
       axis: "target.side",
       value: target.name,

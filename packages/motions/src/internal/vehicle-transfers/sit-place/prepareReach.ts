@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import type { IReachLeg as ISitPlaceReachLeg } from "./IReachLeg";
 import { band as sitPlaceBand } from "./band";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Where and how a sit sits: the backs it settles into, the feet the seated legs
@@ -77,7 +77,7 @@ export function prepareReach(
         );
         const far: number = Math.sqrt(Math.max(0, longest * longest - dy * dy));
         const edge: number = Math.hypot(hip.x - seat.at.x, hip.z - seat.at.z);
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
         kind: "reach",
         axis: "seat",
         value: d,

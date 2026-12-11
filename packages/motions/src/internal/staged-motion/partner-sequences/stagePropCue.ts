@@ -16,7 +16,8 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Stage a held prop's cue as a movement of the gripping arm. */
 export function stagePropCue(
@@ -25,7 +26,7 @@ export function stagePropCue(
   const { approach, hand, hold, pose, prop, recover }: IAutoMovieMotionHumanStageProp.ICue =
     context.params;
   if (context.entry.holds[hand] !== prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "hand",
       value: hand,
@@ -33,7 +34,7 @@ export function stagePropCue(
       fix: "enter after taking the prop in the named hand",
     });
   if (context.entry.holds[AutoMovieMotionHumanDominance.other(hand)] === prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "hand",
       value: hand,
@@ -45,18 +46,18 @@ export function stagePropCue(
       phases: [
         {
           name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above("approach", approach, 0, "s"),
+          length: HumanMotionBound.above("approach", approach, 0, "s"),
           fixed: true,
           event: false,
         },
         {
           name: "accent",
-          length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+          length: HumanMotionBound.above("hold", hold, 0, "s"),
           fixed: true,
         },
         {
           name: "restore",
-          length: AutoMovieMotionHumanRefusal.Bound.above("recover", recover, 0, "s"),
+          length: HumanMotionBound.above("recover", recover, 0, "s"),
           fixed: true,
         },
       ],

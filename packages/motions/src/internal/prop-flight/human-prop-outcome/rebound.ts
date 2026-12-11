@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieProjectileContinue,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * What a contact that embeds nothing does, by the body's data.
@@ -27,7 +27,7 @@ export function rebound(
     if (restitution === undefined) {
       if (struck.kind === "ground" && contact?.rolling !== undefined)
         return { kind: "roll", resistance: contact.rolling };
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "restitution",
         value: restitution,
@@ -37,7 +37,7 @@ export function rebound(
       });
     }
     if (restitution < 0 || restitution > 1)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "restitution",
         value: restitution,

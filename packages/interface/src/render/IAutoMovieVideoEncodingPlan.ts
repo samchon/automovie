@@ -1,4 +1,4 @@
-import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContentAudit";
+import type { IAutoMovieProductionFrameRate } from "../production/IAutoMovieProductionFrameRate";
 
 /**
  * Admitted frame count and FFmpeg arguments for a host to execute.
@@ -6,12 +6,12 @@ import type { IAutoMovieDeliveryContentAudit } from "./IAutoMovieDeliveryContent
  * the argument vector does not establish that the files exist or that encoding
  * succeeded.
  */
-export interface IAutoMoviePlanVideoEncodingResult {
+export interface IAutoMovieVideoEncodingPlan {
   /** Frames the clock holds. */
   frameCount: number;
 
   /** Exact positive rate selected for the input and encoded video clocks. */
-  frameRate: IAutoMovieDeliveryContentAudit.Ratio;
+  frameRate: IAutoMovieProductionFrameRate;
 
   /** FFmpeg's arguments. */
   args: string[];

@@ -12,7 +12,6 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
@@ -50,7 +49,7 @@ export function createConstructionSplitBoundary(
   const hi: number = stations.at(-1)!;
   const planar: boolean = "plane" in declared;
   let normal: AutoMovieVector3Tuple;
-  let read: (phase: number) => [number, number, number];
+  let read: IAutoMovieConstructionSkinCut.ICut["at"];
   if ("plane" in declared) {
     if (declared.frame === "host" && basis === null)
       return refuseGeometry("construction", "the host end section has no frame");
@@ -80,16 +79,16 @@ export function createConstructionSplitBoundary(
     const origin: number = out === -1 ? lo : hi;
     const height: number = into * peak;
     normal = basis.z;
-    read = (phase: number): [number, number, number] => {
+    read = (phase: number): ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> => {
       const offset: number = phase - declared.originPhase;
       const t: number = offset - Math.PI * Math.round(offset / Math.PI);
       const s: number = Math.sin(t);
       const c: number = Math.cos(t);
-      return [
-        origin + height * s ** 4,
-        4 * height * s ** 3 * c,
-        4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
-      ];
+      return { success: true, value: {
+        station: origin + height * s ** 4,
+        first: 4 * height * s ** 3 * c,
+        second: 4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
+      } };
     };
   }
   const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(
@@ -98,31 +97,49 @@ export function createConstructionSplitBoundary(
   const source: IAutoMovieSolidBody.IFace["sourceAtlas"] = face.sourceAtlas;
 
   /** Admit every accessed root against the bracket and previously kept face. */
-  const at = (phase: number): [number, number, number] => {
-    const result: [number, number, number] = read(phase);
-    const s: number = result[0];
+  const at: IAutoMovieConstructionSkinCut.ICut["at"] = (phase) => {
+    const result = read(phase);
+    if (!result.success) return result;
+    const { station: s, first, second } = result.value;
+    function outside() {
+      return refuseGeometry(
+        "construction",
+        `the host cut at station ${s} mm, phase ${phase} rad leaves the retained regular host`,
+        { path: "hostCut", value: { station: s, phase } },
+      );
+    }
+    // A root or rate outside the chart cannot belong to the retained skin.
     if (
       (planar ? s <= lo || s >= hi : s < lo || s > hi) ||
-      // A root or rate that overflows leaves the regular host.
-      result.some((value: number): boolean => Math.abs(value) === Infinity) ||
-      (source !== undefined && !source.atlas.kept(source.face, s, phase)) ||
-      !cycles.every((cycle: IAutoMovieSolidCycle.ICycle): boolean =>
-        AutoMovieEngineSolidCycle.held(cycle, s, phase, host.period),
-      )
+      ![s, first, second].every(Number.isFinite)
     )
-      throw new AutoMovieEngineLoftAdmissionError(
-        `the host cut at station ${s} mm, phase ${phase} rad leaves the retained regular host`,
-      );
+      return outside();
+    if (source !== undefined) {
+      const kept = source.atlas.kept(source.face, s, phase);
+      if (!kept.success) return kept;
+      if (!kept.value) return outside();
+    }
+    for (const cycle of cycles) {
+      const kept = AutoMovieEngineSolidCycle.held(cycle, s, phase, host.period);
+      if (!kept.success) return kept;
+      if (!kept.value) return outside();
+    }
     return result;
   };
-  for (let i: number = 0; i < count; ++i) at((2 * Math.PI * i) / count);
+  for (let i: number = 0; i < count; ++i) {
+    const checked = at((2 * Math.PI * i) / count);
+    if (!checked.success) return checked;
+  }
 
   return {
     success: true,
     value: {
       normal,
       out,
-      at: (phase: number): number => at(phase)[0],
+      at(phase: number): ReturnType<IConstructionSplitBoundary["at"]> {
+        const result = at(phase);
+        return result.success ? { ...result, value: result.value.station } : result;
+      },
       surface: {
         name: host.name,
         orientation: host.orientation,
@@ -130,15 +147,17 @@ export function createConstructionSplitBoundary(
          * Apply the chain rule to the single chart change `(s, v) -> (s +
          * rho(v), v)`.
          */
-        jet: (s: number, phase: number): IAutoMovieSolidSurface.IJet => {
-          const [rho, d, dd]: [number, number, number] = at(phase);
+        jet(s: number, phase: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+          const root = at(phase);
+          if (!root.success) return root;
+          const { station: rho, first: d, second: dd } = root.value;
           const u: number = s + rho;
           if (u < lo || u > hi)
-            throw new AutoMovieEngineLoftAdmissionError(
-              `the host cut chart at station ${u} mm leaves [${lo}, ${hi}] mm`,
-            );
-          const j: IAutoMovieSolidSurface.IJet = host.jet(u, phase);
-          return {
+            return refuseGeometry("construction", `the host cut chart at station ${u} mm leaves [${lo}, ${hi}] mm`);
+          const sampled = host.jet(u, phase);
+          if (!sampled.success) return sampled;
+          const j: IAutoMovieSolidSurface.IJet = sampled.value;
+          return { ...sampled, value: {
             ...j,
             v: AutoMovieEngineSolidVector.combine([
               [1, j.v],
@@ -154,7 +173,7 @@ export function createConstructionSplitBoundary(
               [d * d, j.uu],
               [dd, j.u],
             ]),
-          };
+          } };
         },
       },
     },

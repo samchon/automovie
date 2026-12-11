@@ -17,7 +17,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BONES_ARMS } from "../body-kinematics/HUMAN_BONES_ARMS";
@@ -38,6 +37,7 @@ import type { IPrepareKeepHumanClearanceKeptMargin as IKeptMargin } from "./IPre
 import { PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER as KEEP_SOLVER } from "./PREPARE_KEEP_HUMAN_CLEARANCE_SOLVER";
 import { prepareKeepHumanClearanceKept as prepareKept } from "./prepareKeepHumanClearanceKept";
 import { prepareMeasuredPart } from "./prepareMeasuredPart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Restore the requested clearance at every sampled posture. */
 export function prepareKeepHumanClearance<Instant extends string>(
@@ -48,7 +48,7 @@ export function prepareKeepHumanClearance<Instant extends string>(
     (part: AutoMovieHumanoidBone): boolean => HUMAN_BONES_ARMS.includes(part),
   );
   if (arm !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "parts",
       value: arm,
@@ -60,7 +60,7 @@ export function prepareKeepHumanClearance<Instant extends string>(
   const chains: IKeptChain[] = props.parts.map(
     (part: AutoMovieHumanoidBone): IKeptChain => {
       if (!carriers.includes(part))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "parts",
           value: part,
@@ -79,7 +79,7 @@ export function prepareKeepHumanClearance<Instant extends string>(
       const bones: AutoMovieHumanoidBone[] | null =
         leg ?? humanChainBetween(context.body, "spine", part);
       if (bones === null)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "parts",
           value: part,

@@ -10,15 +10,15 @@ import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type {
   AutoMovieMotionHumanReaction,
 } from "../../../reaction/AutoMovieMotionHumanReaction";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Regain balance on the feet after a bump or sudden movement underfoot.
  *
- * @throws {AutoMovieMotionHumanRefusal} On an unsupported entry, invalid
+ * @throws {Error} On an unsupported entry, invalid
  *   timing, or an impulse beyond the feet's admitted capture range.
  * @see AutoMovieMotionHumanStep.capture
  * @mechanics delegated
@@ -29,7 +29,7 @@ export function balanceRecovery(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { impulse, wait, recover }: AutoMovieMotionHumanReaction.IBalanceRecovery = context.params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "recover",
     recover,
     0,

@@ -9,7 +9,6 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineSolidBody } from "../../geometry/AutoMovieEngineSolidBody";
 import { applyConstructionContinuation } from "./applyConstructionContinuation";
@@ -109,7 +108,7 @@ export function constructionContinuationRealize(
     if (hostChain.samples < 3)
       return fail("the shared ring needs at least three host phase samples");
     const partChain: IAutoMovieLoftChain = state.chains.get(node.partFace)!;
-    createConstructionRing(body, {
+    const ring = createConstructionRing(body, {
       host: hostIndex,
       hostStation: AutoMovieEngineLoftChain.station(hostChain, node.hostEnd),
       hostKind,
@@ -119,10 +118,10 @@ export function constructionContinuationRealize(
       count: hostChain.samples,
       sign: signConstructionContinuation(node.hostEnd, node.partEnd),
     });
+    if (!ring.success) return fail(readGeometryFailureReason(ring));
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
-    if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-    report(node.name, "shared end", error.message);
+    throw error;
   } finally {
     if (previous === undefined) state.overrides.delete(node.partFace);
     else state.overrides.set(node.partFace, previous);

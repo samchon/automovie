@@ -1,6 +1,4 @@
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The solver's refusals on the props' axes: its `carry` (no grip of the key in
@@ -12,11 +10,11 @@ export function solved<T>(solve: () => T): T {
     return solve();
   } catch (error) {
     if (
-      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      !(isHumanMotionAbort(error)) ||
       (error.axis !== "carry" && error.axis !== "mass")
     )
       throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: error.kind,
       axis: error.axis === "carry" ? "key.holds" : "extra",
       value: error.value,

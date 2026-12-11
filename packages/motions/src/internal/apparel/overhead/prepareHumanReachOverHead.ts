@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
@@ -16,6 +15,7 @@ import type { IOverHeadRoute } from "./IOverHeadRoute";
 import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(
@@ -28,7 +28,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
   if (lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: [lifted, placed, release],

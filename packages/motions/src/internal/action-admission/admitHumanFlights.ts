@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse a motion that plans more than one ballistic flight, the base's
@@ -16,7 +16,7 @@ export function admitHumanFlights(
     0,
   );
   if (flights > 1 || (flights === 1 && base.flights > 0))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "flight",
       value: flights,

@@ -1,11 +1,11 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit the cycles and open window shared by the two stroke clocks. */
 export function admitHumanStrokeClockWindow(count: number, start: number, end: number): void {
   admitHumanRepeatCount(count);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "until",
       value: end,

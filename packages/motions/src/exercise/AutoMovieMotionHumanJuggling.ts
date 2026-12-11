@@ -29,7 +29,7 @@ export namespace AutoMovieMotionHumanJuggling {
    *
    * @param context The performer, staged props, pattern and phase lengths.
    * @returns The prepared hand course, launches and catches.
-   * @throws {AutoMovieMotionHumanRefusal} For unordered phases, an invalid
+   * @throws {Error} For unordered phases, an invalid
    *   siteswap, mismatched entry custody or a pattern that cannot fit the clock.
    * @mechanics delegated
    */

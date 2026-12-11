@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { propOf } from "./propOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Closes both hands on distinct points of one prop handle, then releases them
@@ -30,7 +30,7 @@ export function gripTogether<Instant extends string>(
       (a: IAutoMovieAffordance): boolean => a.id === site,
     )?.length;
   if (length === undefined || length <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target",
       value: site,
@@ -41,7 +41,7 @@ export function gripTogether<Instant extends string>(
     Math.abs(props.right - props.left) * length <
     context.body.measure.handBreadth
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "right",
       value: props.right,

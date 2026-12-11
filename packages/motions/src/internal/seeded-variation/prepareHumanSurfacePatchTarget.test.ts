@@ -4,8 +4,8 @@ import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSurfacePatchTarget } from "./prepareHumanSurfacePatchTarget";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const WORLD_TARGET: IAutoMovieMotionFrameTarget = {
   type: "world",
@@ -48,7 +48,7 @@ describe("prepareHumanSurfacePatchTarget", async () => {
           axis: "patch.radius",
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "patch.radius",
     );
     assert.equal(

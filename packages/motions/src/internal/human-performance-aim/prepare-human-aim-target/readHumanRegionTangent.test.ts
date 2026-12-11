@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { readHumanRegionTangent } from "./readHumanRegionTangent";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readHumanRegionTangent", () => {
   test("lays a point beside a region on the body's surface, on its bone", async () => {
@@ -42,7 +42,7 @@ describe("readHumanRegionTangent", () => {
     assert.throws(
       () => readHumanRegionTangent(body, "palmRight", { up: 0.01, out: 0 }),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "target.tangent",
     );

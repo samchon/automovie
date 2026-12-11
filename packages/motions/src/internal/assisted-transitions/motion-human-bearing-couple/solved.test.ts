@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { captureRefusal } from "../../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { solved } from "./solved";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const refuse = (axis: string) => (): never => {
-  throw new AutoMovieMotionHumanRefusal({ kind: "reach", axis, value: 3, reason: "r", fix: "f" });
+  throw createHumanMotionAbort({ kind: "reach", axis, value: 3, reason: "r", fix: "f" });
 };
 
 test("returns the solution", () => {
@@ -17,7 +17,7 @@ test("names a carry refusal on the key's holds and a mass refusal on the extra l
     ["carry", "key.holds"],
     ["mass", "extra"],
   ] as const) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => solved(refuse(axis)));
+    const refusal = captureRefusal(isHumanMotionAbort, () => solved(refuse(axis)));
     assert.equal(refusal?.axis, renamed);
     assert.equal(refusal?.kind, "reach");
     assert.equal(refusal?.value, 3);
@@ -28,7 +28,7 @@ test("names a carry refusal on the key's holds and a mass refusal on the extra l
 
 test("passes other refusals and errors through unchanged", () => {
   const error = new Error("other");
-  assert.throws(() => solved(refuse("elbow")), (thrown: unknown): boolean => thrown instanceof AutoMovieMotionHumanRefusal && thrown.axis === "elbow");
+  assert.throws(() => solved(refuse("elbow")), (thrown: unknown): boolean => isHumanMotionAbort(thrown) && thrown.axis === "elbow");
   assert.throws(
     () =>
       solved((): never => {

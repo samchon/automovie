@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStandingExerciseRow } from "./standing-exercise/IStandingExerciseRow";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
 import { STANDING_EXERCISE_TEMPI } from "./standing-exercise/STANDING_EXERCISE_TEMPI";
@@ -25,6 +24,8 @@ import { standingExerciseSquat } from "./standing-exercise/standingExerciseSquat
 import { prepareStepUp } from "./prepareStepUp";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a standing bodyweight exercise counted in repetitions
@@ -45,7 +46,7 @@ import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkout
  *
  * @param context The standing entry and the exercise.
  * @returns The prepared repetitions.
- * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or unplanted
+ * @throws {Error} `base` on a nonstanding or unplanted
  *   entry, and `parameter` on a count that is not a positive whole number, a
  *   negative tempo span, or an `on` given to a kind other than the step-up.
  */
@@ -55,17 +56,17 @@ export function prepareStandingExercise(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { params } = context;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     params.count ?? 3,
   );
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[params.kind];
   const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
   for (const [axis, value] of Object.entries(tempo))
-    AutoMovieMotionHumanRefusal.Bound.least(`tempo.${axis}`, value, 0, "s");
+    HumanMotionBound.least(`tempo.${axis}`, value, 0, "s");
   if (params.kind === "stepUp") return prepareStepUp(context, count, tempo);
   if (params.on !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "on",
       value: params.on,

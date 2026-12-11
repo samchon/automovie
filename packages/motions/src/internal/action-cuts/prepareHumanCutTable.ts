@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanCutWindowsOverlap } from "./humanCutWindowsOverlap";
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Create the target table and refuse overlapping rows in authored order. */
 export function prepareHumanCutTable(
@@ -28,7 +28,7 @@ export function prepareHumanCutTable(
         humanCutWindowsOverlap(other.window, read.window),
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "cut",
         axis: `rows[${i}]`,
         value: cut.target,

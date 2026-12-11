@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -57,6 +56,7 @@ import { prepareLieDownPins } from "./prepareLieDownPins";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
 import { prepareLieDownRelease } from "./prepareLieDownRelease";
 import { prepareLieDownShift } from "./prepareLieDownShift";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -94,7 +94,7 @@ export function motionHumanLieDown<Instant extends string>(
     last === "kneel" ||
     last === "quadruped"
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "route",
       value: last ?? "empty",

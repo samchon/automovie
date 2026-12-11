@@ -17,8 +17,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { ICues } from "./ICues";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Put the same seated contacts and two-hand division on either cabin clock. */
 export function prepare(
@@ -45,7 +45,7 @@ export function prepare(
     phases: [
       {
         name: "approach",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "approach",
           approach,
           0,
@@ -55,12 +55,12 @@ export function prepare(
       },
       {
         name: cues.scan,
-        length: AutoMovieMotionHumanRefusal.Bound.above("scan", scan, 0, "s"),
+        length: HumanMotionBound.above("scan", scan, 0, "s"),
         fixed: true,
       },
       {
         name: cues.stroke,
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "stroke",
           stroke,
           0,
@@ -70,7 +70,7 @@ export function prepare(
       },
       {
         name: "recover",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "recover",
           recover,
           0,

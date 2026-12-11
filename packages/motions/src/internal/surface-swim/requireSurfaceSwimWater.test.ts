@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireSurfaceSwimWater", () => {
   test("returns a declared plane, a zero or negative height included", () => {
@@ -11,7 +11,7 @@ describe("requireSurfaceSwimWater", () => {
   });
 
   test("refuses an undeclared plane as a base fault on the water axis", () => {
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
       requireSurfaceSwimWater(undefined),
     );
     assert.equal(refusal?.kind, "base");

@@ -53,7 +53,7 @@ import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementH
 import { prepareRacketSplitStep } from "../internal/racket-stroke/prepareRacketSplitStep";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The turning foot, bearing targets and timed poses.
    * @returns The prepared turns and the final turn or release cue.
-   * @throws {AutoMovieMotionHumanRefusal} For a missing plant, nonpositive
+   * @throws {Error} For a missing plant, nonpositive
    *   timing, incomplete turn, or pivot outside the available supports.
    * @mechanics delegated
    */
@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The running entry, bar, receiving mat and measured release.
    * @returns The prepared jump and its mat response.
-   * @throws {AutoMovieMotionHumanRefusal} For refused take-off, flight,
+   * @throws {Error} For refused take-off, flight,
    *   obstacle clearance or back reception.
    * @mechanics delegated
    */
@@ -202,7 +202,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The planted athlete, implement, ball and authored stroke.
    * @returns The prepared stroke and ball launch with `impact` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid times, missing custody,
+   * @throws {Error} For invalid times, missing custody,
    *   an airborne putt velocity or a refused reach, grip or material contact.
    * @mechanics delegated
    */
@@ -221,7 +221,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The entry and the named fixture surface the vault crosses.
    * @returns The fitted action with the standing exit as its decisive cue.
-   * @throws {AutoMovieMotionHumanRefusal} As the prepared crossing refuses.
+   * @throws {Error} As the prepared crossing refuses.
    * @mechanics delegated
    */
   export function parkourVault(
@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the feet, blocks, hold and drive
    *   bound.
    * @returns The prepared sprint start.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative hold, a
+   * @throws {Error} `parameter` on a negative hold, a
    *   drive that is not positive, or a `front` foot the blocks cannot take;
    *   `affordance` on `on` when the named blocks cannot support the feet;
    *   `reach` on `set` when the body cannot reach the set over the blocks;
@@ -289,7 +289,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The occurrence, with the kind, ball and target bound.
    * @returns The prepared skill.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `prop` for a court
+   * @throws {Error} `parameter` on `prop` for a court
    *   release without a held spherical ball, on `at` for a pass with no
    *   target, on `count` or `hold` out of range; `base` for a kind other than
    *   a ground-level pass over a carrier.
@@ -332,7 +332,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the ball, foot, target, phase lengths
    *   and launch bound.
    * @returns The prepared kick with `stroke` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `backswing`,
+   * @throws {Error} `parameter` on `backswing`,
    *   `followThrough` or `recovery` that is not positive, on `speed` that is
    *   not positive, on `lift` that is negative or given without `speed`, and
    *   on `target` over the ball; `affordance` on `ball` for a prop without a
@@ -367,7 +367,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the ball, target, contact second,
    *   recovery and launch bound.
    * @returns The prepared header with `stroke` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `impact`,
+   * @throws {Error} `parameter` on `impact`,
    *   `recovery` or `speed` that is not positive, on `lift` that is negative
    *   or given without `speed`, and on `target` over the ball; `affordance` on
    *   `ball` for a prop without a spherical collider; and whatever the head
@@ -394,7 +394,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The occurrence, ball, world contact point and action seconds.
    * @returns The prepared reception with `trap` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For nonpositive timing, a trunk
+   * @throws {Error} For nonpositive timing, a trunk
    *   target outside the entered stance, an absent foot plant, or a missing
    *   or misaligned ball approach.
    * @mechanics delegated
@@ -404,13 +404,13 @@ export namespace AutoMovieMotionHumanSport {
   ): IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanChestTrap = context.params;
     AutoMovieMotionHumanEntry.planted(context);
-    const impact: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const impact: number = HumanMotionBound.above(
       "impact",
       p.impact,
       0,
       "s",
     );
-    const recovery: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const recovery: number = HumanMotionBound.above(
       "recovery",
       p.recovery,
       0,
@@ -480,7 +480,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The incoming ball, thigh face address and timed body keys.
    * @returns The prepared one-leg reception, decisive at `trap`.
-   * @throws {AutoMovieMotionHumanRefusal} For invalid timing or contact share,
+   * @throws {Error} For invalid timing or contact share,
    *   an unreachable support or an incoming ball away from the thigh.
    * @mechanics delegated
    */
@@ -496,7 +496,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The keeper's push, launch, bearing side and ground friction.
    * @returns The prepared dive with `touchdown` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible launch, a
+   * @throws {Error} For an incompatible launch, a
    *   missed side landing or a slide that cannot stop during the authored span.
    * @mechanics delegated
    */
@@ -512,7 +512,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The launch, hip, authored lean and ground friction.
    * @returns The prepared tackle with `touchdown` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable push, an invalid
+   * @throws {Error} For an unavailable push, an invalid
    *   lean, the wrong first bearing, or a slide that runs past its span.
    * @mechanics delegated
    */
@@ -544,7 +544,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the racket, ball, target, contact
    *   second, return and launch bound.
    * @returns The prepared forehand with `stroke` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `impact` at or before
+   * @throws {Error} `parameter` on `impact` at or before
    *   the 0.26 s swing, on `recovery` or `speed` that is not positive, on
    *   `lift` that is negative or given without `speed`, and on `target` over
    *   the ball; `affordance` on `tool` when the racket hand does not hold the
@@ -583,7 +583,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the stroke, hand, implement and
    *   contact bound.
    * @returns The prepared stroke.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `split` for a missing
+   * @throws {Error} `parameter` on `split` for a missing
    *   split step, `parameter` on `address` for a missing setup, `affordance` for an
    *   unavailable held implement, or the footing and reach refusals.
    * @mechanics local the stroke's keyed racket path, feet and clock
@@ -649,7 +649,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The overlaid occurrence, with the role, partner, second,
    *   palm, hand and zone bound.
    * @returns The prepared pass with `pass` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `baton` or `end` (a
+   * @throws {Error} `parameter` on `baton` or `end` (a
    *   worn baton has no public command yet: mime the pass), on `palm` when
    *   the outgoing role gives none, on `time` before the arm can reach the
    *   goal from the action's start (with the earliest second), and on `zone`
@@ -701,7 +701,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the kind, hold, glove and manner
    *   bound.
    * @returns The prepared position with `ready` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `address` for a
+   * @throws {Error} `parameter` on `address` for a
    *   batting stance with no setup, on `glove` when a catcher's crouch
    *   gives none, and on `hold` when it is negative; the crouch's and the
    *   reach's refusals. Live fielding also checks the launch and capture.

@@ -6,11 +6,11 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { INTERVAL } from "./type-text-timing/INTERVAL";
 import type { ITypingTiming } from "./type-text-timing/ITypingTiming";
 import { LEAD } from "./type-text-timing/LEAD";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
@@ -20,14 +20,14 @@ export function typeTextTiming(
   const pause: IAutoMovieMotionHumanTypeText.IPause | undefined =
     context.params.pauseAfter;
   if (pause !== undefined) {
-    AutoMovieMotionHumanRefusal.Bound.integer("pauseAfter.key", pause.key);
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.integer("pauseAfter.key", pause.key);
+    HumanMotionBound.within(
       "pauseAfter.key",
       pause.key,
       1,
       count - 1,
     );
-    AutoMovieMotionHumanRefusal.Bound.least(
+    HumanMotionBound.least(
       "pauseAfter.seconds",
       pause.duration,
       0,

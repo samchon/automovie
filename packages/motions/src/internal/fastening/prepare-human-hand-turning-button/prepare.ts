@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
 import { UP } from "../../reference-frames/UP";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../prepare-human-fasten-geometry/fastenSite";
@@ -27,6 +26,7 @@ import { admitFaces as prepareHumanHandTurningButtonAdmitFaces } from "./admitFa
 import { blocked as prepareHumanHandTurningButtonBlocked } from "./blocked";
 import { buttonAffordance } from "./buttonAffordance";
 import { certifyOpening as prepareHumanHandTurningButtonCertifyOpening } from "./certifyOpening";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit the continuous passage of a box on a hinge carried by a slider. */
 export function prepare(
@@ -117,7 +117,7 @@ export function prepare(
   const low: number = minimum ?? -Infinity;
   const high: number = maximum ?? Infinity;
   if (turn.open < low || turn.open > high || turn.closed < low || turn.closed > high)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "fastener.turn",
       value: turn,

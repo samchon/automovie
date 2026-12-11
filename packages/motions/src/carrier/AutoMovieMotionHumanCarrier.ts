@@ -33,7 +33,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *
    * @param context The standing performer, cart and its handle sites.
    * @returns The walk, paired grasp and settled `handlesOn` event.
-   * @throws {AutoMovieMotionHumanRefusal} For a non-standing entry, missing
+   * @throws {Error} For a non-standing entry, missing
    *   handle or cart, or when no stance on the approach reaches both grips.
    * @mechanics local stance fitted to the two wrist-reach intervals
    */
@@ -66,7 +66,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *
    * @param context The entered stance, named rectangular surfaces and film offset.
    * @returns The prepared transfer, contact cues and live carrier inputs.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `from`, `to` or `landing`
+   * @throws {Error} `base` on `from`, `to` or `landing`
    *   for missing or ineligible surface geometry, a displaced dock, an
    *   unsupported entry or a landing outside the short-step reach.
    *   `base` on `seconds` for duration outside 1.2 to 3 seconds, or on
@@ -95,17 +95,14 @@ export namespace AutoMovieMotionHumanCarrier {
   }
 
   /** The carrier, handles and paired destinations of a forward push. */
-  export type IPushCart = Omit<IParams, "direction" | "to"> & {
-    /** Optional floor mark. Without it, preserve the entered offset from the cart. */
-    to?: IAutoMovieVector3;
-  };
+  export type IPushCart = Omit<IParams, "direction" | "to"> & IPushCartDestination;
 
   /**
    * Push a cart or trolley ahead and stop on its handles.
    *
    * @param context The loaded cart, handles and forward travel marks.
    * @returns The pushing row of {@link push}, with its authored exit.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link push}.
+   * @throws {Error} As {@link push}.
    * @mechanics delegated
    */
   export function pushCart(
@@ -141,7 +138,7 @@ export namespace AutoMovieMotionHumanCarrier {
    *
    * @param context The standing occurrence, loaded carrier and paired marks.
    * @returns The prepared walk, carrier path, grip windows and cuts.
-   * @throws {AutoMovieMotionHumanRefusal} For an unsupported entry base,
+   * @throws {Error} For an unsupported entry base,
    *   unplanted feet, negative settle time, invalid resistance, missing
    *   handle, conflicting handle claims or an unreachable grip.
    * @see https://doi.org/10.1007/BF00242278
@@ -152,5 +149,12 @@ export namespace AutoMovieMotionHumanCarrier {
     context: IAutoMovieMotionHumanActionContext<IParams>,
   ): IAutoMovieMotionHumanPrepared {
     return carrierPush(context);
+  }
+
+
+  /** The optional floor destination of a cart push. */
+  interface IPushCartDestination {
+    /** Optional floor mark. Without it, preserve the entered offset from the cart. */
+    to?: IAutoMovieVector3;
   }
 }

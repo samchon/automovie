@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refuse a descent whose feet do not share an actual branch of the named tree. */
-export function enteredBranchRefusal(): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function enteredBranchRefusal(): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: "route.to",
     value: "ground",

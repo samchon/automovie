@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionClock, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "../phase-clock/motionClock";
 import { throwInRelease } from "./throwInRelease";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("throwInRelease", () => {
   const clock: IAutoMovieMotionClock = motionClock(2, [{ name: "stroke", time: 1.2 }]);
@@ -70,7 +70,7 @@ describe("throwInRelease", () => {
           30,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "flightDuration",
     );
@@ -86,7 +86,7 @@ describe("throwInRelease", () => {
           30,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "at",
     );
@@ -103,7 +103,7 @@ describe("throwInRelease", () => {
           30,
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "at",
     );

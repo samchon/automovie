@@ -1,8 +1,8 @@
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Endpoint } from "./Endpoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Require a unit rotation before quaternion products.
@@ -15,7 +15,7 @@ export function checkFrame(
 ): void {
   admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
   if (admission.items.length !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: endpoint.axis,
       value: t,

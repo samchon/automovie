@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Hold the live lead site through a walk without transferring animal custody. */
 export function prepareHumanAnimalLead(
@@ -19,12 +20,12 @@ export function prepareHumanAnimalLead(
 ): IAutoMovieMotionHumanPrepared {
   const { hand, on, point, duration, transition }: IAutoMovieMotionHumanLeadAnimal =
     context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
-  const travel: number = AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.above("duration", duration, 0, "s");
+  const travel: number = HumanMotionBound.within(
     "transition", transition, 0, duration / 2, "s", "both",
   );
   if (context.entry.holds[hand] !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "hand",
       value: hand,
@@ -37,7 +38,7 @@ export function prepareHumanAnimalLead(
     ({ id, kind }): boolean => id === site && (kind === "rein" || kind === "handle"),
   );
   if (prop.motion === undefined || !handle)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: `${on}.${site}`,

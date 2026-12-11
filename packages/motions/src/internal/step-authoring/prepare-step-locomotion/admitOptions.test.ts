@@ -1,11 +1,10 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitOptions } from "./admitOptions";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function refusedOn(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  return (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis;
 }
 
 test("admits each level mode with its plain options", () => {

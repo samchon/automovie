@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "../body-kinematics/preparePoseHumanJoints";
 import { prepareSolveHumanPinchSeed } from "../body-kinematics/prepareSolveHumanPinchSeed";
@@ -34,6 +33,7 @@ import type { HumanPinchShapeSpan } from "./HumanPinchShapeSpan";
 import { humanPinchExtent } from "./humanPinchExtent";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { prepareHumanPinchLowest } from "./prepareHumanPinchLowest";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -84,7 +84,7 @@ export function prepareSolveHumanPinch(
     item.type === "box" ? 2 * item.box.halfExtents.x : item.width;
     const solved: IHumanPinchSeed = seed(width);
     if (!solved.met)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "item",
       value: width,
@@ -116,7 +116,7 @@ export function prepareSolveHumanPinch(
 
     const up: IAutoMovieVector3 = box.support?.normal ?? UP;
     if (Math.abs(AutoMovieEngineVector3.dot(up, LEFT)) > HUMAN_PINCH_PARALLEL)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "support",
       value: AutoMovieEngineVector3.dot(up, LEFT),
@@ -178,7 +178,7 @@ export function prepareSolveHumanPinch(
       lowered = Math.max(0, HUMAN_PINCH_CONTACT - (lowest(across) - plane));
       const room: number = humanPinchExtent(box.box, up);
       if (lowered > room)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "support",
         value: lowered,

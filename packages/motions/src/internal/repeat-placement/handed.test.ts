@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanEffector } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { handed } from "./handed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("handed", () => {
   const hand: IAutoMovieMotionHumanEffector = { type: "hand", side: "right" };
@@ -17,7 +17,7 @@ describe("handed", () => {
     assert.throws(
       () => handed(foot, { type: "twist", effector: foot, angle: 30 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "effector" &&
         error.value === "foot" &&

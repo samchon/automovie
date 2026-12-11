@@ -8,8 +8,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareDanceBeats } from "./prepareDanceBeats";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareDanceBeats", () => {
   test("places free-tempo beats one span after entry and subdivides fractional beats linearly", async () => {
@@ -92,16 +92,16 @@ describe("prepareDanceBeats", () => {
     );
     assert.throws(
       () => prepareDanceBeats(context, 0, 2, undefined),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () => prepareDanceBeats(context, 120, 0.4, undefined),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () => prepareDanceBeats(context, 120, 2, { of: "empty" }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "lock",
+        isHumanMotionAbort(error) && error.axis === "lock",
     );
   });
 });

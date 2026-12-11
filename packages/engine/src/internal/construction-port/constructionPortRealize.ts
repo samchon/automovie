@@ -23,10 +23,9 @@ import type {
 
 import type { AutoMovieEngineConstructionPortBand } from "../../geometry/AutoMovieEngineConstructionPortBand";
 import type { AutoMovieEngineConstructionPortCurve } from "../../geometry/AutoMovieEngineConstructionPortCurve";
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidMeshWrite } from "../../geometry/AutoMovieEngineSolidMeshWrite";
-import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
@@ -138,10 +137,12 @@ export function constructionPortRealize(
     const portCurve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
     const { addresses: chart, inward }: IAutoMovieConstructionPortCurve.ICurve =
       portCurve;
-    const jets: IAutoMovieSolidSurface.IJet[] = chart.map(
-      (c: [number, number]): IAutoMovieSolidSurface.IJet =>
-        host.jet(c[0], c[1]),
-    );
+    const jets: IAutoMovieSolidSurface.IJet[] = [];
+    for (const [u, v] of chart) {
+      const sampled = host.jet(u, v);
+      if (!sampled.success) return fail(readGeometryFailureReason(sampled));
+      jets.push(sampled.value);
+    }
     const loop: AutoMovieVector3Tuple[] = jets.map(
       (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
         j.p[0],
@@ -165,10 +166,8 @@ export function constructionPortRealize(
         return refuseGeometry("construction", `column ${k}: the host's chart direction into the port has no speed`);
       return {
         success: true,
-        value: AutoMovieEngineSolidRibbon.of(
-          host,
-          chart[k]![0],
-          chart[k]![1],
+        value: solidRibbonFromJet(
+          j,
           du,
           dv,
           L / speed,
@@ -194,7 +193,9 @@ export function constructionPortRealize(
         surface: part,
         station: rail,
         into,
-        ...(profile === undefined ? {} : { along: profile }),
+        ...(profile === undefined
+          ? {}
+          : { along: (psi: number) => ({ success: true as const, value: profile(psi) }) }),
       },
       undefined,
       node.correspondence ?? "angle",
@@ -277,15 +278,21 @@ export function constructionPortRealize(
       ),
     );
     const partOwner: number = AutoMovieEngineSolidMeshWrite.owner(mesh, part);
-    const ring: number[] = band.childPhases.map((psi: number): number =>
-      AutoMovieEngineSolidMeshWrite.vertex(
-        mesh,
-        part.jet(railAt(psi), psi).p,
-        partOwner,
-        railAt(psi),
-        psi,
-      ),
-    );
+    const ring: number[] = [];
+    for (const psi of band.childPhases) {
+      const station: number = railAt(psi);
+      const sampled = part.jet(station, psi);
+      if (!sampled.success) return fail(readGeometryFailureReason(sampled));
+      ring.push(
+        AutoMovieEngineSolidMeshWrite.vertex(
+          mesh,
+          sampled.value.p,
+          partOwner,
+          station,
+          psi,
+        ),
+      );
+    }
     const face: number =
       body.faces.push({
         surface,
@@ -311,11 +318,11 @@ export function constructionPortRealize(
       ),
       exact: {
         count: n,
-        kept: (u: number, v: number): boolean => !portCurve.inside(u, v),
-        across: (u: number, v: number): [number, number] => [
-          0,
-          portCurve.clock(u, v),
-        ],
+        kept: (u, v) => ({ success: true, value: !portCurve.inside(u, v) }),
+        across: (u, v) => ({
+          success: true,
+          value: { u: 0, v: portCurve.clock(u, v) },
+        }),
       },
     });
 
@@ -341,8 +348,10 @@ export function constructionPortRealize(
         // Its station-0 line is already exact; a point before it maps to the host on the port curve at its own clock.
         exact: {
           count: n,
-          across: (_: number, v: number): [number, number] =>
-            portCurve.at(v).point,
+          across: (_, v) => {
+            const [u, phase] = portCurve.at(v).point;
+            return { success: true, value: { u, v: phase } };
+          },
         },
       },
       {
@@ -367,7 +376,10 @@ export function constructionPortRealize(
         // Its station-L line is already exact; a point past it maps to the part's rail at the band's correspondence of its clock.
         exact: {
           count: n,
-          across: (_: number, v: number): [number, number] => exact.rail(v),
+          across: (_, v) => {
+            const [u, phase] = exact.rail(v);
+            return { success: true, value: { u, v: phase } };
+          },
         },
       },
     );
@@ -389,14 +401,18 @@ export function constructionPortRealize(
       // and the band's chain runs between them), so the part keeps the stations past that curve, not past the chords through the columns:
       // on f1's arm under its armpit band those chords stood up to 0.032 mm past the band's end mid-column, a strip of the arm that belonged
       // to neither face, and the slit cutter's host rail crossed the seam through it. A straight rail's chords are the rail itself.
-      ...(profile === undefined ? {} : { along: railAt }),
+      ...(profile === undefined
+        ? {}
+        : {
+            along: (v: number) => ({ success: true as const, value: railAt(v) }),
+          }),
       // A point past the rail maps to the band's end edge at the clock whose rail point stands at its phase.
       exact: {
         count: n,
-        across: (_: number, v: number): [number, number] => [
-          band.length,
-          exact.clock(v),
-        ],
+        across: (_, v) => ({
+          success: true,
+          value: { u: band.length, v: exact.clock(v) },
+        }),
       },
       neighbours: order.map(
         (k: number, j: number): IAutoMovieSolidCycle.INeighbour => {
@@ -421,7 +437,6 @@ export function constructionPortRealize(
     state.chainSurfaces.push(surface);
   } catch (error: unknown) {
     restoreConstructionState(body, state, snapshot);
-    if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-    report(node.name, "port", error.message);
+    throw error;
   }
 }

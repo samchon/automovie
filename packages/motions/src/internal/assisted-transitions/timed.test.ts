@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { motionHumanBody } from "../test/human/motionHumanBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { timed } from "./timed";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const context = motionActionContext(motionHumanBody("m-average"), {});
 
@@ -16,7 +16,7 @@ test("lifts, holds and sets down over the carry, the lift defaulting to the take
 });
 
 test("refuses a lift and set-down that leave nothing to hold, offering the lift's open range", () => {
-  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => timed(context, { hold: 1, lift: 0.6, setDown: 0.4 } as never, 0.5));
+  const refusal = captureRefusal(isHumanMotionAbort, () => timed(context, { hold: 1, lift: 0.6, setDown: 0.4 } as never, 0.5));
   assert.equal(refusal?.axis, "lift");
   assert.deepEqual(refusal?.feasible, { kind: "range", minimum: 0, maximum: 0.6, unit: "s", open: "maximum" });
 });
@@ -27,5 +27,5 @@ test("refuses a hold of no length and negative lift or set-down on their own axe
     [{ lift: -0.1 }, "lift"],
     [{ setDown: -0.1 }, "setDown"],
   ] as const)
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => timed(context, params as never, 0.5))?.axis, axis);
+    assert.equal(captureRefusal(isHumanMotionAbort, () => timed(context, params as never, 0.5))?.axis, axis);
 });

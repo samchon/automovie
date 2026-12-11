@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const goal: IAutoMovieMotionFrameTarget = {
   type: "world",
@@ -24,6 +24,6 @@ test("humanStrokeNeeded prefers the stroke stage's effector over the command's",
 test("humanStrokeNeeded refuses when neither names the point that strokes", () => {
   assert.throws(
     () => humanStrokeNeeded({}, { type: "slide", goal, along: "line", travel: 0.1 }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "effector" && error.value === "slide",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "effector" && error.value === "slide",
   );
 });

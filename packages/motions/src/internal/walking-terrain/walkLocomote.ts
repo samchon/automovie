@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
@@ -59,6 +58,7 @@ import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
 import { prepareStepped } from "./walk-locomote/prepareStepped";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -122,19 +122,19 @@ function planWalk(
     arms: p.armSwing ?? 1,
   };
   const elbows: number = p.elbows ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "stride",
     authored.stride,
     WALK_STRIDE_RANGE.minimum,
     WALK_STRIDE_RANGE.maximum,
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "armSwing",
     authored.arms,
     WALK_ARM_SWING_RANGE.minimum,
     WALK_ARM_SWING_RANGE.maximum,
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "elbows",
     elbows,
     WALK_ELBOWS_RANGE.minimum,

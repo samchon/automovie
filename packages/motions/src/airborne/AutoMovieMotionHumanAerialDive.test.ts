@@ -7,9 +7,10 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAerial, AutoMovieMotionHumanRefusal } from "../index";
+import { AutoMovieMotionHumanAerial } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("AutoMovieMotionHumanAerial dive", () => {
   /**
@@ -83,7 +84,7 @@ describe("AutoMovieMotionHumanAerial dive", () => {
       assert.throws(
         () => dive(more),
         (error: unknown) =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
         `parameter on ${axis}`,

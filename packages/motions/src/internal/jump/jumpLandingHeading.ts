@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanJump } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { JUMP_LANDING_UPRIGHT } from "./JUMP_LANDING_UPRIGHT";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Choose the heading for touchdown, absorption and the final stance.
@@ -18,7 +18,7 @@ export function jumpLandingHeading(
   // The somersault turns the body's up axis about its lateral axis; a
   // two-foot landing needs it upright again, its cosine to world up one.
   if (Math.cos(2 * Math.PI * somersault) < 1 - JUMP_LANDING_UPRIGHT)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "turns",
       value: params.rotation,
@@ -28,7 +28,7 @@ export function jumpLandingHeading(
   const remainder: number = twist % 1;
   if (remainder === 0) return heading;
   if (params.on !== undefined || params.to.y !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: params.on === undefined ? "to" : "on",
       value: params.on ?? params.to.y,

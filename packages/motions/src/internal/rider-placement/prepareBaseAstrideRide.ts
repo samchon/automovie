@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { UP } from "../reference-frames/UP";
@@ -29,6 +28,7 @@ import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "./pre
 import type { ISite } from "./prepareBaseAstrideRide-operations/ISite";
 import { MIN_OPPOSITION } from "./prepareBaseAstrideRide-operations/MIN_OPPOSITION";
 import { noRigidSite } from "./prepareBaseAstrideRide-operations/noRigidSite";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Carry one seated pose whose soles already meet pegs on its seat's prop.
@@ -44,13 +44,13 @@ export function prepareBaseAstrideRide(
   entered: (carried: IPrepareBaseAstrideRideCarriedEntry) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanPreparedPart {
   if (context.entry.base.kind !== "seated")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: context.entry.base.kind,
       reason: "the pegs carry an already seated astride entry",
       fix: "mount the seat and set both feet on its pegs before riding",
     });
   if ((props.share ?? 0) !== 0 || (props.attitude ?? 0) !== 0 || props.average === true)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "feet", value: feet,
       reason: "the seat, thighs and both pegs need one rigid carry frame",
       fix: "use zero lean and zero attitude compensation without averaging",
@@ -123,7 +123,7 @@ export function prepareBaseAstrideRide(
       position(peg.local.position),
     );
     if (gap > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach", axis, value: gap,
         feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
         reason: `the displayed ${side} sole is away from its rigid peg at entry`,
@@ -138,7 +138,7 @@ export function prepareBaseAstrideRide(
       normal,
     );
     if (opposition < MIN_OPPOSITION)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach", axis, value: Math.acos(Math.max(-1, opposition)) * 180 / Math.PI,
         feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
         reason: `the displayed ${side} sole does not face its peg's surface at entry`,

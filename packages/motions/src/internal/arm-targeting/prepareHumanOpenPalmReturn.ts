@@ -20,7 +20,6 @@ import type {
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
@@ -34,6 +33,8 @@ import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-h
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fit the open palm once and carry the arm and its fingers on one out-and-back path.
@@ -59,7 +60,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const relax: number = phases.time(holdEnd);
   const end: number = phases.end;
   if (ready <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: time,
       value: ready,
@@ -67,7 +68,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       fix: "give the offer a positive approach duration",
     });
   if (relax < ready || end <= relax)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: holdEnd,
       value: relax,
@@ -76,7 +77,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     });
   const pump: IAutoMovieMotionHumanReach.IOpenPalmPump | undefined = clasp?.pump;
   if (clasp !== undefined && relax <= ready)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: holdEnd,
       value: relax,
@@ -84,16 +85,16 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       fix: "put hold end after arrival",
     });
   if (pump !== undefined) {
-    AutoMovieMotionHumanRefusal.Bound.least("clasp.pump.count", pump.count, 1);
+    HumanMotionBound.least("clasp.pump.count", pump.count, 1);
     if (!Number.isInteger(pump.count))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "clasp.pump.count",
         value: pump.count,
         reason: "a pump is a whole number of cycles",
         fix: "give a whole count of at least 1",
       });
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "clasp.pump.amplitude",
       pump.amplitude,
       0,
@@ -152,7 +153,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
       target.position,
     );
     if (gap > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis,
         value: gap,
@@ -205,9 +206,9 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
               "clasp.pump.amplitude",
             );
           } catch (error) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+            if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
               throw error;
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "reach",
               axis: "clasp.pump.amplitude",
               value: Math.abs(lift),

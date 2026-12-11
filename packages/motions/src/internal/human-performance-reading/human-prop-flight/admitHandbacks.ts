@@ -6,9 +6,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareTouches as humanPropCatchHandsPrepareTouches } from "../../prop-interception/human-prop-catch-hands/prepareTouches";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Verify opted-in palm handbacks after placement and collision resolution.
@@ -31,7 +31,7 @@ export function admitHandbacks(
       before.launch >= flight.launch ||
       before.supersededAt !== flight.launch
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         performer: flight.source.subject,
         act: flight.source.name,
@@ -64,7 +64,7 @@ export function admitHandbacks(
       turn.w + other.w,
     );
     if (error > 1e-6 || Math.min(aligned, negated) > 1e-6)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         performer: flight.source.subject,
         act: flight.source.name,
@@ -90,7 +90,7 @@ export function admitHandbacks(
     )
       continue;
 
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       performer: flight.source.subject,
       act: flight.source.name,

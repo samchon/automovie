@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { FeintInstant } from "./FeintInstant";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A strike's delivery re-timed as a feint: the delivery shown to a share,
@@ -17,7 +17,7 @@ export function weaponFeint(
   props: IAutoMovieMotionHumanWeapon.IFeint,
 ): IAutoMovieMotionHumanPhases<FeintInstant> {
   if (props.share <= 0 || props.share >= 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "share",
       value: props.share,

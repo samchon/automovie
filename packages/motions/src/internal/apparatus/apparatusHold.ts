@@ -8,9 +8,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISupport } from "./ISupport";
 import { SUPPORT } from "./SUPPORT";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Settle onto two fixed gymnastics contacts and retain them.
@@ -27,7 +27,7 @@ export function apparatusHold(
     phases: [
       {
         name: "approach",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "approach",
           approach,
           0,
@@ -38,7 +38,7 @@ export function apparatusHold(
       },
       {
         name: "supported",
-        length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+        length: HumanMotionBound.above("hold", hold, 0, "s"),
         fixed: true,
       },
       { name: "held", length: 0 },

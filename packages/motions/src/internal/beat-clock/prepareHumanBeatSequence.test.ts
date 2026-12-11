@@ -8,8 +8,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeatSequence } from "./prepareHumanBeatSequence";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Drum cues: pulses 0.5, 1, 1.75 and 2.5 s after the action's start at 10 s. */
 const DRUM: readonly IAutoMovieScheduleCue[] = [
@@ -77,7 +77,7 @@ test("holds a lone beat for one nominal period and refuses a lead outside [0, 1]
   assert.throws(
     () => prepareHumanBeatSequence(context, { bpm: 120, count: 1, lead: 1.5 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "lead",
   );

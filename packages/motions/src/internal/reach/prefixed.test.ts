@@ -1,8 +1,7 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prefixed } from "./prefixed";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prefixed", () => {
   test("returns the step's result", () => {
@@ -12,7 +11,7 @@ describe("prefixed", () => {
   test("prefixes a refusal's axis and keeps the rest of it", () => {
     try {
       prefixed("arms.left.", (): never => {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "goal",
           value: 1.2,
@@ -23,7 +22,7 @@ describe("prefixed", () => {
       });
       assert.fail("not refused");
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.axis, "arms.left.goal");
       assert.equal(error.kind, "reach");
       assert.equal(error.value, 1.2);

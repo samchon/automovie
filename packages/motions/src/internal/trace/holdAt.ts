@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
 import type { IHeld } from "./IHeld";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The hand held through the path, read on the body as it is entered and in
@@ -74,7 +74,7 @@ export function holdAt(
       humanTracePlace(frame, point),
     );
     if (distance > span)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `path.points[${k}]`,
         value: distance,

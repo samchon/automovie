@@ -1,10 +1,10 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { sameInstant } from "./sameInstant";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit a named second within the rounding of the phase-clock arithmetic. */
 export function matchInstant(axis: string, actual: number | undefined, expected: number | undefined): void {
   if (actual !== undefined && expected !== undefined && sameInstant(actual, expected)) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis,
     value: actual,

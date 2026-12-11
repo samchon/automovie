@@ -14,11 +14,11 @@ import type {
 import {
   AutoMovieMotionHumanDrill,
   AutoMovieMotionHumanEvaluator,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -128,7 +128,7 @@ describe("exercise drill template plan", () => {
       [{ kind: "squat", count: 0 }, "count"],
       [{ kind: "treePose", hold: -1 }, "hold"],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanDrill.drill(motionActionContext(body, params)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${axis} refuses`);

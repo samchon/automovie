@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanTypeText } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { PITCH as HUMAN_TYPING_PASSAGE_PITCH } from "./PITCH";
 import { ROWS as HUMAN_TYPING_PASSAGE_ROWS } from "./ROWS";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A key's centre in the keyboard's frame, metres: `x` toward the user's left,
@@ -26,7 +26,7 @@ export function key(key: string): IAutoMovieMotionHumanTypeText.IKeyResult {
       side: x > 0 ? "left" : "right",
     };
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "text",
     value: key,

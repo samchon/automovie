@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a surface shorter than the body or narrower than its shoulders, with
@@ -32,7 +32,7 @@ export function prepareLieOnSurfaceFits(
     const length: number = surface.depth ?? 0;
     const width: number = surface.width ?? 0;
     if (length < tall)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "length",
         value: length,
@@ -41,7 +41,7 @@ export function prepareLieOnSurfaceFits(
         fix: "use a longer bed or sofa",
       });
     if (width < broad)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "width",
         value: width,

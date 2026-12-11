@@ -10,9 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IScreen } from "./IScreen";
 import type { ISwipe } from "./ISwipe";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Resolve the fixed glass and finite width shares as world geometry.
@@ -24,13 +25,13 @@ export function prepareScreen(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
 ): IScreen {
-  const from: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const from: number = HumanMotionBound.within(
     "from",
     props.from,
     -0.5,
     0.5,
   );
-  const to: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const to: number = HumanMotionBound.within(
     "to",
     props.to,
     -0.5,
@@ -55,7 +56,7 @@ export function prepareScreen(
     read.prop.worn !== undefined ||
     read.prop.mounted !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "screen",
       value: `${entity}.${site}`,
@@ -64,7 +65,7 @@ export function prepareScreen(
     });
   const first: number = from * screen.width;
   const last: number = to * screen.width;
-  const distance: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const distance: number = HumanMotionBound.above(
     "swipe distance",
     Math.abs(last - first),
     0,

@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
 import { varyHumanQuantity as quantity } from "./varyHumanQuantity";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Apply a sampled fault to the matching prepared command. */
 export function varyHumanFault(
@@ -24,7 +24,7 @@ export function varyHumanFault(
         f.key === props.key,
     );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "key",
       value: props.key,
@@ -60,7 +60,7 @@ export function varyHumanFault(
         type === "limb" || type === "prop" || type === "aim",
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "part",
       value: props.key,

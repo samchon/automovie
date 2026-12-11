@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const TARGET = {
   point: { x: 3, y: 1, z: 0 },
@@ -49,7 +49,7 @@ test("refuses an out-of-range share before reading the prop", (): void => {
         TARGET,
       ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "along",
   );

@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param self The person's measure.
    * @param other The other person's measure; the person's own when absent.
    * @returns The gap, metres, horizontal, from the front of the chest.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for metres that
+   * @throws {Error} `parameter` on `at` for metres that
    *   are not positive: give a positive distance. `reach` on `at` where the two
    *   hands cannot meet ahead of the chests: give the gap in metres.
    */
@@ -131,7 +131,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, instants, obstacle and lead foot.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `obstacle` for a
+   * @throws {Error} `participant` on `obstacle` for a
    *   missing prop, `affordance` for one without fixed crossing geometry,
    *   `reach` for a near side outside the body's stride, `parameter` for
    *   excessive height or depth, or `parameter` on `times` for unordered
@@ -157,7 +157,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The obstacle and the optional choice of leading foot.
    * @returns The two swings in seconds and the near-edge range in metres.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `obstacle` for a
+   * @throws {Error} `participant` on `obstacle` for a
    *   missing prop, `affordance` for missing or moving crossing geometry, or
    *   `parameter` when the kerb's height or depth exceeds this body's range.
    */
@@ -185,7 +185,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, landing instant, stepping side and distance in metres.
    * @returns The prepared crossing part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry without two
+   * @throws {Error} `base` for an entry without two
    *   uncrossed flat ground plants, `parameter` for a nonpositive distance
    *   or landing second, or `reach` on `by` for an unreachable footprint.
    */
@@ -209,7 +209,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, partner, leader action anchor and window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` for a missing or
+   * @throws {Error} `participant` for a missing or
    *   mismatched anchor or one that does not cover the window, `parameter`
    *   for unordered instants, and `base` for an incompatible entry or gait.
    */
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context and displayed standing entry.
    * @param props The phases, leading side, travel in metres and instants.
    * @returns The prepared lunge part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for an entry without two
+   * @throws {Error} `base` for an entry without two
    *   standing ground plants, `parameter` for nonpositive travel or unordered
    *   instants, or `reach` on `travel` if the leg goals cannot be reached.
    */
@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The custom gait or named running pace and optional support.
    * @returns The part with its end, foot events and contact windows. Use the
    *   end to lay out phases without planning the gait again.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a scale outside its
+   * @throws {Error} `parameter` on a scale outside its
    *   stated range or on an infeasible cadence. Use valid scales or a beat
    *   track the gait can follow. `reach` on `path` when a route is blocked.
    *   Pass through a larger opening or go around the obstacle. `base` on `on`
@@ -311,7 +311,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence and its displayed entry.
    * @param props The destination, pace, facing and carriage choices.
    * @returns The walk's phases and prepared base.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `limp.share` outside
+   * @throws {Error} `parameter` on `limp.share` outside
    *   (0, 0.2], `width` outside (0, 0.4] or `unevenness` outside [0, 4], which
    *   each move the walk onto the gait clock; otherwise as {@link gait} or
    *   {@link prepareLocomote} refuses.
@@ -348,7 +348,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The part and its end in seconds, with its toe-offs, heel strikes,
    *   `lastFootfall`, `arrive`, contact windows and a `depart` event if the
    *   walk waits.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a target
+   * @throws {Error} `parameter` on `at` for a target
    *   closer than the gap, or on `from` or `track` for a non-person target. Ask
    *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
    *   refuses with `reach` on `path`; choose a clear route or side. Compose a
@@ -389,7 +389,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, the target and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `target` when the entry has
+   * @throws {Error} `base` on `target` when the entry has
    *   no planted foot (fix: enter standing); `parameter` on `end` when the steps
    *   outlast the window, with the earliest feasible second (fix: lengthen the
    *   window or step nearer).
@@ -435,7 +435,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, the impulse and its instant.
    * @returns The part: no primitive when the base absorbs the push.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `impulse` when the entry
+   * @throws {Error} `base` on `impulse` when the entry
    *   does not stand on both feet, or when the push is beyond capture
    *   (feasible: the impulse the steps catch; fix: a fall, or a smaller push);
    *   `parameter` on `time` when the steps outlast the act; `reach` on
@@ -472,7 +472,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context, whose entry is measured.
    * @param props The goals and the candidates in order.
    * @returns The chosen candidate and its root frame, world.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `goals` when no candidate
+   * @throws {Error} `reach` on `goals` when no candidate
    *   brings every goal within reach (fix: add a candidate, move the goals
    *   nearer, or plan a travel first).
    */
@@ -533,7 +533,7 @@ export namespace AutoMovieMotionHumanStep {
    *   follow.
    * @returns The part: the moving legs' tracks, the root's, the plants and the
    *   default it read.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`, as above.
+   * @throws {Error} `parameter`, as above.
    */
   export function shuffle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -620,7 +620,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param props The phases, the flight, the pattern, the lead, the prop, the
    *   rail and the arrival instant.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when the
+   * @throws {Error} `parameter` on `count` when the
    *   rounded count is below one, on `riser` above 0.35 of the hip height and
    *   on `tread` below 0.6 of the foot (fix: a flight the body can climb);
    *   `affordance` on `rail.point` when the bar is absent, moves or does not
@@ -673,7 +673,7 @@ export namespace AutoMovieMotionHumanStep {
    *   when starting a stepped gait from rest.
    * @param props The mode, route in world metres, and window on the phases.
    * @returns The prepared base part.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a non-standing stepped
+   * @throws {Error} `base` for a non-standing stepped
    *   entry or a raised foot at rest; `cut` for a moving entry whose opening,
    *   displayed pose or ground plant the gait cannot carry; `parameter` for
    *   unsupported options, a first leg against the incoming direction, speed
@@ -713,7 +713,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's displayed entry.
    * @param props The inclined plane, common friction, and slip clock.
    * @returns The translated stance and its bearing windows.
-   * @throws {AutoMovieMotionHumanRefusal} If the entry's support or motion is
+   * @throws {Error} If the entry's support or motion is
    * incompatible, the plane changes or misses a sole, the clock or coefficient
    * is invalid, the incline is too shallow for the coefficient, or the
    * translation cannot meet the film's position and rate refinement.
@@ -732,7 +732,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The locomotion's route and parameters, as in {@link locomote}.
    * @returns The schedule's end in local seconds and its placement command.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link locomote} refuses.
+   * @throws {Error} As {@link locomote} refuses.
    */
   export function prepareLocomote(
     context: IAutoMovieMotionHumanActionContext,
@@ -785,7 +785,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The occurrence's context.
    * @param props The phases, landings, leading foot, instants and grips.
    * @returns The prepared part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `onto` when an ankle's
+   * @throws {Error} `reach` on `onto` when an ankle's
    *   travel exceeds 45% of hip height, `parameter` on `time` for unordered
    *   instants, `base` for an unsupported entry, or a refusal from `Grip.on`.
    */
@@ -807,7 +807,7 @@ export namespace AutoMovieMotionHumanStep {
    * @param context The displayed entry and the prop readers on the film clock.
    * @param props The named surfaces, docking mode, landing, lead side, duration and cues.
    * @returns The fixed action clock and base with both live carrier inputs.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `from`, `to`, or `landing`
+   * @throws {Error} `base` on `from`, `to`, or `landing`
    *   for ineligible geometry, dock alignment, entry plants, or landing reach;
    *   on `seconds` outside 1.2 to 3 seconds, or on `docking` for an unsupported
    *   mode. `parameter` for a cue name rejected by `Phases.sequence`.

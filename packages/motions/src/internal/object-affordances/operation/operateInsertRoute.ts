@@ -10,12 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
 import type { IConstants as IOperateInsertRouteConstants } from "./operate-insert-route/IConstants";
 import type { IRouted as IOperateInsertRouteRouted } from "./operate-insert-route/IRouted";
 import { BREADTH as OPERATE_LONG_INSERT_BREADTH } from "./operate-long-insert/BREADTH";
 import { operateLongInsert } from "./operateLongInsert";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Route an operation: an insertion's depth resolved from its socket when not
@@ -52,7 +52,7 @@ export function operateInsertRoute(
       : undefined;
   const depth: number | undefined = mechanism.depth ?? declared;
   if (depth === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mechanism.depth",
       value: "absent",

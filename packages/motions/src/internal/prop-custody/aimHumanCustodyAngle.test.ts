@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { aimHumanCustodyAngle } from "./aimHumanCustodyAngle";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const G: number = AutoMovieEngineGravity.STANDARD;
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -54,7 +54,7 @@ describe("aimHumanCustodyAngle", () => {
     assert.throws(
       () => aimHumanCustodyAngle(ORIGIN, { type: "angle", point: { x: 2, y: 3, z: 0 }, elevation: 40 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "aim.elevation" &&
         error.value === 40 &&
         error.feasible?.kind === "range" &&

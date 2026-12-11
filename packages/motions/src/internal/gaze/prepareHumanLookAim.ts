@@ -19,7 +19,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
@@ -40,6 +39,7 @@ import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import { VERTICAL } from "./VERTICAL";
 import { holdingSide } from "./holdingSide";
 import { prepareHeldSite } from "./prepareHeldSite";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the attachment-aware aim from its entry frame. */
 export function prepareHumanLookAim<Instant extends string>(
@@ -60,7 +60,7 @@ export function prepareHumanLookAim<Instant extends string>(
     carrier,
   );
   if (bones === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "root",
       value: props.root,
@@ -121,7 +121,7 @@ export function prepareHumanLookAim<Instant extends string>(
         up,
       });
       if (result.residual > tolerance.value)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "target",
           value: result.residual,

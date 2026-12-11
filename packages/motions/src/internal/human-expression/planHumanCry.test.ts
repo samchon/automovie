@@ -11,8 +11,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanCry } from "./planHumanCry";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The documented staging: the right palm covers the cheek from `cover` to
@@ -53,8 +53,8 @@ describe("planHumanCry", () => {
 
   test("refuses a right hand occupied at entry", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => planHumanCry(motionActionContext(body, {}, { holds: { right: "bag" } })),
     );
     assert.equal(refusal?.kind, "affordance");

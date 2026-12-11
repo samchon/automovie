@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSoftRim } from "./prepareHumanSoftRim";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const DOMAIN: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth",
@@ -67,7 +67,7 @@ describe("prepareHumanSoftRim", async () => {
     assert.throws(
       () => prepareHumanSoftRim(state, "sleeve", "collar"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "rim" &&
         error.value === "collar" &&

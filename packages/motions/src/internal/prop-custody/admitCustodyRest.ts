@@ -13,13 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit the displayed bearing site at the placement keys.
@@ -76,7 +76,7 @@ export function admitCustodyRest(
       goal.position,
     );
     if (distance > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "target",
         value: distance,
@@ -93,7 +93,7 @@ export function admitCustodyRest(
       (AutoMovieEngineQuaternion.angle(achieved.rotation, goal.rotation) * 180) /
       Math.PI;
     if (degrees > limit)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "attitude",
         value: degrees,

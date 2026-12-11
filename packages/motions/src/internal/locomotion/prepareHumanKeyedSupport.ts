@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -57,6 +56,7 @@ import { prepareHumanKeyedSupportRegistration } from "./prepareHumanKeyedSupport
 import { prepareHumanKeyedSupportPostureAt as postureAt } from "./prepareHumanKeyedSupportPostureAt";
 import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
 import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSupportTracks";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit the active contacts at authored keys and stance boundaries.
@@ -72,7 +72,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = props.phases.end;
   if (end <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contacts",
       value: end,
@@ -84,7 +84,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     (key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): IPreferred => {
       const time: number = props.phases.time(key.time);
       if (time < 0 || time > end || time <= prior)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter", axis: `keys[${i}].time`, value: time,
           reason: "the posture keys must increase inside the action",
           fix: "give each posture a later instant inside the action",
@@ -132,7 +132,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (flights.some((flight: IFlight): boolean => flight.start <= start && start < flight.end))
       continue;
     if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start <= start && start < contact.end))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: "contacts", value: start,
         reason: `no support bears from ${start} s`,
         fix: "keep a support open throughout each transfer, or declare the interval a flight",
@@ -140,7 +140,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   }
   (props.keys ?? []).forEach((key: IAutoMovieMotionHumanBase.ISupportKey<Instant>, i: number): void => {
     if (key.stop === true && flying(keys[i]!.time) !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `keys[${i}].stop`, value: true,
         reason: "a body in flight cannot come to rest",
         fix: "let the posture pass inside the flight, or move it to the take-off or the landing",
@@ -242,7 +242,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         props.balance === "free" || !contact.fixed ||
         AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP).y < 1 - 1e-12
       ))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "base", axis: `contacts[${contact.index}].friction`, value: contact.friction,
           reason: "only static horizontal supports admit a friction coefficient here",
           fix: "omit the coefficient or use a stationary horizontal support",
@@ -271,7 +271,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     if (failed !== -1) {
       const residual: IAutoMovieMotionHumanBodyFitTypes.IResidual =
         result.residuals[failed]!;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach", axis: targetAxis(failed), value: residual.point / 1000,
         reason: `the contact misses by ${residual.point.toFixed(1)} mm and turns ${residual.turn.toFixed(1)} degrees at ${time} s`,
         fix: "bring the supports within reach of the same posture and align their normals",
@@ -283,14 +283,14 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         hull(balancePoints(bones)),
       )(centre(bones));
       if (outside > AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "base", axis: "balance", value: outside,
           reason: `the centre of mass lies ${outside.toFixed(3)} m outside the support polygon at ${time} s`,
           fix: "widen the supports, adjust the posture, or use free balance",
         });
     }
     if (!result.feasible)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach", axis: (angles?.length ?? 0) > 0 ? `keys[${key - 1}].angles` : targetAxis(0), value: time,
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
@@ -406,7 +406,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     }
     if (!(first > 0 && first < span)) {
       const flight: IFlight = (landed ?? leaving)!;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
         reason: `the floor from ${a.time} s to ${b.time} s is too short to absorb the landing and push into the take-off at their rates`,
         fix: "lengthen the floor between the flights, or lower the flights",
@@ -473,7 +473,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     // are feasible by construction. A refused rate is a push or an absorption
     // the keyed root cannot run at the flight's launch or touchdown rate.
     const field: RegExpExecArray | null =
-      error instanceof AutoMovieMotionHumanRefusal
+      isHumanMotionAbort(error)
         ? /^keys\[(\d+)\]\.velocity/.exec(error.axis)
         : null;
     const second: number | undefined =
@@ -484,7 +484,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         : flights.find((at: IFlight): boolean => at.start <= second && second <= at.end);
     if (flight === undefined) throw error;
     const landing: boolean = second === flight.end;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: `flights[${flight.index}]`, value: [flight.start, flight.end],
       reason: landing
         ? `the root's keyed absorption from the landing at ${flight.end} s cannot start at the flight's touchdown rate`
@@ -547,12 +547,12 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       } catch (error: unknown) {
         // A leg that cannot take a bottom cannot absorb the landing or push
         // into the take-off beside it within its ranges.
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         const field: RegExpExecArray | null = /^keys\[(\d+)\]/.exec(error.axis);
         const bottom: IKey | undefined = field === null ? undefined : within[Number(field[1])];
         const flight: IFlight | undefined = bottom === undefined ? undefined : beside.get(bottom);
         if (bottom === undefined || flight === undefined) throw error;
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: error.kind,
           axis: `flights[${flight.index}]`,
           value: [flight.start, flight.end],
@@ -577,8 +577,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
           context, contact, bearingKeys(contact), (key) => resolve(key.posture).pose, frames,
         );
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-        throw new AutoMovieMotionHumanRefusal({
+        if (!(isHumanMotionAbort(error))) throw error;
+        throw createHumanMotionAbort({
           kind: error.kind,
           axis: `selfContacts[${contact.index}].on`,
           value: error.value,

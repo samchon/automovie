@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -21,6 +20,7 @@ import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { readSurfaceSwimPeriod } from "./readSurfaceSwimPeriod";
 import { readSurfaceSwimStrokeLength } from "./readSurfaceSwimStrokeLength";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.
@@ -40,7 +40,7 @@ export function prepareBaseSwimPath(
   const water: number = requireSurfaceSwimWater(declaredWater);
   const surface: boolean = stroke === "frontCrawl" || stroke === "butterfly";
   if (!surface || entry.base.kind !== "immersed")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: surface ? "base" : "path",
       value: surface ? entry.base.kind : stroke,
@@ -107,7 +107,7 @@ export function prepareBaseSwimPath(
       .worldPosition;
   }
   function refuse(value: unknown, reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path",
       value,

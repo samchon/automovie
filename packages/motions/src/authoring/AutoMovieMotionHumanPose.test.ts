@@ -44,7 +44,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareWalkSwingSeams,
@@ -66,6 +65,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
@@ -286,8 +286,8 @@ describe("pose", () => {
         nclose((z(end) - z(end - h)) / h, 0, 1e-3), "an interior key is passed at a continuous, non-zero rate; the ends are at rest");
 
     function refusedOn(axis: string, build: () => unknown): boolean {
-      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const error: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         build,
       );
       return error?.kind === "parameter" && error.axis === axis;
@@ -580,7 +580,7 @@ describe("pose exercise", () => {
         context.entry.posture,
       ).joints.rightLowerArm![0];
     assert.ok(flexion(1) > flexion(0) + 3 && flexion(1) > flexion(1.9) + 3, "the bottom bends the elbow before it extends again");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanPose.exercise(context, {
         phases,
         keys: [keys[1]!, keys[1]!],
@@ -679,7 +679,7 @@ describe("pose exercise", () => {
       body,
       {},
     );
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanPose.exercise(empty, {
         phases: curlPhases(empty),
         keys: CURL,
@@ -927,7 +927,7 @@ describe("pose support", () => {
       });
     } catch (error) {
       refused =
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "keys[1].lying";
     }

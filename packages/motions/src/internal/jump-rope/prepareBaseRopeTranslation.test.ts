@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseRopeTranslation } from "./prepareBaseRopeTranslation";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const FRAME: IAutoMovieRigidTransform = {
   position: { x: 1, y: 2, z: -3 },
@@ -57,7 +57,7 @@ test("refuses a climbing velocity and an anchor without an attitude", () => {
     assert.throws(
       () => prepareBaseRopeTranslation(props),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === axis,
+        isHumanMotionAbort(error) && error.axis === axis,
     );
   // The adjacent admitted values: a level velocity and any nonzero attitude.
   assert.doesNotThrow(() =>

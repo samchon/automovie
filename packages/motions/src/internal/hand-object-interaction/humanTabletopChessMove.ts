@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Tabletop handling composed from `pickUp` and `putDown`: a chess move with its
@@ -46,7 +46,7 @@ export function humanTabletopChessMove(
     if (standing === params.piece) stands = true;
   }
   if (!stands)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "piece",
       value: params.piece,
@@ -59,7 +59,7 @@ export function humanTabletopChessMove(
     });
   const occupant: string | undefined = params.occupancy[params.to];
   if (occupant !== undefined && occupant !== params.capture)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: params.to,
@@ -68,7 +68,7 @@ export function humanTabletopChessMove(
       fix: `capture ${occupant} or move to an empty square`,
     });
   if (params.capture !== undefined && occupant !== params.capture)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "capture",
       value: params.capture,
@@ -85,7 +85,7 @@ export function humanTabletopChessMove(
   if (params.capture !== undefined) {
     const aside: IAutoMovieVector3 | undefined = params.aside;
     if (aside === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "aside",
         value: "absent",

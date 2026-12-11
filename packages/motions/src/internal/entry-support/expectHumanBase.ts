@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ENTERED_BY } from "./expectHumanBase-operations/ENTERED_BY";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Require the entry base declared at the start of the occurrence. */
 export function expectHumanBase(
@@ -13,7 +13,7 @@ kind: "standing" | "seated" | "kneeling" | "lying",
 ): void {
   const entered: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (entered === kind) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
   kind: "base",
   axis: "base",
   value: entered,

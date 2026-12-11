@@ -319,7 +319,9 @@ export function humanPhysicalStandingPoseFit(
         return [error.x, error.y, error.z];
       }),
   });
-  const residual: number = fit.residual;
+  if (!fit.success)
+    return { ...fit, value: { targets: null, residual: fit.value?.residual ?? null } };
+  const residual: number = fit.value.residual;
   if (residual > tolerance) return refuse("fit", "$input.tolerance", residual, "a geometric fit residual at or below the admitted tolerance", residual);
   // A forearm resting on the waist is admitted as the skin's give in the
   // display but would start inside a rigid hull: each arm opens at the
@@ -327,7 +329,7 @@ export function humanPhysicalStandingPoseFit(
   // solve, which still turns the thighs the hands hang beside, and turns
   // only the whole arm about its shoulder anchor, so every anchor stays
   // closed; the checks below read the result.
-  const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.targets };
+  const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.value.targets };
   if (!openHumanPhysicalArms(profile, posed, tolerance))
     return refuse("fit", "$input.targets", posed, "a standing arm pose clear of rigid body colliders", residual);
   if (!anchors(posed)) return refuse("anchor", "$input.targets", posed, "coincident fitted joint anchors", residual);

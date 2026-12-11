@@ -19,7 +19,6 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { fitHumanSegment } from "../action-placement/fitHumanSegment";
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
@@ -47,6 +46,7 @@ import {
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve every placed action once more and its limb fits once, on the action as
@@ -138,7 +138,7 @@ function solve(
   try {
     segment.anchors = anchored(person, segment);
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    if (!(isHumanMotionAbort(error))) throw error;
     recordHumanRefusal(self, error);
     segment.anchors = undefined;
   }
@@ -160,7 +160,7 @@ function solve(
       );
       segment.composed = shown(segment.transition, segment.anchors);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       recordHumanRefusal(self, error);
     }
   }
@@ -200,7 +200,7 @@ function solve(
       placeHumanDrivenProps(self, action, previous);
       return fitHumanSegment(person, action);
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       let instance: number = 1;
       for (const earlier of person.segments)
         if (earlier.entry < action.entry && earlier.id === action.id) ++instance;

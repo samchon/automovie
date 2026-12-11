@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * one beat. A cue track must leave a positive opening, and its last
    * interval times recovery. Figure size and rebound are provisional.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a missing or shared grip, a
+   * @throws {Error} For a missing or shared grip, a
    *   missing tip, invalid bars or beats, or a nonpositive opening.
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/tempo.py#L791-L810 for quarter-note timing.
    */
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * prepared path slides between those keys before lifting clear along +Y.
    * Compose the returned geometry with a reach and `Trace.along`.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For missing sites or nonpositive
+   * @throws {Error} For missing sites or nonpositive
    *   lengths, a share outside its material span, or unusable travel or clearance.
    * @see https://doi.org/10.3813/AAA.918314
    */
@@ -180,7 +180,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * `recover`. Each paired leg uses the same measured travel for its phase
    * length.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For a missing grip or site, a
+   * @throws {Error} For a missing grip or site, a
    *   portable or nonlevel surface, nonpositive height, or an infeasible arm key.
    * @see https://ae.vicfirth.com/wp-content/uploads/FA-Drumset-Lessons-1-2.pdf
    */

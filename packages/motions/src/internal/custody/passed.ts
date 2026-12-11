@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -20,6 +19,8 @@ import { FOREARM } from "./FOREARM";
 import type { IWindow } from "./IWindow";
 import { defaulted } from "./defaulted";
 import { withTurningProp } from "./withTurningProp";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A held prop passed to the performer's other hand: the receiving hand grips
@@ -39,7 +40,7 @@ export function passed<Instant extends string>(
   const receiving: AutoMovieHumanSide =
     props.side === "left" ? "right" : "left";
   if ((move.site.entity ?? props.prop) !== props.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "move.site",
       value: move.site.entity,
@@ -50,7 +51,7 @@ export function passed<Instant extends string>(
   const occupied: string | undefined =
     receiving === "left" ? context.entry.holds.left : context.entry.holds.right;
   if (occupied !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "side",
       value: receiving,
@@ -61,7 +62,7 @@ export function passed<Instant extends string>(
     move.site.site,
   ).point;
   if (Math.hypot(site.x, site.y, site.z) < context.body.measure.hand / 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "move.site",
       value: move.site.site,
@@ -74,7 +75,7 @@ export function passed<Instant extends string>(
   );
   const release: number = window.end + overlap.value;
   if (release > motionEnd + 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: window.end,
@@ -90,7 +91,7 @@ export function passed<Instant extends string>(
       fix: "close the receiving grip at least the overlap before the end",
     });
   const degrees: number = move.turn ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "move.turn",
     degrees,
     -FOREARM,

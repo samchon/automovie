@@ -55,6 +55,8 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
       | "geometry";
     /** Human-readable explanation of the refusal. */
     readonly detail: string;
+    /** Last measured candidate when the solve failed after admitting a pose. */
+    readonly attempt?: IReport;
   }
 
   /** The attempted solve stopped before meeting tolerance. */

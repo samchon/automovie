@@ -23,13 +23,13 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanBalance` reads a posture's support, centre and margin,
@@ -192,8 +192,8 @@ describe("balance", () => {
         { toward: { type: "heading", azimuth: 90 }, shift: 0.01 },
         { toward: { type: "heading", azimuth: -90 }, shift: 0.01 },
       ], "opposite standing shifts keep their travel and mirror their heading");
-    const outOfStance: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const outOfStance: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanBalance.lateralShift(context, 0.5),
     );
     assert.deepEqual([outOfStance?.kind, outOfStance?.axis], ["parameter", "by"], "reject a lateral shift beyond the stance");
@@ -219,8 +219,8 @@ describe("balance", () => {
     }).centre;
     assert.ok(Math.abs(poisedCentre.x - over.x) <= POISE_TOLERANCE, "the poised member's centre lies over the point");
     assert.deepEqual(sampled.get(poised.share), 1, "the returned posture reuses its final trial");
-    const unpoised: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const unpoised: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanBalance.poise(context, {
           posture: family,
@@ -274,8 +274,8 @@ describe("balance", () => {
         },
       },
     );
-    const offSupport: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const offSupport: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         act(toppled, [
           AutoMovieMotionHumanBalance.keep(toppled, {
@@ -435,12 +435,12 @@ describe("balance", () => {
       newtons: { x: 0, y: 0, z: -(length * weight) / height },
       at: world({ x: feetAt(on).x, y: hand.y, z: feetAt(on).z }),
     });
-    const tooFar: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const tooFar: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => lean(forward(RANGE + 1e-6)),
     );
     assert.ok(tooFar?.kind === "base" && tooFar.axis === "force", "a lean beyond the range is refused on force");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => lean(forward(RANGE - 1e-6))) ===
+    assert.ok(captureRefusal(isHumanMotionAbort, () => lean(forward(RANGE - 1e-6))) ===
         null, "a lean just inside the range is accepted");
   });
 });

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { prepareHumanFootPedalTiming } from "./prepareHumanFootPedalTiming";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 function refusal(axis: string): (error: unknown) => boolean {
-  return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+  return (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis;
 }
 
 test("ramps one press from the action start to its end", () => {

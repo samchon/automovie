@@ -19,10 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { readHumanBodySurfaceFrame } from "../../reference-frames/readHumanBodySurfaceFrame";
 import type { INearestPatch } from "./human-hand-contact-verification/INearestPatch";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(
@@ -83,7 +83,7 @@ export function prepareHumanHandContactVerification(
           );
     const miss: number = AutoMovieEngineVector3.distance(actual, expected);
     if (miss > tolerance)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         performer: context.subject,
         act,

@@ -32,7 +32,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWork,
   IAutoMovieMotionPropHold,
@@ -54,7 +54,6 @@ import {
   AutoMovieMotionHumanIntercept,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareReadPreparedVector,
@@ -74,6 +73,7 @@ import { variationBand } from "../internal/test/motions/variationBand";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The give carries a hand's goal along the incoming velocity and back by the
@@ -278,10 +278,10 @@ describe("intercept give", () => {
         intercept: meeting(0.3),
       }),
     ).error;
-    assert.ok(late instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(late) &&
         late.kind === "parameter" &&
         late.axis === "until" &&
-        empty instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(empty) &&
         empty.kind === "parameter" &&
         empty.axis === "sides[0]", "a give ending at the meeting and a hand with no goal are refused");
   });
@@ -492,7 +492,7 @@ describe("intercept solve", () => {
     const early: unknown = observeThrownValue(() =>
       AutoMovieMotionHumanIntercept.solve(context, { ...window, time: 0.1 }),
     ).error;
-    assert.ok(early instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(early) &&
         early.kind === "reach" &&
         early.axis === "at" &&
         early.feasible?.kind === "range" &&
@@ -508,7 +508,7 @@ describe("intercept solve", () => {
         window,
       ),
     ).error;
-    assert.ok(off instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(off) &&
         off.kind === "reach" &&
         off.axis === "from", "a catcher 3 m off the path is refused on the window");
 
@@ -557,7 +557,7 @@ describe("intercept solve", () => {
         anchor: "silent",
       }),
     ).error;
-    assert.ok(partner instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(partner) &&
         partner.kind === "participant" &&
         partner.axis === "anchor", "a partner with no launch of the ball is refused");
   });
@@ -592,11 +592,11 @@ describe("intercept take", () => {
 
   /** Match a refusal by its public fields. */
   function refusal(
-    kind: IAutoMovieMotionHumanRefusal.Kind,
+    kind: IAutoMovieMotionError.Kind,
     axis: string,
   ): (thrown: unknown) => boolean {
     return (thrown: unknown): boolean =>
-      thrown instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(thrown) &&
       thrown.kind === kind &&
       thrown.axis === axis;
   }

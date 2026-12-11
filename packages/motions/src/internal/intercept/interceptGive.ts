@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { readHumanNumericDefault as defaulted } from "../reach-placement/readHumanNumericDefault";
@@ -26,6 +25,7 @@ import type { IHeld } from "./IHeld";
 import { SETTLED } from "./SETTLED";
 import { prepareGiven } from "./prepareGiven";
 import { prepareHeldAt } from "./prepareHeldAt";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The hands carried along the incoming velocity after the contact and back,
@@ -57,7 +57,7 @@ export function interceptGive<Instant extends string>(
   const end: number =
     props.end === undefined ? props.phases.end : props.phases.time(props.end);
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "until",
       value: props.end,

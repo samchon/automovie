@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IFootProfile as IPrepareHumanFlightWaterImmersionFootProfile } from "./IFootProfile";
@@ -17,6 +16,7 @@ import type { IImmersionEntry as IPrepareHumanFlightWaterImmersionImmersionEntry
 import type { IWristProfile as IPrepareHumanFlightWaterImmersionWristProfile } from "./IWristProfile";
 import { fixedShape as prepareHumanFlightWaterImmersionFixedShape } from "./fixedShape";
 import { wristGap as prepareHumanFlightWaterImmersionWristGap } from "./wristGap";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the part that carries a body from water entry to its stop. */
 export function prepareImmersion(
@@ -26,7 +26,7 @@ export function prepareImmersion(
   profile: IPrepareHumanFlightWaterImmersionWristProfile | IPrepareHumanFlightWaterImmersionFootProfile,
 ): IAutoMovieMotionHumanPreparedPart {
   const { time, hips, hipsAt, velocity }: IPrepareHumanFlightWaterImmersionImmersionEntry = entry;
-  const { above, least, within } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, least, within } = HumanMotionBound;
   within("start", start, release, time, "s", "maximum");
   const stopLimit: number = profile.lead === "foot"
     ? Math.min(end, Number.MAX_VALUE)

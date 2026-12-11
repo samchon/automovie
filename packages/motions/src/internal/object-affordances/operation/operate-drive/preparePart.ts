@@ -9,7 +9,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanObjectAffordance } from "../../../object-articulation/prepareHumanObjectAffordance";
 import type { IContext as IOperateDriveContext } from "./IContext";
@@ -18,6 +17,7 @@ import { KINDS as OPERATE_DRIVE_KINDS } from "./KINDS";
 import { contactFrame as operateDriveContactFrame } from "./contactFrame";
 import { place as operateDrivePlace } from "./place";
 import { surface as operateDriveSurface } from "./surface";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -100,7 +100,7 @@ export function preparePart(
     articulation,
   );
   if (initial === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind",
       value: articulation,
@@ -142,7 +142,7 @@ export function preparePart(
         narrow?.(id, state) ??
         site.posed(articulate({ ...unrelated, ...state }).affordances);
       if (found === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "at",
           value: id,

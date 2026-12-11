@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *
    * @param context The signing hand, its entry pose and the timed handshapes.
    * @returns The entered base and the digit sequence with its last letter decisive.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `side` for a hand
+   * @throws {Error} `affordance` on `side` for a hand
    *   already holding or bearing. A nonpositive approach, coincident keys,
    *   invalid digit poses or cross-digit clearance failures also refuse.
    * @see https://www.jneurosci.org/content/23/6/2383
@@ -52,7 +52,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *
    * @param context The miming hand, wall frame and phase times.
    * @returns The entered base with one palm reach and `wallTouched` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} An occupied or weight-bearing hand,
+   * @throws {Error} An occupied or weight-bearing hand,
    *   unordered times or a wall point the arm cannot reach without recruiting
    *   the body.
    * @see https://americanarchive.org/catalog/cpb-aacip-15-49g4fgv7
@@ -79,7 +79,7 @@ export namespace AutoMovieMotionHumanExpressive {
    *
    * @param context The palmed coin, the empty displaying hand and its reveal times.
    * @returns The retained coin hold and the digit sequence, with `emptyHandShown` decisive.
-   * @throws {AutoMovieMotionHumanRefusal} An occupied displaying hand or a
+   * @throws {Error} An occupied displaying hand or a
    *   coin absent from the entry holds, a nonpositive opening, unordered
    *   keys, or a digit pose that exceeds the hand's range or clearance.
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC3202226/#F2

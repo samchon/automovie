@@ -21,7 +21,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
@@ -58,6 +57,7 @@ import { MARGIN } from "./motion-human-lie-on/MARGIN";
 import { first } from "./motion-human-lie-on/first";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
 import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The base plan of a transition between sitting on a raised surface's long
@@ -110,7 +110,7 @@ export function motionHumanLieOn<Instant extends string>(
       support.subject === props.prop && support.point === enteredSite,
   );
   if (context.entry.base.kind !== (rise ? "lying" : "seated") || !enteredBearing)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: rise ? "surface" : "edge",
       value: enteredSite,
@@ -126,7 +126,7 @@ export function motionHumanLieOn<Instant extends string>(
   const prepared: IHumanPreparedMaterialContactSite | undefined =
     prepareHumanMaterialContact(reader, surface.id)(film, openingMaterial);
   if (prepared === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "surface",
       value: surface.id,
@@ -245,7 +245,7 @@ export function motionHumanLieOn<Instant extends string>(
       ? [seated, lateral, supine]
       : [seated, lateral];
   if (props.times.length !== keys.length - 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: props.times.length,
@@ -268,7 +268,7 @@ export function motionHumanLieOn<Instant extends string>(
   const clocks: IClock[] = arrivals.map((arrival: number, i: number): IClock => {
     const start: number = i === 0 ? opening : arrivals[i - 1]!;
     if (arrival <= start)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "at",
         value: props.times[i]!,
@@ -305,7 +305,7 @@ export function motionHumanLieOn<Instant extends string>(
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   if (vertical < 1 - 1e-12)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "surface",
       value: surface.id,
@@ -348,7 +348,7 @@ export function motionHumanLieOn<Instant extends string>(
     const low: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       exterior(posture, bed);
     if (held === undefined || low === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "surface",
         value: surface.id,

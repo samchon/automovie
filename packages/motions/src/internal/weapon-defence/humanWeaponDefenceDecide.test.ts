@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanWeaponDefenceAnticipation } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
 import { humanWeaponDefenceReactions } from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
 import { humanWeaponDefenceDecide } from "./humanWeaponDefenceDecide";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SKILL: IAutoMovieMotionHumanSkill = motionActionContext.skill(0.5, "defence");
 
@@ -37,7 +37,7 @@ describe("humanWeaponDefenceDecide", () => {
       assert.throws(
         () => humanWeaponDefenceDecide(input, rng),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );
@@ -80,7 +80,7 @@ describe("humanWeaponDefenceDecide", () => {
           "inTime",
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "outcome" &&
         error.value === "inTime" &&
@@ -112,7 +112,7 @@ describe("humanWeaponDefenceDecide", () => {
     assert.throws(
       () => humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom("busy-forced"), "inTime"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "outcome" &&
         error.feasible?.kind === "alternatives" &&
         error.feasible.values.join() === "late",

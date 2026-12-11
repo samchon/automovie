@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePutDownSocketTarget } from "./preparePutDownSocketTarget";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function makeReader(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPropReader {
   return {
@@ -80,7 +80,7 @@ describe("preparePutDownSocketTarget", () => {
           via: "missing",
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "affordance" &&
         err.axis === "onto" &&
         err.value === "mug.missing",

@@ -14,8 +14,8 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import { recoveryCuts } from "./recoveryCuts";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Open the apparently loaded hand for the reveal of a coin vanish.
@@ -35,7 +35,7 @@ export function expressiveCoinVanishReveal(
     phases: [
       {
         name: "opening",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "opening",
           opening,
           0,

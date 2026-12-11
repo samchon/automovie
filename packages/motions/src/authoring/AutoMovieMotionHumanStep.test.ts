@@ -67,7 +67,6 @@ import {
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
@@ -88,6 +87,7 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Called steps close on the first heel strike after the station arrives.
@@ -338,7 +338,7 @@ describe("actions walk opening turn", () => {
     } catch (error) {
       refusal = error;
     }
-    assert.ok(refusal instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(refusal) &&
         refusal.kind === "reach" &&
         refusal.axis === "path" &&
         refusal.feasible?.kind === "range" &&
@@ -505,8 +505,8 @@ describe("step", () => {
 
     // 2: toward's window.
     const short = window(routed.value.duration - 1e-6);
-    const tooShort: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const tooShort: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanStep.toward(context, {
           ...towardProps,
@@ -543,8 +543,8 @@ describe("step", () => {
       z: 5,
     });
     assert.ok(absorbed.tracks.length === 0 && absorbed.events.length === 0, "a small push is absorbed without a step");
-    const hopeless: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const hopeless: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => push({ x: 0, y: 0, z: 1500 }),
     );
     assert.ok(hopeless?.kind === "base" &&
@@ -553,14 +553,14 @@ describe("step", () => {
         (hopeless.feasible.maximum ?? 0) > 5, "a push beyond capture is refused on impulse with the asymptotic limit");
     const limit: number =
       hopeless?.feasible?.kind === "range" ? (hopeless.feasible.maximum ?? 0) : 0;
-    const beyond: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const beyond: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => push({ x: 0, y: 0, z: limit + 1e-6 }),
     );
     assert.ok(beyond?.kind === "base" && beyond.axis === "impulse", "a push 1 µN·s above the asymptotic limit is refused on impulse");
     const within: IAutoMovieVector3 = { x: 0, y: 0, z: limit - 1e-6 };
-    const timeRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const timeRefusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => push(within),
     );
     if (
@@ -664,8 +664,8 @@ describe("step", () => {
         },
       },
     );
-    const roomyRefusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const roomyRefusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => push({ x: 0, y: 0, z: 1500 }, pushPhases, roomy),
     );
     const roomyLimit: number =
@@ -732,8 +732,8 @@ describe("step", () => {
         goals: [{ effector: hand, target: near }],
         candidates: ["step", "stay"],
       }).candidate === "step", "the candidates' order decides");
-    const uncovered: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const uncovered: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanStep.stance(context, {
           goals: [{ effector: hand, target: far }],
@@ -887,11 +887,11 @@ describe("step board", () => {
         .map(({ part }) => part)
         .sort((a, b): number => (a < b ? -1 : a > b ? 1 : 0)), ["leftFoot", "rightFoot"], "both terminal plants name their supporting site");
 
-    const backward = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const backward = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.board(context, { ...request, time: "wait" }),
     );
     assert.deepEqual(backward?.axis, "time", "unordered cues identify the lead time");
-    const distant = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const distant = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.board(context, {
         ...request,
         onto: {
@@ -1133,7 +1133,7 @@ describe("step climb", () => {
         climbed(body, { count: 2, riser: 0.4 * body.measure.hipHeight }, seed);
         assert.ok(false, `a steep riser is refused (${seed})`);
       } catch (error: unknown) {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal && error.axis === "riser", `a steep riser is refused on riser (${seed})`);
+        assert.ok(isHumanMotionAbort(error) && error.axis === "riser", `a steep riser is refused on riser (${seed})`);
       }
   });
 });
@@ -1217,10 +1217,10 @@ describe("step cross", () => {
     assert.ok(motion.contacts.some(({ part, kind, start, end, support }): boolean =>
         part === "rightFoot" && kind === "plant" && support.kind === "ground" &&
         nclose(start * phases.end, 0.7, 1e-12) && end === 1), "the stepping foot has a ground plant starting at landing");
-    const zero = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const zero = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.cross(context, { ...props, by: 0 }),
     );
-    const immediate = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const immediate = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.cross(context, { ...props, time: "start" }),
     );
     assert.deepEqual([zero?.kind, zero?.axis, immediate?.kind, immediate?.axis], ["parameter", "by", "parameter", "time"], "zero distance and window refuse");
@@ -1379,7 +1379,7 @@ describe("step follow", () => {
       } catch (error: unknown) {
         refusal = error;
       }
-      assert.ok(refusal instanceof AutoMovieMotionHumanRefusal &&
+      assert.ok(isHumanMotionAbort(refusal) &&
         refusal.kind === "participant" && refusal.axis === "anchor", `the ${anchor ?? "missing"} anchor refuses as a participant`);
     }
   });
@@ -1538,7 +1538,7 @@ describe("step follow timed link", () => {
         },
       ],
     } as const;
-    const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const beyond = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMeeting.link(followerAt(0.18, -0.12), props),
     );
     const { upperArm, forearm } = body.measure;
@@ -1572,7 +1572,7 @@ describe("step follow timed link", () => {
     }
     const bentLink: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(follower, [approachAt(bent)]);
-    const missed = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missed = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMeeting.link(bentLink, props),
     );
     const contactTolerance: number = 1e-6;
@@ -1657,7 +1657,7 @@ describe("step follow timed link", () => {
           AutoMovieEngineFilmTolerance.SITE,
         ), `the palm stays on the current leader at ${t} s`);
     }
-    const early = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const early = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMeeting.link(linked, { ...props, end: "settle" }),
     );
     assert.ok(early?.kind === "parameter" && early.axis === "end", "release must admit the delayed ending plant");
@@ -1710,7 +1710,7 @@ describe("step follow timed link", () => {
       compliance: { delay, frequency: 1, damping: 1 },
       restOffset: { x: shift.x + preload, y: 0, z: shift.z },
     };
-    const tooShort = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const tooShort = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanMeeting.prepareLinkPair({
         ...pairInput,
         follower: { ...pairInput.follower, end: "releaseEarly" },
@@ -1948,8 +1948,8 @@ describe("step locomote", () => {
       motionActionContext(body, request, { subject: "walker", seed: SEED });
     const localArrival: number = eventSecond(locomotion(context), "arrive");
     const short: IRequest = { ...request, seconds: 0.01 };
-    const failure: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const failure: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => locomotion({ ...context, params: short }),
     );
     assert.ok(failure?.kind === "parameter" &&
@@ -2820,11 +2820,11 @@ describe("step lunge", () => {
     }
     const pelvis = read(0.75, [], undefined, context.entry.posture).root;
     assert.ok(nclose(pelvis.x - context.entry.posture.root.x, 0.55 * travel, tolerance), "the pelvis carries 55% of the foot's displacement");
-    const instant = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const instant = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.lunge(context, { ...props, time: "leave" }),
     );
     assert.deepEqual([instant?.kind, instant?.axis], ["parameter", "time"], "an empty swing refuses");
-    const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const beyond = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.lunge(context, {
         ...props,
         travel: 3 * body.measure.stature,
@@ -3011,7 +3011,7 @@ describe("step over", () => {
           ), `the trailing sole and pelvis join smoothly at 2 s from ${time} s`);
     }
 
-    const overlap = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const overlap = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.over(context, {
         ...props,
         times: { ...props.times, trailToeOff: "leadSwing" },
@@ -3025,16 +3025,16 @@ describe("step over", () => {
         props: [prop(body.measure.thigh + body.measure.shank + 0.1)],
       },
     );
-    const beyond = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const beyond = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.over(far, props),
     );
     assert.deepEqual([beyond?.kind, beyond?.axis], ["reach", "obstacle"], "the kerb is beyond one leg length");
-    const missing = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const missing = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanStep.measureOver(
         {
           ...context,
           prop: (subject: string): never => {
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "affordance",
               axis: "prop",
               value: subject,
@@ -3574,7 +3574,7 @@ describe("step shuffle", () => {
         return false;
       } catch (error) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis
         );
@@ -3603,7 +3603,7 @@ describe("step shuffle", () => {
         return false;
       } catch (error) {
         return (
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "reach" &&
           error.axis === "travel"
         );
@@ -4719,8 +4719,8 @@ describe("carrier prepared dock transfer", () => {
         AutoMovieEngineFilmTolerance.SLIP,
       ) && qclose(settled.rotation, arriving.rotation, 1e-12), "the root follows the deck after trailing touchdown");
 
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const missing: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanStep.dock(context, {
           ...otherLead,

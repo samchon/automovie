@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Require room for preparation, transfer, and completion on the authored clock. */
 export function admitSeatTransitionTimes(
@@ -7,7 +7,7 @@ export function admitSeatTransitionTimes(
   end: number,
 ): void {
   if (0 < first && first < second && second < end) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "at",
     value: [first, second],

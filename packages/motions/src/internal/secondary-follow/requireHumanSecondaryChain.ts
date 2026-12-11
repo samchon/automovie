@@ -3,8 +3,8 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require an ordered chain of children attached to the driving bone. */
 export function requireHumanSecondaryChain(
@@ -13,7 +13,7 @@ export function requireHumanSecondaryChain(
   chain: readonly AutoMovieHumanoidBone[],
 ): void {
   if (chain.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "chain",
       value: chain,
@@ -26,7 +26,7 @@ export function requireHumanSecondaryChain(
       (bone: IAutoMovieBone): boolean => bone.bone === id,
     );
     if (found === undefined || found.parent !== parent)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `chain[${i}]`,
         value: id,

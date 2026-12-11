@@ -20,7 +20,7 @@ export function solidFootOf(
 
   for (let step: number = 0; step < SOLID_FOOT_STEPS; step++) {
     const j: IAutoMovieSolidSurface.IJet | null =
-      solidDomainJet(surface, u, v);
+      solidDomainJet(surface, u, v).value;
     if (j === null) return null;
     const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, q);
     const lu: number = AutoMovieEngineSolidVector.norm(j.u);

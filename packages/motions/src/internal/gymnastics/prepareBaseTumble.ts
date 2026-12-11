@@ -16,10 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareHumanMaterialContactFloor } from "../material-contact/posture/prepareHumanMaterialContactFloor";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Rotate a fixed shape about an exterior point already bearing on level ground. */
 export function prepareBaseTumble<Instant extends string>(
@@ -31,25 +31,25 @@ export function prepareBaseTumble<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (turns === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "turns", value: turns,
       reason: "the spin needs a nonzero turn count",
       fix: "give a signed count of turns",
     });
   if (!(0 <= start && start < end && end <= phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "end", value: end,
       reason: "the spin needs a nonempty window inside the action",
       fix: "order start and end within the phases",
     });
   if (axis !== "vertical" || props.posture !== undefined || props.slope !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "axis", value: axis,
       reason: "only a vertical spin inherits one invariant exterior pivot",
       fix: "use the vertical axis with the displayed shape on level ground",
     });
   if (entry.base.kind !== "lying" || (context.beneath?.length ?? 0) !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "the spin starts on a fixed lying base",
       fix: "enter lying on the named pivot",
@@ -113,7 +113,7 @@ export function prepareBaseTumble<Instant extends string>(
     return { ...pose, rotation: { about, turn: rotation(angle) } };
   }
   function refusePivot(): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "on",
       value: props.on ?? "back",

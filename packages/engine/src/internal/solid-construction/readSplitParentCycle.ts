@@ -18,7 +18,9 @@ export function readSplitParentCycle(
   /**
    * Locate the arc segment containing the phase, including the closing edge.
    */
-  function foot(u: number, v: number): IAutoMovieSolidCycle.IFoot {
+  function foot(u: number, v: number): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["foot"]>> {
+    const station = cut.at(v);
+    if (!station.success) return station;
     const phase: number = v - turn * Math.floor((v - first) / turn);
     let lo: number = 0;
     let hi: number = count;
@@ -29,25 +31,28 @@ export function readSplitParentCycle(
     }
     const a: number = phases[lo]!;
     const b: number = phases[hi] ?? first + turn;
-    return {
+    return { ...station, value: {
       segment: lo,
       share: Math.max(0, Math.min(1, (phase - a) / (b - a))),
-      distance: Math.abs(u - cut.at(v)),
-    };
+      distance: Math.abs(u - station.value),
+    } };
   }
   return {
     ...cycle,
     along: cut.at,
     exact: {
       count,
-      kept: (u: number, v: number): boolean => cut.out * (u - cut.at(v)) <= 0,
+      kept(u: number, v: number): ReturnType<NonNullable<IAutoMovieSolidCycle.IExact["kept"]>> {
+        const at = cut.at(v);
+        return at.success ? { ...at, value: cut.out * (u - at.value) <= 0 } : at;
+      },
       foot,
-      across: (
-        u: number,
-        v: number,
-        p: IAutoMovieSolidCycle.IFoot = foot(u, v),
-        n: IAutoMovieSolidCycle.INeighbour = cycle.neighbours[p.segment]!,
-      ): [number, number] => [0, mapNeighbourPhase(n, p.share)],
+      across(u, v, p, n): ReturnType<IAutoMovieSolidCycle.IExact["across"]> {
+        const selected = p === undefined ? foot(u, v) : { success: true as const, value: p };
+        if (!selected.success) return selected;
+        const neighbour = n ?? cycle.neighbours[selected.value.segment]!;
+        return { ...selected, value: { u: 0, v: mapNeighbourPhase(neighbour, selected.value.share) } };
+      },
     },
   };
 }

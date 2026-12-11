@@ -6,8 +6,8 @@ import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFli
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The high jump owns the one-foot departure, bar and back-first mat reception.
@@ -59,7 +59,7 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     assert.equal(plan.end, 1);
     assert.throws(
       () => AutoMovieMotionHumanSport.fosburyFlop({ ...context, params: { ...params, push: 0 } }),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "push",
+      (error: unknown) => isHumanMotionAbort(error) && error.axis === "push",
     );
   } finally {
     takeoff.mockRestore();

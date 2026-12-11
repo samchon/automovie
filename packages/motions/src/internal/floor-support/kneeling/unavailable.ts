@@ -1,9 +1,7 @@
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-export function unavailable(reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function unavailable(reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: "rise",
     value: true,

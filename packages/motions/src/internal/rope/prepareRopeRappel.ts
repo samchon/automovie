@@ -25,7 +25,6 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
@@ -43,6 +42,8 @@ import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { prepareAtHeight } from "./rope-line/prepareAtHeight";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Land from a near-floor rope lock without changing the entered braking station. */
 export function prepareRopeRappel(
@@ -69,7 +70,7 @@ export function prepareRopeRappel(
     brakingRead(side, onLine),
   );
   if (brakes.length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "hand",
       value: brakes,
@@ -85,7 +86,7 @@ export function prepareRopeRappel(
     const lock: IAutoMovieMotionHumanEntryState.ISupport | null =
       AutoMovieMotionHumanEntry.support(context, `${foot}Foot`);
     if (lock?.support.kind !== "prop" || !onLine(lock.support))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "feet",
         value: foot,
@@ -122,7 +123,7 @@ export function prepareRopeRappel(
   const defaultSpeed: IAutoMovieMotionHumanDefault.INumbered | undefined = props.speed === undefined
     ? AutoMovieMotionHumanDefaults.number(context, { key: "rope.descent" })
     : undefined;
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const speed: number = HumanMotionBound.above(
     "speed",
     props.speed ?? defaultSpeed!.value,
     0,

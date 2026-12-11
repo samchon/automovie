@@ -28,7 +28,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
@@ -55,6 +54,7 @@ import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/
 import { operateLongInsertStaff } from "./operateLongInsertStaff";
 import { operateLongInsertStep } from "./operateLongInsertStep";
 import { operateLongInsertTrajectory } from "./operateLongInsertTrajectory";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -94,7 +94,7 @@ export function operateLongInsert(
   const mechanism: IAutoMovieMotionHumanOperateInsert.IMechanism =
     props.mechanism;
   if (mechanism.withdraw !== true)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mechanism.withdraw",
       value: false,

@@ -22,7 +22,7 @@ export namespace AutoMovieMotionHumanScene {
    * @param props The mount, ride, display and optional film cue.
    * @param anchor The display's anchor for later reactions.
    * @returns The actor's chain ending at the ride.
-   * @throws {AutoMovieMotionHumanRefusal} When both acts claim the display hand.
+   * @throws {Error} When both acts claim the display hand.
    */
   export function mountedPropDisplay<Chain extends AutoMovieMotionHumanChainCore>(
     chain: Chain,
@@ -40,7 +40,7 @@ export namespace AutoMovieMotionHumanScene {
    * @param responding The second actor's chain.
    * @param props The prop cue, anchor and the second actor's authored response.
    * @returns The two chains joined on the display's named event.
-   * @throws {AutoMovieMotionHumanRefusal} When one actor takes both roles.
+   * @throws {Error} When one actor takes both roles.
    */
   export function propCueResponse(
     displaying: AutoMovieMotionHumanChainCore,

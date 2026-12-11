@@ -11,12 +11,12 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A hand holding a prop's affordance, read at a film second from the prop's
@@ -54,7 +54,7 @@ export function prepareHumanGripOnAt(
       (a: IAutoMovieAffordance): boolean => a.id === grip.affordance,
     );
   if (affordance === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "affordance",
       value: grip.affordance,

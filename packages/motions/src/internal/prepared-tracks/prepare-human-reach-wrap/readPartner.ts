@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /** Resolve the distinct participant through the occurrence's prepared reader. */
 export function readPartner(
@@ -14,9 +14,9 @@ export function readPartner(
     try {
       return context.performer(subject);
     } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal && error.kind !== "participant") throw error;
+      if (isHumanMotionAbort(error) && error.kind !== "participant") throw error;
     }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "participant",
     axis: "partner",
     value: subject,

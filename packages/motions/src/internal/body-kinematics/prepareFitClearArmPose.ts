@@ -12,7 +12,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { FIT_CLEAR_ARM_POSE_STEP } from "../arm-pose-planning/FIT_CLEAR_ARM_POSE_STEP";
 import type { FitClearArmPoseVerdict } from "../arm-pose-planning/FitClearArmPoseVerdict";
@@ -23,6 +22,7 @@ import type { Live } from "./prepare-fit-clear-arm-pose/Live";
 import { prepareGoal } from "./prepare-fit-clear-arm-pose/prepareGoal";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -131,7 +131,7 @@ export function prepareFitClearArmPose(
         posture: traced.posture(relax),
       };
     } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal)
+      if (isHumanMotionAbort(error))
       return { success: false, refusal: error };
       throw error;
     }

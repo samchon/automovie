@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
@@ -30,6 +29,7 @@ import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IWindow } from "./prepare-custody-axial-turn/IWindow";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(
@@ -138,7 +138,7 @@ export function prepareCustodyAxialTurn(
       error > AutoMovieEngineFilmTolerance.SITE ||
       angle * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "move.axis",
         value: id,

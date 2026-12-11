@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare a one-hand pocket capture over the displayed base. */
 export function interceptTakeGloved<Instant extends string>(
@@ -26,7 +26,7 @@ export function interceptTakeGloved<Instant extends string>(
     params: { ball, partner, glove, hands: "one", hand: side },
   }, { time: contact, posture: (t) => beneath(Math.min(t, phases.end)) });
   const secured = plan.events.find(({ name }) => name === "secured")!.time;
-  AutoMovieMotionHumanRefusal.Bound.least("phases.end", phases.end, secured, "s");
+  HumanMotionBound.least("phases.end", phases.end, secured, "s");
   const fitted = plan.prepare?.() ?? plan;
   const motion = planHumanAction({
     ...fitted,

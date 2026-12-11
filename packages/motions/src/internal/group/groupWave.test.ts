@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { groupWave } from "./groupWave";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const wave: IAutoMovieMotionHumanGroup.IWave = {
   ensemble: prepareHumanGroupEnsemble("stand", "stadium", [
@@ -50,7 +50,7 @@ describe("groupWave", () => {
       assert.throws(
         (): unknown => groupWave({ ...wave, ...props }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === axis,
       );

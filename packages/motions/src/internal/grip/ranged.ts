@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IDriven } from "./IDriven";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses a move that takes an articulation past its declared range: from minus
@@ -20,7 +20,7 @@ export function ranged(driven: IDriven, amount: number): void {
     declared.kind === "knob" ||
     declared.kind === "wheel" ||
     declared.kind === "crank";
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "mechanism",
     value: amount,

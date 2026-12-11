@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -23,6 +22,7 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The average man's left hand at rest, and keys lifting and reaching it. */
 function scene(): {
@@ -70,7 +70,7 @@ function refusal(run: () => unknown): string {
   try {
     run();
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     return `${error.kind} ${error.axis}`;
   }
   return "none";
@@ -222,7 +222,7 @@ test("refuses a goal no elbow lays the hand on by its cause, not a degenerate ch
       }),
     );
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(`${error.kind} ${error.axis}`, "reach keys[1].goal");
     assert.ok(!error.reason.includes("degenerate"), error.reason);
     return;

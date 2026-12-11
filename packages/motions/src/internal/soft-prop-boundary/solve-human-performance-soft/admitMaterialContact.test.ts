@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { admitMaterialContact } from "./admitMaterialContact";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitMaterialContact", () => {
   const SITE: number = AutoMovieEngineFilmTolerance.SITE;
@@ -20,7 +20,7 @@ describe("admitMaterialContact", () => {
     assert.throws(
       () => admitMaterialContact(1, positions, { x: 0.6 * 2 * SITE, y: 0, z: 0.8 * 2 * SITE }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "particle" &&
         Math.abs((error.value as number) - 2 * SITE) < 1e-12,
     );
@@ -30,7 +30,7 @@ describe("admitMaterialContact", () => {
     assert.throws(
       () => admitMaterialContact(0, positions, { x: 0, y: 0, z: 0 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         Math.abs((error.value as number) - Math.hypot(9, 8, 7)) < 1e-12,
     );
   });

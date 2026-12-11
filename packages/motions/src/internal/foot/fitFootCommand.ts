@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLimbTrackKeys } from "../prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the limb keys and name an exact reach failure on the authored input. */
 export function fitFootCommand(
@@ -18,7 +18,7 @@ export function fitFootCommand(
   end: number,
   keys: IHumanLimbTrackKeys["keys"],
   input: IAutoMovieMotionHumanPreparedInput | undefined,
-  distance: number | (() => AutoMovieMotionHumanRefusal),
+  distance: number | (() => HumanMotionAbort),
 ): IAutoMovieMotionHumanPreparedLimb {
   try {
     return prepareHumanLimbTrack({
@@ -32,10 +32,10 @@ export function fitFootCommand(
       keys,
     });
   } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
       throw error;
     if (typeof distance === "function") throw distance();
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "along",
       value: distance,

@@ -7,7 +7,7 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read a required event at its action-relative second. */
 function cue(plan: IAutoMovieMotionHumanPrepared, name: string): number {
@@ -41,7 +41,7 @@ describe("floorCrawl", () => {
 
   test("refuses zero cycles", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       AutoMovieMotionHumanFloor.crawl(motionActionContext(body, { count: 0 })),
     );
     assert.equal(refusal?.kind, "parameter");

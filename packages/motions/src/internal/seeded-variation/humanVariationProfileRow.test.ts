@@ -1,7 +1,5 @@
-
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_VARIATION_ABOVE_KNEE } from "./HUMAN_VARIATION_ABOVE_KNEE";
 import { HUMAN_VARIATION_BELOW_KNEE } from "./HUMAN_VARIATION_BELOW_KNEE";
 import { HUMAN_VARIATION_CHILD } from "./HUMAN_VARIATION_CHILD";
@@ -10,10 +8,11 @@ import { HUMAN_VARIATION_OBESE } from "./HUMAN_VARIATION_OBESE";
 import { HUMAN_VARIATION_PREGNANCY } from "./HUMAN_VARIATION_PREGNANCY";
 import { HUMAN_VARIATION_TODDLER } from "./HUMAN_VARIATION_TODDLER";
 import { humanVariationProfileRow } from "./humanVariationProfileRow";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Whether the read refuses on the axis. */
 function refuses(read: () => unknown, axis: string): void {
-  assert.throws(read, (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis);
+  assert.throws(read, (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis);
 }
 
 test("picks a child's or an elder's cohort by the whole year or decade of the age", () => {

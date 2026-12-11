@@ -12,11 +12,11 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGymnastics,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Play the handstand from quiet standing on one performer. */
 function perform(
@@ -98,8 +98,8 @@ describe("AutoMovieMotionHumanGymnastics handstand", () => {
     const end: number = segment!.offset + segment!.motion.end;
     assert.ok(y(end, "head") > y(end, "hips"), "stands at the end");
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanGymnastics.handstand(
           motionActionContext(body, { hold: -1 }),

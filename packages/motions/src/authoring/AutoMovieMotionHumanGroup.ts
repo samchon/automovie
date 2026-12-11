@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanCarried,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { assistedTransferMutual } from "../internal/assisted-transitions/assistedTransferMutual";
@@ -44,7 +46,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function assistedTransferBody(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
     return prepareAssistedTransferRole(context);
   }
 
@@ -103,7 +105,7 @@ export namespace AutoMovieMotionHumanGroup {
    * @param input The group: its count, bodies, roles and formation.
    * @param read Reads a guide's place; required by a formation on a guide.
    * @returns The group.
-   * @throws {AutoMovieMotionHumanRefusal} If the count, body pool, placement,
+   * @throws {Error} If the count, body pool, placement,
    *   distribution or role allocation cannot supply the requested members.
    */
   export function create(
@@ -142,7 +144,7 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param props The group, the member, the formation and its end.
    * @returns The station.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `member` without a place
+   * @throws {Error} `participant` on `member` without a place
    *   in the formation: give it one; `parameter` on `formation` when the group has
    *   none: pass one.
    */
@@ -164,7 +166,7 @@ export namespace AutoMovieMotionHumanGroup {
    * @param ensemble The group, from `create`.
    * @param props The two formations, the rule, the cue and the gait.
    * @returns The parts, in member order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` with another count:
+   * @throws {Error} `parameter` on `to` with another count:
    *   match it; `parameter` on `rule` two members cannot walk without crossing: use
    *   another rule.
    */
@@ -214,7 +216,7 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param props The group, exit, time and delay.
    * @returns The moves, in member order.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` on `ensemble` without
+   * @throws {Error} `participant` on `ensemble` without
    *   members: create it with one; `parameter` on `delay` below 0: give 0 or more.
    */
   export function queue(
@@ -235,7 +237,7 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param props The group, from, direction, time, speed and width.
    * @returns The members' parts, in member order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `speed` or `width`
+   * @throws {Error} `parameter` on `speed` or `width`
    *   outside their positive finite ranges.
    */
   export function wave(
@@ -256,7 +258,7 @@ export namespace AutoMovieMotionHumanGroup {
    *
    * @param props The group, window and synchrony.
    * @returns The members' claps, in member order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `sync` outside [0, 1],
+   * @throws {Error} `parameter` on `sync` outside [0, 1],
    *   `start` outside finite film seconds or `end` outside finite seconds after `start`.
    * @throws {Error} If the cue count exceeds array capacity.
    */

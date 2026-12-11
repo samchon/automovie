@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -21,7 +22,6 @@ import type { IAutoMovieMotionHumanPlacedAction } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPropReader } from "./IAutoMovieMotionHumanPropReader";
-import type { IAutoMovieMotionHumanRefusal } from "../errors/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWork } from "./IAutoMovieMotionHumanWork";
@@ -170,10 +170,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param window The film seconds the meeting holds over, which every role
    *   states alike (`IAutoMovieMotionMeeting.IWindow`); its natural instants
    *   when absent.
-   * @returns The meeting.
-   * @throws {Error} When no such performer exists, or the kind lacks a role.
-   * @throws {AutoMovieMotionHumanRefusal} When the window closes before the
-   *   contact can be made.
+   * @returns The meeting or the finding that prevents its contact.
    */
   meeting(
     kind: IAutoMovieMotionMeetingKind,
@@ -182,7 +179,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
       | IAutoMovieMotionHumanActionContext.IPartner
       | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     window?: IAutoMovieMotionMeeting.IWindow,
-  ): IAutoMovieMotionMeeting;
+  ): IAutoMovieMotionMeeting.IResult;
 
   /**
    * The agreed timing of the named phases of a mutual act this performer does
@@ -357,24 +354,11 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * Report a finding alongside prepared motion. Warnings admit the authored
    * motion. Errors retain a displayed attempt and fail the delivery check.
    */
-  notice?: (
-    finding: IAutoMovieMotionHumanRefusal.IProps,
-    witness?: IAutoMovieMotionHumanActionContext.INoticeWitness,
-    severity?: IAutoMovieMotionError["severity"],
-  ) => void;
+  notice?: (finding: IAutoMovieMotionError) => void;
 }
 
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
-  /** The displayed witness of a preparation finding. */
-  export interface INoticeWitness {
-    /** Its second on the film clock. */
-    filmTime: number;
-
-    /** Its displayed point in world metres. */
-    point: IAutoMovieVector3;
-  }
-
   /** One actor's stable prepared trajectory on the film clock. */
   export interface ITravelPeer {
     /** The other performer. */
@@ -401,12 +385,12 @@ export namespace IAutoMovieMotionHumanActionContext {
     /** Assign the next group its ordinal in preparation order. */
     next(): number;
 
-    /** Identify the group that raised a refusal without replacing its error. */
-    refuse?(group: string, error: unknown, stretches?: boolean): void;
   }
 
   /** Resolve an event of an earlier action or a cue track into film seconds. */
-  export type Instant = (event: AutoMovieMotionHumanScheduledInstant) => number;
+  export type Instant = (
+    event: AutoMovieMotionHumanScheduledInstant,
+  ) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
 
   /** The action an overlay is performed over. */
   export interface ICarrier {

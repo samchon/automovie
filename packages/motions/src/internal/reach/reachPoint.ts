@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -35,6 +34,7 @@ import { readHumanDefaultNumber as numeric } from "../reach-placement/readHumanD
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { straight } from "./straight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Point at a target: the arm raised so the index finger's line passes through
@@ -50,7 +50,7 @@ export function reachPoint<Instant extends string>(
       ? undefined
       : props.phases.time(props.times.relax);
   if (relax !== undefined && relax <= time)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { point: props.times.point, relax: props.times.relax },
@@ -83,7 +83,7 @@ export function reachPoint<Instant extends string>(
   const local: ReturnType<typeof prepareHumanFrameLocal> =
     prepareHumanFrameLocal(floor);
   if (local(target).z < local(shoulder).z)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,
@@ -111,7 +111,7 @@ export function reachPoint<Instant extends string>(
     side,
   )(wrist);
   if (bend === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,

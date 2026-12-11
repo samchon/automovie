@@ -15,7 +15,7 @@ import { BAR_POSES } from "../internal/exercise-bar/BAR_POSES";
 import type { IBarRepetition } from "../internal/exercise-bar/IBarRepetition";
 import type { IBarStance } from "../internal/exercise-bar/IBarStance";
 import { barStances } from "../internal/exercise-bar/barStances";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bar exercises over the hang planner ({@link AutoMovieMotionHumanBase.hang}):
@@ -77,7 +77,7 @@ export namespace AutoMovieMotionHumanBar {
    *
    * @param context The standing or hanging entry and the set.
    * @returns The prepared set on the hang planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` when it is
+   * @throws {Error} `parameter` on `count` when it is
    *   not a positive whole number, and `reach` as
    *   {@link AutoMovieMotionHumanBase.hang} when the bar is out of reach.
    * @mechanics delegated
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext<IPullUp>,
   ): IAutoMovieMotionHumanPrepared {
     const { bar, grip, stay }: IPullUp = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    const count: number = HumanMotionBound.integer(
       "count",
       context.params.count,
     );
@@ -120,14 +120,14 @@ export namespace AutoMovieMotionHumanBar {
    *
    * @param context The standing or hanging entry and the set.
    * @returns The prepared set on the hang planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link pullUp}.
+   * @throws {Error} As {@link pullUp}.
    * @mechanics delegated
    */
   export function hangingKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IOverhead>,
   ): IAutoMovieMotionHumanPrepared {
     const { bar, stay }: IOverhead = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    const count: number = HumanMotionBound.integer(
       "count",
       context.params.count,
     );
@@ -157,14 +157,14 @@ export namespace AutoMovieMotionHumanBar {
    *
    * @param context The standing or supported entry and the set.
    * @returns The prepared set on the hang planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link pullUp}.
+   * @throws {Error} As {@link pullUp}.
    * @mechanics delegated
    */
   export function dip(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): IAutoMovieMotionHumanPrepared {
     const { left, right, stay }: IParallel = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    const count: number = HumanMotionBound.integer(
       "count",
       context.params.count,
     );
@@ -197,14 +197,14 @@ export namespace AutoMovieMotionHumanBar {
    *
    * @param context The standing or supported entry and the set.
    * @returns The prepared set on the hang planner's clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link pullUp}.
+   * @throws {Error} As {@link pullUp}.
    * @mechanics delegated
    */
   export function supportedKneeRaise(
     context: IAutoMovieMotionHumanActionContext<IParallel>,
   ): IAutoMovieMotionHumanPrepared {
     const { left, right, stay }: IParallel = context.params;
-    const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    const count: number = HumanMotionBound.integer(
       "count",
       context.params.count,
     );

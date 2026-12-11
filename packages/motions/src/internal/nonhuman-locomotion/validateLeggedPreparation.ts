@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import type { ILeggedRefusal } from "./ILeggedRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a legged law's result to its public data and motion diagnostics. */
 export function validateLeggedPreparation<Prepared extends { success: true }, Data>(
@@ -20,9 +20,9 @@ export function validateLeggedPreparation<Prepared extends { success: true }, Da
     axis,
   };
   const errors = findings === undefined || findings.length === 0
-    ? [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...setting, value, reason, fix, feasible }))]
+    ? [toHumanMotionError(createHumanMotionAbort({ ...setting, value, reason, fix, feasible }))]
     : findings.map((error): IAutoMovieMotionError => {
-        const motion = toHumanMotionError(new AutoMovieMotionHumanRefusal({
+        const motion = toHumanMotionError(createHumanMotionAbort({
           ...setting,
           value: error.value,
           reason: error.reason,

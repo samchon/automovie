@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pressing } from "./pressing";
 import { surfaceOf } from "./surfaceOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Presses several fingertips of one hand down at once, each on its own key or
@@ -21,7 +21,7 @@ export function handChord<Instant extends string>(
   props: IAutoMovieMotionHumanHand.IChord<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   if (props.keys.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "keys",
       value: 0,
@@ -35,7 +35,7 @@ export function handChord<Instant extends string>(
   const used = new Map<AutoMovieHumanDigit, number>();
   for (const [index, { digit, surface }] of digits.entries()) {
     if (used.has(digit))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `keys[${index}].digit`,
           value: surface,
@@ -45,7 +45,7 @@ export function handChord<Instant extends string>(
     if (!AutoMovieEngineKinematics.humanoidDigitBones(digit).every(
       (bone: AutoMovieHumanoidBone): boolean => context.body.topology.reachableBones.includes(bone),
     ))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter", axis: `keys[${index}].digit`, value: surface,
         reason: `the rig does not have a complete ${digit}`,
         fix: "use a digit the rig has",

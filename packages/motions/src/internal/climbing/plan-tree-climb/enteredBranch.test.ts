@@ -8,9 +8,9 @@ import type {
 
 import { enteredBranch } from "./enteredBranch";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function on(subject: string, site: { affordance: string } | { point: string }): IAutoMovieMotionHumanContactWindow.ISupport {
   return { kind: "prop", subject, ...site };
@@ -45,5 +45,5 @@ test("refuses feet that are not both on one branch of this tree", async () => {
     plants(on("elm", { affordance: "branch0" }), on("elm", { affordance: "branch0" })),
     lone,
   ])
-    assert.throws(() => depart(body, supports), AutoMovieMotionHumanRefusal);
+    assert.throws(() => depart(body, supports), isHumanMotionAbort);
 });

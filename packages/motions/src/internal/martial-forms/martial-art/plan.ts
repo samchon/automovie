@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { oppositeHumanSide } from "../../body-kinematics/oppositeHumanSide";
 import { prepareHumanFrame } from "../../floor-support/crawl/prepareHumanFrame";
@@ -48,6 +47,7 @@ import { MartialArtStancePhrase } from "../MartialArtStancePhrase";
 import { prepareMartialArtShoulderFrame } from "../prepareMartialArtShoulderFrame";
 import { readMartialArtQuantity } from "../readMartialArtQuantity";
 import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a martial-art form's support and trunk, and the places its arms reach
@@ -66,12 +66,12 @@ export function plan(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "count",
     p.count ?? 4,
   );
   const hold: number = p.hold ?? 1;
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   if (
     p.kind === "karateStanceTransfer" ||
     p.kind === "taiChiTransfer" ||

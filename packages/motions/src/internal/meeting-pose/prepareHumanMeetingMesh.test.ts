@@ -7,8 +7,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMeetingMesh } from "./prepareHumanMeetingMesh";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanMeetingMesh", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -114,7 +114,7 @@ describe("prepareHumanMeetingMesh", async () => {
           contacts: [],
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "roles",
+        isHumanMotionAbort(err) && err.axis === "roles",
     );
     assert.throws(
       () =>
@@ -133,7 +133,7 @@ describe("prepareHumanMeetingMesh", async () => {
           contacts: [],
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "roles[1]",
+        isHumanMotionAbort(err) && err.axis === "roles[1]",
     );
     assert.throws(
       () =>
@@ -157,7 +157,7 @@ describe("prepareHumanMeetingMesh", async () => {
           ],
         }),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "contacts[0]",
+        isHumanMotionAbort(err) && err.axis === "contacts[0]",
     );
   });
 });

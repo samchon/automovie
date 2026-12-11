@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanSeated } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ratio as seatedRatio } from "../seated-2/ratio";
 import type { IPopliteal as ISeatedPopliteal } from "./IPopliteal";
 import { RATIO as SEATED_RATIO } from "./RATIO";
 import { popliteal as seatedPopliteal } from "./popliteal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a seat too low to sit on from standing, naming the least height. A
@@ -28,7 +28,7 @@ export function check(
     ? under
     : under + SEATED_RATIO[0] * seatedPopliteal(body);
   if (working ? seat.at.y <= least : seat.at.y < least)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "seat",
       value: seat.at.y,

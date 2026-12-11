@@ -7,8 +7,8 @@ import { actingPerformanceState } from "../test/motions/actingPerformanceState";
 import { drivenDoorState } from "../test/motions/drivenDoorState";
 import { preparedCurve } from "../test/motions/preparedCurve";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanObjectSettlement } from "./prepareHumanObjectSettlement";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanObjectSettlement", () => {
   test("installs settled travel across sequential writers and refuses overlapping drives or out-of-range articulation", async () => {
@@ -73,7 +73,7 @@ describe("prepareHumanObjectSettlement", () => {
     assert.throws(
       () => prepareHumanObjectSettlement({ ...overlapping, diagnostics: undefined }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "cut" &&
         err.axis === "drives",
     );
@@ -95,7 +95,7 @@ describe("prepareHumanObjectSettlement", () => {
     assert.throws(
       () => prepareHumanObjectSettlement({ ...outOfRange, diagnostics: undefined }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "drives",
     );

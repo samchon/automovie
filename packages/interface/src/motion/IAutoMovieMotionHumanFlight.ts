@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResolveContactEvents";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -707,7 +708,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureRotate`'s result. */
-  export type IRotateMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightRotated>;
+  export type IRotateMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightRotated, IAutoMovieMotionError, null>;
 
   /**
    * A somersaulting and twisting flight (`AutoMovieMotionHumanFlight.rotate`).
@@ -761,7 +762,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureFall`'s result. */
-  export type IFallMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightFallen>;
+  export type IFallMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightFallen, IAutoMovieMotionError, null>;
 
   /** The measured path and its placement on the prepared exit clock. */
   export interface IPreparedFall {
@@ -863,7 +864,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureLeap`'s result. */
-  export type ILeapMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightLeapt>;
+  export type ILeapMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightLeapt, IAutoMovieMotionError, null>;
 
   /**
    * A leap from a moving support (`AutoMovieMotionHumanFlight.leap`).
@@ -902,7 +903,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureTether`'s result. */
-  export type ITetherMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightTethered>;
+  export type ITetherMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionError, null>;
 
   /**
    * A fall on an elastic cord (`AutoMovieMotionHumanFlight.tether`).

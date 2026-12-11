@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refuse a trouser passage the staged foot, waistband or cuff cannot admit. */
 export function refuse(
@@ -7,7 +7,7 @@ export function refuse(
   value: unknown,
   reason: string,
 ): never {
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind,
     axis,
     value,

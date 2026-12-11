@@ -1,12 +1,12 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IWardrobeFootMaterialWitness } from "../IWardrobeFootMaterialWitness";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Report the actual material obstruction of a candidate shoe path. */
 export function materialRefusal(
   witness: IWardrobeFootMaterialWitness,
   time: number,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "reach",
     axis: "material",
     value: 1_000 * witness.excess,

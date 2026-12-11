@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareKeptHeldUse } from "./prepareKeptHeldUse";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function unexpectedRead(): never {
   throw new Error("Admission must precede reading the body and tool");
@@ -29,7 +29,7 @@ test("refuses a second handle without a primary grasp", (): void => {
   assert.throws(
     () => prepareKeptHeldUse(UNREAD, "right", { other: "support" }, null),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "other" &&
       error.value === "support",
@@ -47,7 +47,7 @@ test("requires a working point on the held tool and a body region", (): void => 
         null,
       ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.axis === "grasp" &&
       error.value === grasp,
   );

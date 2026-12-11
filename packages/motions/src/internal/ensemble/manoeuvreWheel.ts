@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWalk as IHumanManoeuvreWalk } from "../locomotion/human-manoeuvre/IWalk";
 import { ACCELERATION as HUMAN_FORMATION_ACCELERATION } from "./human-formation/ACCELERATION";
 import type { IPrepared as IHumanFormationPrepared } from "./human-formation/IPrepared";
@@ -17,6 +16,7 @@ import { LENGTHENED as MANOEUVRE_WHEEL_LENGTHENED } from "./manoeuvre-wheel/LENG
 import { prepareWheelTurn } from "./prepareWheelTurn";
 import { wheelArc } from "./wheelArc";
 import { wheelPivotOf } from "./wheelPivotOf";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A wheel on a fixed pivot: the formation turned rigidly about its pivot flank,
@@ -48,7 +48,7 @@ import { wheelPivotOf } from "./wheelPivotOf";
  * @param column `from`, prepared (`HumanFormation.prepare`).
  * @param line `to`, prepared.
  * @returns Each member's way and station; no stations when nothing turns.
- * @throws {AutoMovieMotionHumanRefusal} When `to` is not `from` turned about the pivot, naming
+ * @throws {Error} When `to` is not `from` turned about the pivot, naming
  * the member whose slot lies elsewhere and how far.
  */
 export function manoeuvreWheel(
@@ -78,7 +78,7 @@ export function manoeuvreWheel(
     const at: IAutoMovieVector3 = turned(walk.start);
     const off: number = Math.hypot(at.x - walk.end.at.x, at.z - walk.end.at.z);
     if (off > MANOEUVRE_WHEEL_FIT)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         performer: walk.member.subject,
         axis: `${ensemble.input.id}.manoeuvre`,

@@ -17,12 +17,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { footPivot } from "./footPivot";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 interface IFootFrame {
   point: IAutoMovieVector3;
@@ -116,7 +116,7 @@ void describe("footPivot", () => {
     assert.throws(
       () => footPivot(context, pivot("left", twist.maximum + 1e-6)),
       (error: unknown) => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.deepEqual([error.kind, error.axis], ["parameter", "yaw"]);
         assert.ok(error.feasible?.kind === "range");
         assert.deepEqual([error.feasible.minimum, error.feasible.maximum], [twist.minimum, twist.maximum]);
@@ -164,7 +164,7 @@ void describe("footPivot", () => {
       assert.throws(
         () => footPivot(context, props),
         (error: unknown) => {
-          assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+          assert.ok(isHumanMotionAbort(error));
           assert.deepEqual([error.kind, error.axis], ["parameter", "heel"]);
           return true;
         },

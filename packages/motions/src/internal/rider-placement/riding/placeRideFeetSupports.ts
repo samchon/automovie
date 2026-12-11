@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
@@ -18,6 +17,7 @@ import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
 import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
 import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Distinguish acquired supports from an existing plant or pedal.
@@ -40,7 +40,7 @@ export function placeRideFeetSupports(
     const rest: IAutoMovieMotionHumanProp.IPointsEntry | undefined =
       support.prop.points[id];
     if (rest === undefined || goal === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "feet",
         value: id,
@@ -86,7 +86,7 @@ export function placeRideFeetSupports(
       began,
     );
     if (gap > HUMAN_FOOT_BEARING)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "feet",
         value: gap,

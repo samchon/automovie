@@ -12,10 +12,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../../reference-frames/SIDES";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import { standingExerciseFeet } from "./standingExerciseFeet";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Lay the alternating single-foot hop over the keyed support command. */
 export function prepareASkip(
@@ -25,7 +25,7 @@ export function prepareASkip(
   AutoMovieMotionHumanEntry.planted(context);
   for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "arms" });
   const { count, lead, timing, dip, knee, arms } = context.params;
-  const { integer, above } = AutoMovieMotionHumanRefusal.Bound;
+  const { integer, above } = HumanMotionBound;
   const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
   above("dip", dip, 0, "deg");
   for (const [name, seconds] of Object.entries(timing)) above(`timing.${name}`, seconds, 0, "s");

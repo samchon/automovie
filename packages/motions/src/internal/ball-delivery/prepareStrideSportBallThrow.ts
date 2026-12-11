@@ -18,9 +18,10 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { IStrideSportBallThrow } from "./IStrideSportBallThrow";
 import type { Instant } from "./prepare-stride-sport-ball-throw/Instant";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Compose the stride, arm delivery and spherical release on one clock. */
 export function prepareStrideSportBallThrow(
@@ -28,7 +29,7 @@ export function prepareStrideSportBallThrow(
 ): IAutoMovieMotionHumanPrepared {
   const { side, ball, stride, target, speed } = context.params;
   if (context.carrier !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
@@ -41,14 +42,14 @@ export function prepareStrideSportBallThrow(
     prop,
   );
   if (sphere === undefined || AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: ball,
       reason: "the delivery needs one rigid portable sphere held in the throwing hand alone",
       fix: `enter holding a spherical sports ball solely in the ${side} hand`,
     });
-  AutoMovieMotionHumanRefusal.Bound.above("speed", speed, 0, "m/s");
+  HumanMotionBound.above("speed", speed, 0, "m/s");
 
   // Crotin et al. distinguish stride-foot contact, double support and
   // release (PMID 25804970). The seconds are for a short staged throw.

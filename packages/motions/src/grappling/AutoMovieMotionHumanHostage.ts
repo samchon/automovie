@@ -33,7 +33,7 @@ export namespace AutoMovieMotionHumanHostage {
    *
    * @param context The occurrence, with the partner, weapon and kind bound.
    * @returns The prepared disarm.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanGrip.on` for a wrist, forearm or slide out of reach,
    *   and of `AutoMovieMotionHumanCustody.seize`: `participant` (axis `from`)
    *   when the partner does not hold the weapon. `parameter` (axis
@@ -59,7 +59,7 @@ export namespace AutoMovieMotionHumanHostage {
    * @param context The occurrence, with the defender, its disarm and the
    *   weapon bound.
    * @returns The prepared yield.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanMeeting.wait`: `participant` (axis `partner`) when
    *   `of` is not a disarm; and of `AutoMovieMotionHumanCustody.cede`:
    *   `affordance` (axis `prop`) when no hand holds the weapon. `parameter`
@@ -86,7 +86,7 @@ export namespace AutoMovieMotionHumanHostage {
    * @param context The occurrence, with the hostage, arm, weapon and walk
    *   bound.
    * @returns The prepared hold.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanMeeting.link` and `AutoMovieMotionHumanReach.arm`
    *   for a hostage out of reach: stand nearer. Each refusal of
    *   `AutoMovieMotionHumanStep.locomote`: `parameter` (axis `to`) when the
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanHostage {
    *
    * @param context The occurrence, with the holder and its hold bound.
    * @returns The prepared hostage.
-   * @throws {AutoMovieMotionHumanRefusal} Each refusal of
+   * @throws {Error} Each refusal of
    *   `AutoMovieMotionHumanMeeting.wait`: `participant` (axis `partner`) when
    *   `of` is not a hold; and of `AutoMovieMotionHumanStep.follow`. `parameter`
    *   (axis `phases[0].length`) when this starts after the hold closes.

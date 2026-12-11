@@ -93,7 +93,7 @@ export namespace AutoMovieMotionHumanPhases {
    *   tempo time the moving phases.
    * @param spec The phases.
    * @returns The phases on one clock.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a negative length
+   * @throws {Error} `parameter`: on a negative length
    *   (axis `spec.<phase>`), a scaled `duration` below zero or `reference` at
    *   or below zero (axis `spec.<phase>.<field>`), when every length is 0
    *   (axis `spec`), on a name that repeats an instant (axis
@@ -130,7 +130,7 @@ export namespace AutoMovieMotionHumanPhases {
    * @param props The phases in order.
    * @returns The phases, whose instants are the given names, `start`, `end`
    *   and the added names.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a repeated or
+   * @throws {Error} `parameter`: on a repeated or
    *   reserved name (axis `phases[i].name`), a negative length (axis
    *   `phases[i].length`), a scaled `duration` below zero or `reference` at
    *   or below zero (axis `phases[i].length.<field>`), phases of no length
@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanPhases {
    *
    * @param props The span's two ends and the profile.
    * @returns The reader of a value: its progress, in [0, 1].
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
+   * @throws {Error} `parameter` (axis `to`) when the
    *   span's ends are equal: give the span two different ends.
    */
   export function prepareProgress(
@@ -258,7 +258,7 @@ export namespace AutoMovieMotionHumanPhases {
    * @param context The action's film offset and cue-track reader.
    * @param props The source, meter, accents and count.
    * @returns Beat, bar and accent times in action seconds, and consecutive spans.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive tempo,
+   * @throws {Error} `parameter` for a nonpositive tempo,
    *   an invalid count, meter or accent, or a nonpositive beat interval.
    *   A cue source refuses with `participant` for a missing track or no
    *   matching cues from the start, and `parameter` for too few matches.

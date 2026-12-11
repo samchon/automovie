@@ -7,8 +7,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A body 1.75 m tall, its hips 3 m up, its leg 0.375 + 0.5 = 0.875 m long. */
 let context: IAutoMovieMotionHumanActionContext;
@@ -34,7 +34,7 @@ function scaled(
 /** Whether a call refuses the given axis. */
 function refuses(axis: string, value: number): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === axis &&
     error.value === value;
@@ -63,7 +63,7 @@ test("refuses a reference of no positive length, before the duration", () => {
     (): unknown => readScaledPhaseLength(context, "spec.a", scaled("hipHeight", 1, 0)),
     (error: unknown): boolean =>
       refuses("spec.a.reference", 0)(error) &&
-      (error as AutoMovieMotionHumanRefusal).feasible?.kind === "range",
+      (error as HumanMotionAbort).feasible?.kind === "range",
   );
   assert.throws(
     (): unknown => readScaledPhaseLength(context, "spec.a", scaled("hipHeight", -1, -0.5)),

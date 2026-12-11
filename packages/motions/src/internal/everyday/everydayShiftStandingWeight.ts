@@ -10,8 +10,8 @@ import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SHIFT_TRANSFER } from "./SHIFT_TRANSFER";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Shift the weight sideways with both feet planted: the hips travel `by`
@@ -22,12 +22,12 @@ export function everydayShiftStandingWeight(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
 ): IAutoMovieMotionHumanPrepared {
   const { by, duration, hold = 0, returnDuration: returnSeconds } = context.params;
-  AutoMovieMotionHumanRefusal.Bound.above("by", Math.abs(by), 0, "m");
+  HumanMotionBound.above("by", Math.abs(by), 0, "m");
   if (duration !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
-  AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
+    HumanMotionBound.above("duration", duration, 0, "s");
+  HumanMotionBound.least("hold", hold, 0, "s");
   if (returnSeconds !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.above(
+    HumanMotionBound.above(
       "returnSeconds",
       returnSeconds,
       0,

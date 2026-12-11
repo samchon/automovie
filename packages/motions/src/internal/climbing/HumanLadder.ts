@@ -12,10 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { OfContext } from "./human-ladder/OfContext";
 import { RUNG } from "./human-ladder/RUNG";
 import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The ladder a prop declares, where it stands at the action's start.
@@ -31,7 +32,7 @@ export function HumanLadder(
 ): IAutoMovieMotionHumanLadder.ILadder {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   if (read.prop.fixed !== true)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ladder",
       value: subject,
@@ -47,7 +48,7 @@ export function HumanLadder(
         Number(a.id.slice(4)) - Number(b.id.slice(4)),
     );
   if (rungs.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ladder",
       value: subject,
@@ -72,10 +73,10 @@ export function HumanLadder(
     first,
   );
   const spacing: number = AutoMovieEngineVector3.length(rise);
-  AutoMovieMotionHumanRefusal.Bound.within("spacing", spacing, 0.25, 0.36, "m");
+  HumanMotionBound.within("spacing", spacing, 0.25, 0.36, "m");
   const lean: number =
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "lean",
     lean,
     0,
@@ -132,7 +133,7 @@ export function HumanLadder(
         radius <= 0 ||
         width <= 0
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "ladder",
           value: rung.id,
@@ -158,14 +159,14 @@ export function HumanLadder(
       material[index - 1]!.center,
     );
     const gap: number = AutoMovieEngineVector3.length(step);
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       `${material[index]!.id}.spacing`,
       gap,
       0.25,
       0.36,
       "m",
     );
-    AutoMovieMotionHumanRefusal.Bound.within(
+    HumanMotionBound.within(
       `${material[index]!.id}.lean`,
       (Math.atan2(Math.hypot(step.x, step.z), step.y) * 180) / Math.PI,
       0,

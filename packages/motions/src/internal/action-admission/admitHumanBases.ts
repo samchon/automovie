@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse two parts that end the motion on different bases.
@@ -13,7 +13,7 @@ export function admitHumanBases(parts: readonly IAutoMovieMotionHumanPreparedPar
     if (part.ends === undefined) continue;
     const ended: string = JSON.stringify(part.ends);
     if (base !== undefined && ended !== base)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `parts[${i}].ends`,
         value: part.ends,

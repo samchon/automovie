@@ -6,10 +6,10 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovi
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { duckPrepareBowed } from "./duckPrepareBowed";
 import { duckPrepareDepth } from "./duckPrepareDepth";
 import { prepareClearance } from "./prepareClearance";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const lintel = (height: number): IAutoMovieRigidTransform => ({
   position: { x: 0, y: height, z: 0 },
@@ -49,7 +49,7 @@ describe("duckPrepareDepth", async () => {
   });
 
   test("refuses an edge below the deepest duck and admits it raised to the feasible height", () => {
-    const refused = captureRefusal(AutoMovieMotionHumanRefusal, () => depth(lintel(0.3)));
+    const refused = captureRefusal(isHumanMotionAbort, () => depth(lintel(0.3)));
     assert.equal(refused?.kind, "reach");
     assert.equal(refused?.axis, "edge");
     assert.equal(refused?.value, 0.3);
@@ -57,6 +57,6 @@ describe("duckPrepareDepth", async () => {
     assert.ok(feasible?.kind === "range" && feasible.minimum !== null);
     const lowest: number = feasible.minimum;
     assert.ok(lowest > 0.3);
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => depth(lintel(lowest + 1e-9))), null);
+    assert.equal(captureRefusal(isHumanMotionAbort, () => depth(lintel(lowest + 1e-9))), null);
   });
 });

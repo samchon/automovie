@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
@@ -19,6 +18,7 @@ import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { readHumanReachPhaseInstant } from "./readHumanReachPhaseInstant";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lays out one reach to a contact and back on one clock: an optional wait,
@@ -37,7 +37,7 @@ import { readScaledPhaseLength } from "./readScaledPhaseLength";
  *   tempo time the moving phases.
  * @param spec The phases.
  * @returns The phases on one clock.
- * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a negative length
+ * @throws {Error} `parameter`: on a negative length
  *   (axis `spec.<phase>`), a scaled `duration` below zero or `reference` at
  *   or below zero (axis `spec.<phase>.<field>`), when every length is 0
  *   (axis `spec`), on a name that repeats an instant (axis
@@ -88,7 +88,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
     (durations: readonly number[]): IAutoMovieMotionClock => {
       const [approach, release] = durations as readonly [number, number];
       if (wait + approach + hold + release === 0)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "spec",
           value: spec,

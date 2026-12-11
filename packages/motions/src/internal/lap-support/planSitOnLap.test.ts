@@ -7,9 +7,9 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { planSitOnLap } from "./planSitOnLap";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("planSitOnLap", () => {
   function hostPlan(body: IAutoMovieMotionHumanBody, duration: number) {
@@ -64,7 +64,7 @@ describe("planSitOnLap", () => {
     assert.throws(
       () => planSitOnLap(selfContext),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "partner",
+        isHumanMotionAbort(err) && err.axis === "partner",
     );
   });
 });

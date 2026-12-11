@@ -2,15 +2,19 @@ import type {
   IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionView,
-  IAutoMoviePlanVideoEncodingResult,
+  IAutoMovieInspectionViewError,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
-import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { readInspectionView } from "../inspection-identity/readInspectionView";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
+import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /**
  * Stream a review view using an independent source and presentation clock.
@@ -22,27 +26,46 @@ import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";
  */
 export async function renderPreview(
   props: IAutoMovieRenderPreviewProps,
-): Promise<IAutoMovieDrawnVideoResult> {
+): Promise<IAutoMovieResult<IAutoMovieDrawnVideoResult, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
   const { from, to, fps, slowMotion, width, height }: IAutoMovieRenderPreviewProps =
     props;
   if (from < 0 || to <= from || to > props.session.subject.durationSeconds)
-    throw new RangeError("The preview interval must lie within the subject's duration");
+    return refuseVideoEncoding(
+      "preview-range", "$input", { from, to },
+      "An increasing interval within the subject's duration.",
+      "The preview interval must lie within the subject's duration",
+      "Choose a source interval within the subject's duration.",
+    );
   if (fps <= 0 || slowMotion <= 0 || slowMotion > 1)
-    throw new RangeError("A preview requires a positive frame rate and speed in (0, 1]");
+    return refuseVideoEncoding(
+      "frame-rate", "$input", { fps, slowMotion },
+      "A positive frame rate and a playback speed above zero and at most one.",
+      "A preview requires a positive frame rate and speed in (0, 1]",
+      "Adjust the frame rate or playback speed.",
+    );
 
   const last: number = Math.ceil((to - from) * fps) - 1;
   const count: number = from + last / fps < to ? last + 1 : last;
   if (count < 1 || count > MAXIMUM_FRAMES)
-    throw new RangeError(`A preview requires between 1 and ${MAXIMUM_FRAMES} frames`);
+    return refuseVideoEncoding(
+      "clock", "$input", { from, to, fps, frameCount: count },
+      `A preview containing 1 to ${MAXIMUM_FRAMES} frames.`,
+      `A preview requires between 1 and ${MAXIMUM_FRAMES} frames`,
+      "Adjust the interval or frame rate.",
+    );
   const playback: number = fps * slowMotion;
-  const plan: IAutoMoviePlanVideoEncodingResult = planVideoRawPipeEncoding({
+  const planned = planVideoRawPipeEncoding({
     spec: { ...props.spec, frameFormat: { fps: playback, width, height } },
     durationSeconds: count / playback,
     frameDir: "",
     outputPath: props.outputPath,
     audio: null,
   });
-  const view: IAutoMovieInspectionView = parseInspectionView(props.view);
+  if (!planned.success) return planned;
+  const plan: IAutoMovieVideoEncodingPlan = planned.value;
+  const reading = readInspectionView(props.view);
+  if (!reading.success) return reading;
+  const view: IAutoMovieInspectionView = reading.value;
   const times: number[] = Array.from(
     { length: plan.frameCount },
     (_: unknown, index: number): number => from + index / fps,
@@ -104,5 +127,5 @@ export async function renderPreview(
     }
     throw error;
   }
-  return { frames, args: plan.args, frameRate: plan.frameRate };
+  return { success: true, value: { frames, args: plan.args, frameRate: plan.frameRate } };
 }

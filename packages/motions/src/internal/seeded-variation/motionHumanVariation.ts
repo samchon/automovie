@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The source of an action's variation.
@@ -19,11 +19,11 @@ export function motionHumanVariation(
   manner: Pick<IAutoMovieMotionManner, "variation" | "consistency"> | undefined,
 ): IAutoMovieMotionHumanVariation.ISource | undefined {
   const variation: number = manner?.variation ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within("manner.variation", variation, 0, 1);
+  HumanMotionBound.within("manner.variation", variation, 0, 1);
   if (variation === 0) return undefined;
   const consistency: number | undefined = manner?.consistency;
   if (consistency !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.within("manner.consistency", consistency, 0, 1);
+    HumanMotionBound.within("manner.consistency", consistency, 0, 1);
   return {
     skill:
       consistency === undefined

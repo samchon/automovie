@@ -20,9 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
-import {
   prepareHumanArmObstacles,
   preparePosedHumanArmClearance,
 } from "../../arm-clearance/HumanArmClearance";
@@ -50,6 +47,7 @@ import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
 } from "./IPreparedHumanArmSwingClearance";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const NEAR_FOREARM_MARGIN: number = 1e-6;
 
@@ -212,7 +210,7 @@ export function prepareHumanArmSwingClearance(
           : short(0);
       const capped: boolean = needsRoom && (span === 0 || short(span));
       if (at !== undefined && capped)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "clearance.armSwing",
           value: cap,

@@ -2,8 +2,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The named affordance of a prop, or a refusal naming the ones it has.
@@ -17,7 +17,7 @@ export function find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
   );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis,
       value: id,

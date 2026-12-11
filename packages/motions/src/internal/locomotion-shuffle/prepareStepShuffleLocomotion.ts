@@ -13,15 +13,15 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
-import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
 import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
 import { refuse } from "./prepare-step-shuffle-locomotion/refuse";
 import { prepareHumanShuffle } from "./prepareHumanShuffle";
+import { createHumanMotionAborts, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a defensive slide as consecutive non-crossing stance steps. The
@@ -35,7 +35,7 @@ export function prepareStepShuffleLocomotion(
   admitStepGround(context);
   const yaw: number = context.entry.posture.yaw;
   const facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
-  const refusals: AutoMovieMotionHumanRefusal[] = [];
+  const refusals: HumanMotionAbort[] = [];
   if (facing !== undefined && facing !== "path" &&
     (facing.type !== "yaw" || AutoMovieEngineMath.wrapDegrees(facing.yaw - yaw) !== 0))
     refusals.push(refuse("facing", facing, "keep the entry facing in a lateral shuffle"));
@@ -59,7 +59,7 @@ export function prepareStepShuffleLocomotion(
   if (props.path?.length !== 1)
     refusals.push(refuse("path", props.path, "give one lateral destination from the entry feet's midpoint"));
   if (refusals.length !== 0)
-    throw new HumanMotionRefusals(refusals.map((refusal) => ({ refusal })));
+    throw createHumanMotionAborts(refusals.map((refusal) => ({ refusal })));
   const { left, right } = context.entry.feet;
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(
     0.5,
@@ -80,7 +80,7 @@ export function prepareStepShuffleLocomotion(
   if (props.lead !== undefined && props.lead !== first)
     throw refuse("lead", props.lead, "lead with the foot nearer the lateral destination");
   const width: number = Math.abs(along);
-  AutoMovieMotionHumanRefusal.Bound.above("stance", width, 0, "m");
+  HumanMotionBound.above("stance", width, 0, "m");
   const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
     context,
     {
@@ -99,7 +99,7 @@ export function prepareStepShuffleLocomotion(
       key: "step.clearance",
     },
   );
-  const stride: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const stride: number = HumanMotionBound.within(
     "stride",
     props.stride ?? 1,
     0.6,
@@ -113,7 +113,7 @@ export function prepareStepShuffleLocomotion(
   );
   const requested: IAutoMovieMotionHumanStep.IMeasureLocomote["speed"] = props.speed;
   const speed: number = typeof requested === "number"
-    ? AutoMovieMotionHumanRefusal.Bound.above("speed", requested, 0, "m/s")
+    ? HumanMotionBound.above("speed", requested, 0, "m/s")
     : longest / timing.value * Math.sqrt(WALK_FROUDE[requested ?? "normal"] / WALK_FROUDE.normal);
   const period: number = distance / count / speed;
   const end: number = count * period;
@@ -144,7 +144,7 @@ export function prepareStepShuffleLocomotion(
     place<Instant extends string>(window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>): IAutoMovieMotionHumanPreparedPart {
       const start: number = window.phases.time(window.start);
       const arrival: number = start + end;
-      AutoMovieMotionHumanRefusal.Bound.least("end", window.phases.time(window.end), arrival, "s");
+      HumanMotionBound.least("end", window.phases.time(window.end), arrival, "s");
       const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
       const moved: IAutoMovieMotionHumanPreparedPart = retimeHumanPart(local, {
         offset: start, scale: 1, sourceEnd: localPhases.end, targetEnd: window.phases.end,

@@ -24,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
@@ -62,6 +61,7 @@ import { prepareReadFootBones } from "./wardrobe-foot-passage/prepareReadFootBon
 import { prepareWardrobeFootLegFeasible } from "./wardrobe-foot-passage/prepareWardrobeFootLegFeasible";
 import { without } from "./wardrobe-foot-passage/without";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -680,7 +680,7 @@ export function wardrobeFootPassage(
         ? common.nearest.value
         : Math.max(separate.seated.nearest.value, separate.beside.nearest.value);
     if (closest > reach)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "prop",
         value: 1000 * (closest - reach),
@@ -833,8 +833,8 @@ export function wardrobeFootPassage(
     };
   }
 
-  function legRefusal(): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function legRefusal(): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "prop",
       value: undefined,

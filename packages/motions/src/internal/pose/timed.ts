@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IKeyed } from "./IKeyed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The keys' seconds, refused when there are fewer than two or an instant does
@@ -12,7 +12,7 @@ export function timed<Instant extends string>(
   keys: readonly IKeyed<Instant>[],
 ): number[] {
   if (keys.length < 2)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "keys",
       value: keys.length,
@@ -25,7 +25,7 @@ export function timed<Instant extends string>(
   );
   times.forEach((time: number, i: number): void => {
     if (i > 0 && time <= times[i - 1]!)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `keys[${i}].time`,
         value: keys[i]!.time,

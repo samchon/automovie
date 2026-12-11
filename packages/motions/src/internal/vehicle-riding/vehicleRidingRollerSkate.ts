@@ -9,7 +9,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Push left, push right, then coast or brake on two worn roller skates.
@@ -22,7 +22,7 @@ export function vehicleRidingRollerSkate(
     phases: [
       {
         name: "leftPush",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "leftPush",
           leftPush,
           0,
@@ -32,7 +32,7 @@ export function vehicleRidingRollerSkate(
       },
       {
         name: "rightPush",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "rightPush",
           rightPush,
           0,
@@ -42,7 +42,7 @@ export function vehicleRidingRollerSkate(
       },
       {
         name: "coast",
-        length: AutoMovieMotionHumanRefusal.Bound.above("coast", coast, 0, "s"),
+        length: HumanMotionBound.above("coast", coast, 0, "s"),
         fixed: true,
       },
     ],

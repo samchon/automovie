@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   AutoMovieVector3Tuple,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidRailSolve,
@@ -9,6 +11,7 @@ import type {
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import type { ISolidRailSolveAtlasLowerTrial } from "./ISolidRailSolveAtlasLowerTrial";
 import type { ISolidRailSolveAtlasResidualTrial } from "./ISolidRailSolveAtlasResidualTrial";
@@ -29,9 +32,15 @@ export function solidRailSolveAtlas(
 ): IAutoMovieSolidRailSolveAtlasSection | null {
   const visited: number[] = [face];
   /** Record a failure in the report, then return null. */
-  function fail(reason: string, numbers: Record<string, number> = {}): null {
+  function fail(
+    reason: string,
+    numbers: Record<string, number> = {},
+    errors?: readonly IAutoMovieGeometryError[],
+  ): null {
     if (report !== undefined) {
       report.reason = reason;
+      if (errors === undefined) delete report.errors;
+      else report.errors = errors;
       report.numbers = {
         ...numbers,
         ...Object.fromEntries(
@@ -86,8 +95,8 @@ export function solidRailSolveAtlas(
   function onward(
     foot: NonNullable<IAutoMovieSolidTraceTrialTrial | null>,
     bound: number,
-  ): IAutoMovieSolidTraceTrialTrial | null {
-    if (residual(foot) < bound) return foot;
+  ): IAutoMovieResult<IAutoMovieSolidTraceTrialTrial | null, IAutoMovieGeometryError, null> {
+    if (residual(foot) < bound) return { success: true, value: foot };
     const j: IAutoMovieSolidSurface.IJet = foot.jet;
     const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, from);
     const dx: [number, number] | null = AutoMovieEngineSolidVector.solve2(
@@ -100,20 +109,22 @@ export function solidRailSolveAtlas(
         -(AutoMovieEngineSolidVector.dot(r, r) - width * width),
       ],
     );
-    if (dx === null) return null;
+    if (dx === null) return { success: true, value: null };
     const surface: IAutoMovieSolidSurface = host.faces[foot.face]!;
-    const held: boolean = host.kept(foot.face, foot.u, foot.v);
+    const held = host.kept(foot.face, foot.u, foot.v);
+    if (!held.success) return held;
     let k: number = 1;
     for (let trial: number = 0; trial < 20; trial++, k /= 2) {
       const [u1, v1]: [number, number] = [
         foot.u + k * dx[0],
         foot.v + k * dx[1],
       ];
-      if (
-        !solidDomainContains(surface, u1) ||
-        (held && !host.kept(foot.face, u1, v1))
-      )
-        continue;
+      if (!solidDomainContains(surface, u1)) continue;
+      if (held.value) {
+        const inside = host.kept(foot.face, u1, v1);
+        if (!inside.success) return inside;
+        if (!inside.value) continue;
+      }
       const next: IAutoMovieSolidTraceTrialTrial | null = AutoMovieEngineConstruction.solidTraceTrial(
         host,
         foot.face,
@@ -121,9 +132,10 @@ export function solidRailSolveAtlas(
         v1,
         false,
       );
-      if (next !== null && residual(next) < bound) return next;
+      if (next !== null && residual(next) < bound)
+        return { success: true, value: next };
     }
-    return null;
+    return { success: true, value: null };
   }
   for (let step: number = 0; step < steps; step++) {
     const j: IAutoMovieSolidSurface.IJet = current.jet;
@@ -143,11 +155,16 @@ export function solidRailSolveAtlas(
       chordResidual: f2,
       switchesLeft: left,
     };
+    const kept = host.kept(current.face, current.u, current.v);
+    if (!kept.success)
+      return fail(readGeometryFailureReason(kept), here, kept.errors);
+    const held: boolean = kept.value;
     if (done) {
-      if (host.kept(current.face, current.u, current.v)) {
+      if (held) {
         const d: [number, number] | null = solidRailSolveProject(j, direction);
         if (d !== null && report !== undefined) {
           report.reason = "solved";
+          delete report.errors;
           report.numbers = {
             ...here,
             ...Object.fromEntries(
@@ -174,11 +191,14 @@ export function solidRailSolveAtlas(
           "solved on a trimmed-away part of a face with no chart switch left",
           here,
         );
-      const next: ReturnType<IAutoMovieSolidAtlas["across"]> = host.across(
+      const crossing = host.across(
         current.face,
         current.u,
         current.v,
       );
+      if (!crossing.success)
+        return fail(readGeometryFailureReason(crossing), here, crossing.errors);
+      const next = crossing.value;
       if (next === null)
         return fail(
           "solved on a trimmed-away part of a face with no neighbour across",
@@ -214,13 +234,13 @@ export function solidRailSolveAtlas(
     // foot can stand on a trimmed-away part of its face (the operator body test's beam starts on the column's trimmed part), and from
     // there no step is kept; it moves in the chart as before and leaves by the solved-but-not-kept crossing.
     const face0: number = current.face;
-    const held: boolean = host.kept(face0, current.u, current.v);
     /** Whether a chart point stays in the step's region. */
-    function inside(u: number, v: number): boolean {
-      return (
-        solidDomainContains(host.faces[face0]!, u) &&
-        (!held || host.kept(face0, u, v))
-      );
+    function inside(u: number, v: number): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
+      if (!solidDomainContains(host.faces[face0]!, u))
+        return { success: true, value: false };
+      return held
+        ? host.kept(face0, u, v)
+        : { success: true, value: true };
     }
     let accepted: boolean = false;
     let k: number = 1;
@@ -229,7 +249,10 @@ export function solidRailSolveAtlas(
         current.u + k * dx[0],
         current.v + k * dx[1],
       ];
-      if (!inside(u1, v1)) {
+      const within = inside(u1, v1);
+      if (!within.success)
+        return fail(readGeometryFailureReason(within), here, within.errors);
+      if (!within.value) {
         // A projected Newton step: the step is first clipped at the face's kept boundary (bisected on the step's share), so an iterate near a
         // seam stays on its face; it crosses only when the clipped point does not lower the residual, a switch is left, and the face
         // across is not the one it just left. At a tangent seam each face's linearization overshoots onto the other, and crossing on
@@ -237,14 +260,14 @@ export function solidRailSolveAtlas(
         let [lo, hi]: [number, number] = [0, k];
         for (
           let b: number = 0;
-          b < 52 &&
-          inside(current.u + hi * dx[0], current.v + hi * dx[1]) === false &&
-          hi - lo > 1e-15 * k;
+          b < 52 && hi - lo > 1e-15 * k;
           b++
         ) {
           const mid: number = (lo + hi) / 2;
-          if (inside(current.u + mid * dx[0], current.v + mid * dx[1]))
-            lo = mid;
+          const probe = inside(current.u + mid * dx[0], current.v + mid * dx[1]);
+          if (!probe.success)
+            return fail(readGeometryFailureReason(probe), here, probe.errors);
+          if (probe.value) lo = mid;
           else hi = mid;
         }
         if (lo > 0) {
@@ -265,10 +288,13 @@ export function solidRailSolveAtlas(
         if (left === 0) continue;
         // Past the domain the trial crosses at its foot; inside the domain but past the kept region (a trimmed part of the chart) the
         // neighbour across that trim is read explicitly, since the chart itself still evaluates there.
-        const beyond: ReturnType<IAutoMovieSolidAtlas["across"]> =
+        const crossing =
           solidDomainContains(host.faces[face0]!, u1)
             ? host.across(face0, u1, v1)
             : null;
+        if (crossing !== null && !crossing.success)
+          return fail(readGeometryFailureReason(crossing), here, crossing.errors);
+        const beyond = crossing?.value ?? null;
         const reached: IAutoMovieSolidTraceTrialTrial | null =
           beyond === null
             ? null
@@ -296,10 +322,13 @@ export function solidRailSolveAtlas(
         // section plane, so every foot's residual exceeded the band end's and the crossing was refused though the arm kept a root).
         // It is taken when one Newton step on the neighbour from the foot, backtracked within the neighbour's region, lowers the
         // residual below this iterate's.
-        const settled: IAutoMovieSolidTraceTrialTrial | null = onward(
+        const sampled = onward(
           crossed,
           merit,
         );
+        if (!sampled.success)
+          return fail(readGeometryFailureReason(sampled), here, sampled.errors);
+        const settled = sampled.value;
         if (settled !== null) {
           left--;
           came = face0;

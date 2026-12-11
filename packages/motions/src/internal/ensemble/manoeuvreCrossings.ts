@@ -3,13 +3,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STEP as HUMAN_CROWD_STEP } from "../gait-admission/human-crowd/STEP";
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
 import type { ICrossingWalker } from "./ICrossingWalker";
 import type { IEnsemble as IManoeuvreCrossingsEnsemble } from "./manoeuvre-crossings/IEnsemble";
 import type { IMember as IManoeuvreCrossingsMember } from "./manoeuvre-crossings/IMember";
 import { prepareCrossingWalker } from "./prepareCrossingWalker";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a manoeuvre whose ways cross: each member read on its way at its
@@ -62,7 +62,7 @@ export function manoeuvreCrossings(
           points[i]!.z - points[j]!.z,
         );
         if (d < floor[i]![j]! - 1e-3)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "participant",
             performer: walkers[i]!.member.subject,
             axis: `${ensemble.input.id}.manoeuvre`,

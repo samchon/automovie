@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { admitHumanTrunkLean } from "./admitHumanTrunkLean";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const opening: IAutoMovieMotionHumanPosture = {
   root: { x: 0, y: 0, z: 0 },
@@ -28,8 +28,8 @@ const lean = (angle: number, peak: number = 1): IAuthoredHumanTrunkLean => ({
 
 describe("admitHumanTrunkLean", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const refusal = (props: IAuthoredHumanTrunkLean, azimuth: number): AutoMovieMotionHumanRefusal | null =>
-    captureRefusal(AutoMovieMotionHumanRefusal, () => admitHumanTrunkLean(body, opening, props, azimuth));
+  const refusal = (props: IAuthoredHumanTrunkLean, azimuth: number): HumanMotionAbort | null =>
+    captureRefusal(isHumanMotionAbort, () => admitHumanTrunkLean(body, opening, props, azimuth));
 
   test("admits a forward ankle tip up to the dorsiflexion the more flexed ankle has left", (): void => {
     // The left ankle stands at 5 of its 20: 15 degrees left.

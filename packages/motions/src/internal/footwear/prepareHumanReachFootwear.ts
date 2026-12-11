@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { mapHumanActionPlan } from "../action-preparation/mapHumanActionPlan";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";
 import { wardrobeFoot } from "./wardrobeFoot";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Place the seated footwear planner's stop intervals on the caller's clock.
@@ -22,7 +22,7 @@ export function prepareHumanReachFootwear(
   clock: IHumanThreadMeasure,
 ): IAutoMovieMotionHumanActionPlan {
   if (clock.clear >= clock.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: clock.clear,

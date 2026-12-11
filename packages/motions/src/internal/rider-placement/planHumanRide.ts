@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -28,6 +27,7 @@ import { prepareRideFrame } from "./planHumanRide-operations/prepareRideFrame";
 import { prepareRideSample } from "./planHumanRide-operations/prepareRideSample";
 import { rideContacts } from "./planHumanRide-operations/rideContacts";
 import { upTilt } from "./planHumanRide-operations/upTilt";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A carried base's plan: the entry's root in the carrying site's frame, leaning
@@ -38,7 +38,7 @@ export function planHumanRide(
   props: IAutoMovieMotionHumanBase.IRide<string>,
 ): IHumanPlan {
   if (props.feet !== undefined && props.posture !== "stand")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "feet",
       value: props.posture,

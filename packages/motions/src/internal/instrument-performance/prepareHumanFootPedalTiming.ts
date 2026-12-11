@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFootPedalStroke } from "./IHumanFootPedalStroke";
 import type { IHumanFootPedalTiming } from "./IHumanFootPedalTiming";
 import { refuseHumanFootPedalPress } from "./refuseHumanFootPedalPress";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve each ramp and transfer boundary on the action clock before reading the prop. */
 export function prepareHumanFootPedalTiming(
@@ -15,7 +15,7 @@ export function prepareHumanFootPedalTiming(
   staging: IAutoMovieMotionHumanFoot.IPedalStaging | undefined,
 ): IHumanFootPedalTiming {
   if (presses.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "presses",
       value: 0,
@@ -60,7 +60,7 @@ export function prepareHumanFootPedalTiming(
   if (staging !== undefined) {
     if (staging.start < 0 || contactStart <= staging.start ||
         staging.end <= contactEnd || end < staging.end || staging.clearance <= 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "staging",
         value: [staging.start, contactStart, contactEnd, staging.end, staging.clearance],

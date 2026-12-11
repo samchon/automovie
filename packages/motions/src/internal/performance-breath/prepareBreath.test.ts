@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanLayer } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 
 import { prepareBreath } from "./prepareBreath";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("adds the tidal angles to the trunk and shoulder girdles over the window", async () => {
   const { context } = await standingPerformanceState();
@@ -33,7 +33,7 @@ test("replays the same breathing for the same performer's streams", async () => 
 });
 
 test("refuses a rate at or below zero and an exertion level outside 0 to 1", () => {
-  assert.throws(() => prepareBreath({ rate: 0 }), AutoMovieMotionHumanRefusal);
-  assert.throws(() => prepareBreath({ exertion: [{ level: 2, end: 1 }] }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => prepareBreath({ rate: 0 }), isHumanMotionAbort);
+  assert.throws(() => prepareBreath({ exertion: [{ level: 2, end: 1 }] }), isHumanMotionAbort);
   assert.equal(prepareBreath({ rate: 0.1 }).name, "breath");
 });

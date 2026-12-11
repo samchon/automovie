@@ -4,8 +4,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measurePhaseLength } from "./measurePhaseLength";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 let plain: IAutoMovieMotionHumanActionContext;
 let slowed: IAutoMovieMotionHumanActionContext;
@@ -16,7 +16,7 @@ beforeAll(async (): Promise<void> => {
 
 function refuses(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis;
+    isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis;
 }
 
 test("takes given seconds as they are, reading no variation", () => {

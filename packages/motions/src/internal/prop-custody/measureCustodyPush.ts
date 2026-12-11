@@ -5,12 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,17 +21,18 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
 import type { IMeasuredPush } from "./measure-custody-push/IMeasuredPush";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Measure a horizontal handle load on level footing. */
 export function measureCustodyPush(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMeasurePush,
-): IAutoMovieMotionError.IResult<IMeasuredPush> {
+): IAutoMovieResult<IMeasuredPush, IAutoMovieMotionError, null> {
   const { handles, resistance }: IAutoMovieMotionHumanCustody.IMeasurePush =
     props;
   const { body, entry: { feet, posture } } = context;
   const errors: IAutoMovieMotionError[] = [];
-  function refuse(finding: IAutoMovieMotionHumanRefusal.IProps, point = posture.root): void {
+  function refuse(finding: IHumanMotionAbortProps, point = posture.root): void {
     errors.push(...humanValidationFailure(context, [finding], 0, point).errors);
   }
   if (

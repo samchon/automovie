@@ -25,7 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
@@ -54,6 +53,7 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { radiansHumanCurve } from "./radiansHumanCurve";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Place the contact surfaces on one frame and prepare two keyed reaches.
@@ -74,7 +74,7 @@ export function prepareHumanReachMeet<Instant extends string>(
   const release: number =
     times.release === undefined ? phases.end : phases.time(times.release);
   if (times.release !== undefined && release <= ready)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { contact: ready, release },
@@ -84,7 +84,7 @@ export function prepareHumanReachMeet<Instant extends string>(
   for (const side of HUMAN_HAND_SIDES) {
     const held: string | undefined = context.entry.holds[side];
     if (held !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "contact",
         value: held,
@@ -245,7 +245,7 @@ export function prepareHumanReachMeet<Instant extends string>(
     );
     type FittedKey = ReturnType<typeof fit>;
     const settled: Map<IAutoMoviePose, FittedKey> = new Map();
-    let refusal: AutoMovieMotionHumanRefusal | undefined;
+    let refusal: HumanMotionAbort | undefined;
     for (const turn of CONTACT_TURNS) {
       const wrist: IAutoMovieMotionHumanHand.IWrist = place(
         site.position,
@@ -322,7 +322,7 @@ export function prepareHumanReachMeet<Instant extends string>(
           // Give each hand half the budget so their mutual gap also stays
           // within the contact bound.
           if (gap > touch.value / 2)
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "reach",
               axis: "site",
               value: gap,
@@ -333,12 +333,12 @@ export function prepareHumanReachMeet<Instant extends string>(
         }
         return arm;
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
           throw error;
         refusal ??= error;
       }
     }
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "site",
       value: refusal!.value,
@@ -369,7 +369,7 @@ export function prepareHumanReachMeet<Instant extends string>(
         wrist.point,
       );
       if (distance > maximum)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "site",
           value: distance,

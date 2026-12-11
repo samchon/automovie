@@ -14,13 +14,13 @@ import type {
 import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanJuggling,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Compose an authored window with a siteswap pass across both hands.
@@ -95,7 +95,7 @@ describe("exercise juggling plan", () => {
     assert.equal(plan.holds[0]?.side, "left");
     assert.equal(plan.holds[0]?.start, caught.time / plan.end);
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanJuggling.juggle({
           ...context,
           params: { ...params, perform: 0.1 },

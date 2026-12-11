@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPhaseProgress } from "./prepareHumanPhaseProgress";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("eases from 0 at the span's start to 1 at its end by minimum jerk", () => {
   const progress: (value: number) => number = prepareHumanPhaseProgress({ from: 2, to: 10 });
@@ -40,7 +40,7 @@ test("refuses a span whose ends are equal on `to`", () => {
   assert.throws(
     (): unknown => prepareHumanPhaseProgress({ from: 3, to: 3 }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "to",
   );

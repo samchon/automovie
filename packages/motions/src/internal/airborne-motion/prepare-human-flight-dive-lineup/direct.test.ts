@@ -3,8 +3,8 @@ import { test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { direct } from "./direct";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 function posture(): IAutoMovieMotionHumanPosture {
   return { root: { x: 0, y: 2, z: 0 }, yaw: 0, pitch: 80, roll: 0, joints: { spine: [10, 0, 0] }, limbs: {} };
@@ -19,7 +19,7 @@ test("keeps a shape of direct joint angles with no rotation as it is", () => {
 
 function refused(error: unknown): boolean {
   return (
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "reach" &&
     error.axis === "shape" &&
     error.value === "goal"

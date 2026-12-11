@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -22,6 +21,7 @@ import { humanFrameTurn } from "./humanFrameTurn";
 import { missingHumanFrameBeyond } from "./missingHumanFrameBeyond";
 import { readHumanFrameBeyondDeck } from "./readHumanFrameBeyondDeck";
 import { readHumanFrameProp } from "./readHumanFrameProp";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(
@@ -39,7 +39,7 @@ export function readHumanFrameBeyond(
   });
   const rotation = humanFrameTurn(yaw);
   if (landing === undefined) {
-    const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+    const findings: IHumanMotionAbortProps[] = [];
     if (departure === undefined)
       findings.push(missingHumanFrameBeyond("obstacle", obstacle));
     if (clearance < 0) findings.push(badHumanFrameBeyondClearance(clearance, null));
@@ -98,7 +98,7 @@ export function readHumanFrameBeyond(
   const landingDeck = to.value;
   const foot: number = context.body.measure.footLength;
   const maximum: number | null = landingDeck === null ? null : landingDeck.far - landingDeck.near - foot;
-  const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+  const findings: IHumanMotionAbortProps[] = [];
   if (departureDeck !== null && landingDeck !== null &&
     (departureDeck.far >= landingDeck.near - HUMAN_FRAME_BEYOND_GAP || landingDeck.near <= 0))
     findings.push({

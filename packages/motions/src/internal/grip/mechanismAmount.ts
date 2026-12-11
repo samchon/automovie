@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanGrip } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IDriven } from "./IDriven";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A mechanism's signed amount in its unit: a press's or a slide's metres, a
@@ -17,7 +17,7 @@ export function mechanismAmount(
       const travel: number | undefined =
         mechanism.travel ?? driven?.declared?.travel;
       if (travel === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "mechanism.travel",
           value: null,

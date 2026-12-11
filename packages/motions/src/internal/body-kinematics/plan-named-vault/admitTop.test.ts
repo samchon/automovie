@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../index";
 
 import { admitTop } from "./admitTop";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 test("admits a top ahead within the hip height and up to half its height", () => {
   for (const top of [
@@ -21,7 +21,7 @@ test("refuses a top behind, beyond the hip height, flush or above half the hip",
   ])
     assert.throws(
       () => admitTop(top, 1, "vault"),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
+      (error: unknown): boolean => isHumanMotionAbort(error),
       JSON.stringify(top),
     );
 });

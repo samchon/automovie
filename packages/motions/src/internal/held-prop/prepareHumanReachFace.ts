@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
@@ -39,6 +38,7 @@ import { touchPrimitive } from "../touch-placement/touchPrimitive";
 import { keepHumanHeldContact } from "./keepHumanHeldContact";
 import { prepareHeldPropEffector } from "./prepareHeldPropEffector";
 import { readHumanHeldContactSides } from "./readHumanHeldContactSides";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare one face reach using the daily hand-to-face placement and arm fit.
@@ -69,7 +69,7 @@ export function prepareHumanReachFace<Instant extends string>(
     (drink && region !== "mouth") ||
     (phone && region !== "earLeft" && region !== "earRight")
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "region",
       value: region,
@@ -81,7 +81,7 @@ export function prepareHumanReachFace<Instant extends string>(
           : "use a region on the head",
     });
   if (ready > relax || (wipe && ready === relax))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: relax,
@@ -269,7 +269,7 @@ function facePropSite(
     handToFaceDrinkable(use, props.region)
   )
     return use.tip;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "prop",
     value: prop,

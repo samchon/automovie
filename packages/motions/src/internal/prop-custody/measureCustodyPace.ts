@@ -1,14 +1,15 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPaced,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /**
  * Equate Pandolf, Givoni and Goldman's loaded and unloaded metabolic rates.
@@ -22,8 +23,8 @@ export function measureCustodyPace(
   { load, speed, grade = 0 }: IAutoMovieMotionHumanCustody.IPace,
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   root?: IAutoMovieVector3,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPaced> {
-  const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
+): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError, null> {
+  const findings: IHumanMotionAbortProps[] = [];
   if (load < 0) findings.push(invalid("load", load, 0, null, "kg"));
   if (speed <= 0) findings.push(invalid("speed", speed, 0, null, "m/s", "minimum"));
   if (grade < 0 || grade > 25) findings.push(invalid("grade", grade, 0, 25, "%"));
@@ -57,7 +58,7 @@ function invalid(
   maximum: number | null,
   unit: string,
   open?: "minimum",
-): IAutoMovieMotionHumanRefusal.IProps {
+): IHumanMotionAbortProps {
   return {
     kind: "parameter",
     axis,

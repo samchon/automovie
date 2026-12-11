@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -30,8 +32,9 @@ export async function bakeHumanPlayback<Performance extends IAutoMovieMotionHuma
     windows: readonly IHumanSimulationReading[],
     resolved: IHumanPerformanceState,
   ) => Performance,
-): Promise<IAutoMovieResult<Performance, IAutoMoviePhysicalCoupledTargetError>> {
+): Promise<IAutoMovieResult<Performance, IAutoMovieMotionError | IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>> {
   const reading = await bakeHumanSimulationWindow(performance, state, window, mode);
-  if (!reading.success) return { ...reading, value: performance };
-  return { success: true, value: new create(input, [...windows, reading.value], state) };
+  if (reading.value === null) return { ...reading, value: performance };
+  const value: Performance = new create(input, [...windows, reading.value], state);
+  return reading.success ? { success: true, value } : { ...reading, value };
 }

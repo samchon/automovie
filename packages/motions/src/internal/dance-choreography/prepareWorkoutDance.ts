@@ -13,12 +13,12 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "../phase-clock/motionManner";
 import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The beat-locked figures: the stepping ones and the planted ones. */
 type Figure =
@@ -78,7 +78,7 @@ export function prepareWorkoutDance(
     const excursion: number = figure.excursion;
     // An absent or non-finite excursion refuses with a nonpositive one.
     if (!(excursion > 0) || !Number.isFinite(excursion))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "excursion",
         value: excursion,
@@ -106,7 +106,7 @@ export function prepareWorkoutDance(
     const reach: number =
       Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z) / 2;
     if (excursion > reach)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "excursion",
         value: excursion,

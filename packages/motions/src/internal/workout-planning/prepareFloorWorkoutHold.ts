@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fit the staged plank or downward dog to its four named contacts. */
 export function prepareFloorWorkoutHold(
@@ -21,7 +21,7 @@ export function prepareFloorWorkoutHold(
     phases: [
       {
         name: "settle",
-        length: AutoMovieMotionHumanRefusal.Bound.above(
+        length: HumanMotionBound.above(
           "approach",
           approach,
           0,
@@ -32,7 +32,7 @@ export function prepareFloorWorkoutHold(
       },
       {
         name: "supported",
-        length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+        length: HumanMotionBound.above("hold", hold, 0, "s"),
         fixed: true,
       },
       { name: "held", length: 0 },

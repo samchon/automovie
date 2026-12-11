@@ -19,10 +19,10 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { balanced } from "./balanced";
 import { cut } from "./cut";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Wiping a table, counter or other level surface with the flat palm in
@@ -70,7 +70,7 @@ export function wipe(
     AutoMovieMotionHumanDefaults.number(context, { key });
   const counted: IAutoMovieMotionHumanDefault.INumbered | undefined =
     params.count === undefined ? defaulted("wipe.count") : undefined;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const count: number = HumanMotionBound.integer(
     "count",
     params.count ?? counted!.value,
   );

@@ -18,9 +18,9 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
 import { THROW_CUTS } from "./THROW_CUTS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Deliver a sports ball one-handed from planted feet, with the parts of a
@@ -34,7 +34,7 @@ export function throwingThrowObject(
   const { side, ball, release, velocity, deliver, recover, follow } =
     context.params;
   if (context.carrier !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
@@ -52,7 +52,7 @@ export function throwingThrowObject(
       axis: "ball",
     });
     if (AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "ball",
         value: ball,

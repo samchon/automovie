@@ -48,7 +48,7 @@ export namespace AutoMovieMotionHumanDressing {
    * @param context The occurrence with the fastener, direction, stroke duration
    *   and optional working hand and brace.
    * @returns The prepared action, including the persistent slider drive.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `phases[1].length` for
+   * @throws {Error} `parameter` on `phases[1].length` for
    *   negative duration, `at` for zero stroke time, `fastener.travel` for
    *   a slider outside its stops or `fastener.turn` for an invalid hinge stroke.
    *   `affordance` on `fastener.button`,
@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanDressing {
    *
    * @param context The occurrence with retainer, pin, pull and timing.
    * @returns The prepared strokes and the held endpoint.
-   * @throws {AutoMovieMotionHumanRefusal} For incompatible geometry, timing,
+   * @throws {Error} For incompatible geometry, timing,
    *   entry state or reach, as in `AutoMovieMotionHumanHand.separatingZip`.
    * @mechanics delegated
    */

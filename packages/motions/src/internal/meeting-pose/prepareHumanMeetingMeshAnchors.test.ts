@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { meetingMeshKey } from "../test/motions/meetingMeshKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMeetingMeshAnchors } from "./prepareHumanMeetingMeshAnchors";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanMeetingMeshAnchors", async () => {
   const keyA = await meetingMeshKey(["hips", "leftHand"]);
@@ -39,7 +39,7 @@ describe("prepareHumanMeetingMeshAnchors", async () => {
           [keyA, keyB],
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "anchors[1]" &&
         err.value === "leftHand",
     );

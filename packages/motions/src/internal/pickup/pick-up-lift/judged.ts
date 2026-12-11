@@ -10,11 +10,11 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IJudgedContext } from "./IJudgedContext";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse a lift the plan's hand falls short of.
@@ -58,7 +58,7 @@ export function judged(
   const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
   const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;
   if (short > allowed)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "lift",
       value: short,

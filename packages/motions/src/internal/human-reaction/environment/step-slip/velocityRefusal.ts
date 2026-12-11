@@ -1,11 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../../law/AutoMovieMotionHumanRefusal";
 
-export function velocityRefusal(value: IAutoMovieVector3, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function velocityRefusal(value: IAutoMovieVector3, reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "base",
     axis: "velocity",
     value,

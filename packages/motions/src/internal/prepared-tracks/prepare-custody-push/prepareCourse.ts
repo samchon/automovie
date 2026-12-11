@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
@@ -27,6 +26,7 @@ import { prepareHumanPropTrack } from "../prepareHumanPropTrack";
 import type { ICourseKey } from "./ICourseKey";
 import type { ICourseSetup } from "./ICourseSetup";
 import type { IPushCourse } from "./IPushCourse";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare the curves and the frame used to fit the grips at their keys. */
 export function prepareCourse<Instant extends string>(
@@ -62,7 +62,7 @@ export function prepareCourse<Instant extends string>(
     }),
   );
   if (explicit?.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path",
       value: 0,
@@ -76,7 +76,7 @@ export function prepareCourse<Instant extends string>(
         time > end ||
         (index > 0 && time <= explicit[index - 1]!.time)
       )
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `path[${index}].time`,
           value: time,
@@ -98,7 +98,7 @@ export function prepareCourse<Instant extends string>(
       AutoMovieEngineQuaternion.angle(first.rotation, localEntry.rotation) >
         (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "path[0].pose",
         value: first,

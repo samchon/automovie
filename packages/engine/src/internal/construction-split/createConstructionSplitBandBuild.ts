@@ -10,7 +10,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSolidRibbon } from "../../geometry/AutoMovieEngineSolidRibbon";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
@@ -26,10 +26,12 @@ export function createConstructionSplitBandBuild(
     { length: m + 1 },
     (_: unknown, k: number): number => alpha + ((beta - alpha) * k) / m,
   );
-  const ring: IAutoMovieSolidSurface.IJet[] = hostPhases.map(
-    (phi: number): IAutoMovieSolidSurface.IJet =>
-      input.host.surface.jet(input.host.station, phi),
-  );
+  const ring: IAutoMovieSolidSurface.IJet[] = [];
+  for (const phase of hostPhases) {
+    const sampled = input.host.surface.jet(input.host.station, phase);
+    if (!sampled.success) return sampled;
+    ring.push(sampled.value);
+  }
   const start: AutoMovieVector3Tuple = ring[0]!.p;
   const finish: AutoMovieVector3Tuple = ring[m]!.p;
   // A curved seam: chord column k stands at the share `(k - m) / m` of the
@@ -170,10 +172,8 @@ export function createConstructionSplitBandBuild(
     const hostSpeed: number = AutoMovieEngineSolidVector.norm(ring[k]!.u);
     if (hostSpeed <= 0)
       return refuseGeometry("construction", `column ${k}: the host's station speed vanishes at its end`);
-    const own: IAutoMovieBlendCrossJet = AutoMovieEngineSolidRibbon.of(
-      input.host.surface,
-      input.host.station,
-      hostPhases[k]!,
+    const own: IAutoMovieBlendCrossJet = solidRibbonFromJet(
+      ring[k]!,
       input.host.into,
       0,
       L / hostSpeed,

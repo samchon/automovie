@@ -14,11 +14,11 @@ import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjectCheck";
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
 import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Bind the baton, meter and cues to the root-local beat figure.
@@ -34,7 +34,7 @@ export function prepareHumanBeatFigure(
     axis: "baton",
     ...(hand === undefined ? {} : { side: hand }),
   });
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "baton holders",
     AutoMovieMotionHumanEntry.holding(context, baton).length,
     1,
@@ -47,7 +47,7 @@ export function prepareHumanBeatFigure(
   );
   const meter: number = ictuses.length;
   const count: number =
-    AutoMovieMotionHumanRefusal.Bound.integer("bars", bars) * meter;
+    HumanMotionBound.integer("bars", bars) * meter;
   const { beats, spans }: IAutoMovieMotionHumanPhasesBeats =
     AutoMovieMotionHumanPhases.beats(context, {
       source:
@@ -62,7 +62,7 @@ export function prepareHumanBeatFigure(
       count,
       meter,
     });
-  const first: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const first: number = HumanMotionBound.above(
     "first beat",
     beats[0]!,
     0,

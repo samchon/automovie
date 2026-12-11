@@ -19,7 +19,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, knee placement and optional kneeling style.
    * @returns The held row of {@link AutoMovieMotionHumanEveryday.kneel}.
-   * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @throws {Error} As the kneeling template refuses.
    * @mechanics delegated
    */
   export function takeAKnee(
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, knee placement and optional kneeling style.
    * @returns The returning row of {@link AutoMovieMotionHumanEveryday.kneel}.
-   * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @throws {Error} As the kneeling template refuses.
    * @mechanics delegated
    */
   export function kneelBriefly(
@@ -51,7 +51,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, leading knee and optional knee placement.
    * @returns The heels-seated row of {@link AutoMovieMotionHumanEveryday.kneel}.
-   * @throws {AutoMovieMotionHumanRefusal} As the kneeling template refuses.
+   * @throws {Error} As the kneeling template refuses.
    * @mechanics delegated
    */
   export function kneelSit(
@@ -67,7 +67,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The standing entry, manner and optional balance.
    * @returns The deep row of {@link AutoMovieMotionHumanEveryday.crouch}.
-   * @throws {AutoMovieMotionHumanRefusal} As the crouch template refuses.
+   * @throws {Error} As the crouch template refuses.
    * @mechanics delegated
    */
   export function squatSit(
@@ -83,7 +83,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, optional force source, balance and duration.
    * @returns The impact row of {@link AutoMovieMotionHumanEveryday.brace}.
-   * @throws {AutoMovieMotionHumanRefusal} As the brace template refuses.
+   * @throws {Error} As the brace template refuses.
    * @mechanics delegated
    */
   export function braceForImpact(
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
    *
    * @param context The performer, obstacle, optional lead, manner and landing surface.
    * @returns The standing exit, the four crossing events and the foot plants.
-   * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or
+   * @throws {Error} `base` for a nonstanding or
    *   unplanted entry, `participant` for an unknown obstacle, `affordance`
    *   for invalid fixed geometry or landing surface, `reach` for an obstacle
    *   outside the stride, or `parameter` for excessive height or depth or

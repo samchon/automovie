@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
@@ -16,6 +15,8 @@ import { expectHumanBase } from "../entry-support/expectHumanBase";
 import { plan as risePlan } from "../floor-support/recovery/rise/plan";
 import { preparePerched as seatedPreparePerched } from "../seated-placement/seated/preparePerched";
 import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Stand up from a fixed seat over the feet, keeping the entry heading.
@@ -29,13 +30,13 @@ export function baseStandUp<Instant extends string>(
   const seatOff: number = phases.time(times.seatOff);
   const standing: number = phases.time(times.standing);
   admitSeatTransitionTimes(seatOff, standing, phases.end);
-  AutoMovieMotionHumanRefusal.Bound.one("to", to, ["front"]);
+  HumanMotionBound.one("to", to, ["front"]);
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const under: number = humanSupportFrameFloor(context.body, entry);
   const socket: IAutoMovieVector3 =
     seatedPrepareSocket(context.body)(entry.posture);
   if (seatedPreparePerched(context.body)(entry, socket, under))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: "a high seat with a foot off the floor",
@@ -50,7 +51,7 @@ export function baseStandUp<Instant extends string>(
   const armrests: boolean =
     rests?.left !== undefined && rests.right !== undefined;
   if (push === "none" || (push === "armrests" && !armrests))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "push",
       value: push,

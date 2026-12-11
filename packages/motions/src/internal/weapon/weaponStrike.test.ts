@@ -14,9 +14,9 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A lead straight punch's peak fist speed, novice to elite (Liu et al. 2022). */
 const PEAK: IAutoMovieMotionHumanVariation.IRange = {
@@ -119,7 +119,7 @@ describe("weaponStrike", async () => {
           end: "end",
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === "peak",
+        isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "peak",
     );
   });
 
@@ -146,7 +146,7 @@ describe("weaponStrike", async () => {
           end: "end",
         }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "target" &&
         typeof error.value === "number" &&

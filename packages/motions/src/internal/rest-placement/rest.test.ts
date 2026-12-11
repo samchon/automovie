@@ -27,8 +27,8 @@ import {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { rest } from "./rest";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("keeps the supporting palm on whichever arm moves to the chin", async () => {
   const body = await humanFixtureBody("f-small");
@@ -113,7 +113,7 @@ test("keeps the supporting palm on whichever arm moves to the chin", async () =>
       left: "elbowSupport",
       right: "side",
     })),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.value === "elbowSupport",
+    (error) => isHumanMotionAbort(error) && error.value === "elbowSupport",
   );
 });
 

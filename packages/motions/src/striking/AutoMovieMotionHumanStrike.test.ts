@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStrike,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
@@ -17,6 +16,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("striking target refusal", () => {
   /**
@@ -52,8 +52,8 @@ describe("striking target refusal", () => {
           }),
       ],
     ] as const) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         prepare,
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis, refusal?.value], ["parameter", "at", "none"], `${name} requires a target`);

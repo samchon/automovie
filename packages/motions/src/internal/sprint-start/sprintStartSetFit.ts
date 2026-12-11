@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { ISprintSetFitProps } from "./ISprintSetFitProps";
 import { SPRINT_SET_VARIABLES } from "./SPRINT_SET_VARIABLES";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit sprint set support targets against the displayable body. */
 export function sprintStartSetFit(
@@ -115,7 +115,7 @@ export function sprintStartSetFit(
         angle <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     ) && solved.centre <= refinement;
   if (!sitesMet || !measuresMet)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "set",
       value: Math.max(

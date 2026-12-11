@@ -1,3 +1,5 @@
+import { HUMAN_ARM_PREPARATION_ABORT } from "./HUMAN_ARM_PREPARATION_ABORT";
+import type { IHumanArmPreparationAbort } from "./IHumanArmPreparationAbort";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -8,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { placeHumanArmFamily } from "../arm-targeting/placeHumanArmFamily";
 import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
@@ -40,6 +41,7 @@ import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Arms solved as one trajectory problem over their span
@@ -91,8 +93,8 @@ export function humanArmPlannedPlanned(
   before: IAutoMovieMotionHumanActionPlan["posture"],
   plan?: Pick<
     IAutoMovieMotionHumanArmPlanned.ITogether,
-    "warm" | "last" | "refuse" | "stretches" | "tempo" | "ordinal"
-  >,
+    "warm" | "last" | "stretches" | "tempo" | "ordinal"
+  > & IHumanArmPreparationAbort,
   inheritedPace?: (t: number) => number,
   still?: boolean,
   decision?: IHumanArmPlannedDecision,
@@ -302,7 +304,7 @@ export function humanArmPlannedPlanned(
         }
         return { chosen: reading, laid: lay(reading) };
       } catch (error: unknown) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         return { chosen: reading, laid: undefined, refused: error };
       }
     }
@@ -360,8 +362,8 @@ export function humanArmPlannedPlanned(
         try {
           return solve(preferred.chosen, preferred.laid, attempt, true);
         } catch (error: unknown) {
-          if (!(error instanceof AutoMovieMotionHumanRefusal)) {
-            if (attempt.group !== undefined) plan?.refuse?.(attempt.group, error);
+          if (!(isHumanMotionAbort(error))) {
+            if (attempt.group !== undefined) plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(attempt.group, error);
             if (refusal !== undefined) Object.assign(refusal, attempt);
             throw error;
           }
@@ -392,7 +394,7 @@ export function humanArmPlannedPlanned(
       decision!.trial &&
       !admitted(taken)
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: families
           .map(({ key }: IAutoMovieHumanLimbGoal.IFamily): string => key)
@@ -494,5 +496,5 @@ interface ITrial {
   /**
    * The refusal laying the trajectory gave, if any.
    */
-  refused?: AutoMovieMotionHumanRefusal;
+  refused?: HumanMotionAbort;
 }

@@ -12,7 +12,6 @@ import type {
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanGripFixedHingeDriveProfile } from "../prepared-tracks/prepareHumanGripFixedHingeDriveProfile";
@@ -24,6 +23,7 @@ import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
 import { ordered } from "./ordered";
 import { ranged } from "./ranged";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A gripping hand that drives a mechanism: pressed along the target's +Y,
@@ -62,7 +62,7 @@ export function gripDrive<Instant extends string>(
     (props.mechanism.type === "swing" ||
       (props.mechanism.type === "turn" && props.target.type !== "world"))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: props.mechanism.type === "swing" ? "mechanism.hinge" : "target",
       value: props.target,
@@ -76,7 +76,7 @@ export function gripDrive<Instant extends string>(
     props.mechanism.type === "turn" &&
     Math.abs(amount) >= 180
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mechanism.angle",
       value: amount,

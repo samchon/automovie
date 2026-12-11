@@ -29,12 +29,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 import { reachArm } from "./reachArm";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** How near the palm lands and the wrist returns, metres. */
 const NEAR: number = 0.01;
@@ -161,8 +161,8 @@ describe("reachArm", async () => {
     assert.ok(advanced(phases.time("release")) > shoulder.z);
     assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         reachArm(context, {
           ...props,
@@ -197,8 +197,8 @@ describe("reachArm", async () => {
     assert.ok(advanced(phases.time("release")) > shoulder.z);
     assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
 
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         reachArm(context, {
           ...props,
@@ -218,8 +218,8 @@ describe("reachArm", async () => {
         { type: "goal", goal, start: "contact" },
       ],
     ] as IAutoMovieMotionHumanReach.IArm<string>["stages"][]) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () => reachArm(context, { ...props, stages }),
       );
       assert.equal(refusal?.kind, "parameter");
@@ -336,8 +336,8 @@ describe("reachArm", async () => {
       assert.ok(AutoMovieEngineVector3.distance(palm.forward, contact.forward) <= limit);
 
       // A fixed contact cannot replace the continuous entry pose at its own start.
-      const coincident: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const coincident: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           reachArm(context, {
             phases,

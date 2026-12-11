@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
+import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** A wall needs a finite face that has an upward direction. */
-export function missingHumanFrameWallFace(wall: string): IAutoMovieMotionHumanRefusal.IProps {
+export function missingHumanFrameWallFace(wall: string): IHumanMotionAbortProps {
   return {
     kind: "affordance",
     axis: "wall",

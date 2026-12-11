@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
@@ -30,6 +29,7 @@ import type { SupportKeySolve } from "./SupportKeySolve";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The key posture on a set of contacts, refused where a contact misses.
@@ -101,8 +101,8 @@ export function prepareSupportKeySolved(
         return floorIndex++;
       },
     );
-    function missing(contact: ISupportContactPlaced): AutoMovieMotionHumanRefusal {
-      return new AutoMovieMotionHumanRefusal({
+    function missing(contact: ISupportContactPlaced): HumanMotionAbort {
+      return createHumanMotionAbort({
         kind: "base",
         axis: "stances",
         value: { contact: contact.part, key: label },
@@ -292,7 +292,7 @@ export function prepareSupportKeySolved(
       const gap: number | null = measured(result, k);
       if (gap === null) throw missing(contact);
       if (gap > limit)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "stances",
           value: gap,

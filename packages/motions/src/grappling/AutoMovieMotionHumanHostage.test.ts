@@ -16,13 +16,14 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanHostage,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -112,8 +113,8 @@ describe("AutoMovieMotionHumanHostage", () => {
     assert.equal(holderSeg.motion.decisive, "held");
     assert.equal(victimSeg.motion.decisive, "held");
 
-    const tHeld: number = performance.time({ of: "hold1", event: "held" });
-    const tLoosed: number = performance.time({ of: "hold1", event: "loosed" });
+    const tHeld: number = requireHumanValidation(performance.time({ of: "hold1", event: "held" }));
+    const tLoosed: number = requireHumanValidation(performance.time({ of: "hold1", event: "loosed" }));
     const victimHeld = victimSeg.offset + victimSeg.motion.events.find((e) => e.name === "held")!.time;
     const victimLoosed = victimSeg.offset + victimSeg.motion.events.find((e) => e.name === "loosed")!.time;
 
@@ -183,8 +184,8 @@ describe("AutoMovieMotionHumanHostage", () => {
     assert.equal(disarmSeg.motion.decisive, "taken");
     assert.equal(yieldSeg.motion.decisive, "released");
 
-    const tGripped: number = performance.time({ of: "disarm1", event: "gripped" });
-    const tTaken: number = performance.time({ of: "disarm1", event: "taken" });
+    const tGripped: number = requireHumanValidation(performance.time({ of: "disarm1", event: "gripped" }));
+    const tTaken: number = requireHumanValidation(performance.time({ of: "disarm1", event: "taken" }));
     const yieldGripped = yieldSeg.offset + yieldSeg.motion.events.find((e) => e.name === "gripped")!.time;
     const yieldReleased = yieldSeg.offset + yieldSeg.motion.events.find((e) => e.name === "released")!.time;
 
@@ -236,7 +237,7 @@ describe("AutoMovieMotionHumanHostage", () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "phases[1].length",
     );
@@ -266,7 +267,7 @@ describe("AutoMovieMotionHumanHostage", () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "participant" &&
         err.axis === "from",
     );
@@ -289,7 +290,7 @@ describe("AutoMovieMotionHumanHostage", () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.kind === "participant",
+        isHumanMotionAbort(err) && err.kind === "participant",
     );
 
     assert.throws(
@@ -301,7 +302,7 @@ describe("AutoMovieMotionHumanHostage", () => {
             { partners: [{ subject: "victim", body, plan: farPartner }] },
           ),
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
 
     const validHold = {
@@ -328,7 +329,7 @@ describe("AutoMovieMotionHumanHostage", () => {
           ),
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "parameter" &&
         err.axis === "phases[0].length",
     );

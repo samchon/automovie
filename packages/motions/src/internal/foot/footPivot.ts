@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { forward } from "./forward";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Turns a planted foot about its ball or heel and holds the turn to the
@@ -28,7 +28,7 @@ export function footPivot<Instant extends string>(
   const minimum: number = hip?.minimum ?? -Infinity;
   const maximum: number = hip?.maximum ?? Infinity;
   if (props.yaw < minimum || maximum < props.yaw)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "yaw",
       value: props.yaw,
@@ -59,7 +59,7 @@ export function footPivot<Instant extends string>(
         ? Infinity
         : -ankle.minimum;
   if (heel < 0 || room < heel)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "heel",
       value: heel,

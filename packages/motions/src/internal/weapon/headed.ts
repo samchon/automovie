@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -19,6 +18,7 @@ import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHum
 import { STRAIGHT } from "./STRAIGHT";
 import { landing } from "./landing";
 import { trackingRefusal } from "./trackingRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the
@@ -38,7 +38,7 @@ export function headed<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
   if (outcome.type === "stop" || outcome.type === "graze")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome",
       value: outcome.type,
@@ -47,7 +47,7 @@ export function headed<Instant extends string>(
       fix: "use land, whose contact is authored, for a head butt",
     });
   if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome.share",
       value: outcome.share,
@@ -56,7 +56,7 @@ export function headed<Instant extends string>(
       fix: "show part of the delivery, such as 0.4",
     });
   if (outcome.type === "miss" && outcome.clearance <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "outcome.clearance",
       value: outcome.clearance,

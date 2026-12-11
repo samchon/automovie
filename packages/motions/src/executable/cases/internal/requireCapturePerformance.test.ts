@@ -3,8 +3,8 @@ import { test } from "vitest";
 
 import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { requireCapturePerformance } from "./requireCapturePerformance";
+import { createHumanMotionAbort } from "../../../internal/human-refusal-diagnostics/humanMotionAbort";
 
 test("reports every refused action before capture can read a partial display", async () => {
   const body = await humanFixtureBody("m-average");
@@ -13,7 +13,7 @@ test("reports every refused action before capture can read a partial display", a
       name: "lifted",
       params: {},
       template(): never {
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis,
           value: 0.9,

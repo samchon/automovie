@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanTimingSeconds } from "./humanTimingSeconds";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 test("reads a named pause the same in every written form", () => {
   for (const pause of ["none", "brief", "beat", "long"] as const) {
@@ -24,7 +24,7 @@ test("scales a pause within [0.5, 1.5] and refuses beyond", () => {
   for (const scale of [0.49, 1.51])
     assert.throws(
       () => humanTimingSeconds({ pause: "beat", scale }),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
       `${scale}`,
     );
 });
@@ -34,9 +34,9 @@ test("passes explicit seconds through, refusing negative or unsourced ones", () 
   assert.equal(humanTimingSeconds({ type: "seconds", seconds: 0.73, source: "cue" }), 0.73);
   assert.throws(
     () => humanTimingSeconds({ seconds: -0.01, source: "cue" }),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
-  assert.throws(() => humanTimingSeconds({ seconds: 1, source: "  " }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => humanTimingSeconds({ seconds: 1, source: "  " }), isHumanMotionAbort);
 });
 
 test("reads a travel the same with or without its tag and grows with distance", () => {

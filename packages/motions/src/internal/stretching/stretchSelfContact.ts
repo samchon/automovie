@@ -16,9 +16,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Shared instants; only the single-leg poses have the transfer events. */
 type Instant = "start" | "enter" | "lift" | "reachEnd" | "release" | "returned" | "settled" | "end";
@@ -37,7 +37,7 @@ export function stretchSelfContact(
 ): IAutoMovieMotionHumanPrepared {
   const { entry } = context;
   if (entry.base.kind !== "standing" || !entry.feet.left.planted || !entry.feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "entry",
       value: entry.base.kind,

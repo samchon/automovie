@@ -18,7 +18,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -27,6 +26,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind an explicit elbow rule to the wrist and hand surface Trace displays.
@@ -122,7 +122,7 @@ export function prepareHumanHandTraceElbow(
             [],
           ).seed;
           if (seed === null || (branch !== undefined && seed.branch !== branch))
-            throw new AutoMovieMotionHumanRefusal({
+            throw createHumanMotionAbort({
               kind: "reach",
               axis: "elbow",
               value: time,
@@ -148,7 +148,7 @@ export function prepareHumanHandTraceElbow(
           try {
             gap = AutoMovieEngineVector3.distance(elbow, bend(wrist));
           } catch (error: unknown) {
-            if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach")
+            if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
               throw error;
             return error.reason;
           }

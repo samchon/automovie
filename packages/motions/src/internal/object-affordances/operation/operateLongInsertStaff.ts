@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionHumanOperateInsert,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IOperateLongInsertStaffContext } from "./operate-long-insert-staff/IOperateLongInsertStaffContext";
 import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A long insertion's staff: its grippable run, metres behind its working point,
@@ -40,7 +40,7 @@ export function operateLongInsertStaff(
     )
       bar = a;
   if (tip === undefined || bar === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "mechanism.prop",
       value: mechanism.prop,

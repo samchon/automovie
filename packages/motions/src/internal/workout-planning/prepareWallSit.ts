@@ -20,10 +20,11 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** The wall sit's instants. */
 type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax";
@@ -42,7 +43,7 @@ type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax"
  *
  * @param context The standing entry and the wall sit.
  * @returns The prepared wall sit.
- * @throws {AutoMovieMotionHumanRefusal} `base` on a nonstanding or unplanted
+ * @throws {Error} `base` on a nonstanding or unplanted
  *   entry; `parameter` on a negative hold; `affordance` on `on` for a wall
  *   face that is not upright or does not face the sitter's back; and the
  *   support fit's refusals where the back cannot reach the wall from the
@@ -54,7 +55,7 @@ export function prepareWallSit(
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { on, manner } = context.params;
-  const hold: number = AutoMovieMotionHumanRefusal.Bound.least(
+  const hold: number = HumanMotionBound.least(
     "hold",
     context.params.hold ?? HOLD,
     0,
@@ -66,7 +67,7 @@ export function prepareWallSit(
   const yaw: number = (context.entry.posture.yaw * Math.PI) / 180;
   const forward: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
   if (Math.abs(normal.y) > UPRIGHT || AutoMovieEngineVector3.dot(normal, forward) < FACING)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "on",
       value: on,

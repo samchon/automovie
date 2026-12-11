@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
 import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
@@ -39,6 +38,7 @@ import { refuse } from "./prepare-human-material-sock/refuse";
 import { slotOf } from "./prepare-human-material-sock/slotOf";
 import { slotsOf } from "./prepare-human-material-sock/slotsOf";
 import { verifyPassage } from "./prepare-human-material-sock/verifyPassage";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit a seated foot along the sole entrance of a separately held cloth sock.
@@ -59,7 +59,7 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const opposite: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (entry.base.kind !== "seated" || context.carrier !== undefined ||
       !entry.feet[opposite].planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "sock insertion needs a stationary seat and a planted opposite foot",
       fix: "enter seated with the opposite foot bearing on the floor",
@@ -203,13 +203,13 @@ export function prepareHumanMaterialSock<Instant extends string>(
       })),
     });
   } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.kind !== "reach") throw error;
+    if (!(isHumanMotionAbort(error)) || error.kind !== "reach") throw error;
     const key: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
     const target: ISockTarget | undefined = key === undefined
       ? undefined
       : targets[Number(key)];
     if (target === undefined) throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: error.kind,
       axis: error.axis,
       value: target.point,

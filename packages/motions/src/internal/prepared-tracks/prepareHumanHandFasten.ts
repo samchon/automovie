@@ -21,7 +21,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -46,6 +45,7 @@ import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import {
   prepareHumanStopScalarCurve,
 } from "./prepareHumanStopScalarCurve";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Prepare a rigid pinch, its Cartesian stroke and the matching slider drive. */
 export function prepareHumanHandFasten<Instant extends string>(
@@ -65,7 +65,7 @@ export function prepareHumanHandFasten<Instant extends string>(
     (back !== undefined && back <= until) ||
     (back ?? until) > phases.end
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "at",
       value: { start, at, until, back },
@@ -88,7 +88,7 @@ export function prepareHumanHandFasten<Instant extends string>(
   const upper: AutoMovieHumanoidBone = `${side}UpperArm`;
   const arm: readonly AutoMovieHumanoidBone[] = [hand, lower, upper];
   if (arm.some((bone: AutoMovieHumanoidBone): boolean => !context.body.topology.reachableBones.includes(bone)))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "fastener",
       value: side,
@@ -183,7 +183,7 @@ export function prepareHumanHandFasten<Instant extends string>(
         target.position,
       );
       if (distance > reach + AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "fastener",
           value: distance,
@@ -348,7 +348,7 @@ export function prepareHumanHandFasten<Instant extends string>(
       AutoMovieEngineVector3.distance(index(shown).point, indexPoint),
     );
     if (miss > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "fastener",
         value: miss,

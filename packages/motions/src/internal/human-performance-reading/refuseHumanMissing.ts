@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The missing-performer or missing-prop refusal, listing the performance's own
@@ -14,8 +14,8 @@ export function refuseHumanMissing(
   subject: string,
   known: readonly string[],
   axis: string = what,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+): HumanMotionAbort {
+  return createHumanMotionAbort({
     structural: true,
     kind: what === "prop" ? "affordance" : "participant",
     axis,

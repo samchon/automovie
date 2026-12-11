@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { prepareAdmitHumanInputs } from "./prepareAdmitHumanInputs";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A part with nothing of its own, every list empty. */
 const EMPTY: IAutoMovieMotionHumanPreparedPart = {
@@ -45,7 +45,7 @@ function input(name: string, x: number = 0, delay?: number): IAutoMovieMotionHum
 /** Whether an error is the refusal of one input name's axis. */
 function refusing(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;
+    isHumanMotionAbort(error) && error.axis === axis;
 }
 
 describe("prepareAdmitHumanInputs", () => {

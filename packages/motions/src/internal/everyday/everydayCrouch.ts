@@ -14,12 +14,12 @@ import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
 import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
 import { CROUCH_KNEE } from "./CROUCH_KNEE";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Crouch or squat in place: the hips sink over the planted feet to the knee
@@ -47,7 +47,7 @@ export function everydayCrouch(
       { name: "descend", length: down },
       {
         name: "lowest",
-        length: AutoMovieMotionHumanRefusal.Bound.least(
+        length: HumanMotionBound.least(
           "hold",
           context.params.hold ?? 1,
           0,
@@ -72,6 +72,7 @@ export function everydayCrouch(
       context.offset,
       phases,
       context.time,
+      context.notice,
     );
   const crouched: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.crouch(context, {

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { varyHumanOffset } from "./varyHumanOffset";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("varyHumanOffset", async () => {
   const body = await humanFixtureBody("m-average");
@@ -29,7 +29,7 @@ describe("varyHumanOffset", async () => {
 
   test("gives zero offsets for a zero deviation, and refuses a negative deviation or bound", () => {
     assert.deepEqual(varyHumanOffset(context("z"), { key: "aim", deviation: 0, bound: 1, dimensions: 3 }).offset, [0, 0, 0]);
-    assert.throws(() => varyHumanOffset(context("z"), { key: "aim", deviation: -0.1, bound: 1, dimensions: 1 }), AutoMovieMotionHumanRefusal);
-    assert.throws(() => varyHumanOffset(context("z"), { key: "aim", deviation: 0.1, bound: -1, dimensions: 1 }), AutoMovieMotionHumanRefusal);
+    assert.throws(() => varyHumanOffset(context("z"), { key: "aim", deviation: -0.1, bound: 1, dimensions: 1 }), isHumanMotionAbort);
+    assert.throws(() => varyHumanOffset(context("z"), { key: "aim", deviation: 0.1, bound: -1, dimensions: 1 }), isHumanMotionAbort);
   });
 });

@@ -82,7 +82,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    * 8bcb7986fa6b08727bac7d1db32920af445bf508, scene/3d/physics/vehicle_body_3d.cpp).
    * The selector's drive is published on the action clock.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, a
+   * @throws {Error} For an incompatible entry, a
    *   nonpositive phase, an unreachable contact or unavailable lever travel.
    * @mechanics delegated
    */
@@ -101,7 +101,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    * `adjustThrottle` to `recover`; the primary grip stays through recovery.
    * Supply pedal sites on the aircraft's motion for both feet.
    *
-   * @throws {AutoMovieMotionHumanRefusal} For an incompatible entry, a
+   * @throws {Error} For an incompatible entry, a
    *   nonpositive phase, an unreachable contact or unavailable lever travel.
    * @mechanics delegated
    */

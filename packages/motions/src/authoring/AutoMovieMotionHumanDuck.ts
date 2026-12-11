@@ -92,7 +92,7 @@ export namespace AutoMovieMotionHumanDuck {
    * @param body The body.
    * @param props The posture and the margin.
    * @returns The reader, of the edge: the duck.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `edge` where the full
+   * @throws {Error} `reach` on `edge` where the full
    *   bow and the deepest crouch the legs allow with the heels flat leave the
    *   head above the margin, `feasible` the edge heights that pass: raise the
    *   edge to that height, or route the body beside it.
@@ -139,7 +139,7 @@ export namespace AutoMovieMotionHumanDuck {
    * @param context The occurrence's context.
    * @param props The phases, the edge, the window, the margin and the lead.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} As `prepareDepth` refuses an edge too low
+   * @throws {Error} As `prepareDepth` refuses an edge too low
    *   at a key, as `AutoMovieMotionHumanFrame.prepareAt` refuses the edge's target,
    *   and as a leg's fit refuses its planted ankle (axis under `keys[i]`).
    */

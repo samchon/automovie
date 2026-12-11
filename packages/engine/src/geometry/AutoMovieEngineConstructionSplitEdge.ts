@@ -1,11 +1,11 @@
 import type {
   IAutoMovieResult,
   IAutoMovieConstructionBandEdge,
+  IAutoMovieConstructionSkinCut,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import type { ConstructionSplitEdgeVec3 } from "../internal/construction-split/ConstructionSplitEdgeVec3";
 import { carriedConstructionSplitEdge } from "../internal/construction-split/carriedConstructionSplitEdge";
 import { carrySurfaceConstructionSplitEdge } from "../internal/construction-split/carrySurfaceConstructionSplitEdge";
 
@@ -55,9 +55,9 @@ export namespace AutoMovieEngineConstructionSplitEdge {
     strip: IAutoMovieSolidSurface,
     length: number,
     child: IAutoMovieSolidSurface,
-    rail: (psi: number) => [number, number, number],
+    rail: IAutoMovieConstructionSkinCut.ICut["at"],
     childPhases: readonly number[],
-    start?: (clock: number) => IAutoMovieConstructionBandEdge.ILoopJet,
+    start?: IAutoMovieConstructionBandEdge.Loop,
   ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError, null> {
     return carriedConstructionSplitEdge(
       strip,
@@ -76,8 +76,8 @@ export namespace AutoMovieEngineConstructionSplitEdge {
   export function carrySurface(
     strip: IAutoMovieSolidSurface,
     length: number,
-    edge: (clock: number) => { p: ConstructionSplitEdgeVec3; d1: ConstructionSplitEdgeVec3; d2: ConstructionSplitEdgeVec3 },
-    start?: (clock: number) => { p: ConstructionSplitEdgeVec3; d1: ConstructionSplitEdgeVec3; d2: ConstructionSplitEdgeVec3 },
+    edge: IAutoMovieConstructionBandEdge.Loop,
+    start?: IAutoMovieConstructionBandEdge.Loop,
   ): IAutoMovieSolidSurface {
     return carrySurfaceConstructionSplitEdge(strip, length, edge, start);
   }

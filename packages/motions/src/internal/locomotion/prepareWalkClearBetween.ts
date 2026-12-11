@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObstacleBlocking,
 } from "../object-obstacles/prepareHumanObstacleBlocking";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuses a place to stand by a person when something solid lies between the
@@ -36,7 +36,7 @@ export function prepareWalkClearBetween(
       person,
     );
     if (block !== null)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "path",
         value: block.subject,

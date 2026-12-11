@@ -11,9 +11,9 @@ import { beforeAll, describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { poseKeys } from "./poseKeys";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("poseKeys", () => {
   let context: IAutoMovieMotionHumanActionContext;
@@ -61,7 +61,7 @@ describe("poseKeys", () => {
     assert.throws(
       (): unknown => poseKeys(context, keys([0, end + 5], ["start", "contact"])),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "keys[1].posture" &&
         error.feasible?.kind === "range" &&
@@ -89,7 +89,7 @@ describe("poseKeys", () => {
       assert.throws(
         (): unknown => poseKeys(context, { ...base, keys: [base.keys[0]!, changed] }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
+          isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis,
       );
   });
 });

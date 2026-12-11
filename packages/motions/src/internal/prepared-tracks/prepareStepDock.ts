@@ -63,7 +63,7 @@ import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
  * @param context The standing entry and the two named surface readers.
  * @param params The two-step dock and its authored cue names.
  * @returns The transfer's fixed phases and prepared base.
- * @throws {AutoMovieMotionHumanRefusal} For an inadmissible dock or stance.
+ * @throws {Error} For an inadmissible dock or stance.
  * @see https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/tree/fixed_offset_frame.h
  */
 export function prepareStepDock<Instant extends string>(

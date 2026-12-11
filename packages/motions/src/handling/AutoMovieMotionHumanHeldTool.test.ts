@@ -18,7 +18,6 @@ import type {
 
 import {
   AutoMovieMotionHumanHeldTool,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { HeldToolPlan } from "../internal/test/motions/handling/HeldToolPlan";
@@ -27,6 +26,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("handling held tool work plan", () => {
   type IHeldEntry = HeldToolPlan.IHeldEntry;
@@ -156,13 +156,13 @@ describe("handling held tool work plan", () => {
     expectGrip(immediate, "workHeld", clamp.subject);
     assert.ok(immediate.tracks.every((track) => track.type !== "limb"), "the entry-pose cycle needs no limb track");
 
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: { ...params, position: { ...position, seconds: 0 } },
         }),
       )?.axis, "position.seconds", "an instantaneous move to the working pose refuses");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: {
@@ -174,13 +174,13 @@ describe("handling held tool work plan", () => {
           },
         }),
       )?.kind, "reach", "an unreachable pose refuses with an empty recourse list");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: { ...params, squeeze: 0 },
         }),
       )?.axis, "at", "zero squeeze time refuses");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.workHeld({
           ...context,
           params: { ...params, by: { ...params.by, site: "handle" } },
@@ -282,13 +282,13 @@ describe("handling held tool write plan", () => {
     }
     assert.ok(vclose(toolAt(0.375), interior), "the interior vertex replays");
 
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: { ...params, tip: "absent" },
         }),
       )?.axis, "effector.site", "a tip the pen does not declare refuses");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: {
@@ -300,7 +300,7 @@ describe("handling held tool write plan", () => {
           },
         }),
       )?.axis, "ratios", "a zero-length time for a distinct pen segment refuses");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHeldTool.write({
           ...context,
           params: { ...params, lifted: { ...params.lifted, y: 0 } },

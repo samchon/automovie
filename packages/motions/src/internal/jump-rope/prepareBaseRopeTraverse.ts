@@ -13,7 +13,6 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import { UP } from "../reference-frames/UP";
@@ -31,6 +30,7 @@ import { refusal } from "../rope/rope-line/refusal";
 import { planHumanHang } from "../suspension-exercise/planHumanHang";
 import { ROPE_TRAVERSE_MONKEY } from "./ROPE_TRAVERSE_MONKEY";
 import { ROPE_TRAVERSE_TUCK } from "./ROPE_TRAVERSE_TUCK";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Traverse a level rope hand over hand, hanging below it, or in a monkey
@@ -87,7 +87,7 @@ export function prepareBaseRopeTraverse(
       context.entry.time !== context.offset ||
       (context.beneath?.length ?? 0) !== 0
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "base",
         value: context.entry.base.kind,

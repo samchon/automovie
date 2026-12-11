@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -27,6 +26,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
 import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit the palm to a body site at closure. A body site's tangent frame labels
@@ -58,7 +58,7 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
   if (on === undefined) return base;
   const chain = body.chains[limb]!.chain;
   if (on === chain.upper || on === chain.lower || on === chain.effector)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target",
       value: props.target.site,
@@ -125,7 +125,7 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     )
       return goal;
   }
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "reach",
     axis: "target",
     value: props.target.site,

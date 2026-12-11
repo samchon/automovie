@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanProxemics,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Where to stop: the floor point for the feet's midpoint so the front of the
@@ -30,7 +30,7 @@ export function prepareHumanStandoff(
     const dz: number = target.z - from.z;
     const d: number = Math.hypot(dx, dz);
     if (d < 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "target",
         value: null,

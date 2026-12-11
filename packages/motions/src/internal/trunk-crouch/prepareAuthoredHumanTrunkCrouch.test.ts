@@ -12,8 +12,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type ICrouchProps = Omit<IAutoMovieMotionHumanTrunk.ICrouch<IAutoMovieMotionHumanPhases.Instant>, "phases" | "start" | "end">;
 
@@ -27,8 +27,8 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   });
   const crouch = (props: ICrouchProps): IAutoMovieMotionHumanPreparedPart =>
     prepareAuthoredHumanTrunkCrouch(context, { phases, start: "start", end: "end", ...props });
-  const refusal = (props: ICrouchProps): AutoMovieMotionHumanRefusal | null =>
-    captureRefusal(AutoMovieMotionHumanRefusal, () => crouch(props));
+  const refusal = (props: ICrouchProps): HumanMotionAbort | null =>
+    captureRefusal(isHumanMotionAbort, () => crouch(props));
 
   test("refuses a negative metric depth or inclination and admits zero", () => {
     const depth = refusal({ depth: -0.01, pitch: 0 });

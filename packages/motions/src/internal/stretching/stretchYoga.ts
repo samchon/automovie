@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A standing yoga pose on a split stance, `side` naming the front leg: the
@@ -90,7 +90,7 @@ export function stretchYoga(
   }
   const dorsiflexion: number = room(`${rear}Foot`, "flexion", "maximum");
   if (!Number.isFinite(dorsiflexion) || dorsiflexion <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind",
       value: kind,

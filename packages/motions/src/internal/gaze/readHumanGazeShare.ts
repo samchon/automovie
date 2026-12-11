@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Measure the portion of the window spent looking at a person. */
 export function readHumanGazeShare(props: IAutoMovieMotionHumanLook.IShare): number {
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "start",
     props.start,
     -Infinity,
@@ -16,7 +16,7 @@ export function readHumanGazeShare(props: IAutoMovieMotionHumanLook.IShare): num
     "s",
     "both",
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "end",
     props.end,
     props.start,

@@ -3,6 +3,8 @@ import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionError,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
@@ -68,7 +70,7 @@ import {
 } from "../internal/soft-prop-display/prepareHumanSoftParticlePositions";
 import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
 import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -142,7 +144,7 @@ export class AutoMovieMotionHumanPerformance
    *   absent.
    * @param resolved The placed performance a simulated copy shares with its
    *   source; resolved from `input` when absent.
-   * @throws {AutoMovieMotionHumanRefusal} For structural errors, such as an
+   * @throws {Error} For structural errors, such as an
    *   unknown subject, colliding entity ids, a declared read cycle or
    *   nonfinite authored event data.
    */
@@ -219,8 +221,9 @@ export class AutoMovieMotionHumanPerformance
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  ): IAutoMovieMotionError.IResult<
+  ): IAutoMovieResult<
     IAutoMovieMotionHumanPerformance.IDisplayReader,
+    IAutoMovieMotionError,
     IAutoMovieMotionHumanPerformance.IDisplayReader | null
   > {
     return prepareHumanPlaybackFrame(
@@ -253,17 +256,17 @@ export class AutoMovieMotionHumanPerformance
    * @param mode The physical policy of the window's bodies: `kinematic` shows
    *   this performance's own motion.
    * @returns The baked playback, or this playback and the refused constraint.
-   * @throws {AutoMovieMotionHumanRefusal} When a window names an unknown
+   * @throws {Error} When a window names an unknown
    *   performer.
    */
   public async simulate(
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<
-    IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieMotionError>
+    IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieMotionError | IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError>
   > {
     try {
-      const value: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(
+      return await bakeHumanPlayback(
         this,
         this.resolved,
         this.input,
@@ -272,10 +275,9 @@ export class AutoMovieMotionHumanPerformance
         mode,
         AutoMovieMotionHumanPerformance,
       );
-      return { success: true, value };
     } catch (error) {
       if (
-        !(error instanceof AutoMovieMotionHumanRefusal) ||
+        !(isHumanMotionAbort(error)) ||
         error.structural ||
         error.axis === "window.subjects"
       )
@@ -336,7 +338,7 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The person.
    * @returns Their body and preparation for displayed world bones, including
    *   baked motion, sampled in film seconds.
-   * @throws {AutoMovieMotionHumanRefusal} When the subject is unknown.
+   * @throws {Error} When the subject is unknown.
    */
   public preparePerformer(
     subject: string,
@@ -389,7 +391,7 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The prop.
    * @param point The point's name.
    * @returns The reader of the point's world frame, metres, from film seconds.
-   * @throws {AutoMovieMotionHumanRefusal} When the prop or its point is
+   * @throws {Error} When the prop or its point is
    *   unknown.
    */
   public site(
@@ -491,7 +493,7 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The soft prop.
    * @returns The reader of world metres, packed `[x, y, z, ...]` in lattice or
    *   physical particle order, from film seconds.
-   * @throws {AutoMovieMotionHumanRefusal} When the prop is not soft or the
+   * @throws {Error} When the prop is not soft or the
    *   performance outlasts its domain's step budget.
    */
   public soft(subject: string): (t: number) => number[] {
@@ -505,7 +507,7 @@ export class AutoMovieMotionHumanPerformance
    * @param name The rim's name on the prop's indexed domain.
    * @returns The reader of world positions in cyclic material order from its
    *   marker, in metres at a film second.
-   * @throws {AutoMovieMotionHumanRefusal} When the prop has no prepared rim of
+   * @throws {Error} When the prop has no prepared rim of
    *   that name.
    */
   public softRim(
@@ -547,11 +549,9 @@ export class AutoMovieMotionHumanPerformance
    * the selected second.
    *
    * @param at The instant.
-   * @returns The film second.
-   * @throws {AutoMovieMotionHumanRefusal} For an unknown anchor or cue track,
-   *   or an absent event occurrence.
+   * @returns The film second, or a finding for an unknown anchor, cue, or occurrence.
    */
-  public time(at: AutoMovieMotionHumanScheduledInstant): number {
+  public time(at: AutoMovieMotionHumanScheduledInstant): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanPerformanceInstant(this.resolved, at);
   }
 

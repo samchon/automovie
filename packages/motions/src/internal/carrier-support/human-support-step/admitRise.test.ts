@@ -1,18 +1,17 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitRise } from "./admitRise";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** The closed bearing interval a level step admits, metres. */
 const BEARING = { kind: "range", minimum: -0.1, maximum: 0.1, unit: "m" } as const;
 
 /** The refusal `admitRise` throws for a rise and its named arrival. */
-function refusal(rise: number, onto: string | undefined): AutoMovieMotionHumanRefusal {
+function refusal(rise: number, onto: string | undefined): HumanMotionAbort {
   try {
     admitRise(rise, onto);
   } catch (error: unknown) {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     return error;
   }
   assert.fail(`a ${rise} m rise was admitted`);
@@ -32,7 +31,7 @@ describe("admitRise", () => {
   });
 
   test("directs a rise onto the named support up a single riser", () => {
-    const up: AutoMovieMotionHumanRefusal = refusal(0.101, "deck");
+    const up: HumanMotionAbort = refusal(0.101, "deck");
     assert.equal(up.kind, "base");
     assert.equal(up.axis, "to");
     assert.equal(up.value, 0.101);
@@ -48,7 +47,7 @@ describe("admitRise", () => {
   });
 
   test("directs a drop down an unnamed riser of the same height", () => {
-    const down: AutoMovieMotionHumanRefusal = refusal(-0.101, undefined);
+    const down: HumanMotionAbort = refusal(-0.101, undefined);
     assert.equal(down.value, -0.101);
     assert.equal(
       down.reason,

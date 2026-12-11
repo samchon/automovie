@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { defaulted } from "../grip/defaulted";
@@ -23,6 +22,7 @@ import { digitBones } from "./digitBones";
 import { prepareSolidsAt } from "./prepareSolidsAt";
 import { prepareWristAt } from "./prepareWristAt";
 import { vector } from "./vector";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Closes the hand's digits on a site at an instant, holds them, and opens
@@ -51,7 +51,7 @@ export function handClose<Instant extends string>(
   if (approach === undefined && props.open !== undefined) {
     const opensAt: number = props.phases.time(props.open.start);
     if (!(opensAt < closed))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "open.from",
         value: opensAt,

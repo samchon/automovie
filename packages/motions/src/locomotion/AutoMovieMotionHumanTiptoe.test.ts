@@ -5,10 +5,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanGait, AutoMovieMotionHumanRefusal } from "../index";
+import { AutoMovieMotionHumanGait } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Tiptoe uses the gait's footfall clock and finishes in its forefoot support.
@@ -39,7 +40,7 @@ test("tiptoe plans alternating forefoot strikes and retains both arrival contact
   assert.deepEqual(supports.filter(({ end }) => end === 1).map(({ part, socket }) =>
     `${part}:${socket}`,
   ).sort(), ["leftFoot:toe", "rightFoot:toe"]);
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanGait.tiptoe({ ...context, params: { ...route, elbows: 31 } }),
   )?.axis, "elbows");
 });

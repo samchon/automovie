@@ -11,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -28,6 +27,7 @@ import type { PrepareFeetFirstWaterPath } from "./PrepareFeetFirstWaterPath";
 import { feetFirstWaterRefusal } from "./feetFirstWaterRefusal";
 import { prepareFeetFirstWaterMarkers } from "./prepareFeetFirstWaterMarkers";
 import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Measure the first foot marker of a held direct shape on a bounded water patch. */
 export function prepareHumanFlightFeetFirstWaterEntry(
@@ -39,8 +39,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { release, support, water }: IFeetFirstWaterEntry = props;
   const { height, x, z }: IFeetFirstWaterPatch = water;
-  const bound: typeof AutoMovieMotionHumanRefusal.Bound =
-    AutoMovieMotionHumanRefusal.Bound;
+  const bound: typeof HumanMotionBound =
+    HumanMotionBound;
   bound.least("release", release, 0, "s");
   const gravity: number = bound.above(
     "gravity",

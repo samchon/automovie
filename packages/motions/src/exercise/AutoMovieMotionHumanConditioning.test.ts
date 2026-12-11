@@ -4,12 +4,13 @@ import { AutoMovieArchetypeJumpRope } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import type { IAutoMovieMotionHumanConditioning, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject, AutoMovieMotionHumanRefusal, AutoMovieMotionHumanWorkout } from "../index";
+import { AutoMovieMotionHumanObject, AutoMovieMotionHumanWorkout } from "../index";
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Alternate one-foot contacts in a skip and match both-foot flight to real cable travel.
@@ -56,7 +57,7 @@ test("A-skips change the landing foot and the rope reaches bottom in flight", as
     assert.ok(doing.contacts.filter(({ part }) => part.endsWith("Foot"))
       .every(({ start, end }) => under < start * doing.end || end * doing.end < under));
   }
-  assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+  assert.equal(captureRefusal(isHumanMotionAbort, () =>
     AutoMovieMotionHumanWorkout.jumpRope({ ...context, params: { ...turns, period: turns.flight } }),
   )?.axis, "period");
 });

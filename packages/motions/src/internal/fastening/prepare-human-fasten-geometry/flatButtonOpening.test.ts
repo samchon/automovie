@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { flatButtonOpening } from "./flatButtonOpening";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
 const HALF: number = Math.SQRT1_2;
@@ -50,7 +50,7 @@ function refused(run: () => void): void {
   assert.throws(
     run,
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "fastener.opening" &&
       error.value === "opening",

@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fit the spoon's course in the authored frame while holding the entry base. */
 export function prepareHumanScoop(
@@ -37,12 +37,12 @@ export function prepareHumanScoop(
       phases: [
         {
           name: "loading",
-          length: AutoMovieMotionHumanRefusal.Bound.above("scoopSeconds", scoopSeconds, 0, "s"),
+          length: HumanMotionBound.above("scoopSeconds", scoopSeconds, 0, "s"),
           fixed: true,
         },
         {
           name: "scooped",
-          length: AutoMovieMotionHumanRefusal.Bound.above("liftSeconds", liftSeconds, 0, "s"),
+          length: HumanMotionBound.above("liftSeconds", liftSeconds, 0, "s"),
           fixed: true,
         },
         { name: "lifted", length: 0, fixed: true },

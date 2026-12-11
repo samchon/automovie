@@ -6,9 +6,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ICoverWallContext } from "./ICoverWallContext";
 import { readCoverWall } from "./readCoverWall";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("reads the wall axes and width in its displayed world frame", () => {
   const readSeconds: number[] = [];
@@ -37,7 +37,7 @@ test("refuses unavailable wall geometry before reading the displayed frame", () 
     assert.throws(
       () => readCoverWall(wallContext(width, moving, readSeconds), "wall", face),
       (error: unknown): boolean => {
-        assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+        assert.ok(isHumanMotionAbort(error));
         assert.equal(error.kind, "affordance");
         assert.equal(error.axis, "face");
         assert.equal(error.value, face);

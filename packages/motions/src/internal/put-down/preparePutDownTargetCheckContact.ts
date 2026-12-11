@@ -12,13 +12,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
 import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The rigid frame a prop is set on: a bone of the performer or another prop's
@@ -85,7 +85,7 @@ function check(
     AutoMovieEngineVector3.subtract(source.position, target.position),
   );
   if (missed > STRIKING_ROLL_LIMITS.MISS)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "onto",
       value: missed,
@@ -105,7 +105,7 @@ function check(
     (AutoMovieEngineQuaternion.angle(source.rotation, target.rotation) * 180) /
     Math.PI;
   if (angle > 15)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "onto",
       value: angle,

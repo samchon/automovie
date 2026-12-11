@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { captureRefusal } from "../../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ordered } from "./ordered";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("ordered", () => {
   test("admits the instants in order, with the reach and back on their neighbours", () => {
@@ -17,7 +17,7 @@ describe("ordered", () => {
       [{ reach: 0.2, start: 0.5, end: 0.4, back: 1.8 }, "to", 0.4, 0.5, null],
       [{ reach: 0.2, start: 0.5, end: 1.5, back: 1.4 }, "back", 1.4, 1.5, null],
     ] as const) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => ordered(at));
+      const refusal = captureRefusal(isHumanMotionAbort, () => ordered(at));
       assert.ok(refusal !== null, axis);
       assert.equal(refusal.kind, "parameter");
       assert.equal(refusal.axis, axis);

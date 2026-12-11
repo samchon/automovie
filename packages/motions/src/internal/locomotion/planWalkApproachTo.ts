@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanGap } from "../approach-placement/humanGap";
 import { prepareHumanStandoff } from "../approach-placement/prepareHumanStandoff";
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
@@ -24,6 +23,7 @@ import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { prepareApproachAbeam } from "./prepareApproachAbeam";
 import { prepareWalkClearBetween } from "./prepareWalkClearBetween";
 import { walkApproachChest } from "./walkApproachChest";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan the walk to the stop place of a target given where it is: the stop,
@@ -56,7 +56,7 @@ export function planWalkApproachTo(
   if (p.from === undefined) {
     const now: number = Math.hypot(point.x - feet.x, point.z - feet.z) - lead;
     if (now < gap - 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "at",
         value: gap,
@@ -67,7 +67,7 @@ export function planWalkApproachTo(
     stop = prepareHumanStandoff(gap, lead)(feet, point);
   } else {
     if (target.kind !== "person")
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "from",
         value: context.params.from,

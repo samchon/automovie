@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigits";
@@ -50,6 +49,7 @@ import { keepHeldAngles } from "./human-hand-sequence/keepHeldAngles";
 import { sameAngles } from "./human-hand-sequence/sameAngles";
 import { sequenceRefusal } from "./human-hand-sequence/sequenceRefusal";
 import { writeAngles } from "./human-hand-sequence/writeAngles";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Fit digit goals at their own key postures (Handrix §5.2.1) and publish joint curves. */
 export function prepareHumanHandSequence<Instant extends string>(
@@ -67,7 +67,7 @@ export function prepareHumanHandSequence<Instant extends string>(
   if (props.keys.length === 0)
     throw sequenceRefusal("keys", 0, "a sequence needs at least one key", "add a key");
   if (props.prop !== undefined && entry.holds[side] !== props.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -184,7 +184,7 @@ export function prepareHumanHandSequence<Instant extends string>(
           contact.outward,
         );
         if (miss > tolerance || facing < MIN_FACING)
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: contact.axis,
             value: miss,

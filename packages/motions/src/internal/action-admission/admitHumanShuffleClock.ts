@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanStep } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanShuffle } from "../locomotion-shuffle/IHumanShuffle";
 import { admitHumanWindow } from "./admitHumanWindow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse steps whose windows are reversed, overlap where a step must land first,
@@ -29,7 +29,7 @@ export function admitHumanShuffleClock<Instant extends string>(
     const step: boolean = props.follow.type === "step";
     const earliest: number = step ? shuffle.land : shuffle.lift;
     if (shuffle.trail.start < earliest - rounding)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "follow.from",
         value: props.follow.start,
@@ -43,7 +43,7 @@ export function admitHumanShuffleClock<Instant extends string>(
       });
   }
   if (shuffle.lift + shuffle.count * shuffle.span > shuffle.end + rounding)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: shuffle.count,

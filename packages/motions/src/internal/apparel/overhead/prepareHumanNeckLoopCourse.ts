@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { motionHumanHeld } from "../../compose/motionHumanHeld";
@@ -42,6 +41,7 @@ import { target } from "./prepare-human-neck-loop-course/target";
 import { wrist } from "./prepare-human-neck-loop-course/wrist";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
 import { prepareOverheadPath } from "./prepareOverheadPath";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Reuse the crown, neck and nape course and both grip witnesses from the
@@ -103,7 +103,7 @@ function course(
     props.partner,
   );
   if (inner <= partner.body.measure.headRadius)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "opening",
       value: inner,

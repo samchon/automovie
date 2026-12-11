@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { line } from "./line";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("line", () => {
   test("refuses a slide along the line for anything but a held tool, before reading any frame", () => {
@@ -13,7 +13,7 @@ describe("line", () => {
       assert.throws(
         () => line(context, effector, goal, 0),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "stroke.along" &&
           error.value === "line" &&

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { refuseHumanOccupiedHand } from "./refuseHumanOccupiedHand";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("refuseHumanOccupiedHand", () => {
-  function refusal(run: () => never): AutoMovieMotionHumanRefusal {
+  function refusal(run: () => never): HumanMotionAbort {
     try {
       run();
     } catch (error) {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       return error;
     }
     assert.fail("no refusal was thrown");

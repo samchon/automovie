@@ -1277,7 +1277,7 @@ export namespace AutoMovieEnginePhysics {
   export function rerootPhysicalProfile(
     profile: IAutoMoviePhysicalProfile,
     root: string,
-  ): IAutoMoviePhysicalProfile {
+  ): IAutoMovieResult<IAutoMoviePhysicalProfile, IAutoMoviePhysicalSimulationError, IAutoMoviePhysicalProfile | null> {
     return rerootPhysicalProfileInternal(profile, root);
   }
 
@@ -1770,7 +1770,7 @@ export namespace AutoMovieEnginePhysics {
       IAutoMovieSolvePhysicalArticulationTargets.IInput,
       "profile" | "bones"
     >,
-  ) => IAutoMovieSolvePhysicalArticulationTargets.IResult {
+  ) => IAutoMovieResult<IAutoMovieSolvePhysicalArticulationTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMovieSolvePhysicalArticulationTargets.IResult | null> {
     return prepareSolvePhysicalArticulationTargetsInternal(fixed);
   }
 
@@ -1804,7 +1804,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function solvePhysicalTargetStep(
     input: IAutoMovieSolvePhysicalTargetStep.IInput,
-  ): number[] {
+  ): IAutoMovieResult<number[], IAutoMoviePhysicalSimulationError, null> {
     return solvePhysicalTargetStepInternal(input);
   }
 
@@ -2095,7 +2095,7 @@ export namespace AutoMovieEnginePhysics {
       IAutoMoviePlanPhysicalContactTargets.IInput,
       keyof IPlanPhysicalContactTargetsFixed
     >,
-  ) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> {
+  ) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalContactTargets.IResult | null> {
     return preparePlanPhysicalContactTargetsInternal(fixed);
   }
 
@@ -2123,7 +2123,7 @@ export namespace AutoMovieEnginePhysics {
       IAutoMoviePlanPhysicalFloorSupportTargets.IInput,
       "targets" | "goals" | "planted" | "endpointHeights"
     >,
-  ) => IAutoMoviePlanPhysicalFloorSupportTargets.IResult {
+  ) => IAutoMovieResult<IAutoMoviePlanPhysicalFloorSupportTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalFloorSupportTargets.IResult | null> {
     return preparePlanPhysicalFloorSupportTargetsInternal(fixed);
   }
 
@@ -2725,7 +2725,7 @@ export namespace AutoMovieEnginePhysics {
       AutoMovieEnginePhysicsTrackingTypes.IBalanceTargetsInput,
       "body" | "bound" | "settings" | "root" | "goals"
     >,
-  ) => ITrackPhysicalBalanceTargetsResult {
+  ) => IAutoMovieResult<ITrackPhysicalBalanceTargetsResult, IAutoMoviePhysicalSimulationError, null> {
     return prepareTrackPhysicalBalanceTargetsInternal(fixed);
   }
 

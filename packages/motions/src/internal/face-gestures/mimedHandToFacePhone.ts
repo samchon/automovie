@@ -8,13 +8,13 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitTask } from "../held-prop/hand-to-face/admitTask";
 import { handToFace } from "../held-prop/handToFace";
 import { prepareHumanAuthoring } from "../part-composition/prepareHumanAuthoring";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Present an implied phone at the ear with the transport-paced task clock. */
 export function mimedHandToFacePhone(
@@ -23,7 +23,7 @@ export function mimedHandToFacePhone(
   const { kind, hand, prop, point, grasp, other } = context.params;
   const task: IAutoMovieMotionHumanHandToFaceTask = admitTask(kind);
   if (task.type !== "named" || task.name !== "phone")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind",
       value: task.type === "named" ? task.name : task.type,
@@ -36,7 +36,7 @@ export function mimedHandToFacePhone(
     grasp !== undefined ||
     other !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop ?? point ?? other ?? "grasp",

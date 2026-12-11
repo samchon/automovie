@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const TURN: number = Math.SQRT1_2;
 const APERTURE: IAutoMovieAffordance = {
@@ -41,7 +41,7 @@ test("refuses either missing or nonpositive opening dimension", (): void => {
     assert.throws(
       () => wardrobeOpeningMidpoint(invalid),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "opening" &&
         error.value === APERTURE.id &&

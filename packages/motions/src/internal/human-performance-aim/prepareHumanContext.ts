@@ -167,7 +167,7 @@ export function prepareHumanContext(
     ...(over && previous !== undefined
       ? { beneath: [beneath(previous, origin)] }
       : {}),
-    time: (at: AutoMovieMotionHumanScheduledInstant): number => {
+    time: (at: AutoMovieMotionHumanScheduledInstant) => {
       if (dependency !== undefined && typeof at !== "number")
         dependency.readOpaque = true;
       return readHumanPerformanceInstant(self, at, props.entries);

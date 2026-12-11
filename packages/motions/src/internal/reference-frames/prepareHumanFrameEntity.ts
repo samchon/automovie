@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import type { IEntityStage } from "./IEntityStage";
@@ -21,6 +20,7 @@ import { prepareTurnFrameTarget } from "./prepareTurnFrameTarget";
 import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
 import { readHeldFrameTarget } from "./readHeldFrameTarget";
 import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * A frame target as one the engine reads at a film second: a place, a surface,
@@ -98,7 +98,7 @@ export function prepareHumanFrameEntity(
       );
     }
     case "between": {
-      const share: number = AutoMovieMotionHumanRefusal.Bound.within(
+      const share: number = HumanMotionBound.within(
         "target.share",
         target.share ?? 0.5,
         0,

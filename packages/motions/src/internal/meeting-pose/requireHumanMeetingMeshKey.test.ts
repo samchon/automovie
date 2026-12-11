@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { meetingMeshKey } from "../test/motions/meetingMeshKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireHumanMeetingMeshKey", () => {
   test("returns the very key pose authored for the role", async () => {
@@ -17,7 +17,7 @@ describe("requireHumanMeetingMeshKey", () => {
     assert.throws(
       () => requireHumanMeetingMeshKey({ pose: { lead } }, "follow"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "pose.follow" &&
         JSON.stringify(error.feasible) ===
           JSON.stringify({ kind: "alternatives", values: ["lead"] }),
@@ -30,7 +30,7 @@ describe("requireHumanMeetingMeshKey", () => {
       assert.throws(
         () => requireHumanMeetingMeshKey({ pose: { lead } }, inherited),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal && error.axis === `pose.${inherited}`,
+          isHumanMotionAbort(error) && error.axis === `pose.${inherited}`,
       );
   });
 });

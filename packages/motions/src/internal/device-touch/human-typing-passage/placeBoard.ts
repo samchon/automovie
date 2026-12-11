@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "./WIDTH";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read a keyboard prop's declared key sites at the action's offset. */
 export function placeBoard(
@@ -26,7 +26,7 @@ export function placeBoard(
       (a: IAutoMovieAffordance): boolean => a.id === id,
     );
     if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "keyboard",
         value: subject,
@@ -42,7 +42,7 @@ export function placeBoard(
   const found: IAutoMovieAffordance = declared("homeRow");
   const keys: IAutoMovieAffordance = declared("keys");
   if ((keys.width ?? 0) < HUMAN_TYPING_PASSAGE_WIDTH)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "keyboard",
       value: keys.width ?? null,

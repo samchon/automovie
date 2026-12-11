@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionError } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Identify the observed mounting site that failed to bear the rider. */
 export function mountFootrestError(
@@ -12,7 +12,7 @@ export function mountFootrestError(
 ): IAutoMovieMotionError {
   const site = side === undefined ? support.seat : support.treads[side];
   return toHumanMotionError(
-    new AutoMovieMotionHumanRefusal({
+    createHumanMotionAbort({
       kind: "affordance",
       axis: side === undefined ? "footrests" : `footrests.${side}`,
       value: site.affordance.id,

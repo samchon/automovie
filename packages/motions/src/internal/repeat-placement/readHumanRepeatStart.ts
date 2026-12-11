@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the starting frame of the repeated stroke. */
 export function readHumanRepeatStart(
@@ -33,7 +33,7 @@ export function readHumanRepeatStart(
     case "twist":
     case "aim":
     case "joint":
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "stroke",
         value: stroke.type,

@@ -23,13 +23,11 @@ import type {
 import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { humanHandOf } from "./humanHandOf";
 import { preparePoseBones } from "./preparePoseBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Brake about one stationary rail without moving the displayed grip point.
@@ -48,7 +46,7 @@ export function prepareRailCatch<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, entry } = context;
   if (entry.base.kind !== "airborne" || spin !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "catch", value: caught,
       reason: "a fixed rail arrest requires unspun airborne drift",
       fix: "enter airborne and omit spin",
@@ -57,7 +55,7 @@ export function prepareRailCatch<Instant extends string>(
   const start: number = phases.time(caught.start);
   const stop: number = phases.time(caught.end);
   if (start < 0 || stop <= start || end < stop || end === Infinity)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "catch.end", value: stop,
       reason: "the arrest must advance from contact to rest within the finite act",
       fix: "set catch.end after catch.start and within the act",
@@ -111,7 +109,7 @@ export function prepareRailCatch<Instant extends string>(
     AutoMovieEngineVector3.subtract(pivot, rail.position),
   );
   if (miss > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "catch.holds", value: miss,
       feasible: {
         kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m",
@@ -136,7 +134,7 @@ export function prepareRailCatch<Instant extends string>(
     ),
   );
   if (radiansPerSecond === 0 || residual * duration > AutoMovieEngineFilmTolerance.REFINEMENT)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "catch.velocity", value: velocity,
       reason: "the incoming root motion must be tangent to the rail hinge",
       fix: "approach along the tangent to the arc around the rail",
@@ -189,7 +187,7 @@ export function prepareRailCatch<Instant extends string>(
   }
 
   function refuseHold(): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "catch.holds",
       value: caught.holds,

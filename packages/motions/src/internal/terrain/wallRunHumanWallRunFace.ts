@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
 import { wallRunHumanWallRunFlat as flat } from "./wallRunHumanWallRunFlat";
 import { wallRunHumanWallRunUpTo as upTo } from "./wallRunHumanWallRunUpTo";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A wall's named face, read from its frame at the act's start.
@@ -39,7 +39,7 @@ export function wallRunHumanWallRunFace(
     affordance?.width === undefined ||
     affordance.width <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "face",
       value: id,

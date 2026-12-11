@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import type { IHumanTracePathTimed } from "../trace-timing/IHumanTracePathTimed";
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 import { humanTracePathLength } from "../trace-timing/humanTracePathLength";
 import { humanTracePathTime } from "../trace-timing/humanTracePathTime";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * How many seconds a path takes, for sizing the phase {@link along} or a
@@ -23,7 +23,7 @@ export function traceLength(
   props: IAutoMovieMotionHumanTrace.ILength,
 ): number {
   if (props.speed <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: props.speed,

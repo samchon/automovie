@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
 import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit each prop's writers, then publish their settled readers together. */
 export function prepareHumanObjectSettlement(
@@ -20,16 +20,20 @@ export function prepareHumanObjectSettlement(
   const settled: IHumanObjectSettlement[] = self.props.map((state): IHumanObjectSettlement => {
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
     const all: readonly IHumanObjectWriter[] = state.writers(
-      (error): void => recordHumanRefusal(self, error, undefined, prop.frame.position),
+      (error): void => {
+        self.diagnostics?.push({
+          ...error,
+          location: { ...error.location, point: error.location?.point ?? prop.frame.position },
+        });
+      },
     );
     if (!all.some((writer): boolean => writer.source !== undefined))
       return { state, all, travel: prepareSettledHumanObjectTravel(all) };
 
     const accepted: IHumanObjectWriter[] = [];
     const latest: Map<string, IHumanObjectWriter> = new Map();
-    const affordances: ReadonlyMap<string, IAutoMovieAffordance> = new Map(
-      (prop.affordances ?? []).map((site): [string, IAutoMovieAffordance] => [site.id, site]),
-    );
+    const affordances: Map<string, IAutoMovieAffordance> = new Map();
+    for (const site of prop.affordances ?? []) affordances.set(site.id, site);
     const check: ReturnType<typeof AutoMovieEngineAffordanceArticulation.prepareInputs> | undefined =
       prop.articulate === undefined ? undefined : AutoMovieEngineAffordanceArticulation.prepareInputs(affordances);
     for (const writer of all) {
@@ -99,7 +103,7 @@ export function prepareHumanObjectSettlement(
     prop: IAutoMovieMotionHumanProp,
     writers: readonly IHumanObjectWriter[],
     travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"],
-  ): { time: number; reason: string } | undefined {
+  ): IHumanObjectModelFinding | undefined {
     const tested: Set<number> = new Set();
     for (const writer of writers) {
       if (writer.source === undefined) continue;
@@ -120,8 +124,8 @@ export function prepareHumanObjectSettlement(
     prop: IAutoMovieMotionHumanProp,
     previous: IHumanObjectWriter,
     writer: IHumanObjectWriter,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "cut",
       performer: writer.source!.subject,
       act: writer.source!.name,
@@ -144,8 +148,8 @@ export function prepareHumanObjectSettlement(
     time: number,
     value: number,
     reason: string,
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "parameter",
       performer: writer.source!.subject,
       act: writer.source!.name,
@@ -155,4 +159,10 @@ export function prepareHumanObjectSettlement(
       fix: `drive ${writer.articulation} within its range`,
     });
   }
+}
+
+/** The time and reason of a combined articulation rejection. */
+interface IHumanObjectModelFinding {
+  time: number;
+  reason: string;
 }

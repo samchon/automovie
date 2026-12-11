@@ -14,7 +14,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
@@ -28,6 +27,8 @@ import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBle
 import type { ISeatedLeap } from "./ISeatedLeap";
 import { prepareFlightLandingPart } from "./prepareFlightLandingPart";
 import { prepareSeatedLeap } from "./prepareSeatedLeap";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the carried release, ballistic flight and two-foot landing. */
 export function prepareHumanFlightLeap<Instant extends string>(
@@ -38,7 +39,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
   const start: number = phases.time(props.start);
   const time: number = phases.time(props.time);
   const end: number = phases.time(props.end);
-  const { within } = AutoMovieMotionHumanRefusal.Bound;
+  const { within } = HumanMotionBound;
   within("start", start, 0, phases.end, "s");
   within("time", time, start, phases.end, "s", "minimum");
   within("end", end, time, phases.end, "s", "minimum");
@@ -49,7 +50,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
   });
   const expected: number = start + leap.measure.duration;
   if (Math.abs(time - expected) > 16 * Number.EPSILON * Math.max(1, time, expected))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "time", value: time,
       feasible: { kind: "range", minimum: expected, maximum: expected, unit: "s" },
       reason: "the touchdown cue does not match the measured floor crossing",

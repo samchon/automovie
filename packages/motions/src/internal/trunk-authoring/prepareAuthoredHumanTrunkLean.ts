@@ -12,7 +12,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
@@ -20,6 +19,7 @@ import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal"
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 import { prepareHumanTrunkHeldPlants } from "./prepareHumanTrunkHeldPlants";
 import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lean by an angle or by the least amount that keeps goals within reach.
@@ -27,7 +27,7 @@ import { prepareHumanTrunkStatedLean } from "./prepareHumanTrunkStatedLean";
  * Default forward sharing follows the lumbopelvic rhythm of Esola et al.
  * (1996).
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `toward` or `angle`
+ * @throws {Error} `parameter`: on `toward` or `angle`
  *   when only one of the two is given (fix: give both, or neither with goals
  *   in `within`), or when neither is given with no goals (fix: give a
  *   direction and an angle, or the goals); on `angle` when it is not positive
@@ -66,7 +66,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
     angle === undefined &&
     props.shift !== undefined;
   if (!travel && (props.toward === undefined) !== (angle === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: props.toward === undefined ? "toward" : "angle",
       value: props.toward ?? angle,
@@ -76,7 +76,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
   const goals: readonly IAutoMovieMotionHumanEffectorGoal[] =
     props.within ?? [];
   if (props.toward === undefined && goals.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "toward",
       value: props.toward,
@@ -84,7 +84,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
       fix: "give toward and angle, or the goals the lean keeps within reach",
     });
   if (angle !== undefined && angle <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: angle,

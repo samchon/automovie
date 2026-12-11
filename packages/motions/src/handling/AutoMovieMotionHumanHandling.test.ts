@@ -65,7 +65,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSelectiveSetDown,
 } from "../index";
 import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
@@ -85,6 +84,8 @@ import {
   prepareFrame as humanHandPrepareFrame,
 } from "../internal/hand-placement/human-hand/prepareFrame";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * The harp row stages an open-string passage on the author's score clock.
@@ -207,8 +208,8 @@ describe("handling harp plan", () => {
       assert.ok(AutoMovieEngineVector3.distance((side === "left" ? left : right)(pose).point, point) <=
         AutoMovieEngineFilmTolerance.SITE, `${name} displays at its string`);
     }
-    const absent: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const absent: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanHandling.harp({
           ...context,
@@ -463,8 +464,8 @@ describe("handling instrument performance plan", () => {
       [{ right: "pick" }, "sides"],
       [{ left: guitar.subject }, "instrument.prop"],
     ] as const) {
-      const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refused: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           AutoMovieMotionHumanHandling.play(
             motionActionContext(body, params, { ...options, holds }),
@@ -652,10 +653,10 @@ describe("perform carried grasp", () => {
     const emptyPose = empty.pose(performer.subject);
     const start: number = walk!.entryTime;
     const still: number = empty.segments("a")[0]!.entryTime;
-    const closed: number = carrying.time({
+    const closed: number = requireHumanValidation(carrying.time({
       of: "pickup",
       event: "gripClosed",
-    });
+    }));
 
     // 1. Held.
     assert.ok(carrying
@@ -810,7 +811,7 @@ describe("handling pick up round rail reach", () => {
             params: { hold: 0.2 },
           }).node,
       });
-    const closed: number = film.time({ of: "take", event: "gripClosed" });
+    const closed: number = requireHumanValidation(film.time({ of: "take", event: "gripClosed" }));
     const palm = humanHandPrepareFrame(
       body,
       "left",
@@ -1064,8 +1065,8 @@ describe("handling pickup digit trajectory", () => {
         nclose(closedInPlace.time, liftedInPlace.time, CLOCK_ERROR) &&
         !inPlace.events.some((event) => event.name === "liftOff") &&
         inPlace.holds[0]?.prop === PARAMS.prop, "zero lift closes and keeps the grip without a lift-off");
-    const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refused: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanHandling.pickUp({
           ...context,
@@ -1077,8 +1078,8 @@ describe("handling pickup digit trajectory", () => {
         "lift",
         { kind: "range", minimum: 0, maximum: null, unit: "m" },
       ], "negative lift refuses on the lift parameter");
-    const steadying: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const steadying: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanHandling.pickUp({
           ...context,
@@ -1390,19 +1391,19 @@ describe("handling selective set down", () => {
       { type: "sequence", parts: [lead.node, staged.node, follow.node] },
       [tabletop, selected, retained, other],
     );
-    const retainedGrip: number = performance.time({
+    const retainedGrip: number = requireHumanValidation(performance.time({
       of: params.id,
       event: "retainedGrip",
-    });
-    const selectedGrip: number = performance.time({
+    }));
+    const selectedGrip: number = requireHumanValidation(performance.time({
       of: params.id,
       event: "selectedGrip",
-    });
-    const settled: number = performance.time({ of: params.id, event: "settled" });
-    const released: number = performance.time({
+    }));
+    const settled: number = requireHumanValidation(performance.time({ of: params.id, event: "settled" }));
+    const released: number = requireHumanValidation(performance.time({
       of: params.id,
       event: "release",
-    });
+    }));
     const action: IAutoMovieMotionHumanSegment = performance
       .segments(params.performer)
       .find((segment) => segment.id === params.id)!;
@@ -1656,7 +1657,7 @@ describe("handling selective set down", () => {
         },
       ],
     };
-    assert.throws(() => film(staged.node, [tabletop, selected]), AutoMovieMotionHumanRefusal);
+    assert.throws(() => film(staged.node, [tabletop, selected]), isHumanMotionAbort);
     const refused = film(staged.node, [tabletop, selected, oversized]).errors[0];
     assert.ok(refused?.kind === "affordance" && refused.axis.startsWith("selectiveSetDown."),
       "the oversized item still has no admissible acquisition");
@@ -1751,7 +1752,7 @@ describe("handling take from carrier plan", () => {
         ["gripClosed", ["grip"]],
       ], "the standing cut takes the closed grip");
     assert.deepStrictEqual(motion.interrupts.walk?.[0]?.window.start, "lifted", "walking still waits for lift");
-    assert.deepStrictEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanHandling.takeFromCarrier({
           ...context,
           params: { ...params, lift: -0.01 },
@@ -1843,7 +1844,7 @@ describe("handling side handle rails", () => {
             params: { hold: 0.2 },
           }).node,
       });
-      const closed: number = film.time({ of: "grasp", event: "gripClosed" });
+      const closed: number = requireHumanValidation(film.time({ of: "grasp", event: "gripClosed" }));
       const centre: IAutoMovieVector3 = film.site("carton", site)(closed).position;
       const gapOf = (point: IAutoMovieVector3): number =>
         Math.hypot(

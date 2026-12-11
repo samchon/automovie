@@ -20,24 +20,24 @@ import {
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
 import { readHumanGuardForm } from "../guard-pose/readHumanGuardForm";
 import { readHumanGuardStance } from "../guard-pose/readHumanGuardStance";
 import { LONGEST } from "../walk-footprints/plan-human-walk/LONGEST";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Plan the guarded step and exchange of bearing. */
 export function prepareHumanGuardStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const p: IAutoMovieMotionHumanStep.IParams = context.params;
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "steps",
     p.steps ?? 1,
   );
   const turn: number = p.turn ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "turn",
     turn,
     -90 * count,
@@ -74,7 +74,7 @@ export function prepareHumanGuardStep(
   // The foot that leads the step moves first, so the stance opens by the
   // step's length before the other foot follows; the open stance stays
   // within the legs' longest step (Perry and Burnfield).
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "length",
     length,
     0,

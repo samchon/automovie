@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -56,7 +57,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence at its entry.
    * @param props The material affordance and requested world normal.
    * @returns The target's material frame and aiming width, in metres.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a
+   * @throws {Error} `affordance` on `target` for a
    *   missing or unsized face or one that cannot oppose the load.
    */
   export function palmSupport(
@@ -114,7 +115,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The keyboard, text, clock and optional hand, pause and placement.
    * @returns The prepared part on the action clock.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `keyboard` for
+   * @throws {Error} `affordance` on `keyboard` for
    *   missing key sites, a narrow field or an obstructing cover. `reach` on
    *   `keyboard` when its home row is out of reach or too high or low.
    *   `parameter` on `text` for empty text or a character with no key, on
@@ -174,7 +175,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The hand, its keys, and what it holds meanwhile.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` for unordered keys,
+   * @throws {Error} `parameter` for unordered keys,
    *   duplicate digits, or unsupported contact freedom. `reach` when a digit
    *   cannot meet a target, keep a hold or clear another digit over the span.
    *   `affordance` when the named prop is absent from that hand's entry hold.
@@ -229,7 +230,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The hand, the fastener, its direction and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `fastener.button`,
+   * @throws {Error} `affordance` on `fastener.button`,
    *   `fastener.opening`, `fastener.pull`, `fastener.articulation` or `steady`
    *   for incompatible geometry or facing. `reach` on `fastener` when the
    *   hand cannot make the pinch or reach the stroke. `parameter` on `at`
@@ -255,7 +256,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence with both hands free and the fixture placed.
    * @param props The two sliders, the retainer guide and the ordered clock.
    * @returns Two persistent slider drives and their displayed pinch contacts.
-   * @throws {AutoMovieMotionHumanRefusal} For unordered times, occupied hands,
+   * @throws {Error} For unordered times, occupied hands,
    *   incompatible guide or slider geometry, invalid entry state or unreachable pinches.
    * @see https://www.ykkkorea.com/eng/support/caution/3cf
    */
@@ -299,7 +300,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The instrument, its notes, the hands and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} The same input refusals as
+   * @throws {Error} The same input refusals as
    *   `measureVoice`, plus `parameter` when a stroke has no interval or exceeds
    *   the phases, `affordance` for an instrument held by its player and `reach`
    *   for a missed contact or an uncertified cross-digit clearance.
@@ -346,7 +347,7 @@ export namespace AutoMovieMotionHumanHand {
   export function measureVoice(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IMeasureVoice,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanHandVoiced> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError, null> {
     return handMeasureVoice(context, props);
   }
 
@@ -366,7 +367,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The text and optional pause.
    * @returns The keystroke times and the whole length.
-   * @throws {AutoMovieMotionHumanRefusal} When the pause has an invalid key or length.
+   * @throws {Error} When the pause has an invalid key or length.
    */
   export function measureType(
     context: IAutoMovieMotionHumanActionContext,
@@ -410,7 +411,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the shape, the curl and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} As the phases refuse a window that
+   * @throws {Error} As the phases refuse a window that
    *   closes at or before it opens: name a `to` after `from`.
    */
   export function shape<Instant extends string>(
@@ -482,7 +483,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The phases, the hand, the site, the grip kind and the window.
    * @param approach Fit the aperture and closure to one speed-bounded reach.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` for a prop
+   * @throws {Error} `affordance` on `target` for a prop
    *   with no solid: give the prop its shapes, or hold a hand shape with
    *   `shape`; `parameter` on `open.from` for an aperture that starts no
    *   earlier than the closure (fix: open at an earlier instant), and on `at`
@@ -525,7 +526,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param props The hand and the facing.
    * @returns The rotation from rest, floor frame.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `facing` where the
+   * @throws {Error} `parameter` on `facing` where the
    *   fingers and the palm are named along one line: name a palm direction
    *   across the fingers'.
    */
@@ -574,7 +575,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The hand, the rotation it keeps and the hover height.
    * @returns The reader, of the digit, the site's point and normal and the key's
    *   travel: the wrist's point, world metres.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `digit` for a digit
+   * @throws {Error} `parameter` on `digit` for a digit
    *   the rig lacks, with those it has: press with a digit the hand has.
    */
   export function preparePressWrist(
@@ -652,7 +653,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The phases, the hand, the digit, the target, the travel and
    *   the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` where it is not
+   * @throws {Error} `parameter` on `at` where it is not
    *   after `from`: name the fully-down instant after the start. `parameter` on
    *   `travel` for a travel that is not positive: give the key's travel in
    *   metres. With `drive`, `parameter` on `target` for a target that is not a
@@ -750,7 +751,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the keys and the instants.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `keys` for no key:
+   * @throws {Error} `parameter` on `keys` for no key:
    *   name at least one. `parameter` on `keys[i].digit` for a digit two keys
    *   name: give each key its own digit. `parameter` on `keys[i].travel` for a
    *   travel that is not positive: give the key's travel in metres. `parameter`
@@ -812,7 +813,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The passage, keystrokes or site contacts.
    * @returns One assignment per input, in order.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `notes[i].pitch` for a
+   * @throws {Error} `parameter` on `notes[i].pitch` for a
    *   note without a pitch: give every note its MIDI pitch. `parameter` on
    *   `notes`, with the leap's first note, where no two fingers span a leap
    *   within their practical span: split the passage at the leap. `parameter`

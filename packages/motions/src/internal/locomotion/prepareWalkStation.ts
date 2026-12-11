@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
@@ -18,6 +17,7 @@ import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
 import { prepareWalkStationSecondAt as prepareSecondAt } from "./prepareWalkStationSecondAt";
 import { prepareWalkStationWay as prepareWay } from "./prepareWalkStationWay";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A stepping plan walked to keep station on a moving point: a formation's slot,
@@ -140,7 +140,7 @@ export function prepareWalkStation(
 
   // A clock that ran out of entries before the plan's end would jump to it.
   if (planned < plan.end - 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "station.until",
       value: rests,

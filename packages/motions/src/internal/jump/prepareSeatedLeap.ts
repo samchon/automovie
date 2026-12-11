@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { ISeatedLeap } from "./ISeatedLeap";
@@ -23,6 +22,8 @@ import type { ISeatedLeapCarry } from "./ISeatedLeapCarry";
 import { prepareJumpLanding } from "./prepareJumpLanding";
 import { prepareSeatedLeapCarriage } from "./prepareSeatedLeapCarriage";
 import { seatedLeapNoFlight } from "./seatedLeapNoFlight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Adapt AutoMovie eb9a001caed3a263b994c92a27c0cd49d8ac988f,
@@ -35,7 +36,7 @@ export function prepareSeatedLeap(
 ): ISeatedLeap {
   const { seat, time, push }: IAutoMovieMotionHumanFlight.IMeasureLeap = props;
   const first: number = Math.max(0, context.entry.time - context.offset);
-  AutoMovieMotionHumanRefusal.Bound.least("time", time, first, "s");
+  HumanMotionBound.least("time", time, first, "s");
   const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(
       (item: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -43,7 +44,7 @@ export function prepareSeatedLeap(
     );
   if (context.entry.base.kind !== "seated" || seat.entity === undefined ||
       support?.support.kind !== "prop" || support.support.subject !== seat.entity || support.support.point !== seat.site)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base", axis: "seat", value: seat,
       reason: "the displayed entry does not bear on this carrying seat",
       fix: "enter from a seated action that names this exact prop site",

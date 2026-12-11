@@ -5,10 +5,10 @@ import type {
 
 import { AutoMovieMotionHumanGroup } from "../../authoring/AutoMovieMotionHumanGroup";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
 import { AutoMovieMotionHumanStageFight } from "../../striking/AutoMovieMotionHumanStageFight";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Synchronize an independent action to a visual cue from another actor. */
 export function scenePropCueResponse(
@@ -17,7 +17,7 @@ export function scenePropCueResponse(
   props: IAutoMovieMotionHumanScene.IPropCueResponse,
 ): IAutoMovieComposition {
   if (displaying.subject === responding.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "responding",
       value: responding.subject,

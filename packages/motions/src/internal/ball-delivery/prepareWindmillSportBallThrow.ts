@@ -29,7 +29,6 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import {
   portableHumanPropSphere,
 } from "../prop-contact/portableHumanPropSphere";
@@ -37,6 +36,8 @@ import type {
   IWindmillSportBallThrow,
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
 import type { Instant } from "./prepare-windmill-sport-ball-throw/Instant";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Compose a one-revolution delivery, lead-foot loading and a shallow launch.
@@ -53,7 +54,7 @@ export function prepareWindmillSportBallThrow(
 ): IAutoMovieMotionHumanPrepared {
   const { side, ball, stride, target } = context.params;
   if (context.carrier !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
@@ -65,7 +66,7 @@ export function prepareWindmillSportBallThrow(
   const lead: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (AutoMovieMotionHumanEntry.support(context, `${side}Foot`)?.support.kind !== "ground" ||
       AutoMovieMotionHumanEntry.support(context, `${lead}Foot`)?.support.kind !== "ground")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,
@@ -76,14 +77,14 @@ export function prepareWindmillSportBallThrow(
   const { prop } = context.prop(ball);
   if (portableHumanPropSphere(prop) === undefined || prop.soft !== undefined ||
       AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "ball",
       value: ball,
       reason: "the pitch needs one rigid portable sphere held only in the throwing hand",
       fix: `enter holding a spherical sports ball solely in the ${side} hand`,
     });
-  AutoMovieMotionHumanRefusal.Bound.above("stride", stride, 0, "m");
+  HumanMotionBound.above("stride", stride, 0, "m");
 
   const { yaw, root } = context.entry.posture;
   const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
@@ -91,7 +92,7 @@ export function prepareWindmillSportBallThrow(
     yaw,
   );
   if (floor.local(target).z <= stride)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,
@@ -252,7 +253,7 @@ export function prepareWindmillSportBallThrow(
     },
   );
   if (AutoMovieEngineVector3.dot(launch.launches[0]!.velocity, floor.forward) <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,

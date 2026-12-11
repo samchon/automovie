@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILaid as IHumanFormationPathLaid } from "../human-formation-path/ILaid";
 import { lay as humanFormationPathLay } from "../human-formation-path/lay";
 import { prepareFormationTrajectoryFrame } from "../prepareFormationTrajectoryFrame";
@@ -17,6 +16,7 @@ import { TURN as HUMAN_FORMATION_TURN } from "./TURN";
 import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -39,7 +39,7 @@ import { place as humanFormationPlace } from "./place";
  *
  * @param formation The formation.
  * @returns The prepared formation.
- * @throws {AutoMovieMotionHumanRefusal} When a path frame cannot be laid.
+ * @throws {Error} When a path frame cannot be laid.
  */
 export function prepare(
   formation: IAutoMovieMotionHumanFormation,
@@ -71,7 +71,7 @@ export function prepare(
               read?: IAutoMovieMotionHumanFormation.Reader,
             ): IAutoMovieMotionHumanFormation.IFrameResult => {
               if (read === undefined)
-                throw new AutoMovieMotionHumanRefusal({
+                throw createHumanMotionAbort({
                   kind: "participant",
                   axis: "frame",
                   value: f.subject,
@@ -146,7 +146,7 @@ export function prepare(
   ) => {
     const slots: number = humanFormationCount(formation);
     if (members.length > slots)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "members",
         value: members.length,

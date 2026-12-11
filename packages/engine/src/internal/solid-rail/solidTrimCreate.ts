@@ -2,7 +2,6 @@ import { readGeometryFailureReason } from "../geometry-result/readGeometryFailur
 import type {
   IAutoMovieResult,
   AutoMovieVector3Tuple,
-  IAutoMovieBlendCrossJet,
   IAutoMovieLoftContract,
   IAutoMovieSolidFoot,
   IAutoMovieSolidSurface,
@@ -133,7 +132,7 @@ export function solidTrimCreate(
   function square(t: number): [number, number, number, number] | null {
     const [u, v, du, dv]: [number, number, number, number] = at(t);
     const j: IAutoMovieSolidSurface.IJet | null =
-      solidDomainJet(surface, u, v);
+      solidDomainJet(surface, u, v).value;
     if (j === null) return null;
     const E: number = AutoMovieEngineSolidVector.dot(j.u, j.u);
     const F: number = AutoMovieEngineSolidVector.dot(j.u, j.v);
@@ -160,7 +159,7 @@ export function solidTrimCreate(
         "regular chart",
         `the surface's chart degenerates on the loop at sample ${i}`,
       );
-  function ribbon(t: number, a: number): IAutoMovieBlendCrossJet {
+  function ribbon(t: number, a: number): ReturnType<typeof solidRibbonOf> {
     // Sampled regularity does not certify the intervals between samples;
     // the existing zero-direction fallback remains an explicit limitation.
     const [u, v, du, dv]: [number, number, number, number] =

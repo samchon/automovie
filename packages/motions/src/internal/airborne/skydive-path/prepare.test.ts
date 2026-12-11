@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSkydive, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { FLARE } from "./FLARE";
 import type { IAt } from "./IAt";
 import type { IPath } from "./IPath";
@@ -13,6 +12,7 @@ import { SINK } from "./SINK";
 import { TERMINAL } from "./TERMINAL";
 import { TOUCH_FORWARD } from "./TOUCH_FORWARD";
 import { TOUCH_SINK } from "./TOUCH_SINK";
+import type { HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("skydive-path/prepare", () => {
   test("satisfies closed-form drag freefall, opening, canopy sink, flare, touchdown, and clamping", () => {
@@ -114,15 +114,15 @@ describe("skydive-path/prepare", () => {
     const hips: IAutoMovieVector3 = { x: 0, y: 500, z: 0 };
     assert.throws(
       () => prepare({ from: "cliff", edge: "lip", deploy: 0 }, hips, 0, 0),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () => prepare({ from: "cliff", edge: "lip", deploy: 600 }, hips, 0, 0),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () => prepare({ from: "cliff", edge: "lip", deploy: 20 }, hips, 0, 0),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () =>
@@ -140,7 +140,7 @@ describe("skydive-path/prepare", () => {
           0,
           0,
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
     assert.throws(
       () =>
@@ -155,7 +155,7 @@ describe("skydive-path/prepare", () => {
           0,
           0,
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
   });
 });

@@ -11,7 +11,6 @@ import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import {
   prepareStandPosture,
 } from "../locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
 import { nclose } from "@automovie/config";
 import {
@@ -23,6 +22,7 @@ import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanis
 import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
 import { prepareFitted as humanLimbPairPrepareFitted } from "../body-kinematics/human-limb-pair/prepareFitted";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 /**
  * How near a fitted hand lies to its goal, metres: a millimetre, the goal
  * tolerance an arm's plan is solved to (`HUMAN_ARM_TRAJECTORY_TOLERANCE`).
@@ -122,7 +122,7 @@ describe("prepareFitHumanLimb admission", () => {
           door(goal);
         } catch (error) {
           if (
-            error instanceof AutoMovieMotionHumanRefusal &&
+            isHumanMotionAbort(error) &&
             error.kind === "parameter"
           )
             axis = error.axis;
@@ -195,11 +195,11 @@ describe("prepareFitHumanLimb reach", () => {
 
     // 1. Exact past reach: refused with its shortfall.
     for (const [d, door] of doors.entries()) {
-      let refused: AutoMovieMotionHumanRefusal | undefined;
+      let refused: HumanMotionAbort | undefined;
       try {
         door(goal(length + 0.1, "exact"));
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         refused = error;
       }
       assert.ok(refused !== undefined &&

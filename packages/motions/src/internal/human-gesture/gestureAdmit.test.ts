@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { BOW } from "./gesture-admit/BOW";
 import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
 import { gestureAdmit } from "./gestureAdmit";
 import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const RHYTHM: IGestureStrokeRhythm = { cycles: 3, period: "beat" };
 
@@ -57,7 +57,7 @@ describe("gestureAdmit", () => {
       [{ kind: "fistPump", count: 2, pump: { place: PLACE, drop: 0 } }, "pump.drop"],
     ];
     for (const [params, axis] of rows) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => gestureAdmit(params, RHYTHM, "right"));
+      const refusal = captureRefusal(isHumanMotionAbort, () => gestureAdmit(params, RHYTHM, "right"));
       assert.equal(refusal?.axis, axis);
     }
   });

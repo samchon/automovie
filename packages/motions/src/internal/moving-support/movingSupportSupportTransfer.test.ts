@@ -6,8 +6,8 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { movingSupportSupportTransfer } from "./movingSupportSupportTransfer";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("movingSupportSupportTransfer", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -111,7 +111,7 @@ describe("movingSupportSupportTransfer", () => {
           ),
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "settle",
+        isHumanMotionAbort(err) && err.axis === "settle",
     );
   });
 });

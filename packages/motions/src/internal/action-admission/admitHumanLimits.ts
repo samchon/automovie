@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Refuse two limits that overlap in time and leave a joint's axis no range.
@@ -38,7 +38,7 @@ export function admitHumanLimits(
                 const minimum: number = Math.max(mine.minimum, theirs.minimum);
                 const maximum: number = Math.min(mine.maximum, theirs.maximum);
                 if (minimum > maximum)
-                  throw new AutoMovieMotionHumanRefusal({
+                  throw createHumanMotionAbort({
                     kind: "parameter",
                     axis: `limits[${i}].joints.${bone}.${axis}`,
                     value: mine,

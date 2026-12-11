@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IBounceKey } from "./IBounceKey";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Confirm the fitted forefoot and heel at each distinct rise key. */
 export function admitBounceRocker(
@@ -28,7 +28,7 @@ export function admitBounceRocker(
   frame: IAutoMovieRigidTransform | undefined,
   ball: IAutoMovieVector3,
   heel: IAutoMovieVector3,
-  refuse: () => AutoMovieMotionHumanRefusal,
+  refuse: () => HumanMotionAbort,
 ): void {
   const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
     context.body,

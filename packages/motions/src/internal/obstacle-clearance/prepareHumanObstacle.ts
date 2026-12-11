@@ -6,14 +6,13 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { PrepareHumanObstacleOfContext as OfContext } from "./PrepareHumanObstacleOfContext";
 import type { IObstacle as IHumanObstacleObstacle } from "./human-obstacle/IObstacle";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The obstacle a prop is, where the action starts.
@@ -35,8 +34,8 @@ export function prepareHumanObstacle(
   function find(id: string): IAutoMovieAffordance | undefined {
     return affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
   }
-  function refuse(reason: string): IAutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  function refuse(reason: string): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "affordance",
       axis: "obstacle",
       value: subject,

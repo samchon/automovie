@@ -15,8 +15,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../reference-frames/SIDES";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fold a seated body over the named extended limb supports. */
 export function prepareFloorFold(
@@ -26,7 +26,7 @@ export function prepareFloorFold(
 ): IAutoMovieMotionHumanPrepared {
   AutoMovieMotionHumanEntry.base(context, ["seated"]);
   const { enter, hold, release, bend } = context.params;
-  const { above, least } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, least } = HumanMotionBound;
   above("enter", enter, 0, "s");
   above("hold", hold, 0, "s");
   above("release", release, 0, "s");

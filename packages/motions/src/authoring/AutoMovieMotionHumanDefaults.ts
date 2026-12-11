@@ -982,7 +982,7 @@ export namespace AutoMovieMotionHumanDefaults {
    * @param context The occurrence's context, as `value` takes it.
    * @param props The key and, for a load-scaled entry, the load's mass.
    * @returns The number to use and the use to report.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `key`) for a key
+   * @throws {Error} `parameter` (axis `key`) for a key
    *   whose value is not a number (`reach.recourse`).
    */
   export function number(
@@ -1012,7 +1012,7 @@ export namespace AutoMovieMotionHumanDefaults {
    * @returns A part with no track, event, contact or claim; its `defaults`
    *   hold one use per override, cited by its citation and marked
    *   overridden.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on
+   * @throws {Error} `parameter` on
    *   `overrides[i].citation` when a citation is empty or blank (fix: cite the
    *   study or measurement the overriding value comes from), and on
    *   `overrides[i].key` when a key appears twice (fix: override each default

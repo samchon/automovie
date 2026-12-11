@@ -6,7 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
@@ -20,6 +19,7 @@ import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import { sized } from "./prepare-human-trace-timed/sized";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
@@ -43,7 +43,7 @@ export function prepareHumanTraceTimed(
 ): IHumanTraceTimed {
   const { start, end } = props;
   if (end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: props.axis,
       value: props.label,
@@ -51,7 +51,7 @@ export function prepareHumanTraceTimed(
       fix: "name a closing instant after the opening one",
     });
   if (props.ratios !== undefined && props.path.type !== "polyline")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "ratios",
       value: props.ratios,
@@ -85,7 +85,7 @@ export function prepareHumanTraceTimed(
     );
     if (keyed.stretch > 1) {
       const minimum: number = length * keyed.stretch;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: props.axis,
         value: length,
@@ -112,7 +112,7 @@ export function prepareHumanTraceTimed(
     touch.value,
   );
   if (timing.end > length)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: props.axis,
       value: length,

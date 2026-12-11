@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare one prop's handle as a grasp target at changing world frames of the
@@ -38,7 +38,7 @@ export function HumanGraspTarget(
     (value: IAutoMovieAffordance): boolean => value.id === id,
   );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "handle",
       value: id,
@@ -55,7 +55,7 @@ export function HumanGraspTarget(
   const affordance: IAutoMovieAffordance = found;
   const shapes: readonly IAutoMoviePhysicalShape[] = prop.shapes ?? [];
   if (shapes.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: subject,

@@ -11,13 +11,13 @@ import type {
 import {
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("floor historical rows plan", () => {
   /** Read a required event at its action-relative second. */
@@ -30,7 +30,7 @@ describe("floor historical rows plan", () => {
   /** Recognize the crawl cycle refusal at the public boundary. */
   function invalidCount(error: unknown): boolean {
     return (
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "parameter" &&
       error.axis === "count"
     );
@@ -145,7 +145,7 @@ describe("floor historical rows plan", () => {
         ...context.entry,
         supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "chair" } }],
       },
-    }), (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base");
+    }), (error: unknown) => isHumanMotionAbort(error) && error.axis === "base");
   });
 
   test("A raised-surface rise cannot start from standing or a different bed", async () => {
@@ -161,7 +161,7 @@ describe("floor historical rows plan", () => {
       { props: [bed] },
     );
     const refusal = (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "base" && error.axis === "surface";
     assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface(context), refusal);
     assert.throws(() => AutoMovieMotionHumanFloor.lieOnSurface({

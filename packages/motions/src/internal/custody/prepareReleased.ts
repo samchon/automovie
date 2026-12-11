@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import type { IPlannedAim } from "./IPlannedAim";
 import type { IReleased } from "./IReleased";
 import { prepareAimed } from "./prepareAimed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The release velocity a launch's aim asks, from the release point read on
@@ -28,7 +29,7 @@ export function prepareReleased<Instant extends string>(
   restitution: number | undefined,
 ): (release: IReleased) => IPlannedAim {
   if (aim.type === "speed") {
-    AutoMovieMotionHumanRefusal.Bound.above("aim.speed", aim.speed, 0, "m/s");
+    HumanMotionBound.above("aim.speed", aim.speed, 0, "m/s");
     return (release: IReleased): IPlannedAim => {
       const solution: IAutoMovieBallisticSolution | null =
         AutoMovieEngineAir.prepareSolveBallisticLaunch(
@@ -38,7 +39,7 @@ export function prepareReleased<Instant extends string>(
           aim.arc === "high" ? "high" : "direct",
         )(aim.point);
       if (solution === null)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "target",
           value: aim.point,
@@ -72,7 +73,7 @@ export function prepareReleased<Instant extends string>(
         release.ball,
       )(release.point, hand, release.back! - release.time);
     if (velocity === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "aim.at",
         value: release.back!,

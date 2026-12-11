@@ -133,7 +133,7 @@ export namespace AutoMovieArchetypeEquineFordPlan {
      * The crossing at a film second; before 0 the wading's start and after the
      * end the climbing's end.
      */
-    sample: (seconds: number) => ISample<Id, D>;
+    sample: (seconds: number) => AutoMovieArchetype.IAdmission<ISample<Id, D>>;
   }
 
   /**

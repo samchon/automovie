@@ -3,8 +3,8 @@ import { test } from "vitest";
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanGazeShare } from "./readHumanGazeShare";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const face = (subject: string, start: number, end?: number): IAutoMovieMotionHumanGaze.ILayer => ({
   target: { kind: "person", subject, region: "face" },
@@ -33,7 +33,7 @@ test("counts a glance that began before the window only from the window's start"
 
 test("refuses a window that does not end after it starts", () => {
   assert.equal(
-    captureRefusal(AutoMovieMotionHumanRefusal, () => readHumanGazeShare({ layers: [], start: 1, end: 1 }))?.axis,
+    captureRefusal(isHumanMotionAbort, () => readHumanGazeShare({ layers: [], start: 1, end: 1 }))?.axis,
     "end",
   );
 });

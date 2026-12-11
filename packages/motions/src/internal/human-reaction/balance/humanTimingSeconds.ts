@@ -4,9 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
-import {
   HUMAN_TIMING_PAUSES,
 } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import {
@@ -16,6 +13,8 @@ import {
   humanTimingTransport,
 } from "../../partner-contact/humanTimingTransport";
 import { admitSpan } from "./human-timing-seconds/admitSpan";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The seconds of a span.
@@ -35,7 +34,7 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
         ? humanTimingTransport(span.distance)
         : prepareHumanTimingAimed(span.width)(span.distance);
     case "scaledPause":
-      AutoMovieMotionHumanRefusal.Bound.within(
+      HumanMotionBound.within(
         "pause.scale",
         span.scale,
         0.5,
@@ -44,14 +43,14 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
       return HUMAN_TIMING_PAUSES[span.pause] * span.scale;
     case "seconds":
       if (span.source.trim() === "")
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: "seconds.source",
           value: span.source,
           reason: "explicit seconds state their source",
           fix: "cite the study or measurement the seconds come from",
         });
-      AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
+      HumanMotionBound.least("seconds", span.seconds, 0, "s");
       return span.seconds;
   }
 }

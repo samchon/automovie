@@ -59,7 +59,7 @@ export namespace AutoMovieMotionHumanVerdictInspection {
    *   and the window the film shows.
    * @returns The findings and coverage rows of one inspection packet.
    * @throws {Error} When a performer has no path.
-   * @throws {AutoMovieMotionHumanRefusal} When the window does not lie within
+   * @throws {Error} When the window does not lie within
    *   the performance or ends before it starts.
    */
   export function read(source: IAutoMovieMotionHumanVerdicts.ISource): Packet {

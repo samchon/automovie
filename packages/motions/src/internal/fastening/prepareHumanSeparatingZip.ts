@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanHandFasten } from "../prepared-tracks/prepareHumanHandFasten";
@@ -16,6 +15,7 @@ import type { IZipSlider } from "./prepare-human-separating-zip/IZipSlider";
 import type { IZipWork } from "./prepare-human-separating-zip/IZipWork";
 import { admitGuide } from "./prepare-human-separating-zip/admitGuide";
 import { slider } from "./prepare-human-separating-zip/slider";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Seat the pin before drawing the pull, or return the pull before extraction. */
 export function prepareHumanSeparatingZip<Instant extends string>(
@@ -29,7 +29,7 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const change: number = phases.time(transfer);
   const done: number = phases.time(finish);
   if (before < 0 || before >= contact || contact >= change || change >= done || done > phases.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: [before, contact, change, done],

@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A held object moved within or with the hand that holds it, without being put
@@ -55,7 +55,7 @@ export function regrasp(
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanRegrasp.IParams = context.params;
   if (context.entry.holds[p.hand] !== p.prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "hand",
       value: p.hand,
@@ -73,7 +73,7 @@ export function regrasp(
         ? shift(p.prop, need(p.to, "to"), "shift")
         : shift(p.prop, need(p.axis, "axis"), "roll");
   if (move.type === "twist" && move.angle === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: move.angle,
@@ -131,7 +131,7 @@ const QUARTER: number = 0.6;
  */
 function need<T>(value: T | undefined, axis: string): T {
   if (value === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: null,

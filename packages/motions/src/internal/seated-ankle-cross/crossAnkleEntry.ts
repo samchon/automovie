@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMountGrounded";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit a chair entry with two grounded feet for an ankle cross.
@@ -13,7 +13,7 @@ import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMoun
  * Refuse an astride or moving seat, an absent seat support, or either ungrounded foot.
  * @param context The body and its entry, carrier and seat prop readers.
  * @param side The leg that lifts.
- * @throws {AutoMovieMotionHumanRefusal} When the seated supports cannot bear the cross.
+ * @throws {Error} When the seated supports cannot bear the cross.
  */
 export function crossAnkleEntry(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "carrier" | "prop">,
@@ -40,7 +40,7 @@ export function crossAnkleEntry(
     !humanMountGrounded(body, entry.feet[side]) ||
     !humanMountGrounded(body, entry.feet[side === "left" ? "right" : "left"])
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,

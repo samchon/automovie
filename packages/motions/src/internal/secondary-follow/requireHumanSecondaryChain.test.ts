@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("requireHumanSecondaryChain", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -16,7 +16,7 @@ function refuses(
   reason: string,
 ): (error: unknown) => boolean {
   return (error: unknown): boolean => {
-    assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+    assert.ok(isHumanMotionAbort(error));
     assert.equal(error.kind, "parameter");
     assert.equal(error.axis, axis);
     assert.deepEqual(error.value, value);

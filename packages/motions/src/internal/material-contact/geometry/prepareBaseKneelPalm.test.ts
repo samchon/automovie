@@ -6,9 +6,9 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
 import { prepareBaseKneelPalm } from "./prepareBaseKneelPalm";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareBaseKneelPalm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -69,7 +69,7 @@ describe("prepareBaseKneelPalm", () => {
           supports,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "palm.arrival",
+        isHumanMotionAbort(err) && err.axis === "palm.arrival",
     );
 
     assert.throws(
@@ -82,7 +82,7 @@ describe("prepareBaseKneelPalm", () => {
           supports,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "hands",
+        isHumanMotionAbort(err) && err.axis === "hands",
     );
 
     const raisedBase = motionActionContext(body, {}, { props: [matProp(0.2)] });
@@ -93,7 +93,7 @@ describe("prepareBaseKneelPalm", () => {
     assert.throws(
       () => prepareBaseKneelPalm(raisedCtx, props, pad, 1.0, supports),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "palm.site",
+        isHumanMotionAbort(err) && err.axis === "palm.site",
     );
   });
 });

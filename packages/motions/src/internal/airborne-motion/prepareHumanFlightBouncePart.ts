@@ -17,7 +17,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -28,6 +27,8 @@ import { flightBounceBedRefusal } from "./flightBounceBedRefusal";
 import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./prepare-human-flight-bounce/IHumanFlightBounceSpan";
 import { prepare as prepareHumanFlightBouncePrepare } from "./prepare-human-flight-bounce/prepare";
 import { writeFlightBounceJoint } from "./writeFlightBounceJoint";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Prepare the root and its independently movable animation bed together. */
 export function prepareHumanFlightBouncePart<Instant extends string>(
@@ -70,7 +71,7 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     const index: number = AutoMovieEngineBoneIndex[side];
     const height: number = bones[index]!.worldPosition.y - body.rest[index]!.y;
     if (Math.abs(height - surface.position.y) > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "bed",
         value: height,
@@ -89,7 +90,7 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   );
   const shortest: number = start + timing.duration;
   if (end + 16 * Number.EPSILON * Math.max(1, end) < shortest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -109,7 +110,7 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     for (let i: number = 1; i <= span.divisions; ++i) {
       const relative: number = i === span.divisions ? duration : i * step;
       const time: number = Math.min(end, start + span.start + relative);
-      const width: number = AutoMovieMotionHumanRefusal.Bound.above(
+      const width: number = HumanMotionBound.above(
         "bed contact span",
         time - times[times.length - 1]!,
         0,

@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Raises a planted foot's heel over its ball, or its toes over its heel, by
@@ -33,7 +33,7 @@ export function footRock<Instant extends string>(
         ? -ankle.minimum
         : ankle.maximum;
   if (props.angle < 0 || room < props.angle)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "angle",
       value: props.angle,
@@ -58,7 +58,7 @@ export function footRock<Instant extends string>(
   const fall: number =
     props.holdEnd === undefined ? peak : props.phases.time(props.holdEnd);
   if (peak < start || fall < peak || end < fall || end <= start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: props.holdEnd === undefined ? "peak" : "until",
       value: props.holdEnd ?? props.peak ?? null,

@@ -5,8 +5,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { rebound } from "./rebound";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("rebound", () => {
   test("refuses a rebound whose restitution is missing or outside [0, 1]", () => {
@@ -14,7 +14,7 @@ describe("rebound", () => {
       assert.throws(
         () => read({ ...MATERIAL, restitution }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.axis === "restitution" &&
           error.reason.includes("sphere"),
       );

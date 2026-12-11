@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanGroup,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { station as humanEnsembleStation } from "../ensemble/human-ensemble/station";
 import { count as humanFormationCount } from "../ensemble/human-formation/count";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Read a member's moving place in a formation, for `station` of
@@ -18,7 +18,7 @@ export function groupStation(
   const formation: IAutoMovieMotionHumanFormation | undefined =
     props.formation ?? ensemble.input.formation;
   if (formation === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "formation",
       value: formation,
@@ -29,7 +29,7 @@ export function groupStation(
     ensemble.members[member.index]?.subject !== member.subject ||
     member.index >= humanFormationCount(formation)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "member",
       value: member.subject,

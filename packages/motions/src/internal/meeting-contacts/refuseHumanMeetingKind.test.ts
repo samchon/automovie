@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("refuseHumanMeetingKind", () => {
   test("throws a reach refusal on the roles with the gap and its feasible range in metres", async () => {
@@ -14,7 +14,7 @@ describe("refuseHumanMeetingKind", () => {
     assert.throws(
       () => refuseHumanMeetingKind("handshake", role, 1.4, 0.3, 0.9),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "roles" &&
         error.value === 1.4 &&

@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A support rectangle and its prop's motion. */
 type Endpoint = Parameters<typeof checkSupportTransferDock>[0];
@@ -47,7 +47,7 @@ describe("checkSupportTransferDock", () => {
       checkSupportTransferDock(from, to, 0, 1, coMoving);
       return ["admitted", reads];
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       return [error.axis, error.value, reads];
     }
   };

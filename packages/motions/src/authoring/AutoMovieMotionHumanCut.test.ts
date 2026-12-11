@@ -18,11 +18,12 @@ import {
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * A phase cut joins unequal authored cycles on the same supporting stance.
@@ -126,11 +127,11 @@ describe("cut phase", () => {
     assert.ok(nclose(from!.end, cut, 1e-12) &&
         nclose(to!.entryTime, cut, 1e-12) &&
         nclose(to!.offset, 0.5, 1e-12) &&
-        nclose(take.time({ of: "source", event: "leftHeelStrike2" }), cut, 1e-12) &&
-        nclose(take.time({ of: "target", event: "leftHeelStrike1" }), cut, 1e-12), "both named occurrences meet at the cut, with the target entered at local 0.25 s");
-    const beforeEntry: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => take.time({ of: "target", event: "leftHeelStrikeLead" }),
+        nclose(requireHumanValidation(take.time({ of: "source", event: "leftHeelStrike2" })), cut, 1e-12) &&
+        nclose(requireHumanValidation(take.time({ of: "target", event: "leftHeelStrike1" })), cut, 1e-12), "both named occurrences meet at the cut, with the target entered at local 0.25 s");
+    const beforeEntry: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
+      () => requireHumanValidation(take.time({ of: "target", event: "leftHeelStrikeLead" })),
     );
     assert.ok(beforeEntry !== null, "target events before the matching marker are skipped");
 

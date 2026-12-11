@@ -34,7 +34,6 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import {
   prepareHumanPart,
@@ -49,6 +48,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The frame owner reads the body-relative hand places from the body's own
@@ -382,7 +382,7 @@ describe("frame place body", () => {
           "leg",
         ],
       ] as const) {
-        const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        const refusal = captureRefusal(isHumanMotionAbort, () =>
           read(target),
         );
         assert.deepEqual({
@@ -540,7 +540,7 @@ describe("frame place carry", () => {
       [{ type: "place", name: "boxCarry", limb: "leg" }, "target.limb"],
     ];
     for (const [target, axis] of invalid)
-      assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () => read(target)(0))?.axis, axis, `invalid carry place ${JSON.stringify(target)}`);
+      assert.deepEqual(captureRefusal(isHumanMotionAbort, () => read(target)(0))?.axis, axis, `invalid carry place ${JSON.stringify(target)}`);
   });
 });
 

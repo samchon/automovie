@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStraightDigit } from "./IStraightDigit";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the wrist calculation to the digits present in the turned hand. */
 export function pressWristReader(
@@ -19,7 +19,7 @@ export function pressWristReader(
       (straight: IStraightDigit): boolean => straight.digit === press.digit,
     );
     if (digit === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "digit",
         value: press.digit,

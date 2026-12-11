@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -30,6 +29,7 @@ import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffs
 import { humanRegripShifted } from "./humanRegripShifted";
 import { humanRegripSite } from "./humanRegripSite";
 import { humanRegripStill } from "./humanRegripStill";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Move a rigid prop on its current grip without publishing a second hold.
@@ -44,7 +44,7 @@ export function prepareFixedHeldPropRegrip(
   { start, end, motionEnd }: IWindow,
 ): IAutoMovieMotionHumanPreparedPart {
   if (start < 0 || end > motionEnd)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "to",
       value: end,
@@ -68,7 +68,7 @@ export function prepareFixedHeldPropRegrip(
       (prop.articulate !== undefined || prop.articulateSite !== undefined)) ||
     site.rides !== undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: subject,

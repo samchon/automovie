@@ -7,8 +7,8 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydayStand } from "./everydayStand";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydayStand", () => {
   test("holds for the authored seconds, 1.5 when absent", async () => {
@@ -26,7 +26,7 @@ describe("everydayStand", () => {
   test("refuses a hold that is not positive on its axis", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const hold of [0, -1]) {
-      const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const refusal = captureRefusal(isHumanMotionAbort, () =>
         everydayStand(motionActionContext<IAutoMovieMotionHumanStand.IParams>(body, { hold }), "right"),
       );
       assert.equal(refusal?.axis, "hold");

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanWalkParams } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse an unsteady walk option outside the range its gait clock keeps.
@@ -34,7 +34,7 @@ export function admitUnsteadyWalk(props: IAutoMovieMotionHumanWalkParams): void 
       )
     ) {
       const range: string = `${open ? "(" : "["}${minimum}, ${maximum === null ? "∞)" : `${maximum}]`}`;
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis,
         value,

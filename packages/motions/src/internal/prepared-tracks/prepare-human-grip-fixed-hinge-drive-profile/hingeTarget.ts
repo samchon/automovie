@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Name the material constraint needed to stage a profiled handle. */
-export function hingeTarget(value: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function hingeTarget(value: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "affordance",
     axis: "target",
     value,

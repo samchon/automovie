@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type {
   AutoMovieEngineMotionKeyChannels,
 } from "../../../motion/AutoMovieEngineMotionKeyChannels";
@@ -19,9 +20,10 @@ import { bindKeyChannelReads } from "./bindKeyChannelReads";
 /** Prepare the shared clock and each channel's fixed coefficients and proofs. */
 export function prepare<const Channels extends readonly AutoMovieEngineMotionKeyChannels.IChannel[]>(
   props: AutoMovieEngineMotionKeyChannels.IProps<Channels>,
-): IAutoMovieEngineKernelError.IResult<
+): IAutoMovieResult<
   AutoMovieEngineMotionKeyChannels.IPrepared<Channels>,
-  AutoMovieEngineMotionKeyChannels.RefusalKind
+  IAutoMovieEngineKernelError<AutoMovieEngineMotionKeyChannels.RefusalKind>,
+  null,
 > {
   const clock = prepareMotionKeyClock(
     props.times,
@@ -78,8 +80,10 @@ export function prepare<const Channels extends readonly AutoMovieEngineMotionKey
     ) as AutoMovieEngineMotionKeyChannels.IPrepared<Channels>["channels"],
     prepareRead: <const Selections extends readonly AutoMovieEngineMotionKeyChannels.IReadSelection[]>(
       selections: Selections,
-    ): IAutoMovieEngineKernelError.IResult<
-      (t: number) => AutoMovieEngineMotionKeyChannels.IReadResult<Channels, Selections>, "channel"
+    ): IAutoMovieResult<
+      (t: number) => AutoMovieEngineMotionKeyChannels.IReadResult<Channels, Selections>,
+      IAutoMovieEngineKernelError<"channel">,
+      null,
     > => {
       const read = bindKeyChannelReads(locate, channels, selections);
       if (!read.success) return read;

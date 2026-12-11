@@ -28,7 +28,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -41,7 +40,6 @@ import { SIDES } from "../reference-frames/SIDES";
 import { UP } from "../reference-frames/UP";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { ACROSS } from "./prepareBaseGlide-operations/ACROSS";
@@ -50,6 +48,8 @@ import { firstFrame } from "./prepareBaseGlide-operations/firstFrame";
 import { midpoint } from "./prepareBaseGlide-operations/midpoint";
 import { parameter } from "./prepareBaseGlide-operations/parameter";
 import { placed } from "./prepareBaseGlide-operations/placed";
+import { createHumanMotionAbort, createHumanMotionAborts } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare the board or bilateral runner stance from the declared contacts.
@@ -65,7 +65,7 @@ export function prepareBaseGlide<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { on, phases }: IAutoMovieMotionHumanBase.IGlide<Instant> = props;
-  const crouch: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const crouch: number = HumanMotionBound.within(
     "crouch",
     props.crouch ?? 30,
     0,
@@ -98,7 +98,7 @@ export function prepareBaseGlide<Instant extends string>(
   const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD);
   if (!entry.feet.left.planted || !entry.feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: "unplanted foot",
@@ -135,7 +135,7 @@ export function prepareBaseGlide<Instant extends string>(
     });
     const tow = deck.pull === undefined ? undefined : {
       frame: prepareExternalHumanFrame(context, deck.pull.toward),
-      acceleration: AutoMovieMotionHumanRefusal.Bound.within(
+      acceleration: HumanMotionBound.within(
         "on.pull.newtons", deck.pull.newtons, 0, Infinity, "N",
       ) / body.profile.mass,
     };
@@ -201,7 +201,7 @@ export function prepareBaseGlide<Instant extends string>(
     const to: number = phases.time(route.end);
     if (from < 0 || to <= from || to > phases.end)
       throw parameter("on.end", to, "give the glide an ordered window within the phases");
-    const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
+    const speed: number = HumanMotionBound.above(
       "on.speed",
       route.speed,
       0,
@@ -228,10 +228,10 @@ export function prepareBaseGlide<Instant extends string>(
       points: [startCentre, ...route.path],
     });
     if (!pathResult.success)
-      throw new HumanMotionRefusals(pathResult.errors.map((error) => {
+      throw createHumanMotionAborts(pathResult.errors.map((error) => {
         const index: string | undefined = /^\$input\.points\[(\d+)\]/u.exec(error.path)?.[1];
         return {
-          refusal: new AutoMovieMotionHumanRefusal({
+          refusal: createHumanMotionAbort({
             kind: "parameter",
             axis: index === undefined || Number(index) === 0 ? "on.path" : `on.path[${Number(index) - 1}]`,
             value: error.value,
@@ -248,7 +248,7 @@ export function prepareBaseGlide<Instant extends string>(
     const span: number = to - from;
     const average: number = path.length / span;
     if (average > speed || (route.stop === true && average >= speed))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "on.speed",
         value: speed,
@@ -424,7 +424,7 @@ export function prepareBaseGlide<Instant extends string>(
       ({ id }): boolean => id === site.site,
     );
     if (material === undefined || prop.worn?.subject !== context.subject || prop.worn.bone !== `${side}Foot`)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: `on.feet.${side}`,
         value: site,
@@ -450,7 +450,7 @@ export function prepareBaseGlide<Instant extends string>(
     function dropFor(hip: IAutoMovieVector3, { ankle }: IAutoMovieMotionHumanFoot.IPlacement): number {
       const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
       if (across > chord + AutoMovieEngineFilmTolerance.REFINEMENT)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "on.feet",
           value: across,

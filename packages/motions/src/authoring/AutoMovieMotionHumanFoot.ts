@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, foot, window and requested heel beats.
    * @returns The rocking leg, toe track and ball plant.
-   * @throws {AutoMovieMotionHumanRefusal} `base` on `base` without a seated
+   * @throws {Error} `base` on `base` without a seated
    *   entry and a planted foot, `parameter` on `to` for a reversed or empty
    *   window, `parameter` on `rate` unless a positive beat fits, `parameter`
    *   on `count` unless it is a positive whole number, or `reach` on `lift`
@@ -119,7 +119,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The foot, the pedal, its articulation and the presses.
    * @returns The leg track, plate contact, articulation drive and events.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `target` or
+   * @throws {Error} `affordance` on `target` or
    *   `articulation` for an incompatible plate or drive. `parameter` on
    *   `presses` for an empty sequence or `presses[i]` for an invalid hold or share.
    *   `reach` on `target` if the ball or pivot cannot hold contact. `parameter`
@@ -145,7 +145,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, foot, window, travel and contact part.
    * @returns The sliding leg and its contact windows.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` for an empty
+   * @throws {Error} `parameter` on `to` for an empty
    *   or reversed window, `parameter` on `along` for travel out of the
    *   support plane, `base` on `side` when the foot does not bear at the
    *   start, or `reach` on `along` when the leg cannot reach a slide key.
@@ -254,7 +254,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, the foot, the surface, the bearing point and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` on `target` when the hip at
+   * @throws {Error} `reach` on `target` when the hip at
    *   the act's entry lies farther from the planted ankle than the straight
    *   leg, with the leg's length feasible (fix: bring the target nearer or
    *   move the base first); `parameter` on `to` when the window does not run
@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, the foot and its release instant.
    * @returns The part and its inherited ground contact.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `to` if it does not
+   * @throws {Error} `parameter` on `to` if it does not
    *   follow `start`; choose a later release instant.
    */
   export function keep<Instant extends string>(
@@ -325,7 +325,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, the foot, the fixed point, the angle and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `angle` beyond the
+   * @throws {Error} `parameter` on `angle` beyond the
    *   ankle's plantar flexion (`ball`) or dorsiflexion (`heel`) range, with
    *   that range feasible (fix: ask for a smaller angle); `parameter` on
    *   `peak` or `until` when the four instants are out of order or the window
@@ -372,7 +372,7 @@ export namespace AutoMovieMotionHumanFoot {
    * @param context The occurrence's context.
    * @param props The phases, the foot, the point, the yaw and the window.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `yaw` beyond the hip's
+   * @throws {Error} `parameter` on `yaw` beyond the hip's
    *   external (outward) or internal (inward) rotation range, with that range
    *   feasible (fix: turn the pelvis with the foot, `Trunk.turn`, or ask for
    *   less); `parameter` on `heel` for a rise below 0, beyond the ankle's

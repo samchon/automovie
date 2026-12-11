@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IQuadrupedFootingSource } from "../internal/quadruped-footing/IQuadrupedFootingSource";
 import type { QuadrupedFootingInterval } from "../internal/quadruped-footing/QuadrupedFootingInterval";
 import type { QuadrupedFootingVerify } from "../internal/quadruped-footing/QuadrupedFootingVerify";
@@ -27,13 +28,13 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
   }
 
   /** The slope object of {@link IPlane}. */
-  export type IPlaneSlope = {
+  export interface IPlaneSlope {
     /** Metres of rise per metre along world X. */
     x: number;
 
     /** Metres of rise per metre along world Z. */
     z: number;
-  };
+  }
 
   /**
    * A yielding surface: sand, mud, bog or snow, and how deep a loaded hoof
@@ -122,7 +123,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     landing: (
       point: IAutoMovieVector3,
       rotation: IAutoMovieQuaternion,
-    ) => ILanding;
+    ) => AutoMovieArchetype.IAdmission<ILanding>;
     /**
      * Reject a currently emitted body whose solid geometry enters the named
      * terrain. Placement is a world translation and rotation with unit scale.
@@ -140,7 +141,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     scene: IScene | undefined,
     sliding: boolean,
     source?: IQuadrupedFootingSource,
-  ): IPlan | undefined {
+  ): AutoMovieArchetype.IAdmission<IPlan | undefined> {
     return prepareQuadrupedFootingArchetype(archetype, scene, sliding, source);
   }
 }

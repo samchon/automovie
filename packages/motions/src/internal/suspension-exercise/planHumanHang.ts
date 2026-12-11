@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
@@ -27,6 +26,7 @@ import { frictionalHang } from "./frictionalHang";
 import { hangStagedAt } from "./hangStagedAt";
 import { prepareHangParentRead } from "./prepareHangParentRead";
 import { stanceHangHolds } from "./stanceHangHolds";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -43,7 +43,7 @@ export function planHumanHang(
   fixedStations: boolean | IStationaryHangOpening = false,
 ): IHumanPlan {
   if (props.stances.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "stances",
       value: 0,

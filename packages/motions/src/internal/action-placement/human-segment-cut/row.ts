@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanInterruptRow, IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICut } from "./ICut";
 import type { IEntered as IHumanSegmentCutEntered } from "./IEntered";
 import { find } from "./find";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The interrupt row that legalises entering an action at a second, or
@@ -15,16 +15,15 @@ import { find } from "./find";
  * Parameter start: The entry second.
  * Parameter accepts: The entered action's own table of what may be cut into it.
  * Returns: The row, or undefined for a first action, a gap or a natural end.
- * When the previous action is cut outside every legal window,
- * listing them.
+ * A cut outside every legal window reports all usable windows.
  */
 export function row(
   props: IHumanSegmentCutEntered,
-): IAutoMovieMotionHumanInterruptRow | undefined {
+): IAutoMovieResult<IAutoMovieMotionHumanInterruptRow | null, IAutoMovieMotionError> {
   const { subject, previous, before, name }: IHumanSegmentCutEntered = props;
-  if (previous === undefined || before === undefined) return undefined;
+  if (previous === undefined || before === undefined) return { success: true, value: null };
   const cut: ICut | undefined = find(previous, before, props);
-  if (cut === undefined || cut.row !== undefined) return cut?.row;
+  if (cut === undefined || cut.row !== undefined) return { success: true, value: cut?.row ?? null };
   const { rows, share } = cut;
   const legal: string =
     rows.length === 0
@@ -40,7 +39,7 @@ export function row(
           )
           .join(", ");
   const next: string[] = Object.keys(previous.motion.interrupts);
-  throw new AutoMovieMotionHumanRefusal({
+  return { success: false, value: null, errors: [toHumanMotionError({
     kind: "cut",
     performer: subject,
     axis: "cut",
@@ -57,5 +56,5 @@ export function row(
       rows.length === 0
         ? `let ${previous.name} end before ${name}, or cut it into an action it declares a window for (${next.join(", ") || "none"})`
         : `cut ${previous.name} inside one of those windows (a share or an event name of it), on its marker when the row names one, or let it end`,
-  });
+  }, props.start)] };
 }

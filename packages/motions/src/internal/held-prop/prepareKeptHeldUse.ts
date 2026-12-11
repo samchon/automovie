@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanHeldUse,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHeldUseGrip } from "./prepareHeldUseGrip";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The key of an act that keeps the grasp a held tool was taken up by, or null
@@ -29,7 +29,7 @@ export function prepareKeptHeldUse(
 ): IAutoMovieMotionHumanGrasp.IKey | null {
   if (kept.grasp === undefined) {
     if (kept.other !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "other",
         value: kept.other,
@@ -41,7 +41,7 @@ export function prepareKeptHeldUse(
     return null;
   }
   if (kept.prop === undefined || kept.point === undefined || region === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "grasp",
       value: kept.grasp,

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
 import type { IContact as IHumanHoldMeshContact } from "../interaction-mesh/human-hold-mesh/IContact";
 import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
@@ -15,6 +14,7 @@ import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
 import { requireHumanMeetingMeshKey } from "./requireHumanMeetingMeshKey";
 import { requireHumanMeetingMeshSubject } from "./requireHumanMeetingMeshSubject";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Adapt the bodies to the meeting's contacts and place every role. */
 export function prepareHumanMeetingMesh(
@@ -28,7 +28,7 @@ export function prepareHumanMeetingMesh(
     roles.map((role: string, i: number): [string, number] => [role, i]),
   );
   if (index.size !== roles.length)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "roles",
       value: roles,
@@ -45,7 +45,7 @@ export function prepareHumanMeetingMesh(
       const subject: string = requireHumanMeetingMeshSubject(props.meeting, role, i);
       if ("type" in props) {
         if (seen.has(subject))
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "participant",
             axis: `roles[${i}]`,
             value: subject,
@@ -80,7 +80,7 @@ export function prepareHumanMeetingMesh(
               keys,
             );
             if (a.role === b.role)
-              throw new AutoMovieMotionHumanRefusal({
+              throw createHumanMotionAbort({
                 kind: "parameter",
                 axis: path,
                 value: edge.a.role,

@@ -1,24 +1,22 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import {
   type AutoMovieEngineMotionKeyChannels as Channels,
   type IAutoMovieEngineKernelError,
 } from "@automovie/engine";
+import { createHumanMotionAbort, createHumanMotionAborts } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { HumanMotionRefusals } from "../human-refusal-diagnostics/HumanMotionRefusals";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Carry an engine admission refusal through the human command's diagnostic boundary. */
 export function requireHumanKeyCurve<T>(
-  result: IAutoMovieEngineKernelError.IResult<T, Channels.RefusalKind | "channel">,
+  result: IAutoMovieResult<T, IAutoMovieEngineKernelError<Channels.RefusalKind | "channel">, null>,
 ): NonNullable<T> {
   if (result.success) {
     if (result.value === null || result.value === undefined)
       throw new Error("An admitted key curve must provide its reader.");
     return result.value;
   }
-  throw new HumanMotionRefusals(result.errors.map((error) => ({
-    refusal: new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAborts(result.errors.map((error) => ({
+    refusal: createHumanMotionAbort({
       kind: "parameter",
       axis: error.axis,
       value: error.value,

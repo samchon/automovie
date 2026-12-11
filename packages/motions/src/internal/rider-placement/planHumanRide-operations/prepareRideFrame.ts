@@ -6,9 +6,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { mean } from "./mean";
 import { prepareRideSite } from "./prepareRideSite";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the world frame a carried base rides at a film second: the site, the
@@ -29,7 +29,7 @@ export function prepareRideFrame(
     .entity?.(entity)
     ?.cycle("stride");
   if (cycle === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "average",
       value: "stride",

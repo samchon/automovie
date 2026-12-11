@@ -1,3 +1,4 @@
+import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
@@ -14,7 +15,6 @@ import {
   AutoMovieEngineRandom,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineSchedule,
-  AutoMovieEngineScheduleError,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -27,6 +27,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
@@ -91,7 +92,6 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanSecondary,
   AutoMovieMotionHumanStyle,
   AutoMovieMotionHumanVariation,
@@ -159,6 +159,9 @@ import {
 } from "../internal/stair-contact/prepareBearPreparedToes";
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { runLocatedHumanRefusal } from "../internal/human-refusal-diagnostics/runLocatedHumanRefusal";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Samples displayed bones in a final hold with and without the author's freeze.
@@ -258,9 +261,43 @@ test("an initial grip naming an unknown holder is a structural authoring error",
     performers: [...state.performers],
     props: [{ ...ball, held: { subject: "missing", side: "left", site: "grip" } }],
     composition: { type: "sequence", parts: [] },
-  }), (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+  }), (error: unknown): boolean => isHumanMotionAbort(error) &&
     error.structural && error.kind === "participant" &&
     error.axis === "props.ball.held.subject" && error.value === "missing");
+});
+
+test("plays the motion a failed template actually prepared", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "playable authored attempt",
+    performers: [performer],
+    composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
+      name: "supported-attempt",
+      anchor: "attempt",
+      params: { hold: 0.5, sway: 0 },
+      template: (context) => ({
+        success: false,
+        value: AutoMovieMotionHumanEveryday.stand(context),
+        errors: [toHumanMotionError({
+          kind: "reach",
+          axis: "target",
+          value: 2,
+          reason: "The target is outside the arm's reach.",
+          fix: "Move the target closer.",
+        })],
+      }),
+    }).node,
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => error.axis), ["target"]);
+  assert.equal(result.errors[0]?.location?.subject, performer.subject);
+  assert.equal(result.errors[0]?.location?.filmTime, 0);
+  const segment = result.value.segments(performer.subject)[0];
+  assert.equal(segment?.end, 0.5);
+  assert.equal(segment?.motion.events.length, 0);
+  assert.ok(!result.value.time({ of: "attempt", event: "end" }).success);
+  assert.deepEqual(result.value.pose(performer.subject)(0.25), result.value.pose(performer.subject)(0.4));
 });
 
 test("collects refusals without publishing an unrealized action or its event", async () => {
@@ -283,14 +320,18 @@ test("collects refusals without publishing an unrealized action or its event", a
       name: "unreachable-touch",
       anchor: "touch",
       params: {},
-      template(): IAutoMovieMotionHumanPrepared {
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "target",
-          value: 2,
-          reason: "the touch is beyond reach",
-          fix: "move the target closer",
-        });
+      template(): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+        return {
+          success: false,
+          value: null,
+          errors: [toHumanMotionError({
+            kind: "reach",
+            axis: "target",
+            value: 2,
+            reason: "the touch is beyond reach",
+            fix: "move the target closer",
+          })],
+        };
       },
     })
     .play({ ...stand, anchor: "dependent" })
@@ -325,7 +366,9 @@ test("collects refusals without publishing an unrealized action or its event", a
     refused.value.segments(performer.subject).map(({ id }) => id),
     ["first", "next"],
   );
-  assert.throws(() => refused.value.time({ of: "touch", event: "contact" }), AutoMovieMotionHumanRefusal);
+  const missingContact = refused.value.time({ of: "touch", event: "contact" });
+  assert.ok(!missingContact.success && missingContact.value === null);
+  assert.equal(missingContact.errors[0]?.axis, "of");
   const reach = refused.errors.find(({ kind }) => kind === "reach")!;
   assert.equal(reach.performer, performer.subject);
   assert.equal(reach.domain, "motion");
@@ -380,7 +423,7 @@ test("collects refusals without publishing an unrealized action or its event", a
       ...input,
       composition: chain.play({ ...stand, params: { hold: 0.5, sway: Number.MAX_VALUE } }).node,
     }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+    (error: unknown): boolean => isHumanMotionAbort(error) &&
       error.structural && error.axis === "sway",
   );
   assert.throws(
@@ -388,7 +431,7 @@ test("collects refusals without publishing an unrealized action or its event", a
       ...input,
       composition: chain.play(stand).until({ type: "share", ratio: Number.NaN }).node,
     }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+    (error: unknown): boolean => isHumanMotionAbort(error) &&
       error.structural && error.kind === "cut" && error.axis === "until",
   );
   assert.throws(
@@ -407,7 +450,7 @@ test("collects refusals without publishing an unrealized action or its event", a
         },
       },
     }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+    (error: unknown): boolean => isHumanMotionAbort(error) &&
       error.structural && error.performer === "missing" && error.axis === "performer",
   );
 });
@@ -654,7 +697,7 @@ test("a refused hand takeover preserves the preceding motion and its events", as
     result.value.segments(performer.subject).map(({ id, entryTime, end }) => [id, entryTime, end]),
     [["wait", 0, 1], ["after", 1, 2]],
   );
-  assert.equal(result.value.time({ of: "wait", event: "kept" }), 0.8);
+  assert.equal(requireHumanValidation(result.value.time({ of: "wait", event: "kept" })), 0.8);
   const display = result.value.frame({
     people: [{ subject: performer.subject, bones: ["rightHand"] }],
     props: [{ subject: ball.subject, frame: true }],
@@ -766,7 +809,7 @@ describe("perform align lead in", () => {
     const performance = play(1.6);
     const segments = performance.segments(performer.subject);
     const [lead, synced] = segments;
-    const arrive: number = performance.time({ of: "block", event: "arrive" });
+    const arrive: number = requireHumanValidation(performance.time({ of: "block", event: "arrive" }));
     assert.ok(segments.length === 2 &&
         synced !== undefined &&
         lead !== undefined &&
@@ -850,7 +893,7 @@ describe("perform align start residual", () => {
       const placed = performance.segments(performer.subject)[0]!;
       assert.ok(nclose(placed.entryTime, 1.5, HUMAN_SCHEDULE_CUT_TOLERANCE) &&
           nclose(
-            performance.time({ of: "measured", event: "arrive" }),
+            requireHumanValidation(performance.time({ of: "measured", event: "arrive" })),
             2,
             HUMAN_SCHEDULE_CUT_TOLERANCE,
           ), label);
@@ -1703,8 +1746,8 @@ describe("perform displayed performer", () => {
       () => ghostPose(0.75),
       () => ghostBones(0.75),
     ]) {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         read,
       );
       assert.deepEqual(
@@ -1724,7 +1767,7 @@ describe("perform displayed performer", () => {
           { kind: "kinematic" },
         ),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "window.subjects" &&
         error.value === "ghost",
@@ -1865,7 +1908,7 @@ describe("perform event share refusal", () => {
       assert.ok(result.success);
       const performance: AutoMovieMotionHumanPerformance = result.value;
       assert.ok(Math.abs(performance.end - 1) <= 1e-9 &&
-          Math.abs(performance.time({ of: "turning", event: "turn" }) - time) <= 1e-9, `the event at ${time} s is placed on the film clock`);
+          Math.abs(requireHumanValidation(performance.time({ of: "turning", event: "turn" })) - time) <= 1e-9, `the event at ${time} s is placed on the film clock`);
     }
 
     // 2. Outside it.
@@ -1887,7 +1930,7 @@ describe("perform event share refusal", () => {
     }
     assert.throws(
       () => play(Number.NaN),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal &&
+      (error: unknown): boolean => isHumanMotionAbort(error) &&
         error.structural && error.axis === "events" &&
         error.performer === performer.subject && error.act === "eventShare" &&
         error.instance === 1 && Number.isNaN(error.value) && error.reason.includes('"turn"'),
@@ -3401,21 +3444,18 @@ describe("perform implicit cut cue", () => {
 
     const early = stage(0.75, "first");
     assert.equal(early.segments("actor")[0]?.end, 0.75);
-    assert.equal(early.time({ of: "replacement", event: "start" }), 0.75);
-    assert.equal(early.time({ of: "carrier", event: "first" }), 0.75);
-    assert.equal(early.time({ of: "response", event: "start" }), 0.75);
-    assert.equal(early.time({ of: "tape", event: "stop" }), 0.75);
-    const abandoned = (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal && error.axis === "event";
-    assert.throws(
-      () => early.time({ of: "carrier", event: "second" }),
-      abandoned,
-    );
+    assert.equal(requireHumanValidation(early.time({ of: "replacement", event: "start" })), 0.75);
+    assert.equal(requireHumanValidation(early.time({ of: "carrier", event: "first" })), 0.75);
+    assert.equal(requireHumanValidation(early.time({ of: "response", event: "start" })), 0.75);
+    assert.equal(requireHumanValidation(early.time({ of: "tape", event: "stop" })), 0.75);
+    const abandoned = early.time({ of: "carrier", event: "second" });
+    assert.ok(!abandoned.success && abandoned.value === null);
+    assert.equal(abandoned.errors[0]?.axis, "event");
 
     const late = stage(2, "second");
     assert.equal(late.segments("actor")[0]?.end, 2);
-    assert.equal(late.time({ of: "carrier", event: "second" }), 1.75);
-    assert.equal(late.time({ of: "response", event: "start" }), 1.75);
+    assert.equal(requireHumanValidation(late.time({ of: "carrier", event: "second" })), 1.75);
+    assert.equal(requireHumanValidation(late.time({ of: "response", event: "start" })), 1.75);
     const refused: AutoMovieMotionHumanPerformance = stage(0.75, "second");
     assert.deepEqual(refused.errors.map(({ axis }) => axis), ["event"]);
     assert.deepEqual(refused.segments("partner"), []);
@@ -3571,7 +3611,7 @@ describe("perform indexed soft prop", () => {
     assert.throws(
       () => named.softRim(cloth.subject, "cuff"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "rim",
     );
@@ -4056,28 +4096,21 @@ describe("perform played cue", () => {
     const full = stage(1, played);
     const exact = stage(1 / 3, played);
     const early = stage(0.25);
-    assert.deepEqual([full.time({ ...played, index: 1 }), full.time(played)], [5, 4], "contacts remain on their film clock through reverse reads");
-    assert.throws(() =>
-      full.time({ of: "seat", event: "reach" }), "the reach precedes the phased entry");
-    assert.deepEqual([exact.time(played), exact.time({ of: "response", event: "onset" })], [4, 4], "an exact cut retains the contact and its layer onset");
-    assert.throws(() =>
-      exact.time({ ...played, index: 1 }), "the second contact is cut");
-    function abandoned(read: () => unknown): boolean {
-      try {
-        read();
-      } catch (error) {
-        return (
-          error instanceof AutoMovieMotionHumanRefusal &&
-          error.axis === "event" &&
-          error.feasible?.kind === "alternatives" &&
-          !error.feasible.values.includes("contact")
-        );
-      }
-      return false;
-    }
+    assert.deepEqual([requireHumanValidation(full.time({ ...played, index: 1 })), requireHumanValidation(full.time(played))], [5, 4], "contacts remain on their film clock through reverse reads");
+    const earlyReach = full.time({ of: "seat", event: "reach" });
+    assert.ok(!earlyReach.success && earlyReach.errors[0]?.axis === "event", "the reach precedes the phased entry");
+    assert.deepEqual(
+      [requireHumanValidation(exact.time(played)), requireHumanValidation(exact.time({ of: "response", event: "onset" }))],
+      [4, 4],
+      "an exact cut retains the contact and its layer onset",
+    );
+    const secondContact = exact.time({ ...played, index: 1 });
+    assert.ok(!secondContact.success && secondContact.errors[0]?.axis === "event", "the second contact is cut");
     const earlyLayer: AutoMovieMotionHumanPerformance = stage(0.25, played);
     const finding: IAutoMovieMotionError | undefined = earlyLayer.errors[0];
-    assert.ok(abandoned(() => early.time(played)) &&
+    const abandonedContact = early.time(played);
+    assert.ok(!abandonedContact.success && abandonedContact.value === null &&
+        abandonedContact.errors[0]?.reason.includes("stopped") &&
         finding?.axis === "event" &&
         finding.feasible?.kind === "alternatives" &&
         !finding.feasible.values.includes("contact"), "an early cut abandons contact for readers and layers");
@@ -4087,12 +4120,12 @@ describe("perform played cue", () => {
     ]);
     const second = { ...authored, index: 1, offset: -0.25 };
     assert.deepEqual([
-        replacement.time(second),
-        early.time({ ...authored, offset: 0.125 }),
-        replacement.time({ ...authored, offset: 0.25 }),
-        full.time({ ...played, index: 1 }),
-        replacement.time(second),
-        early.time({ of: "response", event: "onset" }),
+        requireHumanValidation(replacement.time(second)),
+        requireHumanValidation(early.time({ ...authored, offset: 0.125 })),
+        requireHumanValidation(replacement.time({ ...authored, offset: 0.25 })),
+        requireHumanValidation(full.time({ ...played, index: 1 })),
+        requireHumanValidation(replacement.time(second)),
+        requireHumanValidation(early.time({ of: "response", event: "onset" })),
       ], [4.75, 4.125, 4.5, 5, 4.75, 4], "authored cues keep their own indexes across takes and seeks");
   });
 });
@@ -4603,7 +4636,7 @@ describe("perform prepare refusal location", () => {
           });
         },
       });
-      return AutoMovieMotionHumanRefusal.located(
+      return runLocatedHumanRefusal(
         { performer: "reader", act: "observe", instance: 3 },
         () =>
           new AutoMovieMotionHumanPerformance({
@@ -5508,8 +5541,8 @@ describe("perform read where", () => {
       const last: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
         subject,
       ).play(playing);
-      const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const error: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         () =>
           new AutoMovieMotionHumanPerformance({
             seed: "read-where",
@@ -6410,8 +6443,8 @@ describe("perform tempo", () => {
     had: number,
     needs: number,
     unit: string = "s",
-  ): AutoMovieMotionHumanRefusal {
-    return new AutoMovieMotionHumanRefusal({
+  ): HumanMotionAbort {
+    return createHumanMotionAbort({
       kind: "reach",
       axis: "duration",
       value: had,
@@ -6468,7 +6501,7 @@ describe("perform tempo", () => {
       refusal(1.5, 1),
       refusal(0, 1),
       refusal(0.5, 1, "m"),
-      new AutoMovieMotionHumanRefusal({
+      createHumanMotionAbort({
         kind: "parameter",
         axis: "hold",
         value: -1,
@@ -6956,19 +6989,19 @@ describe("perform entities", () => {
           time: 0.1 + context.entity!("horse").root(context.offset).position.x,
         },
       ]).errors[0];
-    const stray = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const stray = captureRefusal(isHumanMotionAbort, () =>
       take([horse], [], () => [{ entity: "dog", name: "sit", time: 0.5 }]),
     );
-    const loop = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const loop = captureRefusal(isHumanMotionAbort, () =>
       take([{ ...horse, reads: ["cart"] }, cart], []),
     );
-    const unknown = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const unknown = captureRefusal(isHumanMotionAbort, () =>
       take([{ ...horse, reads: ["mule"] }], []),
     );
-    const twice = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const twice = captureRefusal(isHumanMotionAbort, () =>
       take([horse, horse], []),
     );
-    const sneaky = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const sneaky = captureRefusal(isHumanMotionAbort, () =>
       take(
         [
           horse,
@@ -7037,15 +7070,26 @@ describe("perform schedule refusal", () => {
       return 4;
     }
     function error(
-      props: IAutoMovieScheduleError.IProps,
-    ): AutoMovieEngineScheduleError {
-      return new AutoMovieEngineScheduleError("schedule", props);
+      props: Pick<IAutoMovieScheduleError, "kind" | "value"> &
+        Partial<Pick<IAutoMovieScheduleError, "subject" | "capability" | "of" | "alternatives">>,
+    ): IAutoMovieScheduleError {
+      return {
+        ...props,
+        domain: "schedule",
+        severity: "error",
+        alternatives: props.alternatives ?? [],
+        path: props.kind,
+        expected: "an admitted schedule",
+        reason: "The schedule rejected the authored input.",
+        fix: "Change the authored schedule.",
+        site: { slot: 0, start: 0, placement: AutoMovieEngineComposition.sequence() },
+      };
     }
 
     // 1. An anchor.
-    const anchor: Error = createHumanScheduleRefusal(
+    const anchor: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
       error({
-        code: "anchor",
+        kind: "anchor",
         subject: "a",
         capability: "wave",
         value: "door",
@@ -7053,7 +7097,7 @@ describe("perform schedule refusal", () => {
       }),
       counter,
     );
-    assert.ok(anchor instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(anchor !== undefined &&
         anchor.kind === "participant" &&
         anchor.axis === "of" &&
         anchor.value === "door" &&
@@ -7065,52 +7109,52 @@ describe("perform schedule refusal", () => {
         asked.join() === "a/wave", "a missing anchor");
 
     // 2. Unlocated.
-    const unlocated: Error = createHumanScheduleRefusal(
-      error({ code: "anchor", capability: "wave", value: "door" }),
+    const unlocated: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "anchor", capability: "wave", value: "door" }),
       counter,
     );
-    assert.ok(unlocated instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(unlocated !== undefined &&
         unlocated.performer !== "a" &&
         asked.length === 1, "no subject, no location");
 
     // 3. Events.
-    const empty: Error = createHumanScheduleRefusal(
-      error({ code: "event", of: "hit:b", value: "hit" }),
+    const empty: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "event", of: "hit:b", value: "hit" }),
       counter,
     );
-    const tracked: Error = createHumanScheduleRefusal(
-      error({ code: "event", of: "hit:b", value: "x", alternatives: ["hit"] }),
+    const tracked: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "event", of: "hit:b", value: "x", alternatives: ["hit"] }),
       counter,
     );
-    const cue: Error = createHumanScheduleRefusal(
-      error({ code: "event", of: "drums", value: "", alternatives: ["beat"] }),
+    const cue: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "event", of: "drums", value: "", alternatives: ["beat"] }),
       counter,
     );
-    assert.ok(empty instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(empty !== undefined &&
         empty.axis === "hit" &&
         empty.kind === "participant" &&
         empty.value === "hit:b" &&
         empty.feasible === null &&
-        tracked instanceof AutoMovieMotionHumanRefusal &&
+        tracked !== undefined &&
         tracked.axis === "event" &&
         tracked.kind === "parameter" &&
         tracked.feasible?.kind === "alternatives" &&
-        cue instanceof AutoMovieMotionHumanRefusal &&
+        cue !== undefined &&
         cue.axis === "event" &&
         cue.feasible?.kind === "alternatives" &&
         cue.feasible.values.join() === "beat", "hit and cue events");
 
     // 4. An index.
-    const index: Error = createHumanScheduleRefusal(
+    const index: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
       error({
-        code: "index",
+        kind: "index",
         of: "drums",
         value: 5,
         alternatives: ["beat", "beat", "beat"],
       }),
       counter,
     );
-    assert.ok(index instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(index !== undefined &&
         index.axis === "index" &&
         index.value === 5 &&
         index.feasible?.kind === "range" &&
@@ -7119,19 +7163,19 @@ describe("perform schedule refusal", () => {
         index.feasible.whole === true, "an occurrence past the name's instants");
 
     // 5. A duplicate and a share.
-    const duplicate: Error = createHumanScheduleRefusal(
-      error({ code: "duplicate", value: "door", alternatives: ["door"] }),
+    const duplicate: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "duplicate", value: "door", alternatives: ["door"] }),
       counter,
     );
-    const share: Error = createHumanScheduleRefusal(
-      error({ code: "share", value: 1.25 }),
+    const share: IAutoMovieMotionError | undefined = createHumanScheduleRefusal(
+      error({ kind: "share", value: 1.25 }),
       counter,
     );
-    assert.ok(duplicate instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(duplicate !== undefined &&
         duplicate.kind === "parameter" &&
         duplicate.axis === "anchor" &&
         duplicate.value === "door" &&
-        share instanceof AutoMovieMotionHumanRefusal &&
+        share !== undefined &&
         share.kind === "cut" &&
         share.axis === "until" &&
         share.value === 1.25 &&
@@ -7140,13 +7184,13 @@ describe("perform schedule refusal", () => {
         share.feasible.maximum === 1, "a taken anchor and a share outside the action");
 
     // 6. Unrepairable.
-    const timing: AutoMovieEngineScheduleError = error({
-      code: "timing",
+    const timing: IAutoMovieScheduleError = error({
+      kind: "timing",
       value: 0,
     });
-    const law: AutoMovieEngineScheduleError = error({ code: "law", value: "x" });
-    assert.ok(createHumanScheduleRefusal(timing, counter) === timing &&
-        createHumanScheduleRefusal(law, counter) === law, "timing and law errors pass through");
+    const law: IAutoMovieScheduleError = error({ kind: "law", value: "x" });
+    assert.ok(createHumanScheduleRefusal(timing, counter) === undefined &&
+        createHumanScheduleRefusal(law, counter) === undefined, "structural law defects do not become authored findings");
 
     const performer: IAutoMovieMotionHumanPerformer = {
       subject: "actor",
@@ -7169,28 +7213,20 @@ describe("perform schedule refusal", () => {
       }
       return undefined;
     }
-    const fresh = error({ code: "anchor", value: "missing" });
+    const fresh = new Error("The author callback has a programming defect.");
     const direct = play(() => {
       throw fresh;
     });
-    let nested: unknown;
-    const forwarded = play(() => {
-      try {
-        AutoMovieEngineSchedule.resolve(
-          AutoMovieEngineComposition.sequence({
-            ...intent,
-            until: { type: "share", ratio: 1.25 },
-          }),
-          { timing: () => ({ duration: 1 }) },
-        );
-      } catch (cause) {
-        nested = cause;
-        throw cause;
-      }
-      throw new Error("Expected the nested schedule to reject the cut");
-    });
+    const placement = AutoMovieEngineSchedule.resolveResult(
+      AutoMovieEngineComposition.sequence({
+        ...intent,
+        until: { type: "share", ratio: 1.25 },
+      }),
+      { timing: () => ({ success: true, value: { duration: 1 } }) },
+    );
+    assert.ok(!placement.success);
+    assert.equal(placement.errors[0]?.kind, "share");
     assert.ok(direct === fresh, "action plan error identity");
-    assert.ok(nested instanceof AutoMovieEngineScheduleError && forwarded === nested, "nested schedule error identity");
   });
 });
 
@@ -7212,7 +7248,7 @@ describe("perform schedule refusal identity", () => {
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
     };
-    const payload = new AutoMovieMotionHumanRefusal({
+    const payload = createHumanMotionAbort({
       structural: true,
       kind: "parameter",
       performer: "actor",
@@ -7234,7 +7270,7 @@ describe("perform schedule refusal identity", () => {
       performers: [performer],
       composition: lead.node,
     });
-    assert.equal(accepted.time({ of: "lead", event: "end" }), 1);
+    assert.equal(requireHumanValidation(accepted.time({ of: "lead", event: "end" })), 1);
 
     const composition = lead.play({
       name: "stand",

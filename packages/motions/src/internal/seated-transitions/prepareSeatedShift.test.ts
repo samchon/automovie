@@ -13,9 +13,9 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareSeatedShift } from "./prepareSeatedShift";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 interface IShiftCase {
   params: IAutoMovieMotionHumanShift.IParams;
@@ -92,10 +92,10 @@ test("keeps the signed slide and its supported hold on the planned clock", async
 
   assert.throws(
     () => prepareSeatedShift(motionActionContext(body, { by: -0.5 }, seated)),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "by" && error.value === -0.5,
+    (error) => isHumanMotionAbort(error) && error.axis === "by" && error.value === -0.5,
   );
   assert.throws(
     () => prepareSeatedShift(motionActionContext(body, { by: 0.1 })),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base",
+    (error) => isHumanMotionAbort(error) && error.axis === "base",
   );
 });

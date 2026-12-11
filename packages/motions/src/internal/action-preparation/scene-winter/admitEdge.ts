@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { BITE } from "./BITE";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Refuse an edge that does not bite the snow at a film second. */
 export function admitEdge(
@@ -29,7 +29,7 @@ export function admitEdge(
     biting.position.y >= free.position.y ||
     Math.abs(biting.position.y - snow) > BITE
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "edge",
       value: edge,

@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The hand that holds a prop as the act begins, refused when none does.
@@ -14,7 +14,7 @@ export function holdingSide(
 ): AutoMovieHumanSide {
   if (context.entry.holds.left === prop) return "left";
   if (context.entry.holds.right === prop) return "right";
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "effector.prop",
     value: prop,

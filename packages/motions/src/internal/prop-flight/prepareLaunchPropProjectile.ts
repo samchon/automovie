@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Construct the flight state from the displayed prop origin at release. An
@@ -42,7 +42,7 @@ export function prepareLaunchPropProjectile(
         sphere.tangentialFriction < 0) ||
       (launch.attitude !== undefined && launch.attitude.kind !== "fixed"))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "sphere",
       value: sphere,
@@ -57,7 +57,7 @@ export function prepareLaunchPropProjectile(
       ("duration" in aim ? aim.duration <= 0 :
         aim.type === "speed" && aim.speed <= 0))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "aim",
       value: aim,
@@ -125,7 +125,7 @@ function releaseVelocity(
       aim.arc === "high" ? "high" : "direct",
     )(aim.point);
   if (solution === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: aim.point,

@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHeldStrokeMount } from "../held-stroke/prepareHeldStrokeMount";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Publish a change of prop carrier at the given cue. */
 export function custodyMount<Instant extends string>(
@@ -16,7 +16,7 @@ export function custodyMount<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const { prop, onto, point, phases, time } = props;
   if (prop === onto)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "onto",
       value: onto,
@@ -30,7 +30,7 @@ export function custodyMount<Instant extends string>(
     context.entry.holds.left === prop ||
     context.entry.holds.right === prop
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: prop,

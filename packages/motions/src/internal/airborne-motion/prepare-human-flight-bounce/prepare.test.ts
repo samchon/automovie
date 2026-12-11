@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFlight } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepare } from "./prepare";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const G: number = AutoMovieEngineGravity.STANDARD;
 const MASS: number = 60;
@@ -53,7 +53,7 @@ test("finds the cubic bed's depth within the refinement resolution", () => {
 test("refuses an apex beyond the bed's steady ceiling and a bed that keeps nothing", () => {
   // The steady apex is push / (1 − keep) = 1.2 m.
   assert.doesNotThrow(() => prepare(MASS, { ...BED, apex: 1.2 }));
-  assert.throws(() => prepare(MASS, { ...BED, apex: 1.3 }), AutoMovieMotionHumanRefusal);
-  assert.throws(() => prepare(MASS, { ...BED, keep: 0 }), AutoMovieMotionHumanRefusal);
-  assert.throws(() => prepare(MASS, { ...BED, count: 1.5 }), AutoMovieMotionHumanRefusal);
+  assert.throws(() => prepare(MASS, { ...BED, apex: 1.3 }), isHumanMotionAbort);
+  assert.throws(() => prepare(MASS, { ...BED, keep: 0 }), isHumanMotionAbort);
+  assert.throws(() => prepare(MASS, { ...BED, count: 1.5 }), isHumanMotionAbort);
 });

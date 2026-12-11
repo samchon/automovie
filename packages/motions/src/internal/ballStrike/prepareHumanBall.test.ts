@@ -5,8 +5,8 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { testAffordance } from "../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBall } from "./prepareHumanBall";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -66,7 +66,7 @@ describe("prepareHumanBall", () => {
     assert.throws(
       () => prepareHumanBall(context, "brick", "ball"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "ball" &&
         error.value === "brick",

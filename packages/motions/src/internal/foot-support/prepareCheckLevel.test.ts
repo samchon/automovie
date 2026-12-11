@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import { captureRefusal } from "../test/motions/captureRefusal";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCheckLevel } from "./prepareCheckLevel";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const about = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const endpoint = { axis: "to", x: 0.3, z: 0.4 } as Parameters<typeof prepareCheckLevel>[0];
@@ -20,7 +20,7 @@ test("admits a tilt whose rim lift over the rectangle's half-diagonal stays with
 test("refuses a tilt past the tolerance and an upturned rectangle on the endpoint's axis at its time", () => {
   const past: number = (Math.asin((1.1 * AutoMovieEngineFilmTolerance.RIGID) / 0.5) * 180) / Math.PI;
   for (const rotation of [about(past), about(180)]) {
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () => check(rotation, 2));
+    const refusal = captureRefusal(isHumanMotionAbort, () => check(rotation, 2));
     assert.equal(refusal?.axis, "to");
     assert.equal(refusal?.value, 2);
   }
@@ -29,5 +29,5 @@ test("refuses a tilt past the tolerance and an upturned rectangle on the endpoin
 test("refuses only an upturned rectangle of no extent", () => {
   const point = prepareCheckLevel({ ...endpoint, x: 0, z: 0 });
   point(about(80), 0);
-  assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () => point(about(100), 0)) !== null);
+  assert.ok(captureRefusal(isHumanMotionAbort, () => point(about(100), 0)) !== null);
 });

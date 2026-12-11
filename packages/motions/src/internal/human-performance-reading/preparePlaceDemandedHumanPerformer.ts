@@ -1,11 +1,10 @@
 import type {
   IAutoMovieMotionHumanSegment,
-  IAutoMovieScheduleContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { DemandAxis } from "./prepare-place-demanded-human-performer/DemandAxis";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Place a person a waiting part of an open parallel group holds before a read
@@ -59,21 +58,23 @@ export function preparePlaceDemandedHumanPerformer(
     while (unplaced() && self.demand !== undefined) {
       const horizon: number | undefined = self.horizon?.(subject);
       if (horizon !== undefined && t <= horizon) return false;
-      const found: IAutoMovieScheduleContext.Demand = self.demand(subject, t);
+      const demanded = self.demand(subject, t);
+      if (!demanded.success) return false;
+      const found = demanded.value;
       if (found === "placed") continue;
       // A partner of the reader's own group whose part is itself waiting on
       // this read (a defence anchored on the strike that reads the defender)
       // is read as placed: the caller holds them at their last placed pose.
       if (found === "cycle" && meeting) return false;
       if (found === "cycle")
-        throw new AutoMovieMotionHumanRefusal({
+        self.diagnostics?.push(toHumanMotionError({
           kind: "participant",
           axis: axis(),
           value: subject,
           feasible: null,
           reason: `reading ${subject} at ${t.toFixed(2)} s needs ${subject}'s next actions placed, and those read this action in turn: the two read each other`,
           fix: "put the two performers' actions in one parallel group, where each reads the other as far as the other's actions are placed, or let one read the other a reaction time earlier",
-        });
+        }, t, segments.at(-1)?.context.entry.posture.root ?? person.initial.root));
       return false;
     }
     return false;

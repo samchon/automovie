@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Read the local strike direction of a nominal ball release at fixed speed.
@@ -28,7 +28,7 @@ export function custodyWristLaunchDirection(
     ? AutoMovieEngineAir.prepareSolveBallisticLaunch(centre, speed)(target)
     : null;
   if (aim === null)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,

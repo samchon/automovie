@@ -4,8 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The raw rigid socket frame at the prop's displayed articulation state.
@@ -29,7 +29,7 @@ export function preparePutDownTargetSocketFrame(
     t: number,
   ): IAutoMovieRigidTransform {
     if (found === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "onto",
         value: `${subject}.${id}`,

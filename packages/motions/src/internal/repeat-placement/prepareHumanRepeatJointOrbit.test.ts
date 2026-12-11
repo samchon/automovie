@@ -1,10 +1,9 @@
-
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { prepareHumanRepeatJointOrbit } from "./prepareHumanRepeatJointOrbit";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanRepeatJointOrbit", () => {
   test("scales each bone's clinical flexion and abduction limits by the signed excursion shares", () => {
@@ -35,7 +34,7 @@ describe("prepareHumanRepeatJointOrbit", () => {
           abduction: 0,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "flexion",
+        isHumanMotionAbort(err) && err.axis === "flexion",
     );
     assert.throws(
       () =>
@@ -45,7 +44,7 @@ describe("prepareHumanRepeatJointOrbit", () => {
           abduction: -1.1,
         }),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "abduction",
+        isHumanMotionAbort(err) && err.axis === "abduction",
     );
   });
 });

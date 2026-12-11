@@ -23,7 +23,7 @@ export namespace AutoMovieMotionHumanConversation {
    * @param props The participant, their partner's subject id, the turns in
    *   film-second order, the random stream and eye height in metres.
    * @returns Gaze layer requests in time order for the performance's gaze.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `turns.start` below
+   * @throws {Error} `parameter` on `turns.start` below
    *   zero, `turns.end` outside the finite seconds after the turn's start, or
    *   `turns.anchor` for an empty or repeated anchor. Give each turn a positive
    *   span on the film clock and each anchored turn a distinct id.
@@ -45,7 +45,7 @@ export namespace AutoMovieMotionHumanConversation {
    *
    * @param props The group and the speaking spans that direct the gaze.
    * @returns Glance requests on the film clock.
-   * @throws {AutoMovieMotionHumanRefusal} As {@link AutoMovieMotionHumanLook.groupGlances}.
+   * @throws {Error} As {@link AutoMovieMotionHumanLook.groupGlances}.
    */
   export function groupGaze(
     props: IAutoMovieMotionHumanConversation.IGroupGaze,
@@ -64,7 +64,7 @@ export namespace AutoMovieMotionHumanConversation {
    * @param props The gaze layers and the window in film seconds.
    * @returns The authored person-target time divided by the window's length,
    *   in [0, 1].
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on a nonfinite `start`,
+   * @throws {Error} `parameter` on a nonfinite `start`,
    *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {

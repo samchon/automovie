@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IAdmittedSurfaceSwim } from "./IAdmittedSurfaceSwim";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Admit a stationary stroke on its declared water plane. */
 export function admitSurfaceSwim({
@@ -11,11 +11,11 @@ export function admitSurfaceSwim({
   water: declaredWater,
 }: IAutoMovieMotionHumanBase.IMeasureSwim): IAdmittedSurfaceSwim {
   const water: number = requireSurfaceSwimWater(declaredWater);
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.integer(
+  const cycles: number = HumanMotionBound.integer(
     "cycles",
     requested ?? (stroke === "falter" ? 1 : 3),
   );
   if (stroke === "falter")
-    AutoMovieMotionHumanRefusal.Bound.within("cycles", cycles, 1, 1);
+    HumanMotionBound.within("cycles", cycles, 1, 1);
   return { cycles, water };
 }

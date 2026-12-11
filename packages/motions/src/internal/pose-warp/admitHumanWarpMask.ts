@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionWarp } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * A mask whose weights lie in [0, 1] and whose rotation rate is at least 1,
@@ -17,7 +17,7 @@ export function admitHumanWarpMask(
     ...(mask.rotation === undefined ? [] : [mask.rotation]),
   ];
   if (weights.some((w: number): boolean => w < 0 || w > 1))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mask",
       value: mask,
@@ -25,7 +25,7 @@ export function admitHumanWarpMask(
       fix: "give every translation and rotation weight in [0, 1]",
     });
   if (mask.rotationRate !== undefined && mask.rotationRate < 1)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "mask.rotationRate",
       value: mask.rotationRate,

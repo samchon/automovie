@@ -7,13 +7,13 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Instant } from "./Instant";
 import type { Rows } from "./Rows";
 import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import { paired } from "./paired";
 import { timed } from "./timed";
 import { window } from "./window";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The acts of a named carry, one per role: the borne person (`HumanCarried.
@@ -43,7 +43,7 @@ export function humanCarriedActBorne(
   const params: IAutoMovieMotionHumanCarried.IBorne = context.params;
   const by: string | undefined = params.partner;
   if (by === undefined || by === context.subject)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: by ?? null,

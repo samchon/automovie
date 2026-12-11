@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A full turn on the spot in pivot steps, one a beat (`IDanceTurn`).
@@ -53,7 +53,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * @param context The standing entry and the turn.
  * @returns The prepared turn, with `step<k>` at each landing; its first added
  *   part reports the four defaults read.
- * @throws {AutoMovieMotionHumanRefusal} `base` for a nonstanding or unplanted
+ * @throws {Error} `base` for a nonstanding or unplanted
  *   entry; `parameter` on `count` for fewer than three steps or a fractional
  *   count, and on `bpm` for a nonpositive tempo; and as the step and the
  *   gesture refuse.
@@ -68,7 +68,7 @@ export function prepareDanceTurn(
   // A pivot step of half a turn or more has no side to swing around, so a
   // full turn takes at least three of them.
   if (!Number.isInteger(count) || count < 3)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "count",
       value: count,
@@ -76,7 +76,7 @@ export function prepareDanceTurn(
       fix: "give a whole number of beats of at least 3",
     });
   if (!(bpm > 0) || !Number.isFinite(bpm))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "bpm",
       value: bpm,

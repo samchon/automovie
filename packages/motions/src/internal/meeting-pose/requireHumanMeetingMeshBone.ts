@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Require a contact joint in the role's resolved key pose. */
 export function requireHumanMeetingMeshBone(
@@ -15,7 +15,7 @@ export function requireHumanMeetingMeshBone(
   role: string,
 ): void {
   if (key.bones[AutoMovieEngineBoneIndex[bone]] === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis,
       value: bone,

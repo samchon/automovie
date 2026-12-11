@@ -178,7 +178,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The action's context.
    * @param props The plan, the arm, its span and its rest.
    * @returns The plan with the arm traced.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `region`) when no
+   * @throws {Error} `reach` (axis `region`) when no
    *   trajectory of the arm holds the goal with the body clear, and `reach` (axis
    *   `duration`) when the trajectory moves faster than the arm's pace allows; give
    *   the goal a place the arm reaches with the body clear, or more time.
@@ -208,7 +208,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, site and contact.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `site`) when an arm
+   * @throws {Error} `reach` (axis `site`) when an arm
    *   cannot place its surface within the contact bound. `parameter` (axis
    *   `times`) for a release at or before contact. `affordance` (axis
    *   `contact`) when a hand already holds a prop.
@@ -240,7 +240,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, hand, region, contact and held prop.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` for an incompatible region
+   * @throws {Error} `reach` for an incompatible region
    *   or an infeasible arm trajectory. `affordance` for a missing grip, use
    *   or prop site. `parameter` (axis `end`) for reversed contact instants
    *   or a wipe with no time to travel.
@@ -258,11 +258,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): {
-    end: number;
-    decisive: string;
-    part: IAutoMovieMotionHumanPreparedPart;
-  } {
+  ): IPreparedFaceTask {
     const action = handToFace.plan(context);
     const motion = planHumanAction(action, context);
     return {
@@ -319,7 +315,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, limb, garment, opening and direction.
    * @returns The limb and grip tracks, custody changes and passage events.
-   * @throws {AutoMovieMotionHumanRefusal} For incompatible garment sites,
+   * @throws {Error} For incompatible garment sites,
    *   entry custody or support, unreachable targets, or an unordered clock.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Explains the phases, garment sites and film clock for rigid and material sleeves.
@@ -342,7 +338,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The limb, garment, opening, direction and optional holder.
    * @returns The recommended instants from the action's start.
-   * @throws {AutoMovieMotionHumanRefusal} For infeasible passage geometry.
+   * @throws {Error} For infeasible passage geometry.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Explains the rigid inputs and the recommended action-clock instants.
    * @evidence contracts/development/implementation.md#principled-implementation Dispatches the limb to its wardrobe geometry and takes the timing from that pass.
@@ -363,7 +359,7 @@ export namespace AutoMovieMotionHumanReach {
    *
    * @param rim World positions in cyclic material order, last joined to first.
    * @returns The centre, winding normal and centred disk clearance.
-   * @throws {AutoMovieMotionHumanRefusal} When the rim has no usable planar opening.
+   * @throws {Error} When the rim has no usable planar opening.
    *
    * @evidence contracts/development/common.md#meaningful-documentation Identifies the cyclic material positions and the projected opening result.
    * @evidence contracts/development/implementation.md#principled-implementation Admits a simple planar projection and uses the closest boundary edge to size the centroid's disk.
@@ -389,7 +385,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The hand, palm frame, arrival and departure instants and clasp.
    * @returns The arm and finger tracks.
-   * @throws {AutoMovieMotionHumanRefusal} For an unordered clock or an
+   * @throws {Error} For an unordered clock or an
    *   unreachable palm frame (axis `palm`); with a clasp, for a hold of no
    *   length, a pump count that is not a whole number of at least 1 (axis
    *   `clasp.pump.count`), an amplitude not above 0, or a raised or lowered
@@ -427,7 +423,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, prop, and shell or loop placement.
    * @returns The overhead course, grips, custody changes and events.
-   * @throws {AutoMovieMotionHumanRefusal} For an unordered clock, incompatible
+   * @throws {Error} For an unordered clock, incompatible
    *   shell, loop or custody, or an obstructed or unreachable path.
    */
   export function overHead<Instant extends string>(
@@ -448,7 +444,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The shell and its wear site, or the loop and its recipient.
    * @returns The recommended instants from the action's start.
-   * @throws {AutoMovieMotionHumanRefusal} For incompatible shell geometry or
+   * @throws {Error} For incompatible shell geometry or
    *   an obstructed path.
    */
   export function measureOverHead(
@@ -475,7 +471,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, arms, partner, side, height and hands.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `partner`) for an
+   * @throws {Error} `participant` (axis `partner`) for an
    *   absent or moving partner. `reach` (axis `partner`) for a trunk the arms
    *   cannot reach around. `parameter` for a front wrap, another height, a
    *   clasp, multiple arms or an unordered window.
@@ -521,7 +517,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param context The occurrence's context.
    * @param props The phases, instants, hand and target.
    * @returns The part.
-   * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `target`) for a target
+   * @throws {Error} `reach` (axis `target`) for a target
    *   behind the shoulder's frontal plane, or one on the line from the head
    *   through the shoulder, where the elbow has no natural pole: turn toward
    *   it first. `parameter` (axis `times`) for a relax not after the point: order
@@ -906,5 +902,13 @@ export namespace AutoMovieMotionHumanReach {
     props: Omit<IMeasuring, "align">,
   ): (point: IAutoMovieVector3) => IAutoMovieMotionHumanReach.IMeasured {
     return prepareHumanReachPointMeasurement(context, props);
+  }
+
+
+  /** A prepared face task and its action clock. */
+  interface IPreparedFaceTask {
+    end: number;
+    decisive: string;
+    part: IAutoMovieMotionHumanPreparedPart;
   }
 }

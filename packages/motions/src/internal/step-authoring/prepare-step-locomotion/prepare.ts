@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../gait-admission/planHumanGait";
 import { walkWalking } from "../../locomotion/walkWalking";
@@ -33,6 +32,7 @@ import { splitRoute as prepareStepLocomotionSplitRoute } from "./splitRoute";
 import { travelGait as prepareStepLocomotionTravelGait } from "./travelGait";
 import { unsupported as prepareStepLocomotionUnsupported } from "./unsupported";
 import { walkOrigin as prepareStepLocomotionWalkOrigin } from "./walkOrigin";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the stepped variants of Step.locomote. An ordinary walk uses the
@@ -109,7 +109,7 @@ export function prepare(
         contact.support.kind !== "ground",
     );
   if (support !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: support.support.kind,

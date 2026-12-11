@@ -9,13 +9,13 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanLadder } from "../../climbing/HumanLadder";
 import { prepareLadderCourse } from "../../climbing/prepareLadderCourse";
 import { planLadderAccess } from "../../support-contacts/planLadderAccess";
 import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -60,7 +60,7 @@ import { prepareHumanPlan } from "../prepareHumanPlan";
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
 ): IAutoMovieMotionHumanClimbLadder.IPrepared {
-  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const count: number = HumanMotionBound.whole(
     "rungs",
     context.params.rungs ?? 3,
   );

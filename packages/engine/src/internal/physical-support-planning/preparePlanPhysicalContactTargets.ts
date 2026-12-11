@@ -35,7 +35,7 @@ export function preparePlanPhysicalContactTargets(
     IAutoMoviePlanPhysicalContactTargets.IInput,
     keyof AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed
   >,
-) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> {
+) => IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalContactTargets.IResult | null> {
   const profile: IAutoMoviePhysicalProfile | undefined = fixed.profiles[fixed.body];
   if (profile === undefined)
     return () => refusePhysicalSimulation({
@@ -56,7 +56,7 @@ export function preparePlanPhysicalContactTargets(
       IAutoMoviePlanPhysicalContactTargets.IInput,
       keyof AutoMovieEnginePhysics.IPlanPhysicalContactTargetsFixed
     >,
-  ): IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, null> => {
+  ): IAutoMovieResult<IAutoMoviePlanPhysicalContactTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalContactTargets.IResult | null> => {
   /*
    * Fit one body's contact, support, floor and avoidance goals at its actual
    * root. An external receiver stays at the simultaneous actual placement.
@@ -67,7 +67,7 @@ export function preparePlanPhysicalContactTargets(
     const bones: readonly string[] = bonesOf(moment);
     if (!bones.length)
       return { success: true, value: { targets: prepared.initial, residuals: {} } };
-    const result: IAutoMovieSolvePhysicalArticulationTargets.IResult =
+    const result =
     prepareSolvePhysicalArticulationTargets({ profile, bones })({
       targets: prepared.initial,
       iterations: prepared.iterations,
@@ -79,9 +79,14 @@ export function preparePlanPhysicalContactTargets(
         ),
       linearize: prepareLinearizePhysicalTargetRows(prepared.rows),
     });
+    if (!result.success && result.value === null) return { ...result, value: null };
+    const fitted: IAutoMovieSolvePhysicalArticulationTargets.IResult = result.value!;
     const residuals: Map<string, number> = new Map();
     for (const entry of [...prepared.bindings, ...prepared.points])
-      residuals.set(entry.id, Math.hypot(...entry.rows.measure(result.targets)));
-    return { success: true, value: { targets: result.targets, residuals: Object.fromEntries(residuals) } };
+      residuals.set(entry.id, Math.hypot(...entry.rows.measure(fitted.targets)));
+    const value: IAutoMoviePlanPhysicalContactTargets.IResult = {
+      targets: fitted.targets, residuals: Object.fromEntries(residuals),
+    };
+    return result.success ? { success: true, value } : { ...result, value };
   };
 }

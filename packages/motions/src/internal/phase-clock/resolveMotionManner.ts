@@ -4,12 +4,12 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
 import type { IMotionMannerVariationAxes } from "./IMotionMannerVariationAxes";
 import { MOTION_MANNER_BOUNDS } from "./MOTION_MANNER_BOUNDS";
 import { MOTION_MANNER_HOLD } from "./MOTION_MANNER_HOLD";
 import { readMotionMannerOffset } from "./readMotionMannerOffset";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The modifiers of a manner.
@@ -26,7 +26,7 @@ import { readMotionMannerOffset } from "./readMotionMannerOffset";
  * @param axes The performer's temporal and spatial skills, used when the
  *   manner leaves consistency unspecified.
  * @returns The modifiers.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` when the intensity is
+ * @throws {Error} `parameter` when the intensity is
  *   outside (0, 1], the pace is not positive, or the consistency or the
  *   variation is outside [0, 1].
  */
@@ -39,7 +39,7 @@ export function resolveMotionManner(
   const pace: number = manner.pace ?? 1;
   const consistency: number | undefined = manner.consistency;
   const variation: number = manner.variation ?? 0;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "manner.intensity",
     intensity,
     0,
@@ -47,10 +47,10 @@ export function resolveMotionManner(
     "",
     "minimum",
   );
-  AutoMovieMotionHumanRefusal.Bound.above("manner.pace", pace, 0);
+  HumanMotionBound.above("manner.pace", pace, 0);
   if (consistency !== undefined)
-    AutoMovieMotionHumanRefusal.Bound.within("manner.consistency", consistency, 0, 1);
-  AutoMovieMotionHumanRefusal.Bound.within("manner.variation", variation, 0, 1);
+    HumanMotionBound.within("manner.consistency", consistency, 0, 1);
+  HumanMotionBound.within("manner.variation", variation, 0, 1);
   const effort: IAutoMovieMotionHumanEffort.IModifiers =
     humanEffortModifiers(manner.effort);
   const tempo: number =

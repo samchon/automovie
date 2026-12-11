@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
@@ -20,6 +19,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
@@ -85,7 +85,7 @@ export function prepareHumanKeptReach(
       if (overlap.length === 0) break;
       const worst = overlap.reduce((a, b) => a.depth >= b.depth ? a : b);
       if (attempt === 2)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "reach",
           axis: "region",
           value: worst.depth,

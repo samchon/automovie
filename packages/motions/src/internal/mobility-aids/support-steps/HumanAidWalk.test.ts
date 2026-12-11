@@ -12,9 +12,9 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanLocomotion } from "../../../locomotion/AutoMovieMotionHumanLocomotion";
 import { HumanAidWalk } from "./HumanAidWalk";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("HumanAidWalk", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -151,7 +151,7 @@ describe("HumanAidWalk", () => {
           motionActionContext(body, params, { props: [floatingCane] }),
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "prop",
+        isHumanMotionAbort(err) && err.axis === "prop",
     );
   });
 
@@ -178,7 +178,7 @@ describe("HumanAidWalk", () => {
           prop: kind, kind, stations: [{ ...station, brace: { ...station.brace!, lead: 1.5 } }],
         }),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" && error.axis === "stations[0].brace.lead",
       );
     }

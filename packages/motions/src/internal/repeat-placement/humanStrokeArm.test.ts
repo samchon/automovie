@@ -14,7 +14,7 @@ import {
 } from "@automovie/engine";
 import {
   AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
 } from "../../index";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
@@ -25,6 +25,7 @@ import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 describe("humanStrokeArm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -326,7 +327,7 @@ describe("repeated between stroke", () => {
             1e-12,
           ),
         ) &&
-        captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        captureRefusal(isHumanMotionAbort, () =>
           humanStrokeArm(elite, {
             stroke: { type: "pivot", goal: world(A), about: "wrist", angle: 30 },
             effector: left,
@@ -339,7 +340,7 @@ describe("repeated between stroke", () => {
 
     // 7. Refusals.
     const refused = (axis: string, run: () => unknown): boolean =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run)?.axis === axis;
+      captureRefusal(isHumanMotionAbort, run)?.axis === axis;
     assert.ok(refused("count", () =>
         humanStrokeClock(elite, { count: 2.5, start: AT, end: UNTIL }),
       ) &&
@@ -526,7 +527,7 @@ describe("repeated trace stroke", () => {
           1e-9,
         ) &&
         fast > 0 &&
-        captureRefusal(AutoMovieMotionHumanRefusal, () =>
+        captureRefusal(isHumanMotionAbort, () =>
           prepare(identity, AT + fast),
         ) === null, "a trace starts at its first point and is paced by its closed perimeter");
 
@@ -543,7 +544,7 @@ describe("repeated trace stroke", () => {
     assert.deepStrictEqual(backward, forward, "reads do not depend on order");
 
     // 5. Too short a window.
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.ok(captureRefusal(isHumanMotionAbort, () =>
         prepare(identity, AT + fast / 2),
       )?.axis === "until", "a window shorter than the path's timing is refused");
   });

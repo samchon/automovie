@@ -13,9 +13,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { ILetterCue } from "./ILetterCue";
 import { recoveryCuts } from "./recoveryCuts";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fingerspell an authored phrase with one already raised hand.
@@ -37,7 +37,7 @@ export function expressiveFingerspell(
       phases: [
         {
           name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
+          length: HumanMotionBound.above(
             "approach", approach, 0, "s",
           ),
           fixed: true,

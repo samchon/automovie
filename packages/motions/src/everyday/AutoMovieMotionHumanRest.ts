@@ -26,7 +26,7 @@ export namespace AutoMovieMotionHumanRest {
    *
    * @param context The occurrence, with the places and hold bound.
    * @returns The prepared rest.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `rest` when a paired
+   * @throws {Error} `parameter` on `rest` when a paired
    *   place names one hand only, when `elbowSupport` lacks the other hand at
    *   `chinRest`, or when the hold is not positive; `reach` when a hand cannot
    *   reach its place.

@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPopulation,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../index";
 import { HumanPopulation } from "./HumanPopulation";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -18,6 +17,7 @@ import { cycle as humanPopulationCycle } from "./human-population/cycle";
 import type { ISegment as IHumanPopulationSegment } from "./human-population/ISegment";
 import type { IPerformance as IHumanPopulationPerformance } from "./human-population/IPerformance";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A take's placed action. */
 type ISegment = IHumanPopulationSegment;
@@ -149,7 +149,7 @@ describe("HumanPopulation", () => {
       try {
         HumanPopulation[take](of, "t", from, samples);
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal) return error.axis;
+        if (isHumanMotionAbort(error)) return error.axis;
       }
       return undefined;
     }

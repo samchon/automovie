@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -38,6 +37,7 @@ import { admitRanges } from "./admitRanges";
 import { prepareViaPoints } from "./prepareViaPoints";
 import { timed } from "./timed";
 import { unwrapped } from "./unwrapped";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Holds whole-body key postures at instants of the act and moves between
@@ -53,7 +53,7 @@ export function poseKeys<Instant extends string>(
   props.keys.forEach(
     (key: IAutoMovieMotionHumanPose.IKey<Instant>, i: number): void => {
       if ((key.lying !== undefined) !== lain)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `keys[${i}].lying`,
           value: key.lying,
@@ -67,7 +67,7 @@ export function poseKeys<Instant extends string>(
           JSON.stringify(key.posture[field] ?? null) !==
           JSON.stringify(first[field] ?? null)
         )
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "parameter",
             axis: `keys[${i}].posture.${field}`,
             value: key.posture[field],

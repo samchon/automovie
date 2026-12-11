@@ -9,8 +9,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { everydaySwipeTouchscreen } from "./everydaySwipeTouchscreen";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("everydaySwipeTouchscreen", () => {
   test("touches on the authored clock, cuts after withdrawal and refuses a missing approach", async () => {
@@ -79,7 +79,7 @@ describe("everydaySwipeTouchscreen", () => {
     assert.equal(plan.contacts.filter(({ kind, start, end }) =>
       kind === "plant" && start === 0 && end === 1).length, 2);
 
-    const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refusal = captureRefusal(isHumanMotionAbort, () =>
       everydaySwipeTouchscreen({
         ...context,
         params: { ...params, approach: 0 },

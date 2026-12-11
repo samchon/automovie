@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepFollowSource } from "../prepared-track-sampling/prepareStepFollowSource";
 import type { IFollowSource } from "./IFollowSource";
 import type { IFollowWindow } from "./IFollowWindow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read a grounded partner's complete schedule with a follower lag. */
 export function prepareStepFollowWindow(
@@ -20,7 +20,7 @@ export function prepareStepFollowWindow(
   });
   const anchor: string | undefined = props.anchor;
   if (anchor === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "anchor",
       value: null,
@@ -32,7 +32,7 @@ export function prepareStepFollowWindow(
     placed = props.source ?? context.action(anchor);
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "anchor",
       value: anchor,

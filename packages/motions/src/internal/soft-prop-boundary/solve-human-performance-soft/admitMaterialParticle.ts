@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Keep explicit grips off domain anchors and model cord ends. */
 export function admitMaterialParticle(
@@ -13,7 +13,7 @@ export function admitMaterialParticle(
     particle >= count - first ||
     reserved.has(particle)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       structural: !Number.isFinite(particle),
       kind: "parameter",
       axis: "particle",

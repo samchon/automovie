@@ -10,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceCentre } from "../balance-reading/prepareHumanBalanceCentre";
@@ -21,6 +20,7 @@ import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepar
 import type { Event } from "./prepare-sit-balance/Event";
 import type { ISeatDescent } from "./prepare-sit-balance/ISeatDescent";
 import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare the backward socket travel that precedes seat contact. The absolute
@@ -75,9 +75,10 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     context.offset,
     timing,
     context.time,
+    context.notice,
   );
   if (window !== null && window.by !== "hips")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "balance.by",
       value: window.by,

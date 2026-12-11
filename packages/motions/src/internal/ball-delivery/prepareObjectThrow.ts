@@ -13,10 +13,10 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
-import { AutoMovieMotionHumanRefusal } from "../../law";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import { prepareHeldThrow } from "./prepareHeldThrow";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** The prop's own origin, the point of it that passes the target. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -33,7 +33,7 @@ export function prepareObjectThrow(
   const style: NonNullable<IAutoMovieMotionHumanThrowObjectParams["style"]> =
     p.style ?? "overarm";
   if (!isPlanted(style))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "style",
       value: style,
@@ -42,7 +42,7 @@ export function prepareObjectThrow(
       fix: "throw overarm, underarm or as a toss",
     });
   if (p.implement !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "implement",
       value: p.implement.prop,
@@ -50,7 +50,7 @@ export function prepareObjectThrow(
       fix: "throw from the hand",
     });
   if (p.attitude !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "attitude",
       value: p.attitude,
@@ -69,7 +69,7 @@ export function prepareObjectThrow(
         });
   const prop: string | undefined = p.prop ?? context.entry.holds[side];
   if (prop === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: side,

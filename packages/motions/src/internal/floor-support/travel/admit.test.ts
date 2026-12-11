@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admit } from "./admit";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admit", () => {
   test("tags an untagged count or place", () => {
@@ -28,7 +28,7 @@ describe("admit", () => {
   });
 
   const refused = (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal &&
+    isHumanMotionAbort(error) &&
     error.kind === "parameter" &&
     error.axis === "halfTurns";
   test("refuses both destinations, neither, or a tag that disagrees", () => {

@@ -14,13 +14,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
 import { readSeatedAnkleCrossChair } from "../seated-ankle-cross/readSeatedAnkleCrossChair";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(
@@ -35,7 +36,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const release: number = phases.time(props.release);
   const back: number = phases.time(props.back);
   if (start < 0 || contact <= start || release < contact || back <= release || phases.end < back)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "times",
       value: { start, contact, release, back },
@@ -45,14 +46,14 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const other: "left" | "right" = side === "left" ? "right" : "left";
   const upper: AutoMovieHumanoidBone = `${other}UpperLeg`;
   if (target.link !== upper || (target.entity !== undefined && target.entity !== context.subject))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "target.link",
       value: target,
       reason: "the crossed ankle bears on the performer's other thigh",
       fix: `name ${upper} on the performer as the segment`,
     });
-  AutoMovieMotionHumanRefusal.Bound.within("target.share", target.share, 0, 1);
+  HumanMotionBound.within("target.share", target.share, 0, 1);
   const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
     crossAnkleEntry(context, side);
   const lifted: "leftFoot" | "rightFoot" = `${side}Foot`;
@@ -67,7 +68,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     target.face !== undefined &&
     AutoMovieEngineQuaternion.rotateVector(station.rotation, { x: 0, y: 1, z: 0 }).y <= 0
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target.face",
       value: target.face,
@@ -94,7 +95,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     },
   );
   if (path === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "target",
       value: target,

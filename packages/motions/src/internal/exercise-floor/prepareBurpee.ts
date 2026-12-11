@@ -13,10 +13,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SIDES } from "../reference-frames/SIDES";
 import { standingExerciseFeet } from "../workout-planning/standing-exercise/standingExerciseFeet";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Transfer from feet to palms and toes, bear the chest, then tuck and jump. */
 export function prepareBurpee(
@@ -26,7 +26,7 @@ export function prepareBurpee(
   AutoMovieMotionHumanEntry.planted(context);
   for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "palms" });
   const { count, timing, palms, toes, floor, footLift, crouch, plank, bottom } = context.params;
-  const { above, integer } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, integer } = HumanMotionBound;
   const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
   for (const [name, seconds] of Object.entries(timing)) above(`timing.${name}`, seconds, 0, "s");
   above("footLift", footLift, 0, "m");

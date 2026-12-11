@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedWeapon,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanStrikingRecord,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,7 +21,6 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -30,6 +29,7 @@ import {
 } from "../internal/test/motions/motionActionContext";
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A prepared pose addition opens and closes smoothly over a held base.
@@ -338,11 +338,11 @@ describe("act report", () => {
     const refused = (
       title: string,
       parts: IAutoMovieMotionHumanPreparedPart[],
-      kind: IAutoMovieMotionHumanRefusal.Kind,
+      kind: IAutoMovieMotionError.Kind,
       axis: string,
       decisive?: string,
     ): void => {
-      const found = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+      const found = captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanAuthoring.prepare(context, {
           phases,
           base,
@@ -588,11 +588,11 @@ describe("act stack", () => {
  */
 describe("act weapon", () => {
   /** Read the typed refusal a call throws. */
-  function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+  function refusal(run: () => unknown): HumanMotionAbort | null {
     try {
       run();
     } catch (error: unknown) {
-      if (error instanceof AutoMovieMotionHumanRefusal) return error;
+      if (isHumanMotionAbort(error)) return error;
       throw error;
     }
     return null;

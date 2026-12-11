@@ -6,8 +6,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp } from "@auto
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { waterEntrySupport } from "./waterEntrySupport";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -52,7 +52,7 @@ describe("waterEntrySupport", () => {
     assert.throws(
       () => waterEntrySupport(context, { kind: "prop", subject: "missing" }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "affordance" &&
         error.axis === "support",
     );
@@ -60,7 +60,7 @@ describe("waterEntrySupport", () => {
     assert.throws(
       () => waterEntrySupport(context, { kind: "prop", subject: "ramp" }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "base" &&
         error.axis === "support",
     );

@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { UP } from "../reference-frames/UP";
@@ -28,6 +27,7 @@ import { soleSocket } from "./prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
@@ -51,7 +51,7 @@ export function prepareHumanReachTrajectoryLeg(
     effector.type !== "knee" &&
     effector.type !== "shin"
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "goal.effector",
       value: effector.type,
@@ -60,7 +60,7 @@ export function prepareHumanReachTrajectoryLeg(
       fix: "name a foot point, the knee or the shin as the effector",
     });
   if (props.bend !== undefined && props.bend.type !== "pole")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "knee",
       value: props.bend.type,

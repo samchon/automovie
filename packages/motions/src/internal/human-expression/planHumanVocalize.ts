@@ -26,7 +26,7 @@ import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
  *
  * @param context The occurrence with its vocal kind and optional dwell.
  * @returns The visible vocal effort with `voice` as its decisive event.
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on `phases[1].length`
+ * @throws {Error} `parameter` on `phases[1].length`
  *   for a negative `hold`. Give zero or more seconds.
  * @see https://pubmed.ncbi.nlm.nih.gov/2921412/
  */

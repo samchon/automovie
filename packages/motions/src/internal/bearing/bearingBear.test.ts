@@ -13,10 +13,10 @@ import { bearingBear } from "./bearingBear";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SEAT = { type: "site", entity: "chair", site: "seat" } as const;
 
@@ -89,7 +89,7 @@ test("refuses a bounded bearing that replaces every support", async () => {
   ] as const;
   assert.throws(
     () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: feet }),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "base" && error.axis === "replaces",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "base" && error.axis === "replaces",
   );
   // Kept past the action, the bearing becomes the base.
   assert.doesNotThrow(() => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", replaces: feet }));
@@ -107,7 +107,7 @@ test("refuses a hand shape or a hand alignment on a part that is not a hand", as
   ] as const)
     assert.throws(
       () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", ...more }),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
+      (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis,
       `a pelvis given ${axis} is refused on it`,
     );
 });
@@ -143,7 +143,7 @@ test("carries a hand's reach margin and recourse into its arm and refuses them w
   const bear = (more: Pick<IAutoMovieMotionHumanBearing.IBear, "margin" | "recourse">) => () =>
     bearingBear(context, { effector: hand, target, phases, start: "contact", end: "release", ...more });
   // With no recourse the default margin refuses the surface, and the whole arm reaches it.
-  const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(AutoMovieMotionHumanRefusal, bear({ recourse: [] }));
+  const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, bear({ recourse: [] }));
   assert.equal(refusal?.kind, "reach");
   assert.doesNotThrow(bear({ recourse: [], margin: WHOLE }));
   // A lean closes what the margin leaves.
@@ -156,7 +156,7 @@ test("carries a hand's reach margin and recourse into its arm and refuses them w
     ] as const)
       assert.throws(
         () => bearingBear(context, { effector, target: SEAT, phases, start: "contact", ...more }),
-        (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis,
+        (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis,
         `a ${effector.type} given ${axis} is refused on it`,
       );
 });

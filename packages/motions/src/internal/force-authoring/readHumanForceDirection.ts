@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
@@ -18,7 +19,7 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 export function readHumanForceDirection(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IDirectionProps,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceDirected> {
+): IAutoMovieResult<IAutoMovieMotionHumanForceDirected, IAutoMovieMotionError, null> {
   const { impulse } = props;
   const size: number = Math.hypot(impulse.x, impulse.z);
   if (size === 0)

@@ -1,8 +1,8 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Name the exact authored envelope whose action clock cannot be placed. */
-export function badStrum(axis: string, value: number | readonly number[], reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+export function badStrum(axis: string, value: number | readonly number[], reason: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis,
     value,

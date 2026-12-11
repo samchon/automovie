@@ -38,7 +38,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
 import {
@@ -53,6 +52,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanFoot` places a foot as a contact-stage modifier on its
@@ -265,8 +265,8 @@ describe("foot", () => {
       body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
       body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
     );
-    const far: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const far: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         act(context, phases, [
           AutoMovieMotionHumanFoot.plant(context, {
@@ -325,18 +325,18 @@ describe("foot", () => {
       ["ball", -ankle.minimum],
       ["heel", ankle.maximum],
     ] as const) {
-      const beyond: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const beyond: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         rockBy(point, room + 1e-6),
       );
       assert.ok(beyond?.kind === "parameter" &&
           beyond.axis === "angle" &&
           beyond.feasible?.kind === "range" &&
           beyond.feasible.maximum === room, `a ${point} rock beyond the ankle's range is refused on angle`);
-      assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, rockBy(point, room)) === null, `a ${point} rock exactly at the ankle's range is accepted`);
+      assert.ok(captureRefusal(isHumanMotionAbort, rockBy(point, room)) === null, `a ${point} rock exactly at the ankle's range is accepted`);
     }
-    const disordered: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const disordered: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () =>
         AutoMovieMotionHumanFoot.rock(context, {
           phases,
@@ -392,8 +392,8 @@ describe("foot", () => {
         start: "on",
         end: "off",
       });
-    const overTurned: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const overTurned: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       pivotBy(twist.maximum + 1e-6),
     );
     assert.ok(overTurned?.kind === "parameter" &&
@@ -401,7 +401,7 @@ describe("foot", () => {
         overTurned.feasible?.kind === "range" &&
         overTurned.feasible.minimum === twist.minimum &&
         overTurned.feasible.maximum === twist.maximum, "a pivot beyond the hip's twist is refused on yaw");
-    assert.ok(captureRefusal(AutoMovieMotionHumanRefusal, pivotBy(twist.maximum)) ===
+    assert.ok(captureRefusal(isHumanMotionAbort, pivotBy(twist.maximum)) ===
         null, "a pivot exactly at the hip's twist is accepted");
 
     // 8: sample order.
@@ -1137,8 +1137,8 @@ describe("foot bounce slide", () => {
 
   /** Read the refusal kind and input axis from the public boundary. */
   function refusal(run: () => unknown): readonly (string | undefined)[] {
-    const caught: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const caught: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       run,
     );
     return [caught?.kind, caught?.axis];

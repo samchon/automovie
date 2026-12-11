@@ -1,5 +1,5 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanTraceKeySeconds } from "./admitHumanTraceKeySeconds";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Place authored trace beats on the action clock. */
 export function humanTraceRatioTimes(
@@ -15,7 +15,7 @@ export function humanTraceRatioTimes(
     ratios[ratios.length - 1] !== 1 ||
     ratios.some((ratio: number, i: number): boolean => i > 0 && ratio <= ratios[i - 1]!)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "ratios",
       value: ratios,

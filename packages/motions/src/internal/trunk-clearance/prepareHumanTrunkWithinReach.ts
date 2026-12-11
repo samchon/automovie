@@ -13,7 +13,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { readHumanHeadTargetTolerance } from "../head-placement/readHumanHeadTargetTolerance";
@@ -37,6 +36,7 @@ import { prepareHumanTrunkWithinHinge } from "./prepareHumanTrunkWithinHinge";
 import { prepareHumanTrunkWithinTuck } from "./prepareHumanTrunkWithinTuck";
 import { readHumanTrunkLeanKey } from "./readHumanTrunkLeanKey";
 import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Leans the trunk by the least forward hinge about the hip joints that keeps
@@ -49,7 +49,7 @@ import { readHumanTrunkWithinArmReach } from "./readHumanTrunkWithinArmReach";
  * tucked posture. A goal the circle already passes within its tolerance, such
  * as a peek's, leaves the neck and head to the posture beneath.
  *
- * @throws {AutoMovieMotionHumanRefusal} `parameter` on
+ * @throws {Error} `parameter` on
  *   `leans[i].goal.effector` for an effector other than a hand, a head point
  *   or a held prop (fix: name one of these goals, or state the lean with
  *   `toward` and `angle`); `reach` on `leans[i].goal.target` when no hinge
@@ -70,7 +70,7 @@ export function prepareHumanTrunkWithinReach(
       const type: IAutoMovieMotionHumanEffector["type"] =
         lean.goal.effector.type;
       if (type !== "hand" && type !== "held" && !isHumanTrunkHingeEffector(type))
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `leans[${i}].goal.effector`,
           value: type,

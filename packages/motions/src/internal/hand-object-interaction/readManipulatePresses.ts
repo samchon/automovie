@@ -18,13 +18,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../device-touch/human-typing-passage/TRAVEL";
 import { board as humanTypingPassageBoard } from "../device-touch/human-typing-passage/board";
 import { key as humanTypingPassageKey } from "../device-touch/human-typing-passage/key";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 import { MANIPULATE_REACH_SHARE } from "./MANIPULATE_REACH_SHARE";
 import { readManipulateInterval } from "./readManipulateInterval";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The presses of a sequence, with their sites, digits and times.
@@ -81,7 +81,7 @@ export function readManipulatePresses(
           },
         );
   if (given.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contacts",
       value: 0,
@@ -93,7 +93,7 @@ export function readManipulatePresses(
       c.time !== undefined,
   ).length;
   if (timed !== 0 && timed !== given.length)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "contacts.at",
       value: timed,
@@ -246,7 +246,7 @@ function site(
     (a: IAutoMovieAffordance): boolean => a.id === id,
   );
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "contacts.site",
       value: id,

@@ -7,15 +7,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareMachineRide } from "./prepareMachineRide";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Count complete turns of the actual crank. */
 export function prepareCycling(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.ICycling>,
 ): IAutoMovieMotionHumanPrepared {
   const { count, period, ready, crank, feet } = context.params;
-  const { above, integer } = AutoMovieMotionHumanRefusal.Bound;
+  const { above, integer } = HumanMotionBound;
   above("period", period, 0, "s");
   above("ready", ready, 0, "s");
   const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);

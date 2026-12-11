@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
@@ -24,6 +23,7 @@ import { ZERO } from "../../reference-frames/ZERO";
 import type { IShareBinding } from "./IShareBinding";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fix the hand's prop-local offset once, as the rigid Child Of transform.
@@ -43,7 +43,7 @@ export function bindHand(
   const prop: string = course.prop;
   const { side, site, index, startsHeld }: IShareHolder = holder;
   if (startsHeld ? held !== prop : held !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: `holders[${index}].site`,
       value: site.id,
@@ -100,7 +100,7 @@ export function bindHand(
     AutoMovieEngineVector3.subtract(point, site.frame.translation),
   );
   if (gap > AutoMovieEngineFilmTolerance.SITE)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: `holders[${index}].site`,
       value: site.id,
@@ -114,7 +114,7 @@ export function bindHand(
     AutoMovieEngineQuaternion.angle(opening.rotation, entryFrame.rotation) >
       (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "path[0].pose",
       value: opening,

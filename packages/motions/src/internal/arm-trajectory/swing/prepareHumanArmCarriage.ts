@@ -6,9 +6,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
 import type {
@@ -17,6 +14,7 @@ import type {
 import {
   prepareHumanArmSwingClearance as prepareCleared,
 } from "./prepareHumanArmSwingClearance";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * The carriage of a gait's swinging arms: for each named arm, the one
@@ -55,7 +53,7 @@ export function prepareHumanArmCarriage(
   const cap: number = clearance?.value ?? HUMAN_ARM_SWING_SPAN;
   const authored: boolean = clearance?.use.overridden ?? false;
   if (authored)
-    AutoMovieMotionHumanRefusal.Bound.least(
+    HumanMotionBound.least(
       "clearance.armSwing",
       cap,
       0,

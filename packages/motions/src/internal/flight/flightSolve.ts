@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { positive } from "./positive";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The take-off velocity of a ballistic flight from one point to another,
@@ -21,7 +21,7 @@ export function flightSolve(
     ? props.apex.share * (context.body.measure.thigh + context.body.measure.shank)
     : props.apex;
   if ((apex === undefined) === (props.duration === undefined))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "apex",
       value: apex ?? null,
@@ -43,7 +43,7 @@ export function flightSolve(
   if (apex !== undefined) {
     positive("apex", apex, "m");
     if (apex < rise)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "apex",
         value: apex,

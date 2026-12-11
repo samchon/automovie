@@ -29,7 +29,6 @@ import {
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanUtensilTasks,
 } from "../index";
 import { ORIGIN } from "../internal/reference-frames/ORIGIN";
@@ -40,6 +39,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check the utensil action family's plan clocks, grip custody and refusals.
@@ -229,7 +229,9 @@ describe("tasks utensil template plan", () => {
     const driver = plan.drives.find(({ prop, articulation }) => prop === "jack" && articulation === "turn");
     assert.ok(driver !== undefined);
     assert.deepEqual(driver.travel.stops, [0, 90]);
-    const lifted: number = jack.articulate({ turn: 90 }).affordance("saddle").frame.translation.y;
+    const posed = jack.articulate({ turn: 90 });
+    assert.equal(posed.success, true);
+    const lifted: number = posed.value.affordance("saddle").frame.translation.y;
     const rested: number = jack.affordance("saddle").frame.translation.y;
     assert.ok(nclose(lifted - rested, 0.02));
   });
@@ -950,11 +952,11 @@ describe("tasks utensil template plan", () => {
   /** Check the public command's refusal rather than a failed fit. */
   function assertRefusal(
     read: () => IAutoMovieMotionHumanPrepared,
-    kind: AutoMovieMotionHumanRefusal["kind"],
+    kind: HumanMotionAbort["kind"],
     axis: string,
   ): void {
-    const error: AutoMovieMotionHumanRefusal | null =
-      captureRefusal(AutoMovieMotionHumanRefusal, read);
+    const error: HumanMotionAbort | null =
+      captureRefusal(isHumanMotionAbort, read);
     assert.deepEqual([error?.kind, error?.axis], [kind, axis], `refusal on ${axis}`);
   }
 

@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
 import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
@@ -72,7 +73,7 @@ export namespace IAutoMovieMotionHumanGroup {
   }
 
   /** `crowd`'s result. */
-  export type ICrowdResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCrowd.IResult>;
+  export type ICrowdResult = IAutoMovieResult<IAutoMovieMotionHumanCrowd.IResult, IAutoMovieMotionError, null>;
 
   /** A queue whose head leaves and whose others step up. */
   export interface IQueue {

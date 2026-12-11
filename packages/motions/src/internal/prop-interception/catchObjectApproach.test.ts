@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("meets an incoming throw when the gap closes", () => {
   assert.equal(meetFlight("pass", 6, 3), 2);
@@ -20,7 +20,7 @@ test("refuses throws that start in reach or move away", () => {
     assert.throws(
       () => meetFlight("pass", ahead, closing),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "partner" &&
         error.value === "pass" &&
@@ -44,7 +44,7 @@ test("refuses a self-toss that falls or never reaches the catch height", () => {
     assert.throws(
       () => tossFlight("toss", vy, fall),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "partner" &&
         error.value === "toss",

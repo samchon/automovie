@@ -12,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepare as prepareHumanFlightWaterImmersionPrepare } from "../airborne-motion/prepare-human-flight-water-immersion/prepare";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -21,6 +20,8 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { positive } from "./positive";
 import { prepareDisplacement } from "./prepareDisplacement";
 import { waterEntrySupport } from "./waterEntrySupport";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a hands-first crossing of a horizontal water plane.
@@ -43,7 +44,7 @@ export function flightPrepareWaterEntry(
     height <= water ||
     Math.abs(ankleHeight - height) > AutoMovieEngineFilmTolerance.SITE
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -55,7 +56,7 @@ export function flightPrepareWaterEntry(
   const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
   positive("gravity", gravity, "m/s²");
   if (release < 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "release",
       value: release,
@@ -66,7 +67,7 @@ export function flightPrepareWaterEntry(
     Object.values(takeoff.limbs).some((goal) => goal !== undefined) ||
     Object.values(shape.limbs).some((goal) => goal !== undefined)
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "shape",
       value: "limb goal",
@@ -113,7 +114,7 @@ export function flightPrepareWaterEntry(
       markers[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
     )
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "shape",
       value: hand,
@@ -122,14 +123,14 @@ export function flightPrepareWaterEntry(
       fix: "key a dry takeoff and a hands-first entry posture",
     });
   const drop: number = launchHips.y + (wrist.y - shapeHips.y) - water;
-  const apex: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const apex: number = HumanMotionBound.above(
     "launch apex above entry plane",
     drop + (velocity.y * velocity.y) / (2 * gravity),
     0,
     "m",
   );
   const speed: number = Math.sqrt(2 * gravity * apex);
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "water entry after release",
     velocity.y < 0 && drop > 0
       ? (2 * drop) / (speed - velocity.y)

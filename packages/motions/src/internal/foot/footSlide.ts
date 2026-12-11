@@ -20,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -33,6 +32,7 @@ import { fitFootCommand } from "./fitFootCommand";
 import { footCommandContact } from "./footCommandContact";
 import { forward } from "./forward";
 import { prepareFootCommandFrame } from "./prepareFootCommandFrame";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Slide a planted foot on its support and hold it at the stop.
@@ -47,7 +47,7 @@ export function footSlide<Instant extends string>(
   forward(props.end, start, end);
   const foot: IAutoMovieMotionHumanEntryState.IFoot = context.entry.feet[side];
   if (!foot.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "side",
       value: side,
@@ -85,7 +85,7 @@ export function footSlide<Instant extends string>(
       displayed.worldPosition.y +
       AutoMovieEngineQuaternion.rotateVector(displayed.worldRotation, offset).y;
     if (Math.abs(height - elevation) > AutoMovieEngineFilmTolerance.RIGID)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: "side",
         value: side,
@@ -103,7 +103,7 @@ export function footSlide<Instant extends string>(
     ? world
     : AutoMovieEngineQuaternion.rotateVector(inverse, world);
   if (Math.abs(along.y) > AutoMovieEngineFilmTolerance.RIGID)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "along",
       value: along.y,

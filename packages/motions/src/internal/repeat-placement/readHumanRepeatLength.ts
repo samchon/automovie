@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 import { excursion } from "./excursion";
 import { humanStrokeTraceCycle } from "./humanStrokeTraceCycle";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read the duration of the repeated stroke in seconds. */
 export function readHumanRepeatLength(
@@ -21,7 +21,7 @@ export function readHumanRepeatLength(
     (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })
       .value as number);
   if (speed <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "speed",
       value: speed,

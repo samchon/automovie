@@ -23,13 +23,13 @@ import {
   AutoMovieMotionHumanBalanceWalk,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("exercise balance walk plan", () => {
   async function checkFootwork(): Promise<void> {
@@ -298,8 +298,8 @@ describe("exercise balance walk plan", () => {
   }
 
   function refusal(run: () => unknown): readonly (string | undefined)[] {
-    const error: AutoMovieMotionHumanRefusal | null =
-      captureRefusal(AutoMovieMotionHumanRefusal, run);
+    const error: HumanMotionAbort | null =
+      captureRefusal(isHumanMotionAbort, run);
     return [error?.kind, error?.axis];
   }
 

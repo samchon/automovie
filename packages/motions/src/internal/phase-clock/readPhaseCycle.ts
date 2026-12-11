@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The cycle a span reads, refused as `participant` when the context reads no
@@ -22,7 +22,7 @@ export function readPhaseCycle(
   span: IAutoMovieMotionPhasesCycleSpan,
 ): IAutoMovieMotionCycle {
   if (span.end <= span.start)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.end`,
       value: span.end,
@@ -40,7 +40,7 @@ export function readPhaseCycle(
     .entity?.(span.entity)
     .cycle(span.cycle);
   if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis,
       value: span,

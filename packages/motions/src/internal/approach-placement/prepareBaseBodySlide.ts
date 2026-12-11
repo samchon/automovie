@@ -10,13 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareSlideGroundArrival } from "./prepareSlideGroundArrival";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /** Keep an existing ground bearing as the Engine's Coulomb slide comes to rest. */
 export function prepareBaseBodySlide<Instant extends string>(
@@ -27,13 +28,13 @@ export function prepareBaseBodySlide<Instant extends string>(
   const { part, phases } = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  const friction: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const friction: number = HumanMotionBound.above(
     "friction",
     props.friction,
     0,
   );
   if (!(0 <= start && start < end && end <= phases.end))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,
@@ -57,7 +58,7 @@ export function prepareBaseBodySlide<Instant extends string>(
     entry.base.kind !== (part === "seat" ? "seated" : "lying") ||
     (context.beneath?.length ?? 0) !== 0
   ))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "part",
       value: part,
@@ -93,7 +94,7 @@ export function prepareBaseBodySlide<Instant extends string>(
     });
   if (!prepared.success) {
     const finding = prepared.errors[0]!;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: finding.axis,
       value: finding.value,
@@ -104,7 +105,7 @@ export function prepareBaseBodySlide<Instant extends string>(
   }
   const slide: AutoMovieEnginePhysicalProp.ISlidePlan = prepared.value;
   if (end < slide.rest)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,

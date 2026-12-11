@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -448,11 +449,11 @@ export namespace IAutoMovieMotionHumanFrame {
   }
 
   /** `doorway`'s result. */
-  export type IDoorwayResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFrameDoorway>;
+  export type IDoorwayResult = IAutoMovieResult<IAutoMovieMotionHumanFrameDoorway, IAutoMovieMotionError, null>;
 
   /** `binding`'s result. */
-  export type IBindingResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFrameBinding>;
+  export type IBindingResult = IAutoMovieResult<IAutoMovieMotionHumanFrameBinding, IAutoMovieMotionError, null>;
 
   /** `bar`, `wall` and `beyond`'s result. */
-  export type IPlaceResult = IAutoMovieMotionError.IResult<IAutoMovieRigidTransform>;
+  export type IPlaceResult = IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
 }

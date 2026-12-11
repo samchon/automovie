@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanMeetingLink,
 } from "../meeting-contacts/prepareHumanMeetingLink";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Admit a prepared link or fit the requested partner hold. */
 export function readHumanMeetingLinkPart<Instant extends string>(
@@ -25,7 +25,7 @@ export function readHumanMeetingLinkPart<Instant extends string>(
       role.body !== context.body ||
       role.offset !== context.offset
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: "pair",
         value: context.subject,

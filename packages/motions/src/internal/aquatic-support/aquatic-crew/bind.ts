@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { Context as AquaticPostureContext } from "../aquatic-posture/Context";
 import type { IHull as IAquaticCrewHull } from "./IHull";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Obtain entered anchors, with native handle validation for laws that pose
@@ -25,7 +25,7 @@ export function bind(
   const { params, entry, offset: start } = context;
   const id: string | undefined = params.support;
   if (id === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "support",
       value: null,
@@ -81,7 +81,7 @@ export function bind(
         ) === true
       )
     )
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: `${side}Grip`,
         value: name,

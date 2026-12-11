@@ -8,9 +8,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function close(a: IAutoMovieVector3, b: IAutoMovieVector3): void {
   assert(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1e-10);
@@ -50,6 +50,6 @@ test("places the quarter point on a moving circular aperture and faces it outwar
   }
   assert.throws(
     () => prepareHumanFrameReader(context, { type: "ring", of, share: 1.1 })().at(0),
-    (error) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "target.share",
+    (error) => isHumanMotionAbort(error) && error.axis === "target.share",
   );
 });

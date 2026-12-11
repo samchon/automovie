@@ -16,7 +16,6 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
 import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Airborne action templates that use the performer's current exit frame. */
 export namespace AutoMovieMotionHumanAerial {
@@ -83,7 +82,7 @@ export namespace AutoMovieMotionHumanAerial {
    *
    * @param context The airborne performer, canopy and optional posture keys.
    * @returns The prepared descent through the touchdown cue.
-   * @throws {AutoMovieMotionHumanRefusal} On a supported entry or when Flight
+   * @throws {Error} On a supported entry or when Flight
    *   refuses the supplied drag, opening height, landing frame or keys.
    * @see AutoMovieMotionHumanFlight.prepareFall
    * @mechanics delegated
@@ -111,7 +110,7 @@ export namespace AutoMovieMotionHumanAerial {
    *
    * @param context The standing performer, the apex, the push and the spot.
    * @returns The prepared jump, ending airborne.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFlight.solve`
+   * @throws {Error} As `AutoMovieMotionHumanFlight.solve`
    *   for an apex that is not positive or lower than the spot's rise, and as
    *   `AutoMovieMotionHumanFlight.takeoff` for an unplanted stance or a depth
    *   outside its range.
@@ -164,7 +163,7 @@ export namespace AutoMovieMotionHumanAerial {
    * @param context The standing performer, the turns, shape, apex, push and
    *   spot.
    * @returns The prepared salto, decisive as the feet leave, ending airborne.
-   * @throws {AutoMovieMotionHumanRefusal} As
+   * @throws {Error} As
    *   `AutoMovieMotionHumanFlight.measureRotate` for turns the flight cannot
    *   complete, with the feasible turns; as {@link jump}.
    * @mechanics delegated
@@ -238,7 +237,7 @@ export namespace AutoMovieMotionHumanAerial {
    *
    * @param context The diver standing on the platform prop, and the dive.
    * @returns The prepared dive, decisive at the water entry, ending immersed.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `lineup` not shorter
+   * @throws {Error} `parameter` on `lineup` not shorter
    *   than the flight after release or on `stop` not positive; as
    *   `AutoMovieMotionHumanFlight.solve` and `takeoff` for the push; as
    *   `AutoMovieMotionHumanFlight.prepareDive` for an infeasible entry, a wet
@@ -262,7 +261,7 @@ export namespace AutoMovieMotionHumanAerial {
    *
    * @param context The airborne performer, the landing feet and recovery.
    * @returns The prepared landing, ending standing.
-   * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanFlight.land`:
+   * @throws {Error} As `AutoMovieMotionHumanFlight.land`:
    *   for an entry with no incoming velocity, a sole off the floor at
    *   touchdown, or a recovery too short for the stance to rise.
    * @mechanics delegated

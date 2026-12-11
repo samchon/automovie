@@ -153,7 +153,7 @@ export type * from "./IAutoMoviePlanInspectionTrailTimesProps";
 export type * from "./IAutoMoviePlanPoseKeypointSidecarProps";
 export type * from "./IAutoMoviePlanSequenceRenderProps";
 export type * from "./IAutoMoviePlanVideoEncodingProps";
-export type * from "./IAutoMoviePlanVideoEncodingResult";
+export type * from "./IAutoMovieVideoEncodingPlan";
 export type * from "./IAutoMoviePlanVideoFramesProps";
 export type * from "./IAutoMoviePlanVideoSceneCutsProps";
 export type * from "./IAutoMoviePlanViewerFrameTimesRequest";

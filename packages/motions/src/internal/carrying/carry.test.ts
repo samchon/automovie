@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanCarry, IAutoMovieMotionHumanPrepared } from "
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carry } from "./carry";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("carry", () => {
   test("yields the free opposite arm on one-handed carries, yields only head on two-handed carries, and slows loaded walks relative to push", async () => {
@@ -58,7 +58,7 @@ describe("carry", () => {
             }),
           ),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "parameter" &&
           error.axis === "load",
       );

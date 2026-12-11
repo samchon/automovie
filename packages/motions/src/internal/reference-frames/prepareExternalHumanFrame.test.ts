@@ -11,10 +11,10 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { prepareHumanReferenceDistance } from "./prepareHumanReferenceDistance";
 import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const up = { x: 0, y: 1, z: 0 };
 const forward = { x: 0, y: 0, z: 1 };
@@ -123,7 +123,7 @@ test("names the invalid share, coincident aim or parallel roll at the read", asy
     assert.throws(
       () => prepareExternalHumanFrame(context, target).at(0),
       (error: unknown): boolean => {
-        assert(error instanceof AutoMovieMotionHumanRefusal);
+        assert(isHumanMotionAbort(error));
         assert.equal(error.axis, axis);
         return true;
       },

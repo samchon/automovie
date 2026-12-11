@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { humanQuadraticProgramSolve } from "../quadratic/humanQuadraticProgramSolve";
 import { HUMAN_GRIP_PAD } from "./HUMAN_GRIP_PAD";
 import { prepareHumanGripMaterial } from "./prepareHumanGripMaterial";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The wrist that keeps a pinch's palm out of the part it pinches.
@@ -125,7 +125,7 @@ export function prepareHumanGripPalmClear(
       prepareHumanGripMaterial(body, side, target.colliders)(moved, joints)
     )
       return moved;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "hand",
       value: 1000 * AutoMovieEngineVector3.length(move),

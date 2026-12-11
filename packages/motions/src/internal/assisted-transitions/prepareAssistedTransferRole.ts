@@ -6,11 +6,13 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTargetOffset,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -23,7 +25,6 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -39,8 +40,8 @@ import type {
 import { at } from "./prepare-assisted-transfer-role/at";
 import { local } from "./prepare-assisted-transfer-role/local";
 import { offset } from "./prepare-assisted-transfer-role/offset";
-import { refuse } from "./prepare-assisted-transfer-role/refuse";
 import { seated } from "./prepare-assisted-transfer-role/seated";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * One role of a helped transfer from one seat to another, a chair to a care
@@ -78,15 +79,23 @@ import { seated } from "./prepare-assisted-transfer-role/seated";
  */
 export function prepareAssistedTransferRole(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanAssistedTransfer.IRoleParams =
     context.params;
-  const phaseLength: number = AutoMovieMotionHumanRefusal.Bound.above(
-    "duration",
-    params.duration ?? PHASE,
-    0,
-    "s",
-  );
+  const phaseLength: number = params.duration ?? PHASE;
+  if (phaseLength <= 0)
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError({
+        kind: "parameter",
+        axis: "duration",
+        value: phaseLength,
+        reason: "The transfer's phases require a positive duration.",
+        fix: "Give each phase a duration greater than zero.",
+        feasible: { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
+      }, context.offset)],
+    };
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const palm: AutoMovieHumanoidRegion =
     side === "left" ? "palmLeft" : "palmRight";
@@ -100,7 +109,7 @@ export function prepareAssistedTransferRole(
       names: EVENTS,
     });
   if (params.role === "helper")
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -117,12 +126,23 @@ export function prepareAssistedTransferRole(
           back: "end",
         }),
       ],
-    });
+    }) };
 
-  const from: ISeat = seated(context, "from");
-  const to: ISeat = seated(context, "to");
+  const sourceSeat = seated(context, "from");
+  const destinationSeat = seated(context, "to");
+  if (!sourceSeat.success || !destinationSeat.success)
+    return {
+      success: false,
+      value: null,
+      errors: [
+        ...(sourceSeat.success ? [] : sourceSeat.errors),
+        ...(destinationSeat.success ? [] : destinationSeat.errors),
+      ],
+    };
+  const from: ISeat = sourceSeat.value;
+  const to: ISeat = destinationSeat.value;
   if (from.site.entity === to.site.entity)
-    refuse(
+    return refuse(
       "to",
       params.to.prop,
       "the destination must be a distinct staged seat",
@@ -138,7 +158,7 @@ export function prepareAssistedTransferRole(
     AutoMovieEngineVector3.distance(context.entry.base.seat.at, from.edge) >
       0.01
   )
-    refuse(
+    return refuse(
       "from",
       params.from.point,
       "the helped person must already be seated on the named source seat",
@@ -216,7 +236,7 @@ export function prepareAssistedTransferRole(
       rotation: AutoMovieEngineQuaternion.multiply(inverse, IDENTITY),
     },
   };
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.hang(context, {
       phases,
@@ -269,5 +289,20 @@ export function prepareAssistedTransferRole(
       }),
     ],
     yields: ["head"],
-  });
+  }) };
+
+  function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    return {
+      success: false,
+      value: null,
+      errors: [toHumanMotionError({
+        kind: "affordance",
+        performer: context.subject,
+        axis,
+        value,
+        reason,
+        fix: "stage a level chair and care seat with named bounded seats, the helped person seated on the first",
+      }, context.offset)],
+    };
+  }
 }

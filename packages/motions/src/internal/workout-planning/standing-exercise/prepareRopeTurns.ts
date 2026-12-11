@@ -23,13 +23,14 @@ import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { SIDES } from "../../reference-frames/SIDES";
 import { UP } from "../../reference-frames/UP";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import { standingExerciseFeet } from "./standingExerciseFeet";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
@@ -39,7 +40,7 @@ export function prepareRopeTurns(
   AutoMovieMotionHumanEntry.planted(context);
   for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "rope" });
   const { count, period, flight, enter, prop, rotation, leftGrip, rightGrip, cord } = context.params;
-  const { integer, above } = AutoMovieMotionHumanRefusal.Bound;
+  const { integer, above } = HumanMotionBound;
   const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
   above("flight", flight, 0, "s");
   above("period", period, flight, "s");
@@ -48,7 +49,7 @@ export function prepareRopeTurns(
   const crank: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }) => id === rotation);
   const rest: IAutoMovieAffordance | undefined = rope.prop.affordances?.find(({ id }) => id === cord);
   if (rope.prop.fixed !== true || crank?.kind !== "crank" || crank.radius === undefined || rest?.rides !== rotation)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance", axis: "rope", value: prop,
       reason: "the cable must turn on a fixed handle axle and declare the crown riding that axle",
       fix: "stage the swing profile of a rope with both grips on its axis",
@@ -71,7 +72,7 @@ export function prepareRopeTurns(
   if (Math.abs(axis.y) > AutoMovieEngineFilmTolerance.SITE || radius <= 0 ||
       crown.position.y < floor + context.body.measure.stature ||
       footClearance < 0 || footClearance + 2 * radius > lift)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis: "rope", value: footClearance,
       reason: "the cable cannot clear the floor, feet and head at these staged heights",
       fix: "level the axle and size its visible arch to the cast and hop",

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieConstraintError,
   IAutoMovieErrorRange,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 /** A named physical or numeric constraint reported by an engine kernel. */
@@ -18,10 +17,4 @@ export interface IAutoMovieEngineKernelError<Cause extends string = string>
 
   /** The numeric repair range when the operation can provide one. */
   readonly feasible: IAutoMovieErrorRange | null;
-}
-
-/** Public results from engine kernels with named constraints. */
-export namespace IAutoMovieEngineKernelError {
-  /** A prepared kernel value or explicit absence with its diagnosed errors. */
-  export type IResult<T, Cause extends string> = IAutoMovieResult<T | null, IAutoMovieEngineKernelError<Cause>>;
 }

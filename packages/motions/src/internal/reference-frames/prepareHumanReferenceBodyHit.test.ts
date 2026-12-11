@@ -15,9 +15,9 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanReferenceBodyHit } from "./prepareHumanReferenceBodyHit";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const origin = { x: 0, y: 0, z: 0 };
 const up = { x: 0, y: 1, z: 0 };
@@ -148,7 +148,7 @@ test("refuses the ray direction before its length and a miss after either admiss
     [measure, base, "reach", "direction"],
   ] as const) assert.throws(
     () => sample(ray),
-    (error) => error instanceof AutoMovieMotionHumanRefusal &&
+    (error) => isHumanMotionAbort(error) &&
       error.kind === kind && error.axis === axis,
   );
   assert.deepEqual(reads, [2]);

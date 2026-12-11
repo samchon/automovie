@@ -21,11 +21,13 @@ export function solidTraceTrial(
   if (current === undefined)
     return rejectSolidTraceTrial(observation, "invalid-host-chart", [u, v], face);
   if (AutoMovieEngineSolidDomain.contains(current, u)) {
-    const jet: IAutoMovieSolidSurface.IJet | null =
-      AutoMovieEngineSolidDomain.jet(current, u, v);
-    return jet === null
-      ? rejectSolidTraceTrial(observation, "host-jet-unavailable", [u, v], face)
-      : { face, u, v, crossed: false, jet };
+    const sample = AutoMovieEngineSolidDomain.jet(current, u, v);
+    return sample.value === null
+      ? rejectSolidTraceTrial(
+          observation, "host-jet-unavailable", [u, v], face,
+          sample.success ? undefined : sample.errors,
+        )
+      : { face, u, v, crossed: false, jet: sample.value };
   }
   if (!canCross)
     return rejectSolidTraceTrial(
@@ -34,11 +36,10 @@ export function solidTraceTrial(
       [u, v],
       face,
     );
-  const next: ReturnType<IAutoMovieSolidAtlas["across"]> = host.across(
-    face,
-    u,
-    v,
-  );
+  const crossing = host.across(face, u, v);
+  if (!crossing.success)
+    return rejectSolidTraceTrial(observation, "host-crossing-refused", [u, v], face, crossing.errors);
+  const next = crossing.value;
   if (next === null)
     return rejectSolidTraceTrial(observation, "host-open-boundary", [u, v], face);
   const surface: IAutoMovieSolidSurface | undefined = host.faces[next.face];
@@ -49,14 +50,14 @@ export function solidTraceTrial(
       [next.u, next.v],
       next.face,
     );
-  const jet: IAutoMovieSolidSurface.IJet | null =
-    AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
-  return jet === null
+  const sample = AutoMovieEngineSolidDomain.jet(surface, next.u, next.v);
+  return sample.value === null
     ? rejectSolidTraceTrial(
         observation,
         "host-jet-unavailable",
         [next.u, next.v],
         next.face,
+        sample.success ? undefined : sample.errors,
       )
-    : { ...next, crossed: true, jet };
+    : { ...next, crossed: true, jet: sample.value };
 }

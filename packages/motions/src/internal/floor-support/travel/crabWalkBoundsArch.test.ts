@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
 import { crabWalkBoundsArch } from "./crabWalkBoundsArch";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("crabWalkBoundsArch", () => {
   const trunk = (spine: number, chest: number, upperChest: number): ICrabWalkBoundsBones => {
@@ -37,7 +37,7 @@ describe("crabWalkBoundsArch", () => {
     assert.throws(
       () => crabWalkBoundsArch(trunk(30, 20, 10), 61),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "backbend" &&
         error.feasible?.kind === "range" &&
         error.feasible.minimum === 0 &&

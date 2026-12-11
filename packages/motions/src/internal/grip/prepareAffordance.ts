@@ -19,7 +19,6 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
@@ -37,6 +36,7 @@ import { prepareHeld } from "./prepareHeld";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -57,7 +57,7 @@ export function prepareAffordance<Instant extends string>(
     reader.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === props.target.site);
   if (declared === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "affordance",
       value: props.target.site,
@@ -170,7 +170,7 @@ export function prepareAffordance<Instant extends string>(
       | [string, number]
       | undefined;
     if (inside !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "affordance",
         value: props.target.site,

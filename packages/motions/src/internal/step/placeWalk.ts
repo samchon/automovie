@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Places a prepared walk in its locomotion window over the entered pose.
@@ -28,7 +28,7 @@ export function placeWalk<Instant extends string>(
   const end: number = window.phases.time(window.end);
   const arrival: number = start + plan.end;
   if (end < arrival)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "end",
       value: end,

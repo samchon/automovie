@@ -15,7 +15,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * `AutoMovieMotionHumanCarrying.carryHang`: each named hand's grip socket goes to
@@ -34,7 +35,7 @@ export function carryingCarryHang(
     (side: AutoMovieHumanSide): boolean => params[side] !== undefined,
   );
   if (sides.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "left",
       value: undefined,
@@ -61,7 +62,7 @@ export function carryingCarryHang(
     ),
     target: 0,
   }).duration;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const duration: number = HumanMotionBound.above(
     "duration",
     params.duration,
     settle,

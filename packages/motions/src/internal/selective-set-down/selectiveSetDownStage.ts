@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanSelectiveSetDown } from "@automovie/interface
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanSelectiveSetDown } from "../../handling/AutoMovieMotionHumanSelectiveSetDown";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepare } from "./prepare";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Stage the named episode for its performer. The native motion carries its
@@ -13,7 +13,7 @@ export function selectiveSetDownStage(
   input: IAutoMovieMotionHumanSelectiveSetDown.IStage,
 ): AutoMovieMotionHumanSelectiveSetDown.IStaged {
   if (input.id.trim().length === 0 || input.performer.trim().length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "selectiveSetDown.id",
       value: input.id,

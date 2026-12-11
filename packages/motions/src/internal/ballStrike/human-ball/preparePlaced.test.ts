@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePlaced } from "./preparePlaced";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const ONE = { x: 1, y: 1, z: 1 };
@@ -44,13 +44,13 @@ test("reads the centre at the grip's point in the ball's displayed frame", () =>
 });
 
 test("refuses a prop with no grip or no aperture on its grip", () => {
-  assert.throws(() => preparePlaced(ball(undefined), "ball"), AutoMovieMotionHumanRefusal);
+  assert.throws(() => preparePlaced(ball(undefined), "ball"), isHumanMotionAbort);
   assert.throws(
     () => preparePlaced(ball({ ...grip, aperture: undefined }), "ball"),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
   assert.throws(
     () => preparePlaced(ball({ ...grip, aperture: 0 }), "ball"),
-    AutoMovieMotionHumanRefusal,
+    HumanMotionAbort,
   );
 });

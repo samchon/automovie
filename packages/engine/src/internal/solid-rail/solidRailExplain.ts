@@ -63,13 +63,13 @@ export function solidRailExplain(
     part,
     curve.s,
     curve.phi,
-  );
+  ).value;
   const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
   const b: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
     surface,
     curve.y,
     curve.theta,
-  );
+  ).value;
   if (a === null) return refuse("the part has no jet at the curve point");
   if (b === null) return refuse("the host face has no jet at the curve point");
   const outA: AutoMovieVector3Tuple | null = AutoMovieEngineSolidVector.unit(
@@ -119,7 +119,7 @@ export function solidRailExplain(
     if (width.type === "chord") {
       const lambda: number | null = solidRailOffset(
         (l: number): IAutoMovieSolidSurface.IJet | null =>
-          solidDomainJet(part, curve.s + side * l, curve.phi),
+          solidDomainJet(part, curve.s + side * l, curve.phi).value,
         [side, 0],
         curve.point,
         width.chord,
@@ -159,7 +159,7 @@ export function solidRailExplain(
     sigma = e[0] >= 0 ? 1 : -1;
     const lambda: number | null = solidRailOffset(
       (l: number): IAutoMovieSolidSurface.IJet | null =>
-        solidDomainJet(part, curve.s + l * e[0], curve.phi + l * e[1]),
+        solidDomainJet(part, curve.s + l * e[0], curve.phi + l * e[1]).value,
       e,
       curve.point,
       width.chord,
@@ -244,12 +244,12 @@ export function solidRailExplain(
     part,
     s,
     phi,
-  );
+  ).value;
   const hostJet: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
     host.faces[face]!,
     hostChart[0],
     hostChart[1],
-  );
+  ).value;
   if (partJet === null) return refuse("the part has no jet at its rail");
   if (hostJet === null) return refuse("the host face has no jet at its rail");
   if (mode === "lean" && projectLeanAtRail) {

@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVehicleCabin,
 } from "../index";
 
 import { vehicleAdmissionContext } from "../internal/test/motions/fixtures/vehicleAdmissionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const base: AutoMovieMotionHumanVehicleCabin.ICabin = {
   seat: { site: site("seat") },
@@ -40,7 +40,7 @@ test("names the occupied primary or operating hand according to its role", () =>
       vehicleAdmissionContext(drive, { right: "map" }),
     ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "primaryHand" &&
       error.value === "map",
@@ -50,7 +50,7 @@ test("names the occupied primary or operating hand according to its role", () =>
       vehicleAdmissionContext({ ...pilot, primaryHand: "left" }, { right: "clipboard" }),
     ),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "lever" &&
       error.value === "clipboard",
@@ -64,7 +64,7 @@ test("checks each named cabin phase duration before looking up the controls", ()
         vehicleAdmissionContext({ ...drive, [phase]: 0 }),
       ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === phase &&
         error.value === 0,

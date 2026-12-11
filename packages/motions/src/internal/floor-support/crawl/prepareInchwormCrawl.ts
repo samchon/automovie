@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { motionManner } from "../../phase-clock/motionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
@@ -35,6 +34,7 @@ import { prepareCrawlChain } from "./prepareCrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan an inchworm.
@@ -48,7 +48,7 @@ export function prepareInchwormCrawl(
 ): IAutoMovieMotionHumanPreparedPart & { end: number } {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m = body.measure;
-  const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
+  const cycles: number = HumanMotionBound.whole(
     "count",
     context.params.count ?? 3,
   );

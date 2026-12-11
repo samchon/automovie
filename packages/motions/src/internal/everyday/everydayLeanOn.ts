@@ -13,9 +13,9 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { LeanOnInstant } from "./LeanOnInstant";
 import { leanOnSole } from "./leanOnSole";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Leans on a wall, counter or rail before returning to the entry stance.
@@ -32,13 +32,13 @@ export function everydayLeanOn(
       side: effector.side,
       axis: "effector.side",
     });
-  AutoMovieMotionHumanRefusal.Bound.above("angle", angle, 0, "degrees");
+  HumanMotionBound.above("angle", angle, 0, "degrees");
   const phases: IAutoMovieMotionHumanPhases<LeanOnInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         {
           name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
+          length: HumanMotionBound.above(
             "approach",
             approach,
             0,
@@ -49,13 +49,13 @@ export function everydayLeanOn(
         },
         {
           name: "contact",
-          length: AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s"),
+          length: HumanMotionBound.above("hold", hold, 0, "s"),
           fixed: true,
           still: true,
         },
         {
           name: "release",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
+          length: HumanMotionBound.above(
             "recovery",
             recovery,
             0,

@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
 import { cutHolds } from "../../human-contact-windows/human-performance-contacts/cutHolds";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { locate as humanPerformanceOverlaysLocate } from "./locate";
 import { requireYielded as humanPerformanceOverlaysRequireYielded } from "./requireYielded";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Check the active spans of carriers that specify their own channel
@@ -53,7 +53,7 @@ export function validate(
           { start, end },
         );
       } catch (error) {
-        if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+        if (!(isHumanMotionAbort(error))) throw error;
         recordHumanRefusal(
           state ?? {},
           humanPerformanceOverlaysLocate(person, overlay, error),

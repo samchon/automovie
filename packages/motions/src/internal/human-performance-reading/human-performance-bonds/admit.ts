@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionPropWearLink,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IBound } from "./IBound";
 import type { Refused } from "./Refused";
 import { limbOf } from "./limbOf";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The limbs a link binds, refusing a malformed link.
@@ -22,7 +22,7 @@ export function admit(
     reason: string,
     fix: string,
   ): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       performer: wearer,
       axis: `wears.link.${axis}`,

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePlaceDemandedHumanPerformer } from "../human-performance-reading/preparePlaceDemandedHumanPerformer";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind the film second a performer can be read at during placement. */
 export function prepareAvailableHumanReadTime(
@@ -46,7 +46,7 @@ export function prepareAvailableHumanReadTime(
       self.horizon?.(subject) ?? -Infinity,
     );
     if (!held && self.resolving && left > 0 && time > known + 1e-9)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "participant",
         axis: axis(),
         value: subject,

@@ -8,8 +8,8 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { preparedMotion } from "../../test/motions/preparedMotion";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareSpan } from "./prepareSpan";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareSpan", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -75,7 +75,7 @@ describe("prepareSpan", () => {
           { ...baseTrack, input: "self-root", source: 0 },
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.axis === "props.cart.track",
     );
   });

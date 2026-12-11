@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../../test/motions/testAffordance";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { fastenSite } from "./fastenSite";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const THUMB: IAutoMovieAffordance = testAffordance("thumb", "surface", {
   x: 0,
@@ -45,7 +45,7 @@ describe("fastenSite", () => {
       assert.throws(
         (): unknown => fastenSite(reader, "opening", "fastener.opening"),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "affordance" &&
           error.axis === "fastener.opening" &&
           error.value === "opening",

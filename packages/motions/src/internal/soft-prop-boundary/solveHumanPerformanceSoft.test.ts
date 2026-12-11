@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { solveHumanPerformanceSoft } from "./solveHumanPerformanceSoft";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const CLOTH: IAutoMovieIndexedSoftCloth = {
   type: "indexed-cloth",
@@ -57,7 +57,7 @@ describe("solveHumanPerformanceSoft", async () => {
     const boxState = state.props.find(({ prop }) => prop.subject === "box")!;
     assert.throws(
       () => solveHumanPerformanceSoft(state, boxState),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
+      (error: unknown): boolean => isHumanMotionAbort(error),
     );
   });
 

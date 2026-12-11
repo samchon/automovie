@@ -8,12 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { prepareHumanMaterialContactFloor } from "../material-contact/posture/prepareHumanMaterialContactFloor";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 type Bearing = Pick<IAutoMovieMotionHumanContactWindow, "part" | "support" | "region" | "material">;
 
@@ -23,8 +24,8 @@ export function prepareSlideGroundArrival(
   part: IAutoMovieMotionHumanBase.ISlide["part"],
   from: number,
   through: number,
-): { contact: Bearing; posture: IAutoMovieMotionHumanPosture; velocity: IAutoMovieVector3 } {
-  AutoMovieMotionHumanRefusal.Bound.within("approach", from, 0, through, "s", "maximum");
+): IGroundSlideArrival {
+  HumanMotionBound.within("approach", from, 0, through, "s", "maximum");
   const { body, entry } = context;
   const height = humanSupportFrameFloor(body, entry);
   const floor = prepareHumanMaterialContactFloor(body, [...body.colliders.bones]);
@@ -79,9 +80,16 @@ export function prepareSlideGroundArrival(
   }
 
   function refuse(axis: string, value: unknown, reason: string): never {
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach", axis, value, reason,
       fix: "match the incoming posture to the named support at the slide start",
     });
   }
+}
+
+/** The measured contact, pose and velocity of a slide arrival. */
+interface IGroundSlideArrival {
+  contact: Bearing;
+  posture: IAutoMovieMotionHumanPosture;
+  velocity: IAutoMovieVector3;
 }

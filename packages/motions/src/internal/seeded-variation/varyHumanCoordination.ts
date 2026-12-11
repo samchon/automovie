@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
 import { requirePositiveHumanVariationValue as positive } from "./requirePositiveHumanVariationValue";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Derive coordination parameters from the selected mechanism range. */
 export function varyHumanCoordination(
@@ -16,7 +16,7 @@ export function varyHumanCoordination(
   props: IAutoMovieMotionHumanVariation.ICoordination,
 ): IAutoMovieMotionHumanVariation.ICoordinated {
   if (props.segments < 1 || !Number.isInteger(props.segments))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "segments",
       value: props.segments,

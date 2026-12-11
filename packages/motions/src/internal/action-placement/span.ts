@@ -1,5 +1,5 @@
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISpan } from "./ISpan";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The span a speed refusal had and the span it needs, seconds; none for any
@@ -7,7 +7,7 @@ import type { ISpan } from "./ISpan";
  */
 export function span(error: unknown): ISpan | undefined {
   if (
-    !(error instanceof AutoMovieMotionHumanRefusal) ||
+    !(isHumanMotionAbort(error)) ||
     error.kind !== "reach" ||
     error.axis !== "duration" ||
     error.feasible === null ||

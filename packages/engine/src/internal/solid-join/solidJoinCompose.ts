@@ -48,9 +48,10 @@ export function solidJoinCompose(
     contract: string,
     detail: string,
     faults: number[] = [],
+    errors?: readonly IAutoMovieGeometryError[],
   ): IAutoMovieSolidJoin.IResult {
     diagnostics.push({ producer, level: 6, contract, detail });
-    return { join: null, diagnostics, faults };
+    return { join: null, diagnostics, faults, ...(errors === undefined ? {} : { errors }) };
   }
   if (traced.curve === null) return { join: null, diagnostics };
   if (diagnostics.length !== 0) return { join: null, diagnostics };
@@ -82,25 +83,31 @@ export function solidJoinCompose(
 
   // Rails by parameter, solved once: the join's checks, the blend's columns and the clip ask for the same
   // parameters (the traced points' and the columns', bitwise the same values), and callers only read them.
-  const rails: Map<number, IAutoMovieSolidRail.IRail | null> = new Map();
+  const rails: Map<
+    number,
+    IAutoMovieResult<IAutoMovieSolidRail.IRail | null, IAutoMovieGeometryError, null>
+  > = new Map();
 
   /**
    * Solve the rail at `t`, or null.
    *
    * Each parameter's rail or failure is cached for the join's lifetime.
    */
-  const rail: IAutoMovieSolidJoin.IJoin["rail"] = (
+  function readRail(
     t: number,
-  ): IAutoMovieSolidRail.IRail | null => {
-    const known: IAutoMovieSolidRail.IRail | null | undefined = rails.get(t);
+  ): IAutoMovieResult<IAutoMovieSolidRail.IRail | null, IAutoMovieGeometryError, null> {
+    const known = rails.get(t);
     if (known !== undefined) return known;
     const p: IAutoMovieSolidIntersection.IPoint | null = curve.at(t);
 
     // A declared loop's sides where it supplies them; a point at which it cannot name them has no rail.
-    const sides: IAutoMovieSolidRail.IToward | null | undefined =
-      p === null ? null : input.toward?.(p);
+    const sides = p === null ? undefined : input.toward?.(p);
+    if (sides !== undefined && !sides.success) {
+      rails.set(t, sides);
+      return sides;
+    }
     const solved: IAutoMovieSolidRail.IRail | null =
-      p === null || sides === null
+      p === null || sides?.value === null
         ? null
         : solidRailAt(
             input.part,
@@ -110,19 +117,24 @@ export function solidJoinCompose(
             widthAt(t),
             input.width.host(t),
             mode,
-            sides,
+            sides?.value,
             input.width.lean?.(t),
             projectLeanAtRail,
           );
-    rails.set(t, solved);
-    return solved;
-  };
+    const result = { success: true as const, value: solved };
+    rails.set(t, result);
+    return result;
+  }
+  const rail: IAutoMovieSolidJoin.IJoin["rail"] = (t) => readRail(t).value;
 
   /** Explain the same solve as `rail`. */
   const explain: IAutoMovieSolidJoin.IJoin["explain"] = (
     t: number,
   ): IAutoMovieSolidRail.IExplanation | null => {
     const p: IAutoMovieSolidIntersection.IPoint | null = curve.at(t);
+    const sides = p === null ? undefined : input.toward?.(p);
+    if (sides !== undefined && !sides.success)
+      return { rail: null, refusal: readGeometryFailureReason(sides), quantities: {} };
     return p === null
       ? null
       : solidRailExplain(
@@ -133,7 +145,7 @@ export function solidJoinCompose(
           widthAt(t),
           input.width.host(t),
           mode,
-          input.toward?.(p) ?? undefined,
+          sides?.value ?? undefined,
           input.width.lean?.(t),
           projectLeanAtRail,
         );
@@ -162,10 +174,12 @@ export function solidJoinCompose(
   /** Rebuild both ribbons at the cached rail; columns are not cached. */
   const column: IAutoMovieSolidJoin.IJoin["column"] = (
     t: number,
-  ): IAutoMovieSolidJoin.IColumn | null => {
-    const r: IAutoMovieSolidRail.IRail | null = rail(t);
+  ) => {
+    const sampled = readRail(t);
+    if (!sampled.success) return sampled;
+    const r = sampled.value;
     return r === null
-      ? null
+      ? { success: true, value: null }
       : solidJoinRibbons(input.part, host.faces[r.hostFace]!, r);
   };
 
@@ -187,7 +201,10 @@ export function solidJoinCompose(
   // Every traced point carries both rails.
   const columns: IAutoMovieSolidJoin.IColumn[] = [];
   for (const [index, p] of curve.points.entries()) {
-    const c: IAutoMovieSolidJoin.IColumn | null = column(p.t);
+    const sampled = column(p.t);
+    if (!sampled.success)
+      return fail("rails", readGeometryFailureReason(sampled), [index], sampled.errors);
+    const c = sampled.value;
     if (c === null)
       return fail(
         "rails",
@@ -195,7 +212,7 @@ export function solidJoinCompose(
         input.clamp === true
           ? curve.points.flatMap(
               (q: IAutoMovieSolidIntersection.IPoint, k: number): number[] =>
-                column(q.t) === null ? [k] : [],
+                column(q.t).value === null ? [k] : [],
             )
           : [index],
       );
@@ -212,6 +229,7 @@ export function solidJoinCompose(
         "inside the layers",
         `the rails at t ${p.t}: ${readGeometryFailureReason(domain)}`,
         [index],
+        domain.errors,
       );
     columns.push(c);
   }

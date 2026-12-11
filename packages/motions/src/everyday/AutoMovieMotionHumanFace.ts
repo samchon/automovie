@@ -12,8 +12,8 @@ import { checkWatch as prepareCheckWatch } from "../internal/face-gestures/check
 import { HABIT_ROWS } from "../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
 import { prepareRubEyes } from "../internal/face-gestures/prepareRubEyes";
 import { handToFace } from "../internal/held-prop/handToFace";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
+import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanFace {
    *
    * @param context The occurrence and its authored task and hold.
    * @returns The prepared task, with the row's named contact as decisive.
-   * @throws {AutoMovieMotionHumanRefusal} For an unavailable hand, an
+   * @throws {Error} For an unavailable hand, an
    *   unsupported grip or working point, or an infeasible reach.
    * @mechanics delegated
    */
@@ -245,7 +245,7 @@ export namespace AutoMovieMotionHumanFace {
           type: "row",
           row: {
             ...HABIT_ROWS.blowNose,
-            head: AutoMovieMotionHumanRefusal.Bound.above("head", head, 0, "deg"),
+            head: HumanMotionBound.above("head", head, 0, "deg"),
           },
         },
       },
@@ -260,7 +260,7 @@ export namespace AutoMovieMotionHumanFace {
    *
    * @param context The occurrence with one free hand or the held fan and its clearance.
    * @returns The prepared gesture or prop stroke.
-   * @throws {AutoMovieMotionHumanRefusal} For nonpositive clearance, an unheld fan or an infeasible arm fit.
+   * @throws {Error} For nonpositive clearance, an unheld fan or an infeasible arm fit.
    * @mechanics delegated
    */
   export function fanSelf(
@@ -268,7 +268,7 @@ export namespace AutoMovieMotionHumanFace {
   ): IAutoMovieMotionHumanPrepared {
     if ("prop" in context.params) {
       const { distance, ...held }: IAutoMovieMotionHumanFanSelfHeld = context.params;
-      const outward: number = AutoMovieMotionHumanRefusal.Bound.above(
+      const outward: number = HumanMotionBound.above(
         "distance",
         distance,
         0,

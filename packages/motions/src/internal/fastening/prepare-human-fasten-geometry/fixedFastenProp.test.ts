@@ -7,9 +7,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { fixedFastenProp } from "./fixedFastenProp";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const FIXED: IAutoMovieMotionHumanProp = {
   subject: "cabinet",
@@ -55,7 +55,7 @@ describe("fixedFastenProp", () => {
       assert.throws(
         (): unknown => fixedFastenProp(context(prop).context, "cabinet", "fastener.button"),
         (error: unknown): boolean =>
-          error instanceof AutoMovieMotionHumanRefusal &&
+          isHumanMotionAbort(error) &&
           error.kind === "affordance" &&
           error.axis === "fastener.button" &&
           error.value === "cabinet",

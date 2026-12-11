@@ -11,8 +11,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planHumanVocalize } from "./planHumanVocalize";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The documented stage timing: a scream opens over 0.125 s and holds 0.875 s,
@@ -42,8 +42,8 @@ describe("planHumanVocalize", () => {
   test("refuses a negative dwell and admits a zero one", async () => {
     assert.ok(nclose((await vocalize({ kind: "shout", hold: 0 })).end, 0.25 + 0.375));
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => planHumanVocalize(motionActionContext(body, { kind: "shout", hold: -0.1 })),
     );
     assert.equal(refusal?.kind, "parameter");

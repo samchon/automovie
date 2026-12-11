@@ -1,3 +1,5 @@
+import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
@@ -66,13 +68,33 @@ export namespace IAutoMovieConstructionSkinCut {
     /**
      * The rail's station at a phase with its first and second phase
      * derivatives, mm and mm per radian. The same phase always returns the same
-     * numbers. It throws `AutoMovieEngineLoftAdmissionError` at a phase between the
-     * admitted ones where the skin does not cross the surface or is tangent to
-     * it.
+     * numbers. A phase between admitted samples can fail if the skin
+     * does not cross the surface or is tangent to it.
      */
-    at: (psi: number) => [number, number, number];
+    at(phase: number): IAutoMovieResult<IStationJet, IAutoMovieGeometryError, null>;
 
-    /** The least and greatest station of the curve at its admitted phases, mm. */
-    reach: [number, number];
+    /** The station range of the curve at its admitted phases. */
+    reach: IRange;
+  }
+
+  /** Regular station range at the admitted phases, in millimetres. */
+  export interface IRange {
+    /** The least sampled station. */
+    minimum: number;
+
+    /** The greatest sampled station. */
+    maximum: number;
+  }
+
+  /** The cut's station and its phase derivatives. */
+  export interface IStationJet {
+    /** Station, millimetres. */
+    station: number;
+
+    /** First phase derivative, millimetres per radian. */
+    first: number;
+
+    /** Second phase derivative, millimetres per squared radian. */
+    second: number;
   }
 }

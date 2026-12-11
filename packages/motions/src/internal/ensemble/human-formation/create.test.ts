@@ -3,14 +3,14 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
 
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { create } from "./create";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const spacing = { lateral: 1, depth: 1 };
 const frame = { kind: "fixed" as const, at: { x: 0, y: 0, z: 0 }, heading: 0 };
 
 const refusedOn = (axis: string) => (error: unknown): boolean =>
-  error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis;
+  isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis;
 
 describe("create", () => {
   test("returns the same formation when every block can place its members", () => {

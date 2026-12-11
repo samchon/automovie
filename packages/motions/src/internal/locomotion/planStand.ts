@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "./STAND_SECONDS";
 import { prepareStand } from "./prepareStand";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Plan a stand.
@@ -24,6 +24,6 @@ export function planStand(
   side: AutoMovieHumanSide = "right",
 ): IAutoMovieMotionHumanActionPlan {
   const duration: number = context.params.hold ?? STAND_SECONDS;
-  AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
+  HumanMotionBound.above("hold", duration, 0, "s");
   return prepareStand(context, side)(duration);
 }

@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanGap } from "../approach-placement/humanGap";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
@@ -21,6 +20,7 @@ import { planWalkApproachTo as to } from "./planWalkApproachTo";
 import { planWalkApproachTurnBetween as turnBetween } from "./planWalkApproachTurnBetween";
 import { prepareWalkStation } from "./prepareWalkStation";
 import { walkDelayed } from "./walkDelayed";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Plan an approach: the stop point from the gap, waypoints round the people
@@ -48,7 +48,7 @@ export function planWalkApproach(
       aimed,
     );
   if (target.kind !== "person")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "track",
       value: true,

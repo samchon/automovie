@@ -7,9 +7,9 @@ import { bearingCompress } from "./bearingCompress";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const BY = { type: "link", entity: "b", link: "rightHand" } as const;
 
@@ -31,7 +31,7 @@ async function scene() {
 
 function refusal(kind: string, axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === kind && error.axis === axis;
+    isHumanMotionAbort(error) && error.kind === kind && error.axis === axis;
 }
 
 test("refuses a depth outside the open band (0, limit x chest depth]", async () => {

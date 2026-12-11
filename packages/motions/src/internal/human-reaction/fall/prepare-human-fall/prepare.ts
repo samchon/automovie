@@ -11,7 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { ZERO } from "../../../reference-frames/ZERO";
 import type { IDescent } from "./IDescent";
 import type { IHumanFallPath } from "./IHumanFallPath";
@@ -20,6 +19,8 @@ import { crossingLimit } from "./crossingLimit";
 import { prepareDescent } from "./prepareDescent";
 import { prepareDragInterval } from "./prepareDragInterval";
 import { prepareVertical } from "./prepareVertical";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Bind the air, exit and landing geometry, then prepare each drag interval. */
 export function prepare(
@@ -29,8 +30,8 @@ export function prepare(
   start: number,
 ): IHumanFallPath {
   const { canopy, drag, land } = props;
-  const positive: typeof AutoMovieMotionHumanRefusal.Bound.above =
-    AutoMovieMotionHumanRefusal.Bound.above;
+  const positive: typeof HumanMotionBound.above =
+    HumanMotionBound.above;
   positive("drag", drag, 0, "m²");
   if (canopy !== undefined) {
     positive("canopy.height", canopy.height, 0, "m");
@@ -45,7 +46,7 @@ export function prepare(
   const ground: number = target?.y ?? 0;
   const drop: number = origin.y - ground;
   if (drop <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "land",
       value: ground,
@@ -53,7 +54,7 @@ export function prepare(
       fix: "place the exit above the landing",
     });
   if (canopy !== undefined && canopy.height >= drop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "canopy.height",
       value: canopy.height,
@@ -106,7 +107,7 @@ export function prepare(
           );
     const full: IState = fill(fillEnd);
     if (fillEnd < canopy.inflation || full.position.y <= ground)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "canopy.height",
         value: canopy.height,
@@ -134,7 +135,7 @@ export function prepare(
       target,
     );
     if (miss > AutoMovieEngineFilmTolerance.SITE)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: "land",
         value: miss,

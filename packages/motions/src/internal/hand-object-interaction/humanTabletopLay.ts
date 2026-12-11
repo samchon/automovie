@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanTabletop } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTabletopPick } from "./humanTabletopPick";
 import { humanTabletopPut } from "./humanTabletopPut";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Lay cards at given places and attitudes, such as revealing them face up.
@@ -17,7 +17,7 @@ export function humanTabletopLay(
   params: IAutoMovieMotionHumanTabletop.ILay,
 ): AutoMovieMotionHumanChain {
   if (params.cards.length !== params.places.length)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "places",
       value: params.places.length,

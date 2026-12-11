@@ -8,7 +8,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
 import {
@@ -30,6 +29,7 @@ import { pathKeys } from "./prepare-custody-share/pathKeys";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
 import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
+import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Put each acting hand on the same independently driven rigid body. */
 export function prepareCustodyShare<Instant extends string>(
@@ -46,7 +46,7 @@ export function prepareCustodyShare<Instant extends string>(
     (capture === undefined &&
       (model.prop.worn !== undefined || model.prop.mounted !== undefined))
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "prop",
       value: props.prop,
@@ -63,7 +63,7 @@ export function prepareCustodyShare<Instant extends string>(
     ({ subject }: IShareHolder): boolean => subject === context.subject,
   );
   if (local.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "holders",
       value: context.subject,
@@ -78,7 +78,7 @@ export function prepareCustodyShare<Instant extends string>(
         holders.some(({ start, startsHeld, continues }: IShareHolder): boolean =>
           start !== capture.capture || startsHeld || !continues,
         )))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "holders",
       value: capture.capture,
@@ -172,7 +172,7 @@ export function prepareCustodyShare<Instant extends string>(
     parts = hands(setup.at);
   } catch (error: unknown) {
     if (
-      capture !== undefined || !(error instanceof AutoMovieMotionHumanRefusal) ||
+      capture !== undefined || !(isHumanMotionAbort(error)) ||
       error.kind !== "reach"
     ) throw error;
     parts = prepareShareRecourse({

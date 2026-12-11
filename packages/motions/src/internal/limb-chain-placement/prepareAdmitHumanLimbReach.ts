@@ -12,12 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Admit an exact goal (`IAutoMovieHumanLimbGoal.reach`) only within the
@@ -74,7 +72,7 @@ export function prepareAdmitHumanLimbReach(
     const distance: number = AutoMovieEngineVector3.distance(root, point);
     if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE) return goal;
     const short: number = (distance - length) * 1000;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
     kind: "reach",
     axis: `${limb}.point`,
     value: short,

@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanOperateMechanismHinge } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { IPart } from "./IPart";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The shortest rest-to-rest minimum-jerk stroke under the hand's torque limit.
@@ -21,7 +21,7 @@ export function hingeStrokeDuration(
   radius: number,
 ): number {
   if (mechanism.hinge !== undefined || part?.line === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "kind.load",
       value: mechanism.at,
@@ -30,7 +30,7 @@ export function hingeStrokeDuration(
     });
   const { inertia, frictionTorque, maxForce }: IAutoMovieMotionHumanOperateMechanismHinge.ILoad = load;
   if (inertia <= 0 || frictionTorque < 0 || maxForce <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind.load",
       value: load,
@@ -39,7 +39,7 @@ export function hingeStrokeDuration(
     });
   if (mechanism.swing === 0) return 0;
   if (radius <= 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "kind.at",
       value: mechanism.at,
@@ -48,7 +48,7 @@ export function hingeStrokeDuration(
     });
   const breakawayForce: number = frictionTorque / radius;
   if (maxForce <= breakawayForce)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "kind.load.maxForce",
       value: maxForce,

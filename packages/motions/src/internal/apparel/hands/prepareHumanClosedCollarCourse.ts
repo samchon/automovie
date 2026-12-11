@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
@@ -30,6 +29,7 @@ import { certifyCourse } from "./prepare-human-closed-collar-course/certifyCours
 import { readHead } from "./prepare-human-closed-collar-course/readHead";
 import { readWardrobeAffordance } from "./readWardrobeAffordance";
 import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Clegg et al.'s alignment and traversal split, specialized to rigid axial
@@ -99,7 +99,7 @@ function course(
     head.halfWidth > aperture.width! / 2 + tolerance ||
     head.halfHeight > aperture.height! / 2 + tolerance
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "opening",
       value: { width: 2 * head.halfWidth, height: 2 * head.halfHeight },

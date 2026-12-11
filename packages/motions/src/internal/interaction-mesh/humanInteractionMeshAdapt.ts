@@ -5,7 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
@@ -32,6 +31,7 @@ import { prepareInteractionMeshBone } from "./prepareInteractionMeshBone";
 import { prepareInteractionMeshCoordinate } from "./prepareInteractionMeshCoordinate";
 import { prepareInteractionMeshEvaluate } from "./prepareInteractionMeshEvaluate";
 import { prepareInteractionMeshPoints } from "./prepareInteractionMeshPoints";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Adapt a key pose.
@@ -299,7 +299,7 @@ export function humanInteractionMeshAdapt(
     }
   }
   if (!feasible(current))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "pose",
       value: { residual: current.worst, inverted: current.flipped },

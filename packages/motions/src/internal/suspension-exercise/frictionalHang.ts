@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -22,6 +21,7 @@ import { UP } from "../reference-frames/UP";
 import type { IHangRubbing } from "./IHangRubbing";
 import { hangFrictionBone } from "./hangFrictionBone";
 import { hangHoldPart } from "./hangHoldPart";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A hang plan checked against its holds' friction cones: every window of a
@@ -114,7 +114,7 @@ export function frictionalHang(
     );
     const lean: number = (Math.atan2(across, along) * 180) / Math.PI;
     if (along <= 0 || across / along > own.friction)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "base",
         axis: own.axis,
         value: own.friction,

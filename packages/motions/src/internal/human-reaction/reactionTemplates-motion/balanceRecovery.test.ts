@@ -4,9 +4,9 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanReaction } from "../../../reaction/AutoMovieMotionHumanReaction";
 import { balanceRecovery } from "./balanceRecovery";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("balanceRecovery", () => {
   test("absorbs a mild standing disturbance at fixed wait + recover seconds with 'disturbed' decisive", async () => {
@@ -40,7 +40,7 @@ describe("balanceRecovery", () => {
           motionActionContext(body, params, { base: { kind: "seated" } }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.kind === "base",
+        isHumanMotionAbort(error) && error.kind === "base",
     );
     assert.throws(
       () =>
@@ -48,7 +48,7 @@ describe("balanceRecovery", () => {
           motionActionContext(body, { ...params, recover: 0 }),
         ),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "recover",
     );
@@ -61,7 +61,7 @@ describe("balanceRecovery", () => {
             recover: 0.8,
           }),
         ),
-      AutoMovieMotionHumanRefusal,
+      HumanMotionAbort,
     );
   });
 });

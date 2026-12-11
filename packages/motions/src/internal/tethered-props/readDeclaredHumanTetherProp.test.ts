@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readDeclaredHumanTetherProp } from "./readDeclaredHumanTetherProp";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readDeclaredHumanTetherProp", async () => {
   const rod: IAutoMovieMotionHumanProp = {
@@ -23,7 +23,7 @@ describe("readDeclaredHumanTetherProp", async () => {
     assert.throws(
       () => readDeclaredHumanTetherProp(undefined, "ghost"),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.axis === "tether" &&
         error.value === "ghost",
     );

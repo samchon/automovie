@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Tilt the head toward one shoulder, hold, and return, over the entry
@@ -20,7 +20,7 @@ export function everydayHeadTilt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
 ): IAutoMovieMotionHumanPrepared {
   const { duration, manner } = context.params;
-  const degrees: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const degrees: number = HumanMotionBound.within(
     "degrees",
     context.params.degrees,
     -20,
@@ -28,7 +28,7 @@ export function everydayHeadTilt(
     "degrees",
   );
   const [third]: [number] = AutoMovieMotionHumanPhases.partition(
-    AutoMovieMotionHumanRefusal.Bound.least(
+    HumanMotionBound.least(
       "seconds",
       duration ?? 0.9,
       0.6,

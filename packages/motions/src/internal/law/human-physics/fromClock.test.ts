@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IClock } from "./IClock";
 import { fromClock } from "./fromClock";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 const EVENTS: IAutoMovieMotionEvent[] = [
   { name: "lift", time: 0.3 },
@@ -76,7 +76,7 @@ describe("fromClock", () => {
           local.clock,
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "balance.to",
+        isHumanMotionAbort(err) && err.axis === "balance.to",
     );
     assert.equal(local.count(), 1);
   });

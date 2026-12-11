@@ -14,8 +14,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { captureRefusal } from "../test/motions/captureRefusal";
 
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { expressiveMimeWall } from "./expressiveMimeWall";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A right palm on a wall facing the performer, 0.25 m below and 0.45 m before
@@ -43,8 +43,8 @@ describe("expressiveMimeWall", () => {
 
   test("refuses a wall beyond the arm's reach", async () => {
     const far = await context(2);
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const refusal: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => expressiveMimeWall(far),
     );
     assert.equal(refusal?.kind, "reach");

@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 export function refusal(
   kind: "affordance" | "base" | "parameter" | "reach",
@@ -6,6 +6,6 @@ export function refusal(
   value: unknown,
   reason: string,
   fix: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind, axis, value, reason, fix });
+): HumanMotionAbort {
+  return createHumanMotionAbort({ kind, axis, value, reason, fix });
 }

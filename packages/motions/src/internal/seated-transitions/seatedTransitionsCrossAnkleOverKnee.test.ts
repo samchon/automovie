@@ -6,10 +6,10 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { ankleCrossFixture } from "../test/motions/fixtures/ankleCrossFixture";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { seatedTransitionsCrossAnkleOverKnee } from "./seatedTransitionsCrossAnkleOverKnee";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("seatedTransitionsCrossAnkleOverKnee", () => {
   function crossing(hold: number, name: "m-average" | "f-average" = "m-average") {
@@ -58,7 +58,7 @@ describe("seatedTransitionsCrossAnkleOverKnee", () => {
 
   test("refuses a negative hold", () => {
     assert.equal(
-      captureRefusal(AutoMovieMotionHumanRefusal, () => seatedTransitionsCrossAnkleOverKnee(crossing(-0.01)))?.axis,
+      captureRefusal(isHumanMotionAbort, () => seatedTransitionsCrossAnkleOverKnee(crossing(-0.01)))?.axis,
       "seconds",
     );
   });

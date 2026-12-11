@@ -8,9 +8,9 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { admitBaseFootSupport } from "./admitBaseFootSupport";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A crate that stays put, and a board that slides. */
 const CRATE: IAutoMovieMotionHumanProp = { subject: "crate", frame: ORIGIN, points: {} };
@@ -38,7 +38,7 @@ test("refuses a prop that moves as an affordance under the support", () => {
   assert.throws(
     (): void => admitBaseFootSupport(context, 1, { kind: "prop", subject: "board" }),
     (error: unknown): boolean =>
-      error instanceof AutoMovieMotionHumanRefusal &&
+      isHumanMotionAbort(error) &&
       error.kind === "affordance" &&
       error.axis === "support" &&
       error.value === "board",

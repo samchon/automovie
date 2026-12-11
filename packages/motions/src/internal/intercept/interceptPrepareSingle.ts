@@ -12,7 +12,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Receive an anchored launch with one hand at an authored flight second.
@@ -28,13 +29,13 @@ export function interceptPrepareSingle(
     AutoMovieMotionHumanEntry.planted(context);
   }
   AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-  AutoMovieMotionHumanRefusal.Bound.above("intercept", intercept, 0, "s");
+  HumanMotionBound.above("intercept", intercept, 0, "s");
   const source: IAutoMovieMotionHumanPlacedAction = context.action(partner);
   const launches: readonly IAutoMovieMotionPropLaunch[] =
     source.motion.launches.filter(({ prop }) => prop === ball);
   const [launch] = launches;
   if (launches.length !== 1 || launch === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "partner",
       value: partner,
@@ -43,7 +44,7 @@ export function interceptPrepareSingle(
     });
   const released: number = source.offset + launch.time;
   if (released < source.entryTime || released > source.end)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: "partner",
       value: partner,
@@ -51,7 +52,7 @@ export function interceptPrepareSingle(
       fix: "keep the release within the source playing's cut",
     });
   const minimum: number = context.offset - released + anticipation;
-  AutoMovieMotionHumanRefusal.Bound.least("intercept", intercept, minimum, "s");
+  HumanMotionBound.least("intercept", intercept, minimum, "s");
   const prepare: number = intercept - minimum;
   const contact: number = prepare + anticipation;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(

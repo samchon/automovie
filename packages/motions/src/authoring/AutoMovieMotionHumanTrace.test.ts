@@ -39,7 +39,6 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanTrace,
 } from "../index";
 import {
@@ -61,6 +60,7 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import {
   humanTracePathTime,
 } from "../internal/trace-timing/humanTracePathTime";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * `AutoMovieMotionHumanTrace.along` holds a hand surface on its path at every
@@ -275,8 +275,8 @@ describe("trace along", () => {
       ) === undefined, "a window of that length is admitted");
 
     function refused(make: () => unknown): string | undefined {
-      const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-        AutoMovieMotionHumanRefusal,
+      const refusal: HumanMotionAbort | null = captureRefusal(
+        isHumanMotionAbort,
         make,
       );
       return refusal === null ? undefined : `${refusal.kind}:${refusal.axis}`;
@@ -502,8 +502,8 @@ describe("trace amplitude", () => {
       });
     const size = (part: IAutoMovieMotionHumanPreparedPart): number =>
       part.variations!.find((u) => u.key === "trace.amplitude")!.value;
-    const refusal = (make: () => IAutoMovieMotionHumanPreparedPart): AutoMovieMotionHumanRefusal | undefined =>
-      captureRefusal(AutoMovieMotionHumanRefusal, make) ?? undefined;
+    const refusal = (make: () => IAutoMovieMotionHumanPreparedPart): HumanMotionAbort | undefined =>
+      captureRefusal(isHumanMotionAbort, make) ?? undefined;
 
     const near: IAutoMovieVector3[] = [
       { x: 0, y: 0, z: 0.2 },
@@ -521,7 +521,7 @@ describe("trace amplitude", () => {
 
     // The bound a refusal states, from its feasible range.
     const bound = (
-      refused: AutoMovieMotionHumanRefusal | undefined,
+      refused: HumanMotionAbort | undefined,
       end: "minimum" | "maximum",
     ): number => {
       const feasible = refused?.feasible;
@@ -555,7 +555,7 @@ describe("trace amplitude", () => {
     ];
     const verdicts = (level: "novice" | "elite"): (string | undefined)[] =>
       SEEDS.map((seed: string): string | undefined => {
-        const refused: AutoMovieMotionHumanRefusal | undefined = refusal(() =>
+        const refused: HumanMotionAbort | undefined = refusal(() =>
           along(context(level, seed), border),
         );
         return refused === undefined
@@ -1123,12 +1123,12 @@ describe("trace swipe", () => {
       ), "both free spans stay on the visible side of the glass");
     function refuse(
       change: Partial<AutoMovieMotionHumanTrace.ISwipe<string>>,
-    ): AutoMovieMotionHumanRefusal | null {
-      return captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    ): HumanMotionAbort | null {
+      return captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.swipe(context, { ...request, ...change }),
       );
     }
-    const refusal: AutoMovieMotionHumanRefusal | null = refuse({
+    const refusal: HumanMotionAbort | null = refuse({
       phases: phasesAt(0.01),
     });
     assert.ok(refusal?.kind === "parameter" &&
@@ -1155,8 +1155,8 @@ describe("trace swipe", () => {
         ],
       },
     );
-    const unreachable: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
+    const unreachable: HumanMotionAbort | null = captureRefusal(
+      isHumanMotionAbort,
       () => AutoMovieMotionHumanTrace.swipe(distant, request),
     );
     assert.ok(unreachable?.kind === "reach" && unreachable.axis === "screen", "an unreachable glass refuses to publish contact");
@@ -1278,25 +1278,25 @@ describe("trace tool", () => {
     assert.deepEqual(trunkPlacements, 1, "backward reads use the prepared strain keys");
     assert.deepEqual(wristFits, path.points.length, "backward reads add no wrist key fit");
 
-    const refuse = (speed: number): AutoMovieMotionHumanRefusal | null =>
-      captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    const refuse = (speed: number): HumanMotionAbort | null =>
+      captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.tool(context, { ...request, speed }),
       );
     assert.deepEqual(refuse(0)?.axis, "speed", "a nonpositive speed is refused");
     assert.deepEqual(refuse(0.01)?.axis, "end", "a stroke longer than the action is refused");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.tool(context, {
           ...request,
           effector: { ...request.effector, site: "missing" },
         }),
       )?.axis, "effector.site", "a site the tool lacks is refused");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.tool(
           { ...context, entry: { ...context.entry, holds: {} } },
           request,
         ),
       )?.axis, "effector.prop", "a tool the performer does not hold is refused");
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.tool(context, {
           ...request,
           frame: { type: "root", entity: "tool" },
@@ -1385,7 +1385,7 @@ describe("trace tool", () => {
       assert.ok(AutoMovieEngineMath.preparePointSegmentDistance(frog, tip)(sounding) <=
           AutoMovieEngineFilmTolerance.RIGID, `finite bow hair stays on the sounding point at ${ratio}`);
     }
-    assert.deepEqual(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.deepEqual(captureRefusal(isHumanMotionAbort, () =>
         AutoMovieMotionHumanTrace.along(bowContext, { ...request, ratios: [0, 0, 1] }),
       )?.axis, "ratios", "equal consecutive beat ratios are refused");
   }

@@ -30,9 +30,9 @@ export function createConstructionSeedsMeet(
 ): AutoMovieVector3Tuple | null {
   let x: AutoMovieVector3Tuple = [...x0];
   const p0: IAutoMovieSolidSurface.IJet | null =
-    AutoMovieEngineSolidDomain.jet(part, x[0], phase);
+    AutoMovieEngineSolidDomain.jet(part, x[0], phase).value;
   const h0: IAutoMovieSolidSurface.IJet | null =
-    AutoMovieEngineSolidDomain.jet(host, x[1], x[2]);
+    AutoMovieEngineSolidDomain.jet(host, x[1], x[2]).value;
   if (p0 === null || h0 === null) {
     if (trace !== undefined)
       emitConstructionSeedTrace(trace, {
@@ -92,9 +92,9 @@ export function createConstructionSeedsMeet(
         x[2] + weight * dx[2],
       ];
       const partJet: IAutoMovieSolidSurface.IJet | null =
-        AutoMovieEngineSolidDomain.jet(part, next[0], phase);
+        AutoMovieEngineSolidDomain.jet(part, next[0], phase).value;
       const hostJet: IAutoMovieSolidSurface.IJet | null =
-        AutoMovieEngineSolidDomain.jet(host, next[1], next[2]);
+        AutoMovieEngineSolidDomain.jet(host, next[1], next[2]).value;
       if (partJet === null || hostJet === null) continue;
       const residual: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         partJet.p,

@@ -1,8 +1,8 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanStandoff } from "./prepareHumanStandoff";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanStandoff", () => {
   test("stops gap + chest short of the target on the floor and faces along the horizontal line", () => {
@@ -23,7 +23,7 @@ describe("prepareHumanStandoff", () => {
     assert.throws(
       () => stop({ x: 2, y: 0, z: 3 }, { x: 2, y: 1.8, z: 3 }),
       (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "reach" &&
         error.axis === "target" &&
         error.value === null,

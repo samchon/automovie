@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Read one-based beats in action seconds, including fractions.
@@ -21,7 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * @param lock The cue track and timing mode, when supplied.
  * @param exactByDefault Whether an unspecified lock mode keeps each cue time.
  * @returns The period, lead and beat reader.
- * @throws {AutoMovieMotionHumanRefusal} For a nonpositive tempo or interval,
+ * @throws {Error} For a nonpositive tempo or interval,
  *   a count rounding below one, or too few cues to start the lock.
  */
 export function prepareDanceBeats(
@@ -31,8 +32,8 @@ export function prepareDanceBeats(
   lock: IAutoMovieMotionHumanDance.IParams["lock"],
   exactByDefault: boolean = false,
 ): IAutoMovieMotionHumanDanceBeats {
-  AutoMovieMotionHumanRefusal.Bound.above("bpm", bpm, 0, "beats per minute");
-  AutoMovieMotionHumanRefusal.Bound.whole("count", beats);
+  HumanMotionBound.above("bpm", bpm, 0, "beats per minute");
+  HumanMotionBound.whole("count", beats);
   const locked: readonly number[] =
     lock === undefined
       ? []
@@ -49,7 +50,7 @@ export function prepareDanceBeats(
             Math.max(0, c.time - context.offset),
           );
   if (lock !== undefined && locked.length < Math.min(2, beats))
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "lock",
       value: lock,
@@ -66,14 +67,14 @@ export function prepareDanceBeats(
           count: 2,
         }).spans[0]!
       : (locked[locked.length - 1]! - locked[0]!) / (locked.length - 1);
-  AutoMovieMotionHumanRefusal.Bound.above("beat interval", period, 0, "s");
+  HumanMotionBound.above("beat interval", period, 0, "s");
   const lead: number = locked[0] ?? period;
   const exact: boolean =
     lock !== undefined &&
     (lock.mode === undefined ? exactByDefault : lock.mode === "exact");
   if (exact)
     for (let i: number = 1; i < locked.length; ++i)
-      AutoMovieMotionHumanRefusal.Bound.above(
+      HumanMotionBound.above(
         "beat interval",
         locked[i]! - locked[i - 1]!,
         0,

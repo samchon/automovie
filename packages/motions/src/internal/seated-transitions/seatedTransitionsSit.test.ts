@@ -5,8 +5,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("seatedTransitionsSit", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -47,7 +47,7 @@ describe("seatedTransitionsSit", async () => {
             },
           }),
         ),
-      (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
+      (error: unknown): boolean => isHumanMotionAbort(error),
     );
   });
 });

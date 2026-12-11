@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { INSTANTS } from "./INSTANTS";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A balance bound as one of the wipe's instants: its own event, or the law's
@@ -19,7 +19,7 @@ export function bound(
     (INSTANTS as readonly string[]).includes(value.event)
   )
     return value.event;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis,
     value: value.event,

@@ -1,12 +1,12 @@
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { BEARING as HUMAN_SUPPORT_STEP_PLANTS_BEARING } from "../human-support-step-plants/BEARING";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Require a rise within the walked step's bearing interval.
  */
 export function admitRise(rise: number, onto: string | undefined): void {
   if (Math.abs(rise) > HUMAN_SUPPORT_STEP_PLANTS_BEARING)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "to",
       value: rise,

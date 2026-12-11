@@ -6,10 +6,10 @@ import { test } from "vitest";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { drivenCarrierFixture } from "../test/motions/authoring/drivenCarrierFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 test("places open-palm support on either material wall of a round bar", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -37,7 +37,7 @@ test("places open-palm support on either material wall of a round bar", async ()
       target: site,
       normal: { x: 1, y: 0, z: 0 },
     }),
-    (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
+    (error: unknown) => isHumanMotionAbort(error) &&
       error.kind === "affordance" && error.axis === "target",
   );
 });

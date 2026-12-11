@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPhasesTransport,
-  IAutoMovieMotionHumanRefusal,
+  IAutoMovieErrorFeasible,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionPhasesCycleSpan,
   IAutoMovieRigidTransform,
@@ -27,11 +27,9 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * The phase builder lays a reach to a contact and back on one clock at the
@@ -188,7 +186,7 @@ describe("phases at", () => {
       assert.ok(nclose(chained.time("second"), 0.8) && nclose(chained.end, 1.0), `${level}: chained pins end at their seconds`);
     }
 
-    let found: IAutoMovieMotionHumanRefusal | null = null;
+    let found: HumanMotionAbort | null = null;
     try {
       AutoMovieMotionHumanPhases.sequence(motionActionContext(body, {}), {
         phases: [
@@ -197,7 +195,7 @@ describe("phases at", () => {
         ],
       });
     } catch (error: unknown) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      if (!(isHumanMotionAbort(error))) throw error;
       found = error;
     }
     assert.ok(found !== null &&
@@ -358,8 +356,8 @@ describe("phases cycle", () => {
 
     const refusal = (
       run: () => unknown,
-    ): IAutoMovieMotionHumanRefusal | null =>
-      captureRefusal(AutoMovieMotionHumanRefusal, run);
+    ): HumanMotionAbort | null =>
+      captureRefusal(isHumanMotionAbort, run);
     const reversed = refusal(() =>
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [{ name: "rise", length: span(0.5, 0.5) }],
@@ -504,11 +502,11 @@ describe("phases refusal", () => {
     const body = await humanFixtureBody("m-average");
     for (const seed of ["unit", "other"]) {
       const context = motionActionContext(body, {}, { seed });
-      function refusal(run: () => unknown): IAutoMovieMotionHumanRefusal | null {
+      function refusal(run: () => unknown): HumanMotionAbort | null {
         try {
           run();
         } catch (error: unknown) {
-          if (error instanceof AutoMovieMotionHumanRefusal) return error;
+          if (isHumanMotionAbort(error)) return error;
           throw error;
         }
         return null;
@@ -517,9 +515,9 @@ describe("phases refusal", () => {
         title: string,
         run: () => unknown,
         axis: string,
-        feasible?: IAutoMovieMotionHumanRefusal.IFeasible,
+        feasible?: IAutoMovieErrorFeasible,
       ): void {
-        const found: IAutoMovieMotionHumanRefusal | null = refusal(run);
+        const found: HumanMotionAbort | null = refusal(run);
         assert.ok(found !== null &&
             found.kind === "parameter" &&
             found.axis === axis &&
@@ -1016,11 +1014,11 @@ describe("phases shape", () => {
 
     const refusal = (
       run: () => unknown,
-    ): IAutoMovieMotionHumanRefusal | null => {
+    ): HumanMotionAbort | null => {
       try {
         run();
       } catch (error: unknown) {
-        if (error instanceof AutoMovieMotionHumanRefusal) return error;
+        if (isHumanMotionAbort(error)) return error;
         throw error;
       }
       return null;

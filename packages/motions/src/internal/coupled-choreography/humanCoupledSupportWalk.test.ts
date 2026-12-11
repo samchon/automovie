@@ -20,13 +20,14 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanRefusal,
+  HumanMotionAbort,
   AutoMovieMotionHumanSocial,
 } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A walk supported between two helpers, played as a scene plays it.
@@ -213,7 +214,7 @@ describe("coupled support walk", () => {
           }),
         ),
       (error: unknown) =>
-        error instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(error) &&
         error.kind === "parameter" &&
         error.axis === "duration",
       "a walk of 0 s refuses on its duration",

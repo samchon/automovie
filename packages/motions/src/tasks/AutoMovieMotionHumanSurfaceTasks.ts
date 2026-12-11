@@ -30,7 +30,7 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
    *
    * @param context The occurrence, with the surface patch and count bound.
    * @returns The prepared wipe.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `count` for a count
+   * @throws {Error} `parameter` on `count` for a count
    *   that is not a whole number of at least 1; `reach` on a circle beyond the
    *   lean's reach, or an approach the arm cannot make clear.
    * @mechanics local the lean that keeps the circle's far point in reach

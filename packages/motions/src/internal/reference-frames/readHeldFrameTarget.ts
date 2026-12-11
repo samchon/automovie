@@ -12,8 +12,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Bind a held prop to the hand carrying it in the displayed entry pose. */
 export function readHeldFrameTarget(
@@ -29,7 +29,7 @@ export function readHeldFrameTarget(
         ? "right"
         : undefined);
   if (side === undefined || context.entry.holds[side] !== prop)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "target.prop",
       value: prop,

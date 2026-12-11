@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanRepeat,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * The point a stroke turns or traces, refused for a foot: a pivot, a twist,
@@ -15,7 +15,7 @@ export function handed(
   stroke: IAutoMovieMotionHumanRepeat.IStroke,
 ): IAutoMovieMotionHumanEffector {
   if (effector.type === "foot")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "effector",
       value: effector.type,

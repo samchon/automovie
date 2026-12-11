@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanExpression {
    *
    * @param context The entry posture and the selected action.
    * @returns The action's window, its stroke cues and recovery cut.
-   * @throws {AutoMovieMotionHumanRefusal} If the count is not a positive
+   * @throws {Error} If the count is not a positive
    *   whole number, or an arm cannot reach its place.
    * @mechanics delegated
    */
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanExpression {
    *
    * @param context The occurrence and its entry support.
    * @returns The covered sob with `cover` as its decisive event.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when the
+   * @throws {Error} `affordance` on `hand` when the
    *   right hand holds an object or bears on a support.
    * @see https://doi.org/10.1111/j.1469-8986.1994.tb01049.x
    * @mechanics delegated
@@ -139,7 +139,7 @@ export namespace AutoMovieMotionHumanExpression {
    *
    * @param context The occurrence with its vocal kind and optional dwell.
    * @returns The visible vocal effort with `voice` as its decisive event.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `phases[1].length`
+   * @throws {Error} `parameter` on `phases[1].length`
    *   for a negative `hold`. Give zero or more seconds.
    * @see https://pubmed.ncbi.nlm.nih.gov/2921412/
    * @mechanics delegated
@@ -165,7 +165,7 @@ export namespace AutoMovieMotionHumanExpression {
    *
    * @param context The occurrence with its site, hand and optional dwell.
    * @returns The guard and self-grip with `grip` as its decisive event.
-   * @throws {AutoMovieMotionHumanRefusal} `affordance` on `hand` when it holds
+   * @throws {Error} `affordance` on `hand` when it holds
    *   an object or bears on a support. Free the hand or choose the other.
    *   `parameter` on `phases[1].length` for a negative `hold`. The grip may
    *   also refuse an unreachable site or an inadmissible approach.

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { admitExertion } from "./admitExertion";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 test("ramps a bout's drive root over a minute, holds it, and recovers over its recovery", () => {
   const [bout] = admitExertion([{ level: 0.125, start: 10, end: 100, recovery: 20 }]);
@@ -24,8 +24,8 @@ test("starts an open bout before the film and recovers over a minute by default"
 });
 
 test("refuses a level outside 0 to 1, a non-positive recovery and an end before the start", () => {
-  assert.throws(() => admitExertion([{ level: 1.5, end: 1 }]), AutoMovieMotionHumanRefusal);
-  assert.throws(() => admitExertion([{ level: 0.5, end: 1, recovery: 0 }]), AutoMovieMotionHumanRefusal);
-  assert.throws(() => admitExertion([{ level: 0.5, start: 2, end: 1 }]), AutoMovieMotionHumanRefusal);
+  assert.throws(() => admitExertion([{ level: 1.5, end: 1 }]), isHumanMotionAbort);
+  assert.throws(() => admitExertion([{ level: 0.5, end: 1, recovery: 0 }]), isHumanMotionAbort);
+  assert.throws(() => admitExertion([{ level: 0.5, start: 2, end: 1 }]), isHumanMotionAbort);
   assert.equal(admitExertion([{ level: 0.5, start: 1, end: 1 }]).length, 1);
 });

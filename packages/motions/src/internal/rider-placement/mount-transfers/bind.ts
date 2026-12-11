@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
@@ -33,6 +32,7 @@ import type { SeatBox } from "./SeatBox";
 import { prepareMountSeat } from "./prepareMountSeat";
 import { stirrup } from "./stirrup";
 import { top } from "./top";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the posed material once for either preparation entry.
@@ -169,7 +169,7 @@ export function bind(
     ),
   });
   if (admitted === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: "seat",
       value: name,

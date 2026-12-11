@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanLoad,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { lean as humanLoadLean } from "../human-load/lean";
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
 import {
   prepareHumanCarriedCouplingLoad,
 } from "./prepare-human-carried-coupling-load-bearable/prepareHumanCarriedCouplingLoad";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * The weight a coupled carry puts on its bearers: the bearing contacts' shares
@@ -49,7 +49,7 @@ export function prepareHumanCarriedCouplingLoadBearable(
     const share: number = props.load / coupling.mass;
     const feasible: number =
       (props.mass * props.height) / Math.abs(props.ahead) / share;
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "participant",
       axis: "mass",
       value: coupling.mass,

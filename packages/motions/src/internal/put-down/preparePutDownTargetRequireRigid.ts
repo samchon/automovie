@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDownTargetRigid } from "./putDownTargetRigid";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Refuse malformed frames before rigid composition can normalize them.
@@ -11,7 +11,7 @@ export function preparePutDownTargetRequireRigid(
 ): (frame: IAutoMovieRigidTransform, t: number) => void {
   return (frame: IAutoMovieRigidTransform, t: number): void => {
     if (!putDownTargetRigid(frame))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: "onto",
         value: name,

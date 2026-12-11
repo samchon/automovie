@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import type { IHangStaged } from "./IHangStaged";
 import type { IHangStanced } from "./IHangStanced";
 import { hangHoldPart } from "./hangHoldPart";
 import { holdHangContact } from "./holdHangContact";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A hang's stances in the order of their instants, each on its holds.
@@ -29,7 +29,7 @@ export function stanceHangHolds(
   for (const [i, stance] of course.entries()) {
     const at: number = props.phases.time(stance.time);
     if (at <= opened && !(i === 0 && opening !== undefined && at === 0))
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `stances[${i}].at`,
         value: stance.time,
@@ -44,7 +44,7 @@ export function stanceHangHolds(
         fix: "order the stances by their instants",
       });
     if (stance.holds.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `stances[${i}].holds`,
         value: 0,

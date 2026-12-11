@@ -1,9 +1,8 @@
-
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareHumanDrivenProp", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -48,7 +47,7 @@ describe("prepareHumanDrivenProp", () => {
     assert.throws(
       () => driven.admit(),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal &&
+        isHumanMotionAbort(err) &&
         err.kind === "channel" &&
         err.axis === "props.cart.track",
     );

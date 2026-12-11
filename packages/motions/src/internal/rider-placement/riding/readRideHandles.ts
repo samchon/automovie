@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { preparePlaceRideReinPalm } from "../equestrian/preparePlaceRideReinPalm";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
@@ -37,7 +37,7 @@ export function readRideHandles(
     const rest: IAutoMovieMotionHumanPropReader["prop"]["points"][string] | undefined =
       support.prop.points[id];
     if (rest === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "affordance",
         axis: "hands",
         value: id,

@@ -15,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
@@ -26,6 +25,7 @@ import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
 import { prepareStraightLimbSwivel } from "./prepare-fit-human-limb-key/prepareStraightLimbSwivel";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * One key's fit, its goal carried from the input's frame into the world. A fit
@@ -84,7 +84,7 @@ export function prepareFitHumanLimbKey(
     continueStraight ? prepareStraightLimbSwivel(props) : undefined;
   return (key: IHumanLimbKey, index: number): FittedHumanLimbKey => {
     if (input !== undefined && key.frame === undefined)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `keys[${index}].frame`,
         value: undefined,
@@ -116,7 +116,7 @@ export function prepareFitHumanLimbKey(
                     unit: "deg",
                   }
                 : undefined;
-          throw new AutoMovieMotionHumanRefusal({
+          throw createHumanMotionAbort({
             kind: "reach",
             axis: "goal",
             value: bound?.value,
@@ -217,8 +217,8 @@ export function prepareFitHumanLimbKey(
         };
       }
     } catch (error) {
-      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-      throw new AutoMovieMotionHumanRefusal({
+      if (!(isHumanMotionAbort(error))) throw error;
+      throw createHumanMotionAbort({
         kind: error.kind,
         axis: `keys[${index}].${error.axis}`,
         value: error.value,
@@ -247,7 +247,7 @@ export function prepareFitHumanLimbKey(
     key: IHumanLimbKey,
     goal: IAutoMovieHumanLimbGoal,
     tried: IAutoMovieSeededChainFit | undefined,
-  ): AutoMovieMotionHumanRefusal {
+  ): HumanMotionAbort {
     const chain = body.chains[limb]!.chain;
     const length: number =
       AutoMovieEngineVector3.distance(
@@ -264,7 +264,7 @@ export function prepareFitHumanLimbKey(
     const apart: number = AutoMovieEngineVector3.distance(root, goal.point);
     const axis: string = `keys[${index}].goal`;
     if (apart > length + AutoMovieEngineFilmTolerance.REFINEMENT)
-      return new AutoMovieMotionHumanRefusal({
+      return createHumanMotionAbort({
         kind: "reach",
         axis,
         value: apart,
@@ -274,7 +274,7 @@ export function prepareFitHumanLimbKey(
       });
     const overshoot: number = tried?.value?.overshoot ?? 0;
     if (overshoot > 0)
-      return new AutoMovieMotionHumanRefusal({
+      return createHumanMotionAbort({
         kind: "reach",
         axis,
         value: overshoot,
@@ -282,7 +282,7 @@ export function prepareFitHumanLimbKey(
         reason: `every elbow or knee placement of the ${limb} that lays its end on the goal passes the joints' range by ${overshoot.toFixed(1)} degrees`,
         fix: "turn or lean the body toward the goal, or give a goal the joints reach",
       });
-    return new AutoMovieMotionHumanRefusal({
+    return createHumanMotionAbort({
       kind: "reach",
       axis,
       value: goal.point,

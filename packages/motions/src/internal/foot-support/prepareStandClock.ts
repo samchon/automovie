@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
+import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fit the settle inside the hold and admit the entry against that time.
@@ -15,7 +15,7 @@ export function prepareStandClock(
   const admit: ReturnType<typeof prepareRequireStandFloor> =
     prepareRequireStandFloor(context, stand);
   return (duration: number): number => {
-    AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
+    HumanMotionBound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
     admit(settle);
     return settle;

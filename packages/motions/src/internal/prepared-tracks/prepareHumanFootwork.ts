@@ -28,7 +28,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -65,6 +64,7 @@ import { placeHumanKeys } from "./placeHumanKeys";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
+import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Prepare authored footfalls and the pelvis that carries their leg tracks.
@@ -88,7 +88,7 @@ export function prepareHumanFootwork<Instant extends string>(
   if (start < 0 || end <= start || total < end)
     throw parameter("end", end, "the footwork window must open before it ends within the action", "put the footwork's start and end in order within the phases");
   if (!entry.feet.left.planted || !entry.feet.right.planted)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -313,7 +313,7 @@ export function prepareHumanFootwork<Instant extends string>(
         (worst: ISwingBoundary, key: ISwingBoundary): ISwingBoundary =>
           key.dorsiflexion(at) > worst.dorsiflexion(at) ? key : worst,
       );
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "reach",
         axis: `steps[${failed.step}].target`,
         value: least,
@@ -341,7 +341,7 @@ export function prepareHumanFootwork<Instant extends string>(
     const move: IMove | undefined = feet[side].moves.find(
       (move: IMove): boolean => move.start <= time && time <= move.end,
     );
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis: move === undefined ? "steps" : `steps[${move.index}].target`,
       value: distance,
@@ -509,7 +509,7 @@ function placeSwingKeys(
     });
   } catch (error) {
     if (
-      !(error instanceof AutoMovieMotionHumanRefusal) ||
+      !(isHumanMotionAbort(error)) ||
       error.kind !== "parameter" ||
       error.axis !== "to" ||
       typeof error.value !== "number" ||
@@ -526,7 +526,7 @@ function placeSwingKeys(
       );
     const positionError: number = positionOnly(latestTimes)(time);
     const component: string = positionError >= missed ? "position" : "rotation";
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       ...error,
       axis: `steps[${move.index}].target`,
       reason: `${error.reason} (${move.side} ankle ${component} at ${time.toFixed(6)} action s, ${missed.toFixed(6)} of its bound)`,
@@ -906,8 +906,8 @@ function inFrame(
   return { ankle: read.position, rotation: read.rotation };
 }
 
-function parameter(axis: string, value: number, reason: string, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
+function parameter(axis: string, value: number, reason: string, fix: string): HumanMotionAbort {
+  return createHumanMotionAbort({
     kind: "parameter",
     axis,
     value,

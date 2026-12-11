@@ -4,13 +4,14 @@ import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
-import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "../../index";
+import { AutoMovieMotionHumanPosture, HumanMotionAbort } from "../../index";
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { vehicleRiderFixture } from "../test/motions/fixtures/vehicleRiderFixture";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { vehicleCabinDrive as humanVehicleCabinDrive } from "./vehicleCabinDrive";
 import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Verify a driver or pilot keeps one control while working a separate lever.
@@ -181,12 +182,12 @@ describe("carrier vehicle cabin plan", () => {
       assert.ok(nclose(read(2.25).root.z - fixture.posture.root.z, 0.18, 1e-8));
     }
 
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       humanVehicleCabinDrive(motionActionContext(body, {
         ...driving, selector: { ...lever, angle: 21 },
       }, options)),
     )?.axis, "mechanism");
-    assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    assert.equal(captureRefusal(isHumanMotionAbort, () =>
       humanVehicleCabinPilot(motionActionContext(body, piloting, {
         ...options, base: { kind: "standing" },
       })),

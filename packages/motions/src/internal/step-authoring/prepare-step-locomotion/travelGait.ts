@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { runGait } from "../../gait-admission/runGait";
 import { HUMAN_GAIT_SNEAK } from "../../locomotion/HUMAN_GAIT_SNEAK";
 import { WALK_FACING_BACKWARD } from "../../locomotion/WALK_FACING_BACKWARD";
 import { prepareHumanGaitSneaking } from "../../locomotion/prepareHumanGaitSneaking";
 import { walkWalking } from "../../locomotion/walkWalking";
+import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
 
 /** Select the existing walking or running gait at the body's requested pace. */
 export function travelGait(
@@ -50,7 +50,7 @@ export function travelGait(
   const maximum: number = run
     ? Math.sqrt(gL * runGait("sprint").froude) * share
     : walkLimit;
-  AutoMovieMotionHumanRefusal.Bound.within(
+  HumanMotionBound.within(
     "speed",
     pace,
     0,

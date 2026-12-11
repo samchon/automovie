@@ -16,7 +16,6 @@ import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
@@ -26,6 +25,7 @@ import { stagedHangHoldName } from "../suspension-exercise/stagedHangHoldName";
 import { prepareMonkeyTraverseEntry } from "./prepareMonkeyTraverseEntry";
 import { on as ropeHoldsOn } from "./rope-holds/on";
 import { read as ropeLineRead } from "./rope-line/read";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareMonkeyTraverseEntry", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -214,7 +214,7 @@ describe("prepareMonkeyTraverseEntry", () => {
           line,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "along",
+        isHumanMotionAbort(err) && err.axis === "along",
     );
 
     assert.throws(
@@ -232,7 +232,7 @@ describe("prepareMonkeyTraverseEntry", () => {
           line,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "cut",
+        isHumanMotionAbort(err) && err.axis === "cut",
     );
   });
 });

@@ -9,13 +9,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IEntityReader } from "./IEntityReader";
 import type { IEntityStage } from "./IEntityStage";
 import { ORIGIN } from "./ORIGIN";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
+import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Place a prop on the wearer's displayed bone through its authored offset.
@@ -28,8 +28,8 @@ export function prepareWornFrameTarget(
 ): IEntityStage {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(target.prop);
   const wear: IAutoMovieMotionHumanProp.IWorn | undefined = reader.prop.worn;
-  const refuse = (film: number): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
+  const refuse = (film: number): HumanMotionAbort =>
+    createHumanMotionAbort({
       kind: "participant",
       axis: "target.prop",
       value: target.prop,
@@ -75,7 +75,7 @@ export function prepareWornFrameTarget(
       const point: IAutoMovieRigidTransform | undefined =
         prepareSite?.()?.(film);
       if (point === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: "target.site",
           value: site,

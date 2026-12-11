@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Reuse a named phase event only when it records this exact transfer. */
 export function transferEvent(
@@ -13,7 +13,7 @@ export function transferEvent(
   );
   if (event === undefined) return [{ name, time }];
   if (Math.abs(event.time - time) > 1e-9)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "time",
       value: time,

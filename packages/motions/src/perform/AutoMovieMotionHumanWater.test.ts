@@ -24,13 +24,13 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanWater,
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Pin the buoyant trim and travel of an immersed body at yaw 90.
@@ -408,7 +408,7 @@ describe("perform human water", () => {
     } catch (error) {
       refusal = error;
     }
-    assert.ok(refusal instanceof AutoMovieMotionHumanRefusal &&
+    assert.ok(isHumanMotionAbort(refusal) &&
         refusal.kind === "parameter" &&
         refusal.axis === "duration", "a stroke needs a positive duration");
   });

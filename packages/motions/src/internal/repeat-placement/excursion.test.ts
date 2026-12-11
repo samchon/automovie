@@ -7,8 +7,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { excursion } from "./excursion";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("excursion", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -77,7 +77,7 @@ describe("excursion", () => {
           palm,
         ),
       (err: unknown) =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "stroke",
+        isHumanMotionAbort(err) && err.axis === "stroke",
     );
   });
 });

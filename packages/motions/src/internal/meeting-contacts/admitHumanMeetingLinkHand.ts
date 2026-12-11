@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Check the held and receiving surfaces are representable in a contact window. */
 export function admitHumanMeetingLinkHand(
@@ -21,7 +21,7 @@ export function admitHumanMeetingLinkHand(
   const { effector, on, kind }: IAutoMovieMotionHumanMeeting.ILinkHold = hold;
   const axis: string = `holds[${index}]`;
   if (effector.type !== "hand")
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.effector`,
       value: effector,
@@ -32,7 +32,7 @@ export function admitHumanMeetingLinkHand(
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
   const bone: IHumanMeetingLinkHand["bone"] = `${side}Hand`;
   if (context.body.chains[`${side}Arm`] === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "reach",
       axis,
       value: side,
@@ -41,7 +41,7 @@ export function admitHumanMeetingLinkHand(
     });
   const held: string | undefined = context.entry.holds[side];
   if (held !== undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: `${axis}.effector`,
       value: held,
@@ -59,7 +59,7 @@ export function admitHumanMeetingLinkHand(
         ? context.body.surfaces.sockets[`grip${suffix}`]
         : undefined;
   if (local?.bone !== bone)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.effector.surface`,
       value: surface,
@@ -67,7 +67,7 @@ export function admitHumanMeetingLinkHand(
       fix: "choose the palm, back of the hand, wrist, or a grip socket for a grip",
     });
   if (on.entity !== undefined && on.entity !== partner)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: `${axis}.on.entity`,
       value: on.entity,
@@ -82,7 +82,7 @@ export function admitHumanMeetingLinkHand(
     !Object.hasOwn(regions, site) ||
     other.body.rest[AutoMovieEngineBoneIndex[regions[site].bone]] === undefined
   )
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "affordance",
       axis: `${axis}.on.site`,
       value: on.site,

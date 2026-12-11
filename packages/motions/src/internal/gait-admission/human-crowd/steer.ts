@@ -13,15 +13,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ATTRIBUTE_EFFECT_READERS } from "../../ensemble/HUMAN_ATTRIBUTE_EFFECT_READERS";
-import { HumanMotionRefusals } from "../../human-refusal-diagnostics/HumanMotionRefusals";
 import { sampleCrowdTrajectories } from "../sampleCrowdTrajectories";
 import type { ICrowdPlacement } from "./ICrowdPlacement";
 import { STEP as HUMAN_CROWD_STEP } from "./STEP";
 import { groupMembers } from "./groupMembers";
 import { prepareCrowdPlacement } from "./prepareCrowdPlacement";
 import { prepareDesired as humanCrowdPrepareDesired } from "./prepareDesired";
+import { createHumanMotionAbort, createHumanMotionAborts } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /*
  * A crowd that keeps no formation, steered: each member (or each walking group,
@@ -112,13 +111,13 @@ export function steer(
     ...(request.panic === undefined ? {} : { panic: request.panic }),
   });
   if (pass.contacts.length !== 0)
-    throw new HumanMotionRefusals(pass.contacts.map((contact) => {
+    throw createHumanMotionAborts(pass.contacts.map((contact) => {
       const performer: string = leaders[contact.agent]!.subject;
       const other: string = contact.other.kind === "agent"
         ? leaders[contact.other.index]!.subject
         : request.obstacles![contact.other.index]!.subject;
       return {
-        refusal: new AutoMovieMotionHumanRefusal({
+        refusal: createHumanMotionAbort({
           kind: "participant",
           performer,
           axis: "crowd",

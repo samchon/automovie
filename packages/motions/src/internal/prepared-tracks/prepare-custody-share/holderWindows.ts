@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanCustody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IShareHolder } from "./IShareHolder";
 import type { IShareKey } from "./IShareKey";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /** Resolve shared windows and require continuous coverage of the path. */
 export function holderWindows<Instant extends string>(
@@ -28,7 +28,7 @@ export function holderWindows<Instant extends string>(
     ): IShareHolder => {
       const axis: string = `holders[${index}]`;
       if (shared && holder.subject === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${axis}.subject`,
           value: holder.subject,
@@ -41,7 +41,7 @@ export function holderWindows<Instant extends string>(
       const end: number =
         holder.end === undefined ? actionEnd : props.phases.time(holder.end);
       if (start < 0 || end > actionEnd || start >= end)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "parameter",
           axis: `${axis}.end`,
           value: end,
@@ -52,7 +52,7 @@ export function holderWindows<Instant extends string>(
         (site: IAutoMovieAffordance): boolean => site.id === holder.site,
       );
       if (site === undefined)
-        throw new AutoMovieMotionHumanRefusal({
+        throw createHumanMotionAbort({
           kind: "affordance",
           axis: `${axis}.site`,
           value: holder.site,
@@ -87,7 +87,7 @@ export function holderWindows<Instant extends string>(
     const hands: Map<AutoMovieHumanSide, number> =
       closed.get(holder.subject) ?? new Map();
     if ((hands.get(holder.side) ?? -Infinity) >= holder.start)
-      throw new AutoMovieMotionHumanRefusal({
+      throw createHumanMotionAbort({
         kind: "parameter",
         axis: `holders[${holder.index}].start`,
         value: holder.start,
@@ -102,7 +102,7 @@ export function holderWindows<Instant extends string>(
     }
   }
   if (!holding || covered < last)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter",
       axis: "holders",
       value: covered,

@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** An along site requires a prop contact, before the share is read. */
 export function readHumanTouchPropTarget(
   target: IAutoMovieMotionTarget,
 ): Extract<IAutoMovieMotionTarget, { kind: "prop" }> {
   if (target.kind === "prop") return target;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "affordance",
     axis: "site",
     value: target.kind,

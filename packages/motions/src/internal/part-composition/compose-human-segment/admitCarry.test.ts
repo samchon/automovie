@@ -10,8 +10,8 @@ import { beforeAll, test } from "vitest";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { admitCarry } from "./admitCarry";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 let bones: IAutoMovieResolvedBones;
 /** The right hand's place in the right forearm's frame, metres. */
@@ -48,7 +48,7 @@ test("refuses a hand farther off on carry, reporting the miss in millimetres", (
         bones,
       ),
     (error: unknown): boolean => {
-      assert.ok(error instanceof AutoMovieMotionHumanRefusal);
+      assert.ok(isHumanMotionAbort(error));
       assert.equal(error.kind, "reach");
       assert.equal(error.axis, "carry");
       const miss: unknown = error.value;
@@ -60,6 +60,6 @@ test("refuses a hand farther off on carry, reporting the miss in millimetres", (
   // The other hand is far from this hand's carried place.
   assert.throws(
     () => admitCarry("left", { frame: "rightLowerArm", position: held }, bones),
-    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === "carry",
+    (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "carry",
   );
 });

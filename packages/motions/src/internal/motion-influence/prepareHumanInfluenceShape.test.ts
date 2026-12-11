@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanInfluenceShape } from "./prepareHumanInfluenceShape";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Instants `a` at 0 s, `b` at 1 s, `c` at 2 s and `d` at 3 s. */
 const AT = (instant: "a" | "b" | "c" | "d"): number => ({ a: 0, b: 1, c: 2, d: 3 })[instant];
 
 function refuses(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
-    error instanceof AutoMovieMotionHumanRefusal && error.kind === "parameter" && error.axis === axis;
+    isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis;
 }
 
 test("holds the first value before the first key and the last after the last", () => {

@@ -21,11 +21,11 @@ import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { fitAuthoredHumanPose } from "./fitAuthoredHumanPose";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 type Side = "left" | "right";
 
@@ -139,7 +139,7 @@ describe("fitAuthoredHumanPose", async () => {
     for (const seed of ["a", "b"]) {
       const seeded = motionActionContext(body, {}, { seed });
       const refused = (props: Parameters<typeof fitAuthoredHumanPose>[1]) =>
-        captureRefusal(AutoMovieMotionHumanRefusal, () => fitAuthoredHumanPose(seeded, props));
+        captureRefusal(isHumanMotionAbort, () => fitAuthoredHumanPose(seeded, props));
       const none = refused({ holds: [] });
       assert.deepEqual([none?.kind, none?.axis], ["parameter", "holds"]);
       const apart = refused({

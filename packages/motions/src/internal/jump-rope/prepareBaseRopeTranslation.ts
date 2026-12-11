@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * Prepare a rigid anchor's horizontal constant-velocity motion: its frame at a
@@ -26,7 +26,7 @@ export function prepareBaseRopeTranslation(
 ): IAutoMovieMotionHumanProp.IMotion {
   const { frame, velocity } = props;
   if (velocity.y !== 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "velocity", value: velocity,
       reason: "a translating rope moves in the floor plane",
       fix: "give metres per second along X and Z, with zero Y",
@@ -39,7 +39,7 @@ export function prepareBaseRopeTranslation(
     rotation.w,
   );
   if (norm === 0)
-    throw new AutoMovieMotionHumanRefusal({
+    throw createHumanMotionAbort({
       kind: "parameter", axis: "frame", value: frame,
       reason: "the anchor requires a nonzero rotation quaternion",
       fix: "give the prop's world frame at film time zero",

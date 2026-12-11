@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanCustody } from "@automovie/interface";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** A target aim has a positive flight time. */
 export function admitTargetFlight(
   aim: IAutoMovieMotionHumanCustody.IAim<string> | IAutoMovieMotionHumanCustody.IStrikeAim,
 ): void {
   if (aim.type !== "target" || aim.duration > 0) return;
-  throw new AutoMovieMotionHumanRefusal({
+  throw createHumanMotionAbort({
     kind: "parameter",
     axis: "aim.seconds",
     value: aim.duration,
