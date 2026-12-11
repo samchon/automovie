@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { measureConvexSeparation } from "./measureConvexSeparation";
 
 /** Bound convex separation without an optional work refusal. */
@@ -14,5 +15,8 @@ export function boundConvexSeparation(
     : () => {
       spend();
     };
-  return measureConvexSeparation(a, b, sufficient, charge)!;
+  const measured = measureConvexSeparation(a, b, sufficient, charge)!;
+  if (typeof measured !== "number")
+    throw new Error(readGeometryFailureReason(measured));
+  return measured;
 }

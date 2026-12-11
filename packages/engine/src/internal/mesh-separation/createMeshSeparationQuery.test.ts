@@ -140,6 +140,21 @@ describe("createMeshSeparationQuery", () => {
     assert.ok(createMeshSeparationQuery(beyond).success);
     refuses(createMeshSeparationQuery(beyond, "float32"), /represented resident vertices/);
   });
+
+  test("locates unrepresentable resident face differences separately from the work budget", () => {
+    const mesh: IAutoMovieMesh = {
+      ...triangle(),
+      positions: [-1e308, 0, 0, 1e308, 0, 0, 0, 1, 0],
+    };
+    const query = successful(createMeshSeparationQuery(mesh));
+    const budget = { remaining: 100 };
+    const result = query([p(0, 0.5, 0)], { clearance: 0.1, budget });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]!.path, "$input.positions");
+    assert.match(result.errors[0]!.reason, /face differences overflow/);
+    assert.ok(budget.remaining > 0);
+  });
 });
 
 function successful<Value>(result: IAutoMovieResult<Value, IAutoMovieGeometryError, null>): Value {

@@ -197,9 +197,11 @@ export function buildMeshSeparationQuery(
     }
     const projected: ISeparationProjection[] = [];
     const origin: IAutoMovieVector3 = vertices[0]!;
-    function visit(node: IPreparedSeparationNode): boolean {
-      if (refute && lowerBound < sufficient) return true;
-      if (!spend()) return false;
+    function visit(
+      node: IPreparedSeparationNode,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {
+      if (refute && lowerBound < sufficient) return null;
+      if (!spend()) return exhausted();
       for (let axis: number = 0; axis < UNIT_AXES.length; ++axis) {
         const direction: IAutoMovieVector3 = UNIT_AXES[axis]!;
         const query: ISeparationProjection = projected[axis] ??=
@@ -223,32 +225,33 @@ export function buildMeshSeparationQuery(
         );
         // lowerBound starts at the target and only decreases. A box that
         // already proves the captured target cannot lower that global minimum.
-        if (gap > 0 && gap >= clearance) return true;
+        if (gap > 0 && gap >= clearance) return null;
       }
-      if (node.type === "leaf") {
-        for (const t of node.triangles) {
-          if (allowed.has(t.id)) continue;
-          if (!spend()) return false;
-          const bound: number | null = measureConvexSeparation(
-            vertices,
-            t.vertices,
-            sufficient,
-            spend,
-          );
-          if (bound === null) return false;
-          if (
-            bound < lowerBound ||
-            (bound === lowerBound && triangle !== -1 && t.id < triangle)
-          ) {
-            lowerBound = bound;
-            triangle = t.id;
-            if (refute && lowerBound < sufficient) return true;
-          }
+      if (node.type !== "leaf") return visit(node.left) ?? visit(node.right);
+      for (const t of node.triangles) {
+        if (allowed.has(t.id)) continue;
+        if (!spend()) return exhausted();
+        const bound = measureConvexSeparation(
+          vertices,
+          t.vertices,
+          sufficient,
+          spend,
+        );
+        if (bound === null) return exhausted();
+        if (typeof bound !== "number") return bound;
+        if (
+          bound < lowerBound ||
+          (bound === lowerBound && triangle !== -1 && t.id < triangle)
+        ) {
+          lowerBound = bound;
+          triangle = t.id;
+          if (refute && lowerBound < sufficient) return null;
         }
-      } else return visit(node.left) && visit(node.right);
-      return true;
+      }
+      return null;
     }
-    if (!visit(root)) return exhausted();
+    const failure = visit(root);
+    if (failure !== null) return failure;
     return {
       success: true,
       value: {

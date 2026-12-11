@@ -1,9 +1,12 @@
 import type {
   IAutoMovieClosestSegmentPoints,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
 import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
 import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
@@ -25,7 +28,7 @@ export function measureConvexSeparation(
   b: readonly IAutoMovieVector3[],
   sufficient: number = Infinity,
   spend?: () => boolean | void,
-): number | null {
+): number | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null {
   if (a.length < 1 || b.length < 1 || sufficient < 0)
     throw new Error(
       "Convex separation requires nonempty vertex runs and a nonnegative target.",
@@ -57,7 +60,12 @@ export function measureConvexSeparation(
           );
           // Face differences of finite vertices can overflow binary64.
           if (overflowsBinary64(scale))
-            throw new Error("Convex separation face differences overflow.");
+            return refuseGeometry("mesh", "Convex separation face differences overflow.", {
+              path: vertices === b ? "$input.positions" : "$input.vertices",
+              value: [vertices[i], vertices[j], vertices[k]],
+              expected: "The differences of the face corners fit in binary64.",
+              fix: "Use a smaller coordinate scale for the separation query.",
+            });
           if (scale > 0) {
             const offered = offer(cross(divideVector(u, scale), divideVector(v, scale)));
             if (offered === null) return null;
