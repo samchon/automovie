@@ -11,6 +11,7 @@ import { nodeSubjectBox } from "../shot-framing/nodeSubjectBox";
 import type { IMeasureObstaclesProps } from "./IMeasureObstaclesProps";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
+import { isFiniteClearanceBox } from "./isFiniteClearanceBox";
 import { safeThrownDescription } from "./safeThrownDescription";
 
 interface IReferencedModel {
@@ -95,13 +96,17 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
         if (entry.radius === null) return;
         radius = entry.radius;
       }
-      measured.push({
-        node,
-        bounds: moving
-          ? null
-          : nodeSubjectBox(node.transform, extent),
-        radius,
-      });
+      const bounds: IAutoMovieSubjectBox | null = moving ? null : nodeSubjectBox(node.transform, extent);
+      if (bounds !== null && !isFiniteClearanceBox(bounds)) {
+        props.out.push(
+          "range",
+          `$staged.scene.nodes[${index}].transform`,
+          `camera clearance world bounds for obstacle "${node.id}" overflow`,
+          bounds,
+        );
+        return;
+      }
+      measured.push({ node, nodeIndex: index, bounds, radius });
     },
   );
   return measured;

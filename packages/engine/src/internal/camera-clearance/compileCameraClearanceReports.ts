@@ -8,9 +8,10 @@ import {
   type IAutoMovieCameraClearanceEvaluation,
   type IAutoMovieCameraClearanceRuntime,
   type IAutoMovieCompileCameraClearanceReports,
+  type IAutoMovieConstraintError,
   type IAutoMovieResolvedCamera,
+  type IAutoMovieResult,
   type IAutoMovieSampledChannel,
-  type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
@@ -80,7 +81,7 @@ export function compileCameraClearanceReports(
     return undefined;
   }
   // An unbounded sample rate would never finish sampling, so it stays refused.
-  if (runtime.sampleRate <= 0 || runtime.sampleRate === Infinity) {
+  if (!(runtime.sampleRate > 0 && Number.isFinite(runtime.sampleRate))) {
     props.out.push(
       "range",
       "$input.cameraClearance.sampleRate",
@@ -118,13 +119,7 @@ export function compileCameraClearanceReports(
 
   let prepared: NonNullable<ReturnType<typeof cameraClearanceSampleTimes>["value"]>;
   let objects: ISampleClipSequence;
-  let movers: (
-    | ((
-        sampled: readonly (IAutoMovieSampledChannel | undefined)[],
-        t: number,
-      ) => IAutoMovieSubjectBox)
-    | undefined
-  )[];
+  let movers: (ReturnType<typeof prepareMovingBounds> | undefined)[];
   try {
     const preparedClock = cameraClearanceSampleTimes({
       duration: props.duration,
@@ -155,15 +150,20 @@ export function compileCameraClearanceReports(
     return undefined;
   }
 
-  function sampleObstacles(time: number): IObstacleState[] {
+  function sampleObstacles(time: number): IAutoMovieResult<IObstacleState[], IAutoMovieConstraintError, null> {
     const sampled: (IAutoMovieSampledChannel | undefined)[] =
       objects.sample(time);
-    return measured.map(
-      (obstacle: IMeasuredObstacle, place: number): IObstacleState => ({
-        node: obstacle.node.id,
-        bounds: obstacle.bounds ?? movers[place]!(sampled, time),
-      }),
-    );
+    const obstacles: IObstacleState[] = [];
+    for (const [place, obstacle] of measured.entries()) {
+      if (obstacle.bounds !== null) {
+        obstacles.push({ node: obstacle.node.id, bounds: obstacle.bounds });
+        continue;
+      }
+      const derived: ReturnType<ReturnType<typeof prepareMovingBounds>> = movers[place]!(sampled, time);
+      if (!derived.success) return derived;
+      obstacles.push({ node: obstacle.node.id, bounds: derived.value });
+    }
+    return { success: true, value: obstacles };
   }
 
   // Assign one obstacle place to the same instant in every take before
@@ -205,7 +205,7 @@ export function compileCameraClearanceReports(
     sample.place = place;
     previous = sample;
   }
-  const obstacleSamples: (IObstacleState[] | undefined)[] = [];
+  const obstacleSamples: (ReturnType<typeof sampleObstacles> | undefined)[] = [];
 
   const reports: IAutoMovieCameraClearanceReport[] = [];
   for (const scheduledTake of scheduled) {
@@ -222,10 +222,14 @@ export function compileCameraClearanceReports(
       for (const sample of scheduledTake.clock) {
         const { time, place } = sample;
         const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(time);
-        let obstacles: IObstacleState[] | undefined = obstacleSamples[place];
+        let obstacles: ReturnType<typeof sampleObstacles> | undefined = obstacleSamples[place];
         if (obstacles === undefined) {
           obstacles = sampleObstacles(time);
           obstacleSamples[place] = obstacles;
+        }
+        if (!obstacles.success) {
+          props.out.items.push(...obstacles.errors);
+          break;
         }
         samples.push({
           time,
@@ -234,9 +238,10 @@ export function compileCameraClearanceReports(
             rotation: resolved.rotation,
             scale: take.camera.transform.scale,
           },
-          obstacles,
+          obstacles: obstacles.value,
         });
       }
+      if (samples.length !== scheduledTake.clock.length) continue;
       const evaluated = evaluateCameraClearanceOutcome({
         camera: take.camera.id,
         envelope: take.camera.clearance!,

@@ -15,18 +15,11 @@ import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { admitObstacles } from "./admitObstacles";
 import { clearanceFinding } from "./clearanceFinding";
 import { inflateBox } from "./inflateBox";
+import { isFiniteClearanceBox, isFiniteClearancePoint } from "./isFiniteClearanceBox";
 import { rotationArcMargin } from "./rotationArcMargin";
 import { segmentIntersectsBox } from "./segmentIntersectsBox";
 import { sphereCenter } from "./sphereCenter";
 import { unionBoxes } from "./unionBoxes";
-
-export function evaluateCameraClearance(
-  input: IAutoMovieCameraClearanceEvaluation,
-): IAutoMovieCameraClearanceReport {
-  const report = evaluateCameraClearanceOutcome(input);
-  if (!report.success) throw new Error(report.errors[0]!.reason);
-  return report.value;
-}
 
 /** Measure an admitted sample sequence, or report its original unresolved input. */
 export function evaluateCameraClearanceOutcome(
@@ -34,10 +27,10 @@ export function evaluateCameraClearanceOutcome(
   preparedClock?: readonly number[],
 ): IAutoMovieResult<IAutoMovieCameraClearanceReport, IAutoMovieConstraintError, null> {
   // An unbounded rate or duration would never finish sampling, so it stays refused.
-  if (input.sampleRate <= 0 || input.sampleRate === Infinity)
+  if (!(input.sampleRate > 0 && Number.isFinite(input.sampleRate)))
     return failure(clearanceFinding("range", "$input.sampleRate", input.sampleRate,
       "$input.sampleRate must be greater than zero and bounded", "Use a positive bounded rate"));
-  if (input.duration < 0 || input.duration === Infinity)
+  if (!(input.duration >= 0 && Number.isFinite(input.duration)))
     return failure(clearanceFinding("range", "$input.duration", input.duration,
       "$input.duration must be non-negative and bounded", "Use a non-negative bounded duration"));
 
@@ -64,7 +57,7 @@ export function evaluateCameraClearanceOutcome(
   );
   const suppliedTimeSet: Set<number> = new Set(suppliedTimes);
   const invalidTime = suppliedTimes.findIndex(
-    (time, index) => time < 0 || time > input.duration ||
+    (time: number, index: number): boolean => !Number.isFinite(time) || time < 0 || time > input.duration ||
       (index > 0 && time <= suppliedTimes[index - 1]!),
   );
   const missingTime = invalidTime < 0
@@ -93,9 +86,9 @@ export function evaluateCameraClearanceOutcome(
       nodes.length !== current.size ||
       nodes.some((node: string): boolean => !current.has(node))
     )
-      throw new Error(
+      return failure(clearanceFinding("coverage", `$input.samples[${index}].obstacles`, [...current.keys()],
         `$input.samples[${index}].obstacles must preserve the current resolved identity set`,
-      );
+        "Supply the same obstacle ids at every instant"));
   }
   const parts: Array<
     readonly [
@@ -140,12 +133,27 @@ export function evaluateCameraClearanceOutcome(
       const radius: number =
         sphere.radius * scale +
         rotationArcMargin(first.camera, second.camera, sphere.center);
+      if (!Number.isFinite(radius) || !isFiniteClearancePoint(start) || !isFiniteClearancePoint(end)) {
+        const path: string = `$input.envelope.${part === "body" ? "body" : "parentRig"}`;
+        return failure({ ...clearanceFinding("range", path, { start, end, radius },
+          `camera "${input.camera}" ${part} clearance sweep overflows`,
+          "Reduce the camera's sampled transform or clearance envelope."),
+          location: { subject: input.camera, filmTime: second.time } });
+      }
       for (const node of nodes) {
         const obstacle: IAutoMovieEvaluateCameraClearanceBox = unionBoxes(
           obstacleMaps[previous]!.get(node)!,
           obstacleMaps[index]!.get(node)!,
         );
-        if (segmentIntersectsBox(start, end, inflateBox(obstacle, radius)))
+        const inflated: IAutoMovieEvaluateCameraClearanceBox = inflateBox(obstacle, radius);
+        if (!isFiniteClearanceBox(inflated)) {
+          const obstacleIndex: number = second.obstacles.findIndex((item) => item.node === node);
+          return failure({ ...clearanceFinding("range", `$input.samples[${index}].obstacles[${obstacleIndex}].bounds`, { obstacle, radius },
+            `camera clearance inflated bounds for obstacle "${node}" overflow`,
+            "Reduce the obstacle's bounds or the camera's swept radius."),
+            location: { subject: node, filmTime: second.time } });
+        }
+        if (segmentIntersectsBox(start, end, inflated))
           findings.push({
             part,
             obstacle: node,
