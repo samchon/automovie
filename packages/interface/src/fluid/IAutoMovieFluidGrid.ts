@@ -4,8 +4,9 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * The fixed lattice a fluid domain is solved on.
  *
  * Cell (column, row) spans origin.x + column * cellX through origin.x + (column
- * + 1) * cellX on X, with the analogous Z interval; its surface vertex sits at
- * the centre. validateFluidDomain rejects more than 65,536 cells.
+ * + 1) * cellX on X, with the analogous Z interval. The solver samples bed
+ * and depth at the centre and the drawable surface spans the corners.
+ * validateFluidDomain rejects more than 65,536 cells.
  */
 export interface IAutoMovieFluidGrid {
   /** Cell count along `+x`; a safe integer of at least 1. */

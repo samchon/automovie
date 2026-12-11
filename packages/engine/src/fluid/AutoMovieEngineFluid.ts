@@ -93,32 +93,19 @@ export namespace AutoMovieEngineFluid {
    * attributes into Float32 buffers. That projection does not preserve every
    * binary64 bit or establish rendered pixel equality.
    *
-   * One vertex per cell lies at its centre and world height origin.y + bed +
-   * depth in row-major cell order. A quad is triangulated only when all four
-   * corner cells have depth > solver.dryDepth and none is solid. Thus drained
-   * or singleton-axis lattices have no triangles; nondegenerate X/Z spacing
-   * gives counter-clockwise winding seen from above and a positive Y
-   * cross-product component.
-   *
-   * Normals use `normalize(-dEta/dX, 1, -dEta/dZ)` from central differences,
-   * one-sided differences at edges, and zero slope on a singleton axis. They do
-   * not infer submerged/solid boundary slopes separately. Equal computed
-   * elevations give flat normals when derived arithmetic is representable; a
-   * singleton on one axis leaves the other axis's slope intact.
-   *
-   * IAutoMovieFluidSurface.flow is the per-cell average of its two x faces and
-   * of its two z faces. The viewer uploads flow for supplied shaders; its
-   * default material does not use it to animate ripples. UVs span [0, 1]
-   * independently on each axis, or zero on a singleton. bounds measures only
-   * triangle-referenced vertices and is null when no quad is drawn, even though
-   * all cell vertices remain in the mesh.
+   * Each wet nonsolid cell contributes two upward-wound triangles that cover
+   * its full rectangular footprint. At a corner, elevation is the average of
+   * bed + depth among incident wet nonsolid cells, added to the origin's Y.
+   * Flow averages those same cells' face-centred velocities. Normals are the
+   * normalized area-weighted sums of the drawn triangle normals. The complete
+   * corner lattice stays in row-major order with UVs in [0, 1] on both axes.
+   * Bounds cover drawn vertices and are null when every cell is dry or solid.
+   * The viewer uploads the flow for supplied shaders.
    *
    * Throws for a mismatched state domain id. Matching ids do not validate
    * provenance, array lengths or finite fields; caller admission and a
-   * compatible solved state are required. Extreme finite sums, slopes, squared
-   * normal lengths and face averages have no finite-result gate.
+   * compatible solved state are required.
    */
-
   export function fluidSurfaceGeometry(
     props: IAutoMovieFluidSurfaceGeometry.IProps,
   ): IAutoMovieFluidSurface {

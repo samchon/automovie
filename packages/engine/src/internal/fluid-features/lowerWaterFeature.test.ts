@@ -114,7 +114,7 @@ test("shares one step's state and surface without exposing mutable replay data",
   assert.equal(second.state, first.state);
   assert.equal(second.surface, first.surface);
   assert.deepEqual(second.state.depth, [0.9, 0.1]);
-  assert.equal(second.surface.mesh.positions[0], 0.5);
+  assert.equal(second.surface.mesh.positions[0], 0);
   assert.notEqual(read(0.2).state, first.state);
 });
 
