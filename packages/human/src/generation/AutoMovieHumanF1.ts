@@ -17,6 +17,7 @@ import type {
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanF1Placement,
+  IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftSectionFrame,
@@ -68,6 +69,7 @@ import { AutoMovieHumanF1FingerRing } from "./f1/AutoMovieHumanF1FingerRing";
 import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
 import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
 import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
+import { AutoMovieHumanF1MouthConstruction } from "./f1/AutoMovieHumanF1MouthConstruction";
 import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
 import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
 import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
@@ -1851,14 +1853,78 @@ export namespace AutoMovieHumanF1 {
         clamp: true,
       };
     }
-    root = AutoMovieHumanF1EyeConstruction.cut(placed, root, trunk, sources);
+    const mouth: {
+      node: IAutoMovieConstructionNode;
+      mouth: IAutoMovieHumanMouthConstruction.IOutput;
+    } = AutoMovieHumanF1MouthConstruction.cut(
+      placed,
+      trunkChart(placed),
+      root,
+      trunk,
+      sources,
+    );
+    root = AutoMovieHumanF1EyeConstruction.cut(placed, mouth.node, trunk, sources);
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = buildHumanBreastFanFill(
       bands.breastFanFill,
       placed.nativePorts !== undefined,
       breastFan,
     );
-    return { root, sources, fills: [...fills, ...shoulderFills] };
+    return {
+      root,
+      sources,
+      fills: [...fills, ...shoulderFills],
+      mouth: mouth.mouth,
+    };
+  }
+
+  /**
+   * Generate the mouth's separate parts behind its lining, each realized
+   * alone: the upper and lower teeth's crowns, the upper and lower gums and
+   * the tongue, one piece each.
+   *
+   * @param declared The skin's construction, whose mouth the parts follow.
+   * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
+   *   `mouth.gum.upper`, `mouth.gum.lower` and `mouth.tongue`, or none
+   *   without a mouth.
+   */
+  export function mouthPieces(
+    declared: IAutoMovieHumanF1.IConstruction,
+  ): IAutoMovieHumanF1.IPiece[] {
+    if (declared.mouth === undefined) return [];
+    const chord: number = AutoMovieHumanF1MouthConstruction.chord();
+    const groups: Map<string, IAutoMovieHumanF1.IPiece> = new Map();
+    for (const part of AutoMovieHumanF1MouthConstruction.parts(
+      declared.mouth.mouth,
+    )) {
+      const real: IAutoMovieConstructionRealization.IRealization =
+        AutoMovieEngineConstruction.realize(
+          {
+            name: part.name,
+            root: { type: "source", name: part.name, source: part.name },
+          },
+          { chord, sources: new Map([[part.name, part]]) },
+        );
+      // A crown joins its jaw's teeth; a gum and the tongue stand alone.
+      const name: string = part.name.startsWith("mouth.tooth.upper.")
+        ? "mouth.teeth.upper"
+        : part.name.startsWith("mouth.tooth.lower.")
+          ? "mouth.teeth.lower"
+          : part.name;
+      const piece: IAutoMovieHumanF1.IPiece = groups.get(name) ?? {
+        name,
+        positions: [],
+        indices: [],
+        diagnostics: [],
+      };
+      const base: number = piece.positions.length / 3;
+      for (const x of real.mesh.positions) piece.positions.push(x);
+      for (const i of real.mesh.indices) piece.indices.push(base + i);
+      for (const { node, contract, detail } of real.diagnostics)
+        piece.diagnostics.push(`${node} (${contract}): ${detail}`);
+      groups.set(name, piece);
+    }
+    return [...groups.values()];
   }
 
   /**
@@ -1908,7 +1974,8 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
-   * Generate the sewn skin, independent eye globes and loose families.
+   * Generate the sewn skin, independent eye globes, the mouth's parts and
+   * loose families.
    *
    * @param step Station spacing of a loose family's layers, mm.
    * @param phases Vertices round every layer of a loose family.
@@ -1938,6 +2005,7 @@ export namespace AutoMovieHumanF1 {
         ),
       },
       ...eyePieces(placed, real.chains, chord),
+      ...mouthPieces(declared),
     ];
     for (const { family, mirrored, reach } of LOOSE) {
       // Layers from the first knot to the last, widened by the member's reach, evenly spaced at most `step` apart.

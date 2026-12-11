@@ -11,9 +11,9 @@ import type { ISmoothHumanSkinWeightsInput } from "./ISmoothHumanSkinWeightsInpu
  * Key invariants preserved by construction:
  * - Zero cross-air-gap bleed (no edges exist across the armpit cleft, between
  *   adjacent fingers, or between inner thighs).
- * - Rigid appendages (`eye.globe`, `auricle`, `nose`, `breast`) and the oral
- *   fissure lock zone are Dirichlet-pinned so upper lip stays 100% `head`
- *   (`0.000 mm` move on jaw open).
+ * - Rigid appendages (`eye.globe`, `auricle`, `nose`, `breast`), the oral
+ *   fissure lock zone and the `kept` owners are Dirichlet-pinned, so the
+ *   lips keep their evaluated shares.
  * - Synchronous Jacobi updates on symmetric edge weights preserve exact
  *   bilateral mirror symmetry to floating-point precision.
  * - Iteration count auto-scales from local active edge length so coarse
@@ -37,6 +37,7 @@ export function smoothHumanSkinWeights(
     jawOriginMetres,
     pelvisOriginMetres,
     neckSpan,
+    kept,
   } = input;
   if (vertexCount === 0 || indices.length < 3) return;
 
@@ -46,7 +47,8 @@ export function smoothHumanSkinWeights(
   const ownerFreeLeg: Uint8Array = new Uint8Array(owners.length);
   for (let i: number = 0; i < owners.length; ++i) {
     const low: string = owners[i]!.toLowerCase();
-    ownerPinned[i] = isPinnedRigidOwner(low) ? 1 : 0;
+    ownerPinned[i] =
+      isPinnedRigidOwner(low) || kept?.has(owners[i]!) === true ? 1 : 0;
     ownerFreeLeg[i] =
       (low.includes("leg") || low.includes("thigh")) &&
       !low.includes("band.") &&

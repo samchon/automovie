@@ -76,6 +76,8 @@ function buildPoseMatrix(
       method,
       correctives,
       eyePieces: eyes,
+      mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
+      mouth: declared.mouth?.mouth,
     });
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);

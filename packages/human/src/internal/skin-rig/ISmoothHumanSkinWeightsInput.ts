@@ -20,6 +20,8 @@ export interface ISmoothHumanSkinWeightsInput {
   jawOriginMetres: AutoMovieVector3Tuple;
   pelvisOriginMetres: AutoMovieVector3Tuple;
   neckSpan: number;
+  /** Owners whose weights are final, held as Dirichlet nodes. */
+  kept?: ReadonlySet<string>;
   /** Target geodesic smoothing sigma in metres (auto-adapts iterations to edge length). */
   targetSigmaMetres?: number;
 }

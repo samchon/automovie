@@ -157,6 +157,17 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
           indices: [0, 1, 2],
         },
       ],
+      mouthPieces: [
+        "mouth.teeth.upper",
+        "mouth.teeth.lower",
+        "mouth.gum.upper",
+        "mouth.gum.lower",
+        "mouth.tongue",
+      ].map((name: string) => ({
+        name,
+        positions: [0.09, 1.52, 0.01, 0.1, 1.52, 0.0, 0.09, 1.53, -0.01],
+        indices: [0, 1, 2],
+      })),
     });
     assert.equal(prepared.skeleton.bones.length, 55);
     assert.equal(prepared.bodyMesh.skin!.rollHelpers!.length, 6);
@@ -164,6 +175,24 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(prepared.eyeMeshes.length, 2);
     assert.equal(prepared.eyeMeshes[0]!.bone, "rightEye");
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
+    // The maxilla carries the upper teeth and gum; the mandible the rest.
+    assert.deepEqual(
+      prepared.mouthMeshes.map((part) => [part.name, part.bone, part.material]),
+      [
+        ["mouth.teeth.upper", "head", "human.enamel"],
+        ["mouth.teeth.lower", "jaw", "human.enamel"],
+        ["mouth.gum.upper", "head", "human.gingiva"],
+        ["mouth.gum.lower", "jaw", "human.gingiva"],
+        ["mouth.tongue", "jaw", "human.tongue"],
+      ],
+    );
+    for (const part of prepared.mouthMeshes) {
+      const bone = prepared.restBones.find((b) => b.bone === part.bone)!;
+      assert.ok(
+        Math.abs(part.mesh.positions[0]! + bone.worldPosition.x - 0.09) < 1e-12,
+        `${part.name} lies about its bone's rest origin`,
+      );
+    }
 
     // Passes full engine model validation (including skin weights, roll helpers, and driven targets).
     const validation = AutoMovieEngineModelValidation.validateModel({

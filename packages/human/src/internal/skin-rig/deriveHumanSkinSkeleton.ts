@@ -42,10 +42,16 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * (`spine04` 15%, `spine03` 41%, `spine01` 68% of pelvis-to-neck-base span)
  * anchored along the internal vertebral column rather than the anterior
  * sternal notch.
+ *
+ * @param frames The segment frames, millimetres.
+ * @param skeletonId The skeleton's id.
+ * @param jawCentreMm The mouth's jaw centre of rotation, `[x, y]` in the
+ *   midsagittal plane, millimetres; absent without a mouth.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   skeletonId: string = "human-realistic",
+  jawCentreMm?: readonly [number, number],
 ): IHumanDerivedSkinRig {
   const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
   const thorax: IAutoMovieHumanSegmentFrame = requireFrame(frames, "thorax");
@@ -124,9 +130,14 @@ export function deriveHumanSkinSkeleton(
     origin: [...head.origin],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  // TMJ pivot sits just anterior (+15 mm) and slightly inferior (-10 mm) to tragion level.
+  // The jaw turns about the mouth's centre of rotation when there is one
+  // (IAutoMovieHumanOralAnatomy.jaw, MetaHuman's); without one, just anterior
+  // (+15 mm) and slightly inferior (-10 mm) to the tragion's level.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [head.origin[0] + 0.015, head.origin[1] - 0.01, 0],
+    origin:
+      jawCentreMm === undefined
+        ? [head.origin[0] + 0.015, head.origin[1] - 0.01, 0]
+        : [jawCentreMm[0] / 1000, jawCentreMm[1] / 1000, 0],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   // Sternoclavicular pivot on upperChest toward glenohumeral joint (MPFB2 clavicle proportions).
@@ -322,8 +333,11 @@ export function deriveHumanSkinSkeleton(
       parent: "head",
       frame: jawFrame,
       axes: jawAxes,
+      // The jaw closes no further than rest, where the lips touch and the
+      // teeth stand in occlusion: past it the lower crowns and lip would pass
+      // through the upper ones.
       constraint: {
-        flexion: range(-5, 40),
+        flexion: range(0, 40),
         abduction: range(-10, 10),
         twist: range(-5, 5),
       },

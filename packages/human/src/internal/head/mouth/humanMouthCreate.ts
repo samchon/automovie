@@ -10,6 +10,8 @@ import type {
 
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
+import { humanMouthLingualCurve } from "../mouth-construction/humanMouthLingualCurve";
+import { HUMAN_MOUTH_PRIOR_CAVITY } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CAVITY";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
 import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
@@ -19,8 +21,9 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOS
 import { HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT";
 import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
 import { HUMAN_MOUTH_PRIOR_OVERJET } from "../mouth-prior/HUMAN_MOUTH_PRIOR_OVERJET";
-import { HUMAN_MOUTH_PRIOR_PALATE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_PALATE";
+import { HUMAN_MOUTH_PRIOR_SAC } from "../mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
 import { HUMAN_MOUTH_PRIOR_UPPER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
+import type { IHumanMouthSacLaw } from "../mouth-prior/IHumanMouthSacLaw";
 import { HUMAN_MOUTH_CLOSED } from "./HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
@@ -76,8 +79,7 @@ export function humanMouthCreate(
   ];
 
   // The front wall wraps the canines' outer faces and the gums over the
-  // incisors' necks; the molar section wraps the first molars and rises to
-  // the palate's vault.
+  // incisors' necks.
   function at(
     jaw: string,
     side: string,
@@ -88,25 +90,20 @@ export function humanMouthCreate(
         t.name === `${jaw}.${side}.${tooth}`,
     )!;
   }
-  const canine: IAutoMovieHumanToothPlacement = at("upper", "left", "canine");
-  const molar: IAutoMovieHumanToothPlacement = at(
-    "upper",
-    "left",
-    "firstMolar",
-  );
+  const canine: IAutoMovieHumanToothPlacement = at("upper", "right", "canine");
   const lowerMolar: IAutoMovieHumanToothPlacement = at(
     "lower",
-    "left",
+    "right",
     "firstMolar",
   );
   const lowerIncisor: IAutoMovieHumanToothPlacement = at(
     "lower",
-    "left",
+    "right",
     "centralIncisor",
   );
   const upperIncisor: IAutoMovieHumanToothPlacement = at(
     "upper",
-    "left",
+    "right",
     "centralIncisor",
   );
   function outer(t: IAutoMovieHumanToothPlacement): number {
@@ -127,49 +124,49 @@ export function humanMouthCreate(
     down: lowerReach,
     sweep: vestibuleX - (canine.neck[0] + HUMAN_MOUTH_PRIOR_MUCOSA),
   };
-  const molarY: number = centre + cant * (edge[0] - molar.neck[0]);
-  const floor: number = (inputs.stomion - inputs.menton) / 2;
-  const molars: IAutoMovieHumanOralCavitySection = {
-    x: molar.neck[0],
-    y: molarY,
-    width: outer(molar) + HUMAN_MOUTH_PRIOR_MUCOSA,
-    up: HUMAN_MOUTH_PRIOR_UPPER[5]!.height + HUMAN_MOUTH_PRIOR_PALATE + HUMAN_MOUTH_PRIOR_MUCOSA,
-    down: floor,
-    sweep: 0,
-  };
-  const pharynx: [number, number] = [
-    inputs.gonion,
-    molarY + cant * (molar.neck[0] - inputs.gonion) - floor / 2,
-  ];
+  // Behind the vestibule the lining and the tongue stand by MetaHuman's
+  // shares of the face below the lips: the lining's sections, each centred
+  // between its roof and floor, and its back pole's depth at its last
+  // section's centre (HUMAN_MOUTH_PRIOR_SAC), and the tongue's heights
+  // (HUMAN_MOUTH_PRIOR_CAVITY).
+  const face: number = inputs.stomion - inputs.menton[1];
+  const sac: IHumanMouthSacLaw = HUMAN_MOUTH_PRIOR_SAC;
+  const cavity: IAutoMovieHumanOralCavitySection[] = sac.depth.map(
+    (depth: number, i: number): IAutoMovieHumanOralCavitySection => {
+      const half: number = ((sac.roof[i]! - sac.floor[i]!) * face) / 2;
+      return {
+        x: front - depth * face,
+        y: inputs.stomion + ((sac.roof[i]! + sac.floor[i]!) * face) / 2,
+        width: sac.width[i]! * face,
+        up: half,
+        down: half,
+        sweep: 0,
+      };
+    },
+  );
+  const vault: IAutoMovieHumanOralCavitySection = cavity.reduce(
+    (
+      best: IAutoMovieHumanOralCavitySection,
+      section: IAutoMovieHumanOralCavitySection,
+    ): IAutoMovieHumanOralCavitySection =>
+      section.y + section.up > best.y + best.up ? section : best,
+  );
 
-  // The tongue rests behind the lower incisors and fills the floor inside the
-  // lower arch, its dorsum under the palate.
-  const lingual: number =
-    lowerMolar.neck[2] - (lowerMolar.out[2] * lowerMolar.crown.depth) / 2;
+  // The tongue rests inside the lower arch, on its floor and clear of the
+  // palate, as MetaHuman's does at its neutral: its margins against the lower
+  // crowns' lingual faces at their occlusal end (humanMouthLingualCurve),
+  // where MetaHuman's stand within about a millimetre of them, and its tip a
+  // mucosa behind the central incisors' (MetaHuman's 1 to 1.5 mm).
+  const margin: [number, number][] = humanMouthLingualCurve(teeth);
   const lowerEdge: number = lowerIncisor.neck[1] + lowerIncisor.crown.height;
   const tongue: IAutoMovieHumanTongueRest = {
-    tip: lowerIncisor.neck[0] - lowerIncisor.crown.depth / 2 - HUMAN_MOUTH_PRIOR_MUCOSA,
-    back: pharynx[0] + HUMAN_MOUTH_PRIOR_MUCOSA,
+    tip: margin.at(-1)![0] - HUMAN_MOUTH_PRIOR_MUCOSA,
+    back: inputs.gonion + HUMAN_MOUTH_PRIOR_MUCOSA,
     tipTop: lowerEdge - HUMAN_MOUTH_PRIOR_MUCOSA,
-    // At rest the dorsum lies just under the palate, a lining's thickness
-    // on each.
-    dorsum: molarY + molars.up - 3 * HUMAN_MOUTH_PRIOR_MUCOSA,
-    floor: molarY - floor + HUMAN_MOUTH_PRIOR_MUCOSA,
-    width: lingual - HUMAN_MOUTH_PRIOR_MUCOSA / 2,
+    dorsum: inputs.stomion + HUMAN_MOUTH_PRIOR_CAVITY.tongueDorsum * face,
+    floor: inputs.stomion - HUMAN_MOUTH_PRIOR_CAVITY.tongueFloor * face,
+    margin,
     molars: lowerMolar.neck[0],
-  };
-  // The oropharynx holds the tongue's base: its section is the tongue's at
-  // the back with a lining's thickness all round, so the lining that closes
-  // behind it never passes through the tongue. A lining drawn to one point
-  // at the pharynx cut through a third of the resting tongue.
-  const occlusalBack: number = molarY + cant * (molar.neck[0] - pharynx[0]);
-  const oropharynx: IAutoMovieHumanOralCavitySection = {
-    x: pharynx[0],
-    y: occlusalBack,
-    width: tongue.width + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
-    up: (tongue.dorsum + tongue.floor) / 2 - occlusalBack + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
-    down: occlusalBack - tongue.floor + 2 * HUMAN_MOUTH_PRIOR_MUCOSA,
-    sweep: 0,
   };
   const mouth: IAutoMovieHumanOralAnatomy = {
     stomion: inputs.stomion,
@@ -177,22 +174,23 @@ export function humanMouthCreate(
     upper: inputs.upper,
     lower: inputs.lower,
     subnasale: inputs.subnasale,
-    menton: inputs.menton,
+    menton: [inputs.menton[0], inputs.menton[1]],
+    cervical: [inputs.cervical[0], inputs.cervical[1]],
     contact,
     slit: HUMAN_MOUTH_PITCH,
     front,
     teeth,
     edge,
     cant,
+    jaw: [inputs.jaw[0], inputs.jaw[1]],
     vestibule,
-    molars,
-    oropharynx,
-    pharynx: [pharynx[0] - 2 * HUMAN_MOUTH_PRIOR_MUCOSA, occlusalBack],
+    cavity,
+    pharynx: [front - sac.back * face, cavity.at(-1)!.y],
     ridge: [
       upperIncisor.neck[0] - upperIncisor.crown.depth,
       upperIncisor.neck[1] - HUMAN_MOUTH_PRIOR_MUCOSA,
     ],
-    palate: [molar.neck[0], molars.y + molars.up - HUMAN_MOUTH_PRIOR_MUCOSA],
+    palate: [vault.x, vault.y + vault.up],
     tongue,
   };
   return { mouth, aperture: aperture(mouth, inputs) };
@@ -218,8 +216,8 @@ function aperture(
   const points: [number, number, number][] = Array.from(
     { length: count },
     (_: unknown, i: number): [number, number, number] => {
-      // From the left cheilion up, along the upper side, round the right
-      // cheilion and back along the lower side.
+      // From the right (+Z) cheilion up, along the upper side, round the
+      // left cheilion and back along the lower side.
       let s: number = (length * i) / count;
       let z: number;
       let up: number;

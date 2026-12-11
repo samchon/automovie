@@ -5,12 +5,14 @@
  * - `coordinates`: normalize each vertex's station per surface owner.
  * - `weights`: evaluate the shape-invariant weights at every vertex.
  * - `weld`: share weights across seam copies and group physical vertices.
+ * - `lining`: fill the mouth's lining between the fornices harmonically.
  * - `smoothing`: diffuse weights over the mesh graph.
  * - `normals`: area-weighted vertex normals of the rest skin.
  * - `correctives`: joint-driven corrective targets.
  * - `physical`: physical vertex sources of the seam groups.
  * - `grids`: per-owner weight grids for material-coordinate lookups.
  * - `eyes`: eye globe parts.
+ * - `mouth`: teeth, gum and tongue parts and the lining's vertex colours.
  * - `model`: assemble the consumer model.
  */
 export type AutoMovieHumanSkinPreparationStageName =
@@ -18,10 +20,12 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "coordinates"
   | "weights"
   | "weld"
+  | "lining"
   | "smoothing"
   | "normals"
   | "correctives"
   | "physical"
   | "grids"
   | "eyes"
+  | "mouth"
   | "model";

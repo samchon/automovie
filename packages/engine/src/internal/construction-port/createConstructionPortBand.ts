@@ -34,6 +34,7 @@ export function createConstructionPortBand(
     childPhases,
     field,
     length: L,
+    crease,
   }: IAutoMovieConstructionPortBand.IInput = input;
   const n: number = childPhases.length;
   const turn: number = 2 * Math.PI;
@@ -63,12 +64,16 @@ export function createConstructionPortBand(
       AutoMovieEngineSolidVector.sub(far.p, h.p),
     );
     const [du, dv]: ConstructionPortBandV2 = curve.inward[k]!;
-    const speed: number = AutoMovieEngineSolidVector.norm(
-      AutoMovieEngineSolidVector.combine([
-        [du, h.u],
-        [dv, h.v],
-      ]),
-    );
+    // A crease leaves along its unit direction, a host ribbon along the host read into the curve.
+    const speed: number =
+      crease !== undefined
+        ? 1
+        : AutoMovieEngineSolidVector.norm(
+            AutoMovieEngineSolidVector.combine([
+              [du, h.u],
+              [dv, h.v],
+            ]),
+          );
     starts.push((field[k]! * chord) / speed);
     ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
   }
@@ -113,7 +118,8 @@ export function createConstructionPortBand(
   const y0: number = (curve.reach[0] + curve.reach[1]) / 2;
   for (let k: number = 0; k < n; ++k) {
     const [from, to]: [number, number] = [clock(k), clock(k + 1)];
-    if (host.domain !== undefined) {
+    // A crease reads the host on the curve only.
+    if (host.domain !== undefined && crease === undefined) {
       const r: [number, number] = curve.share.range(from, to);
       const g: [number, number] = ga.range(from, to);
       const factors: [number, number] = [
@@ -189,6 +195,45 @@ export function createConstructionPortBand(
     };
   }
 
+  /**
+   * Read the crease side `H(x(c)) + t g(c) D` with its `(t, c)` 2-jet: the host
+   * on the curve, its clock derivatives by the chain rule on the surface's
+   * 2-jet, and the straight ray along `D`, which has no second derivative in
+   * `t`.
+   */
+  function creased(
+    D: AutoMovieVector3Tuple,
+    x: IConstructionPortBandCurve2,
+    c: number,
+    t: number,
+  ): IConstructionPortBandJet2 {
+    const on: IConstructionPortBandJet2 = constructionPortBandSide(
+      host,
+      x,
+      { p: [0, 0], d1: [0, 0], d2: [0, 0] },
+      0,
+      CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+    );
+    const [g, g1, g2]: [number, number, number] = ga.at(c);
+    return {
+      p: AutoMovieEngineSolidVector.combine([
+        [1, on.p],
+        [t * g, D],
+      ]),
+      s: AutoMovieEngineSolidVector.scale(D, g),
+      v: AutoMovieEngineSolidVector.combine([
+        [1, on.v],
+        [t * g1, D],
+      ]),
+      ss: [0, 0, 0],
+      sv: AutoMovieEngineSolidVector.scale(D, g1),
+      vv: AutoMovieEngineSolidVector.combine([
+        [1, on.vv],
+        [t * g2, D],
+      ]),
+    };
+  }
+
   const surface: IAutoMovieSolidSurface = {
     name: input.name,
     orientation: input.orientation,
@@ -209,16 +254,23 @@ export function createConstructionPortBand(
       // Each side's term vanishes with its whole 2-jet at the other side's seam (`W(1) = W'(1) = W''(1) = 0`).
       if (s !== 1) {
         const edge: ICreateConstructionPortBandEdge = curve.at(c);
+        const x: IConstructionPortBandCurve2 = {
+          p: edge.point,
+          d1: edge.first,
+          d2: edge.second,
+        };
         out = constructionPortBandAdd(
           out,
           createConstructionPortBandWeigh(
-            constructionPortBandSide(
-              host,
-              { p: edge.point, d1: edge.first, d2: edge.second },
-              inside(c),
-              constructionPortBandSigma(s)[0],
-              CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
-            ),
+            crease === undefined
+              ? constructionPortBandSide(
+                  host,
+                  x,
+                  inside(c),
+                  constructionPortBandSigma(s)[0],
+                  CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+                )
+              : creased(crease, x, c, constructionPortBandSigma(s)[0]),
             s,
             1,
           ),

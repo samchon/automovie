@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinDiscardSummary,
   IAutoMovieHumanSkinInstance,
@@ -20,14 +21,17 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
+import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
+import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
 
@@ -60,7 +64,11 @@ export function prepareHumanSkin(
     clock = now;
   };
 
-  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(frames, skeletonId);
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames,
+    skeletonId,
+    options.mouth?.jaw,
+  );
   const resolveRest = AutoMovieEngineKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
@@ -131,9 +139,15 @@ export function prepareHumanSkin(
   const evaluateAtPoint = prepareHumanSkinWeightEvaluator(
     rig,
     mouthOriginMetres,
+    options.mouth,
   );
+  const sides: Int8Array | null =
+    options.mouth === undefined
+      ? null
+      : readHumanMouthRimSides(mesh.indices, mesh.coordinates, mesh.owners);
   for (let v: number = 0; v < vertexCount; ++v) {
     const oi: number = mesh.coordinates[3 * v]!;
+    const side: number = sides === null ? 0 : sides[v]!;
     const b: IAutoMovieHumanSkinWeightBinding = evaluateAtPoint(
       mesh.owners[oi]!,
       [
@@ -141,6 +155,7 @@ export function prepareHumanSkin(
         mesh.positions[3 * v + 1]!,
         mesh.positions[3 * v + 2]!,
       ],
+      side === 0 ? undefined : (side as 1 | -1),
     );
     const off: number = v * 4;
     boneIndices[off] = paletteIndex.get(b.joints[0])!;
@@ -158,15 +173,10 @@ export function prepareHumanSkin(
   }
   lap("weights");
 
-  // Weld weights across seam duplicates (10-micrometre grid, excluding the oral
-  // fissure so upper and lower lips keep distinct head/jaw weights) and record
+  // Weld weights across seam duplicates (10-micrometre grid) and record
   // `physicalVertices` aliases strictly on the engine's nanometre topology grid.
-  const headOrigin = rig.jointPositions.get("head")!;
-  const jawOrigin = rig.jointPositions.get("jaw")!;
-  const mouthY: number =
-    mouthOriginMetres !== undefined
-      ? mouthOriginMetres[1]
-      : headOrigin[1] - 0.041;
+  // The opened fissure keeps its rims apart, so no lip vertex shares a grid
+  // point with the other lip's.
   const micro: Int32Array = groupCoincidentHumanSkinVertices(
     mesh.positions,
     1e5,
@@ -175,19 +185,11 @@ export function prepareHumanSkin(
     mesh.positions,
     1e9,
   );
-  const fissure: Uint8Array = new Uint8Array(vertexCount);
-  for (let v: number = 0; v < vertexCount; ++v)
-    if (
-      Math.abs(mesh.positions[3 * v + 1]! - mouthY) < 0.012 &&
-      mesh.positions[3 * v]! > jawOrigin[0] + 0.04 &&
-      Math.abs(mesh.positions[3 * v + 2]!) < 0.04
-    )
-      fissure[v] = 1;
   // Sum each group's weights per palette joint, in vertex then slot order, into
   // one reused accumulator; `touched` keeps first-touch order.
   const accumulated: Float64Array = new Float64Array(palette.length);
   const touched: number[] = [];
-  for (const group of chainCoincidentHumanSkinVertices(micro, fissure)) {
+  for (const group of chainCoincidentHumanSkinVertices(micro)) {
     for (const vi of group) {
       const off: number = vi * 4;
       for (let k: number = 0; k < 4; ++k) {
@@ -225,6 +227,21 @@ export function prepareHumanSkin(
   }
   lap("weld");
 
+  // The mouth's lining between the fornices: the harmonic field of the lips'
+  // rims and the bound mucosa.
+  if (options.mouth !== undefined)
+    fillHumanMouthLining({
+      positions: mesh.positions,
+      indices: mesh.indices,
+      coordinates: mesh.coordinates,
+      owners: mesh.owners,
+      coincident: micro,
+      mouth: options.mouth,
+      boneIndices,
+      weights,
+    });
+  lap("lining");
+
   // Geodesic mesh-graph harmonic smoothing across sewn collars (trunk<->root.arm<->arm,
   // trunk<->band.leg<->leg, hand<->finger.*, knee, elbow) with Dirichlet locks on rigid
   // appendages and the oral fissure so zero cross-air-gap or upper-lip bleed occurs.
@@ -252,14 +269,12 @@ export function prepareHumanSkin(
     jawOriginMetres: jawPos,
     pelvisOriginMetres: pelvisPos,
     neckSpan,
+    ...(options.mouth === undefined ? {} : { kept: HUMAN_MOUTH_LINING_OWNERS }),
   });
   lap("smoothing");
 
   // Physical sources in the order each nanometre group meets its second member.
-  const nanoGroups: Int32Array[] = chainCoincidentHumanSkinVertices(
-    nano,
-    fissure,
-  );
+  const nanoGroups: Int32Array[] = chainCoincidentHumanSkinVertices(nano);
   const physicalSources: IAutoMovieMeshPhysicalSource[] = new Array(
     nanoGroups.length,
   );
@@ -275,7 +290,9 @@ export function prepareHumanSkin(
   // Per-owner (32 x 16) weight grids, flat by owner number, for evaluateWeight.
   const cellCount: number = GRID_S * GRID_P;
   const gridJoints: Int32Array = new Int32Array(ownerCount * cellCount * 4);
-  const gridWeights: Float64Array = new Float64Array(ownerCount * cellCount * 4);
+  const gridWeights: Float64Array = new Float64Array(
+    ownerCount * cellCount * 4,
+  );
   const gridFilled: Uint8Array = new Uint8Array(ownerCount * cellCount);
   const fallbackVertex: Int32Array = new Int32Array(ownerCount).fill(-1);
   for (let v: number = 0; v < vertexCount; ++v) {
@@ -315,18 +332,70 @@ export function prepareHumanSkin(
   const normals: number[] = computeSmoothNormals(positions, indices);
   lap("normals");
   const targets: IAutoMovieMeshMorphTarget[] = includeCorrectives
-    ? buildHumanSkinCorrectives(positions, normals, rig, mouthOriginMetres, {
-        joints: palette,
-        boneIndices,
-        weights,
-      })
+    ? buildHumanSkinCorrectives(
+        positions,
+        normals,
+        rig,
+        mouthOriginMetres,
+        options.mouth !== undefined,
+        { joints: palette, boneIndices, weights },
+      )
     : [];
   lap("correctives");
+
+  // Independent eye globe meshes attached rigidly to leftEye / rightEye.
+  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (
+    options.eyePieces ?? []
+  ).map((piece): IAutoMovieHumanPreparedSkinEye => {
+    const bone: "leftEye" | "rightEye" = piece.name.endsWith(".mirror")
+      ? "leftEye"
+      : "rightEye";
+    return {
+      bone,
+      name: piece.name,
+      mesh: rigidMesh(piece, rig.jointPositions.get(bone)!),
+    };
+  });
+  lap("eyes");
+
+  // The upper teeth and gum ride the skull; the lower ones and the tongue ride
+  // the mandible, as the maxilla and the mandible carry them.
+  const mouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] = (
+    options.mouthPieces ?? []
+  ).map((piece): IAutoMovieHumanPreparedSkinMouthPart => {
+    const bone: "head" | "jaw" = piece.name.endsWith(".upper") ? "head" : "jaw";
+    return {
+      bone,
+      name: piece.name,
+      material: piece.name.startsWith("mouth.teeth.")
+        ? "human.enamel"
+        : piece.name.startsWith("mouth.gum.")
+          ? "human.gingiva"
+          : "human.tongue",
+      mesh: rigidMesh(piece, rig.jointPositions.get(bone)!),
+    };
+  });
+  // The lining, the band behind the rim and the oral sac, is mucosa: its
+  // vertices tint the skin material and every other vertex stays white.
+  const lining: Uint8Array = new Uint8Array(ownerCount);
+  mesh.owners.forEach((name: string, oi: number): void => {
+    if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
+  });
+  let colors: number[] | null = null;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    if (lining[mesh.coordinates[3 * v]!] === 0) continue;
+    colors ??= new Array<number>(3 * vertexCount).fill(1);
+    colors[3 * v] = MUCOSA_TINT[0];
+    colors[3 * v + 1] = MUCOSA_TINT[1];
+    colors[3 * v + 2] = MUCOSA_TINT[2];
+  }
+  lap("mouth");
 
   const bodyMesh: IAutoMovieMesh = {
     positions,
     normals,
     uvs: null,
+    ...(colors === null ? {} : { colors }),
     indices,
     ...(physicalSources.length === 0
       ? {}
@@ -346,35 +415,6 @@ export function prepareHumanSkin(
     ...(targets.length === 0 ? {} : { targets }),
   };
 
-  // Independent eye globe meshes attached rigidly to leftEye / rightEye.
-  const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (
-    options.eyePieces ?? []
-  ).map((piece): IAutoMovieHumanPreparedSkinEye => {
-    const bone: "leftEye" | "rightEye" = piece.name.endsWith(".mirror")
-      ? "leftEye"
-      : "rightEye";
-    const eyeOrigin = rig.jointPositions.get(bone)!;
-    const localPositions: number[] = new Array<number>(piece.positions.length);
-    for (let v: number = 0; v < piece.positions.length; v += 3) {
-      localPositions[v] = piece.positions[v]! - eyeOrigin[0];
-      localPositions[v + 1] = piece.positions[v + 1]! - eyeOrigin[1];
-      localPositions[v + 2] = piece.positions[v + 2]! - eyeOrigin[2];
-    }
-    const eyeIndices: number[] = Array.from(piece.indices);
-    return {
-      bone,
-      name: piece.name,
-      mesh: {
-        positions: localPositions,
-        normals: computeSmoothNormals(localPositions, eyeIndices),
-        uvs: null,
-        indices: eyeIndices,
-        skin: null,
-      },
-    };
-  });
-  lap("eyes");
-
   const parts: IAutoMovieModelPart[] = [
     {
       id: "body",
@@ -391,6 +431,16 @@ export function prepareHumanSkin(
         geometry: { type: "mesh", mesh: eye.mesh },
         material: "human.eye",
         attachedBone: eye.bone,
+        transform: null,
+      }),
+    ),
+    ...mouthMeshes.map(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieModelPart => ({
+        id: part.name,
+        name: part.name,
+        geometry: { type: "mesh", mesh: part.mesh },
+        material: part.material,
+        attachedBone: part.bone,
         transform: null,
       }),
     ),
@@ -427,6 +477,7 @@ export function prepareHumanSkin(
         baseColorTexture: null,
         doubleSided: false,
       },
+      ...(mouthMeshes.length === 0 ? [] : MOUTH_MATERIALS),
     ],
   };
 
@@ -514,6 +565,7 @@ export function prepareHumanSkin(
     model,
     bodyMesh,
     eyeMeshes,
+    mouthMeshes,
     coordinates,
     owners: mesh.owners,
     tongueMotions: [],
@@ -535,6 +587,80 @@ export function prepareHumanSkin(
 const GRID_S: number = 32;
 
 const GRID_P: number = 16;
+
+/**
+ * Vertex tint that turns the skin material into oral mucosa, linear RGB.
+ *
+ * Own: chosen by eye so the tinted skin reads as the red-pink of the lining.
+ */
+const MUCOSA_TINT: readonly [number, number, number] = [0.78, 0.42, 0.45];
+
+/**
+ * Enamel, gingiva and tongue materials of the mouth parts.
+ *
+ * Own: base colours and roughness chosen by eye toward a glossy near-white
+ * enamel, a coral gum and a wet red-pink tongue; none is a measured
+ * reflectance.
+ */
+const MOUTH_MATERIALS: IAutoMovieModel["materials"] = [
+  {
+    id: "human.enamel",
+    name: "human.enamel",
+    baseColor: { r: 0.92, g: 0.9, b: 0.84, a: 1, hex: null },
+    metallic: 0,
+    roughness: 0.25,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+    doubleSided: false,
+  },
+  {
+    id: "human.gingiva",
+    name: "human.gingiva",
+    baseColor: { r: 0.78, g: 0.42, b: 0.44, a: 1, hex: null },
+    metallic: 0,
+    roughness: 0.4,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+    doubleSided: false,
+  },
+  {
+    id: "human.tongue",
+    name: "human.tongue",
+    baseColor: { r: 0.74, g: 0.38, b: 0.4, a: 1, hex: null },
+    metallic: 0,
+    roughness: 0.35,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+    doubleSided: false,
+  },
+];
+
+/** A rigid piece's mesh about its bone's rest origin, with smooth normals. */
+function rigidMesh(
+  piece: {
+    readonly positions: readonly number[];
+    readonly indices: readonly number[];
+  },
+  origin: AutoMovieVector3Tuple,
+): IAutoMovieMesh {
+  const local: number[] = new Array<number>(piece.positions.length);
+  for (let v: number = 0; v < piece.positions.length; v += 3) {
+    local[v] = piece.positions[v]! - origin[0];
+    local[v + 1] = piece.positions[v + 1]! - origin[1];
+    local[v + 2] = piece.positions[v + 2]! - origin[2];
+  }
+  const indices: number[] = Array.from(piece.indices);
+  return {
+    positions: local,
+    normals: computeSmoothNormals(local, indices),
+    uvs: null,
+    indices,
+    skin: null,
+  };
+}
 
 function computeSmoothNormals(
   positions: readonly number[],

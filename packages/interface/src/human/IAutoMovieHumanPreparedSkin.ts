@@ -7,6 +7,7 @@ import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
+import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
 import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDiscardSummary";
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
 import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
@@ -45,7 +46,7 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /**
    * Complete consumer-ready model carrying the skinned body mesh, rigidly
-   * attached eye globes, skeleton and default skin material.
+   * attached eye globes and mouth parts, skeleton and materials.
    */
   readonly model: IAutoMovieModel;
 
@@ -54,6 +55,12 @@ export interface IAutoMovieHumanPreparedSkin {
 
   /** Independent eye globe meshes attached to `leftEye` and `rightEye`. */
   readonly eyeMeshes: readonly IAutoMovieHumanPreparedSkinEye[];
+
+  /**
+   * The mouth's teeth, gums and tongue, each attached to `head` or `jaw`;
+   * empty without a mouth.
+   */
+  readonly mouthMeshes: readonly IAutoMovieHumanPreparedSkinMouthPart[];
 
   /**
    * Flat `[owner, station, phase]` per `bodyMesh` vertex: the index into

@@ -401,6 +401,7 @@ export type * from "./IAutoMovieHumanPosture";
 export type * from "./IAutoMovieHumanPreparedKinematics";
 export type * from "./IAutoMovieHumanPreparedSkin";
 export type * from "./IAutoMovieHumanPreparedSkinEye";
+export type * from "./IAutoMovieHumanPreparedSkinMouthPart";
 export type * from "./IAutoMovieHumanReferenceOutlineTypes";
 export type * from "./IAutoMovieHumanReferenceOutlines";
 export type * from "./IAutoMovieHumanRigControls";

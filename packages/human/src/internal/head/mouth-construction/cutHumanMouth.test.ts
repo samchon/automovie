@@ -1,0 +1,350 @@
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineSolidVector as Vector,
+  AutoMovieEngineViewAxis,
+  AutoMovieEngineViewLoft,
+  AutoMovieEngineViewSection,
+} from "@automovie/engine";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanMouthConstruction,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
+import { humanMouthContactAt } from "../mouth/humanMouthContactAt";
+import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
+import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
+import { cutHumanMouth } from "./cutHumanMouth";
+import { humanMouthParts } from "./humanMouthParts";
+import { humanToothCrownSections } from "./humanToothCrownSections";
+
+/**
+ * A synthetic adult head, millimetres, +X forward, +Y up, +Z right: an elliptic wall about a vertical axis from the
+ * menton at height -45 to 35, 60 mm behind the axis and from 55 to 65 mm half wide. Its front runs through the chin,
+ * the lower lip, the lips' valley at the stomion, height 0 and 84 mm forward, the upper lip and the subnasale at height
+ * 20. The lips stand 6 to 8 mm ahead of the stomion, as an adult's do, so the teeth, a lip's thickness behind the upper
+ * lip, stand a few millimetres behind the rim.
+ */
+const PROFILE: readonly [number, number][] = [
+  [-45, 78],
+  [-35, 84],
+  [-25, 86],
+  [-17, 83],
+  [-9, 90],
+  [-5, 89.5],
+  [-2, 87.6],
+  [0, 84],
+  [2, 87.6],
+  [4.5, 91.4],
+  [8, 92],
+  [12, 90],
+  [16, 87],
+  [20, 85.5],
+  [26, 87],
+  [35, 88],
+];
+const FLOOR: number = -45;
+
+function outline(name: string, knots: readonly [number, number][]): IAutoMovieViewPart.IOutline {
+  return {
+    knots: knots.map(
+      ([station, value], i: number): IAutoMovieViewPart.IKnot => ({ site: `${name}.${i}`, station, value }),
+    ),
+  };
+}
+
+function face(): IAutoMovieViewPart {
+  const stations: number[] = PROFILE.map(([y]): number => y - FLOOR);
+  const top: number = stations.at(-1)!;
+  const width: [number, number][] = [
+    [0, 55],
+    [top, 65],
+  ];
+  return {
+    name: "face",
+    axis: AutoMovieEngineViewAxis.straight([0, FLOOR, 0], [1, 0, 0], [0, 0, 1]),
+    stations,
+    front: {
+      positive: outline("front", PROFILE.map(([y, x]): [number, number] => [y - FLOOR, x])),
+      negative: outline("back", [
+        [0, -60],
+        [top, -60],
+      ]),
+    },
+    side: {
+      positive: outline("right", width),
+      negative: outline("left", width.map(([s, w]): [number, number] => [s, -w])),
+    },
+    fullness: {
+      kind: "shoulder",
+      shoulder: outline("shoulder", [
+        [0, AutoMovieEngineViewSection.ELLIPSE],
+        [top, AutoMovieEngineViewSection.ELLIPSE],
+      ]),
+    },
+    order: 16,
+    samples: 64,
+  };
+}
+
+const LANDMARKS: ReadonlyMap<string, AutoMovieVector3Tuple> = new Map([
+  ["stomion", [84, 0, 0]],
+  ["cheilion", [78, 0, 25]],
+  ["labraleInferius", [90, -9, 0]],
+  ["subnasale", [85.5, 20, 0]],
+  ["cervical", [40, -45, 0]],
+  ["globe", [62, 70, 32]],
+]);
+
+const PLACEMENT: IHumanMouthPlacement = {
+  point: (name: string): AutoMovieVector3Tuple => {
+    const p: AutoMovieVector3Tuple | undefined = LANDMARKS.get(name);
+    if (p === undefined) throw new Error(`missing landmark ${name}`);
+    return p;
+  },
+  // The face's own chart: station up from the floor, u forward and v = u x t right.
+  chart: (p: readonly number[]) => ({ station: p[1]! - FLOOR, u: p[0]!, v: p[2]! }),
+};
+
+const PARAMS: IHumanMouthConstructionParams = {
+  sex: 0,
+  mentonStationMm: 0,
+  contactSamples: 8,
+  valleyReachMm: 6,
+  sac: {
+    stepMm: 0.5,
+    shoulder: 0.8,
+    domeClearanceMm: 2,
+    domeShares: [1, 0.7, 0.5, 0.35, 0.25, 0.16, 0.1, 0.06, 0.03, 0.012],
+    archStepMm: 2,
+    order: 16,
+    samples: 64,
+  },
+  // 32 rails resolve the step where the sac's sides stop reaching the vestibule wall; 16 rang past its front pole.
+  port: { rails: 32, columns: 64, rows: 6, collarMm: [0.25, 0.5, 0.8] },
+  partStepMm: 0.5,
+  partChordMm: 0.2,
+};
+
+interface ICut {
+  mouth: IAutoMovieHumanMouthConstruction.IOutput;
+  real: IAutoMovieConstructionRealization.IRealization;
+  /** Vertex positions, mm. */
+  point: (v: number) => AutoMovieVector3Tuple;
+  /** Each vertex's owner's name. */
+  owner: (v: number) => string;
+  /** Each triangle's surface: the band or the sac where it has a vertex there, else the face. */
+  surface: string[];
+  /** Triangles by edge `a/b`, `a < b`. */
+  edges: Map<string, number[]>;
+}
+
+function cut(): ICut {
+  const sources: Map<string, IAutoMovieViewPart> = new Map([["face", face()]]);
+  const { node, mouth } = cutHumanMouth(
+    PLACEMENT,
+    { type: "source", name: "face", source: "face" },
+    "face",
+    sources,
+    PARAMS,
+  );
+  const real: IAutoMovieConstructionRealization.IRealization = AutoMovieEngineConstruction.realize(
+    { name: "head", root: node },
+    { chord: 0.0005, sources },
+  );
+  const { positions, indices, coordinates, owners } = real.mesh;
+  const owner = (v: number): string => owners[coordinates[3 * v]!]!;
+  const surface: string[] = [];
+  const edges: Map<string, number[]> = new Map();
+  for (let t: number = 0; t < indices.length / 3; ++t) {
+    const tri: number[] = [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!];
+    const named: string[] = tri.map(owner);
+    surface.push(named.includes("band.mouth") ? "band.mouth" : named.includes("mouth.sac") ? "mouth.sac" : named[0]!);
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = tri[k]!;
+      const b: number = tri[(k + 1) % 3]!;
+      const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
+      (edges.get(key) ?? edges.set(key, []).get(key)!).push(t);
+    }
+  }
+  return {
+    mouth,
+    real,
+    point: (v: number): AutoMovieVector3Tuple => [
+      1000 * positions[3 * v]!,
+      1000 * positions[3 * v + 1]!,
+      1000 * positions[3 * v + 2]!,
+    ],
+    owner,
+    surface,
+    edges,
+  };
+}
+
+/** Distances along a ray from a point at which it crosses the given triangles, mm. */
+function crossings(
+  made: ICut,
+  triangles: readonly number[],
+  p: AutoMovieVector3Tuple,
+  dir: AutoMovieVector3Tuple,
+): number[] {
+  const { indices } = made.real.mesh;
+  const found: number[] = [];
+  for (const t of triangles) {
+    const a = made.point(indices[3 * t]!);
+    const e1 = Vector.sub(made.point(indices[3 * t + 1]!), a);
+    const e2 = Vector.sub(made.point(indices[3 * t + 2]!), a);
+    const h = Vector.cross(dir, e2);
+    const det: number = Vector.dot(e1, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const o = Vector.sub(p, a);
+    const u: number = Vector.dot(o, h) / det;
+    if (u < 0 || u > 1) continue;
+    const q = Vector.cross(o, e1);
+    const v: number = Vector.dot(dir, q) / det;
+    if (v < 0 || u + v > 1) continue;
+    const along: number = Vector.dot(e2, q) / det;
+    if (along > 0) found.push(along);
+  }
+  return found;
+}
+
+/** The aperture: the edges the skin shares with the band, as one cycle of rim vertices, or none where they are not one. */
+function aperture(made: ICut): number[] | null {
+  const next: Map<number, number[]> = new Map();
+  for (const [key, triangles] of made.edges) {
+    const kinds: string[] = triangles.map((t: number): string => made.surface[t]!);
+    if (!(kinds.includes("face") && kinds.includes("band.mouth"))) continue;
+    const [a, b] = key.split("/").map(Number) as [number, number];
+    (next.get(a) ?? next.set(a, []).get(a)!).push(b);
+    (next.get(b) ?? next.set(b, []).get(b)!).push(a);
+  }
+  if (next.size === 0 || [...next.values()].some((n: number[]): boolean => n.length !== 2)) return null;
+  const start: number = next.keys().next().value!;
+  const cycle: number[] = [start];
+  let [previous, at] = [start, next.get(start)![0]!];
+  while (at !== start) {
+    cycle.push(at);
+    const [x, y] = next.get(at)!;
+    [previous, at] = [at, x === previous ? y! : x!];
+  }
+  return cycle.length === next.size ? cycle : null;
+}
+
+describe("cutHumanMouth", (): void => {
+  const made: ICut = cut();
+  const band: IAutoMovieSolidSurface = made.real.surfaces.find((s: IAutoMovieSolidSurface): boolean => s.name === "band.mouth")!;
+  const rim: number[] = aperture(made) ?? [];
+
+  test("opens the skin in one closed loop along the lips' contact line", (): void => {
+    assert.deepEqual(made.real.diagnostics, []);
+    assert.equal(rim.length, PARAMS.port.columns);
+    // The rim reaches the cheilia and follows the contact line, its middle at the stomion.
+    const points: AutoMovieVector3Tuple[] = rim.map(made.point);
+    const reach: number = Math.max(...points.map((p: AutoMovieVector3Tuple): number => Math.abs(p[2])));
+    assert.ok(Math.abs(reach - 25) < 0.05, `rim reaches ${reach} mm`);
+    for (const p of points)
+      assert.ok(Math.abs(p[1] - humanMouthContactAt(made.mouth.mouth, p[2])) < 0.1, `rim at ${p} off the contact line`);
+  });
+
+  test("closes the lips on the contact line, each rim the closed offset off it, their linings leaving it together", (): void => {
+    // Clock 0 is up the face and pi down it; a column's opposite on the other lip is at pi - clock. Both linings leave their
+    // rims along the crease, back into the head, so they part only at second order behind the rims.
+    for (let k: number = 0; k < PARAMS.port.columns / 4; ++k) {
+      const c: number = (2 * Math.PI * k) / PARAMS.port.columns;
+      const gap: number = Vector.norm(Vector.sub(band.jet(0, c).p, band.jet(0, Math.PI - c).p));
+      assert.ok(gap <= 2 * HUMAN_MOUTH_CLOSED + 1e-6, `clock ${c}: lips ${gap} mm apart`);
+      if (k === 0) assert.ok(Math.abs(gap - 2 * HUMAN_MOUTH_CLOSED) < 1e-6, `the lips stand ${gap} mm apart at the middle`);
+      for (const clock of [c, Math.PI - c]) {
+        const leaving = Vector.unit(band.jet(0, clock).u)!;
+        assert.ok(Vector.dot(leaving, [-1, 0, 0]) > 1 - 1e-9, `clock ${clock}: the lining leaves along ${leaving}`);
+      }
+    }
+  });
+
+  test("lines the mouth watertight from the rim", (): void => {
+    for (const [key, triangles] of made.edges) {
+      const lining: boolean = triangles.some((t: number): boolean => made.surface[t] !== "face");
+      if (lining) assert.equal(triangles.length, 2, `lining edge ${key} bounds ${triangles.length} triangles`);
+      else assert.ok(triangles.length <= 2, `skin edge ${key} bounds ${triangles.length} triangles`);
+    }
+    // The skin is open only at the wall's ends.
+    const top: number = PROFILE.at(-1)![0];
+    for (const [key, triangles] of made.edges) {
+      if (triangles.length !== 1) continue;
+      for (const v of key.split("/").map(Number)) {
+        const y: number = made.point(v)[1];
+        assert.ok(Math.abs(y - FLOOR) < 1e-6 || Math.abs(y - top) < 1e-6, `open edge ${key} at height ${y}`);
+      }
+    }
+  });
+
+  test("lays the lips' skin by rings square to the rim, the first the collar's first distance out", (): void => {
+    const { indices } = made.real.mesh;
+    const neighbours: Map<number, Set<number>> = new Map();
+    for (let t: number = 0; t < made.surface.length; ++t) {
+      const tri: number[] = [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!];
+      for (const v of tri) for (const w of tri) if (w !== v) (neighbours.get(v) ?? neighbours.set(v, new Set()).get(v)!).add(w);
+    }
+    assert.equal(rim.length, PARAMS.port.columns);
+    const on: Set<number> = new Set(rim);
+    rim.forEach((v: number, i: number): void => {
+      let least: number = Infinity;
+      let nearest: number = -1;
+      for (const w of neighbours.get(v)!) {
+        if (made.owner(w) !== "face" || on.has(w)) continue;
+        const d: number = Vector.norm(Vector.sub(made.point(w), made.point(v)));
+        if (d < least) [nearest, least] = [w, d];
+      }
+      const p: AutoMovieVector3Tuple = made.point(v);
+      assert.ok(Math.abs(least - PARAMS.port.collarMm[0]!) < 1e-6, `rim vertex at ${p}: nearest skin vertex ${least} mm out`);
+      // Out from the rim, not along it: the ring point leaves on a chart line square to the rim, which turns with the lips'
+      // roll by a few degrees over the step, and stands within a hundredth of its distance off the rim's own line.
+      const tangent = Vector.unit(Vector.sub(made.point(rim[(i + 1) % rim.length]!), made.point(rim.at(i - 1)!)))!;
+      const step = Vector.sub(made.point(nearest), p);
+      const off: number = Vector.norm(Vector.cross(step, tangent));
+      assert.ok(off > 0.99 * PARAMS.port.collarMm[0]!, `rim vertex at ${p}: ring ${off} mm off the rim's line`);
+    });
+  });
+
+  test("holds every crown within the lining, and every tooth, gum and the tongue behind the skin", (): void => {
+    const lining: number[] = [];
+    const skin: number[] = [];
+    made.surface.forEach((s: string, t: number): void => void (s === "face" ? skin : lining).push(t));
+    // Behind the skin: a ray forward leaves through the face once.
+    for (const part of humanMouthParts(made.mouth.mouth, PARAMS.partStepMm)) {
+      const surface: IAutoMovieSolidSurface = AutoMovieEngineViewLoft.create(part).surface!;
+      const first: number = part.stations[0]!;
+      const last: number = part.stations.at(-1)!;
+      for (let i: number = 1; i < 8; ++i)
+        for (let j: number = 0; j < 8; ++j) {
+          const p: AutoMovieVector3Tuple = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8).p;
+          assert.equal(crossings(made, skin, p, [1, 0.05, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
+        }
+    }
+    // Within the lining: a ray from a crown's point crosses the band and the sac an odd number of times. A crown's root stub
+    // stands in its gum, which passes through the lining at the fornix, so only its held sections are read.
+    for (const tooth of made.mouth.mouth.teeth) {
+      const crown = humanToothCrownSections(tooth);
+      const r: number = (1 + crown.shoulder) / 2;
+      for (const [above, half, labial, lingual] of crown.held)
+        for (const [a, b] of [[half, 0], [-half, 0], [0, labial], [0, -lingual], [r * half, r * labial], [-r * half, r * labial]] as const) {
+          const p: AutoMovieVector3Tuple = Vector.add(
+            Vector.add(tooth.neck, Vector.scale(crown.axis, above)),
+            Vector.add(Vector.scale(crown.u, a), Vector.scale(crown.v, b)),
+          );
+          assert.equal(crossings(made, lining, p, [0.31, 0.83, 0.47]).length % 2, 1, `${tooth.name} at ${p} lies within the lining`);
+        }
+    }
+  });
+
+  test("names each tooth's side by +Z, the right", (): void => {
+    for (const tooth of made.mouth.mouth.teeth)
+      assert.ok(tooth.name.includes(".right.") ? tooth.neck[2] > 0 : tooth.neck[2] < 0, `${tooth.name} at ${tooth.neck}`);
+  });
+});

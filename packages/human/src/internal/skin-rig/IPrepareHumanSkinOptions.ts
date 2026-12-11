@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+
 /** Optional inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
   /** Revision key identifying the shape input (default `"default"`). */
@@ -18,4 +20,21 @@ export interface IPrepareHumanSkinOptions {
     positions: readonly number[];
     indices: readonly number[];
   }[];
+
+  /**
+   * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
+   * attach to `head`, `mouth.teeth.lower`, `mouth.gum.lower` and
+   * `mouth.tongue` to `jaw`.
+   */
+  mouthPieces?: readonly {
+    name: string;
+    positions: readonly number[];
+    indices: readonly number[];
+  }[];
+
+  /**
+   * The mouth whose fissure the skin opens (millimetres): its contact line
+   * splits the lips' and the lining's `head` and `jaw` shares.
+   */
+  mouth?: IAutoMovieHumanOralAnatomy;
 }

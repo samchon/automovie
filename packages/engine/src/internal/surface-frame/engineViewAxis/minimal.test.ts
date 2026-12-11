@@ -44,3 +44,30 @@ void test("keeps every plane square to the curve's tangent", (): void => {
   assert.ok(Math.abs(dot(frame.v, tangent)) < 1e-8);
   assert.ok(Math.abs(dot(frame.u, frame.u) - 1) < 1e-12);
 });
+
+void test("differentiates its own frame in station", (): void => {
+  const axis = minimal(
+    [
+      { station: 0, point: [0, 0, 0] },
+      { station: 1, point: [1, 1, 0] },
+      { station: 2, point: [0, 2, 1] },
+      { station: 3, point: [-1, 2, 2] },
+    ],
+    [1, 0, 0],
+    0.001,
+  );
+  // Central differences of the frame read the first two derivatives to O(h^2); the double reflection adds O(step^4).
+  const h: number = 1e-3;
+  for (const station of [0.4, 1.3, 2.6]) {
+    const jet = axis.jet!(station)!;
+    const ahead: IAutoMovieLoftSectionFrame = axis.at(station + h);
+    const here: IAutoMovieLoftSectionFrame = axis.at(station);
+    const behind: IAutoMovieLoftSectionFrame = axis.at(station - h);
+    for (const key of ["origin", "u", "v"] as const) {
+      const first: number[] = here[key].map((_: number, i: number): number => (ahead[key][i]! - behind[key][i]!) / (2 * h));
+      const second: number[] = here[key].map((value: number, i: number): number => (ahead[key][i]! - 2 * value + behind[key][i]!) / (h * h));
+      first.forEach((value: number, i: number): void => assert.ok(Math.abs(value - jet.first[key][i]!) < 1e-5, `${key}' at ${station}`));
+      second.forEach((value: number, i: number): void => assert.ok(Math.abs(value - jet.second[key][i]!) < 1e-3, `${key}'' at ${station}`));
+    }
+  }
+});
