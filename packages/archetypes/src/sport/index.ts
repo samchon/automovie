@@ -19,6 +19,7 @@ export * from "./AutoMovieArchetypeHammerThrow";
 export * from "./AutoMovieArchetypeHighJump";
 export * from "./AutoMovieArchetypeHurdle";
 export * from "./AutoMovieArchetypeIceHockeyStick";
+export * from "./AutoMovieArchetypeIcePatch";
 export * from "./AutoMovieArchetypeIceSkate";
 export * from "./AutoMovieArchetypeJavelin";
 export * from "./AutoMovieArchetypeJumpPit";

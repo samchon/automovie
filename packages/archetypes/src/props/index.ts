@@ -51,6 +51,7 @@ export * from "./AutoMovieArchetypeHoseLine";
 export * from "./AutoMovieArchetypeInfant";
 export * from "./AutoMovieArchetypeInfusionStand";
 export * from "./AutoMovieArchetypeKeyboard";
+export * from "./AutoMovieArchetypeLaceUpShoe";
 export * from "./AutoMovieArchetypeLadle";
 export * from "./AutoMovieArchetypeLantern";
 export * from "./AutoMovieArchetypeLaptop";
