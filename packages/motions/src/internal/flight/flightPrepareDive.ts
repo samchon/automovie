@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFlightDiveLineupPrepare } from "../airborne-motion/prepare-human-flight-dive-lineup/prepare";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { flightPrepareWaterEntry } from "./flightPrepareWaterEntry";
 
 /**
@@ -26,7 +27,12 @@ export function flightPrepareDive(
       lineup: IAutoMovieMotionHumanFlight.IDiveLineup<Instant>,
     ): ReturnType<IAutoMovieMotionHumanFlight.IPreparedDive["prepareLineup"]> {
       const { phases, end, keys }: IAutoMovieMotionHumanFlight.IDiveLineup<Instant> = lineup;
-      return prepareLineup(phases.time(end), keys?.map(({ time, posture }) => ({ time: phases.time(time), posture })));
+      const timed: IAutoMovieResult<Parameters<typeof prepareLineup>, IAutoMovieMotionError, null> =
+        readHumanValidation(context, (): Parameters<typeof prepareLineup> => [
+          phases.time(end),
+          keys?.map(({ time, posture }) => ({ time: phases.time(time), posture })),
+        ]);
+      return timed.success ? prepareLineup(...timed.value) : timed;
     },
   } };
 }

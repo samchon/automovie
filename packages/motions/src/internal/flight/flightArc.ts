@@ -1,10 +1,12 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -13,6 +15,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -34,8 +37,13 @@ export function flightArc<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IArc<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
-  const start: number = props.phases.time(props.start);
-  const end: number = props.phases.time(props.end);
+  const clock: IAutoMovieResult<IAutoMovieMotionInterval, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionInterval => ({
+      start: props.phases.time(props.start),
+      end: props.phases.time(props.end),
+    }));
+  if (!clock.success) return clock;
+  const { start, end }: IAutoMovieMotionInterval = clock.value;
   if (end <= start)
     return refuseHumanMotion({
       kind: "parameter",
@@ -58,11 +66,19 @@ export function flightArc<Instant extends string>(
   // there to where that body holds it at the arc's end.
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
-  const takeoff: IAutoMovieMotionHumanPosture = beneath(start);
+  const lifted: IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): IAutoMovieMotionHumanPosture => beneath(start), start);
+  if (!lifted.success) return lifted;
+  const takeoff: IAutoMovieMotionHumanPosture = lifted.value;
   const origin: IAutoMovieVector3 = takeoff.root;
   const span: number = end - start;
   const halfGravity: number = g / 2;
-  const v: IAutoMovieVector3 = props.velocity ?? projected();
+  const velocity: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =
+    props.velocity === undefined
+      ? readHumanValidation(context, projected, end)
+      : { success: true, value: props.velocity };
+  if (!velocity.success) return velocity;
+  const v: IAutoMovieVector3 = velocity.value;
   function projected(): IAutoMovieVector3 {
     const last: IAutoMovieVector3 = beneath(end).root;
     return {
@@ -71,18 +87,27 @@ export function flightArc<Instant extends string>(
       z: (last.z - origin.z) / span,
     };
   }
-  let landing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
-  if (props.land !== undefined) {
-    const flying: IAutoMovieVector3 = prepareHumanFrame(
-      context,
-      props.takeoff ?? { type: "root" },
-    )(beneath).at(start).position;
-    const height: number = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: props.land,
-    })(end).position.y;
+  const landing: ReturnType<typeof checkLanding> =
+    props.land === undefined ? undefined : checkLanding(props.land);
+  function checkLanding(
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+    const launched: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =
+      readHumanValidation(context, (): IAutoMovieVector3 => prepareHumanFrame(
+        context,
+        props.takeoff ?? { type: "root" },
+      )(beneath).at(start).position, start);
+    if (!launched.success) return launched;
+    const flying: IAutoMovieVector3 = launched.value;
+    const arrived: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      readHumanValidation(context, (): number => AutoMovieMotionHumanFrame.prepareAt(
+        context, { target },
+      )(end).position.y, end);
+    if (!arrived.success) return arrived;
+    const height: number = arrived.value;
     const reached: number = flying.y + (v.y - halfGravity * span) * span;
     if (Math.abs(reached - height) > LAND_TOLERANCE)
-      landing = refuseHumanMotion({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "land",
         value: reached,
@@ -95,6 +120,7 @@ export function flightArc<Instant extends string>(
         reason: `the flying point comes down at ${reached.toFixed(3)} m when the arc ends, not on the landing at ${height.toFixed(3)} m`,
         fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's duration",
       }, context.offset + end, { x: flying.x + v.x * span, y: reached, z: flying.z + v.z * span });
+    return undefined;
   }
   const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =

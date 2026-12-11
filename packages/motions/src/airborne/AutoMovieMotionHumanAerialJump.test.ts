@@ -8,6 +8,7 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTemplate,
@@ -186,9 +187,13 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       `stands ${floor(end).z - floor(0).z} m ahead, ${floor(end).x - floor(0).x} m aside`,
     );
 
-    const finding = readMotionFinding(AutoMovieMotionHumanAerial.jump(
+    const finding: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanAerial.jump(
       motionActionContext(body, { apex: 0, push: 0.5 }),
     ));
     assert.deepEqual([finding.kind, finding.path], ["parameter", "apex"]);
+    const timing: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanAerial.jump(motionActionContext(body, { apex, push: -1 })),
+    );
+    assert.deepEqual([timing.kind, timing.path], ["parameter", "phases[0].length"]);
   });
 });

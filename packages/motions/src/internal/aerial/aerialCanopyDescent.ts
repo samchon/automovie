@@ -28,16 +28,21 @@ export function aerialCanopyDescent(
   if (!descent.success) {
     const base = descent.value;
     if (base === null) return { ...descent, value: null };
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"descent">> =
+      AutoMovieMotionHumanPhases.sequenceResult<"descent">(context, {
       phases: [{
         name: "descent", length: Math.max(0, ...base.tracks.map(({ end }) => end)), fixed: true, event: false,
       }],
+      });
+    if (!clock.success)
+      return { ...descent, value: null, errors: [...descent.errors, ...clock.errors] };
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: clock.value, base: descent, parts: [],
     });
-    return { ...descent, value: AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] }) };
   }
   const { measure, inflatedDuration, place }: IAutoMovieMotionHumanFlight.IPreparedFall = descent.value;
-  const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanAerial.CanopyInstant | "freeFall"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"freeFall" | "deploy" | "full">> =
+    AutoMovieMotionHumanPhases.sequenceResult<"freeFall" | "deploy" | "full">(context, {
       phases: [
         { name: "freeFall", length: measure.open, fixed: true, event: false },
         {
@@ -54,13 +59,16 @@ export function aerialCanopyDescent(
         },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanAerial.CanopyInstant | "freeFall"> =
+    clock.value;
   const placed = place({ phases, open: "deploy", end: "end", keys });
-  if (!placed.success && placed.value === null) return { ...placed, value: null };
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const warnings: readonly IAutoMovieMotionError[] | undefined =
+    descent.warnings === undefined ? placed.warnings : [...descent.warnings, ...(placed.warnings ?? [])];
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: placed.success ? phases : { ...phases, events: () => [] },
-    base: placed.value!,
+    base: { ...placed, ...(warnings === undefined ? {} : { warnings }) },
     parts: [],
     ...(placed.success ? { decisive: "touchdown" } : {}),
   });
-  return { ...placed, value };
 }

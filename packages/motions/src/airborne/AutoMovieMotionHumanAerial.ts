@@ -293,9 +293,10 @@ export namespace AutoMovieMotionHumanAerial {
   export function land(
     context: IAutoMovieMotionHumanActionContext<ILand>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const clock = AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
+    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"absorb">> =
+      AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
       phases: [{ name: "absorb", length: context.params.recover, event: false }],
-    });
+      });
     if (!clock.success) return clock;
     const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;
     const landed = AutoMovieMotionHumanFlight.land(context, {

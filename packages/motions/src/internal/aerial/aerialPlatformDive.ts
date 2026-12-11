@@ -23,10 +23,8 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
  * immersion carries that shape through `waterEntry` to the stop at `end`.
  *
  * @param context The diver standing on the platform, and the dive.
- * @returns The prepared dive, decisive at the water entry.
- * @throws {Error} `parameter` on `lineup` when it is
- *   not shorter than the flight after release, on `stop` when it is not
- *   positive; and the refusals of `Flight.solve`, `takeoff` and `prepareDive`.
+ * @returns The prepared dive, decisive at the water entry, or the findings
+ * with the usable portion of the dive.
  */
 export function aerialPlatformDive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
@@ -46,13 +44,16 @@ export function aerialPlatformDive(
   );
   if (!solved.success) return solved;
   const flight = solved.value;
-  const launch: IAutoMovieMotionHumanPhases<"start" | "push" | "flight" | "end"> =
-    AutoMovieMotionHumanPhases.sequence<"push" | "flight">(context, {
+  const launchClock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"push" | "flight">> =
+    AutoMovieMotionHumanPhases.sequenceResult<"push" | "flight">(context, {
       phases: [
         { name: "push", length: p.push, event: false },
         { name: "flight", length: flight.duration, fixed: true, event: false },
       ],
     });
+  if (!launchClock.success) return launchClock;
+  const launch: IAutoMovieMotionHumanPhases<"start" | "push" | "flight" | "end"> =
+    launchClock.value;
   const departure = AutoMovieMotionHumanFlight.takeoff(
     context,
     {
@@ -82,16 +83,16 @@ export function aerialPlatformDive(
       release,
     },
   );
-  if (!measured.success) return { ...measured, value: takeoffOnly() };
+  if (!measured.success) return takeoffOnly({ ...measured, value: null });
   const dive = measured.value;
   const opening = admitHumanNumericRange("lineup", p.lineup, {
     kind: "range", minimum: 0, maximum: dive.entry.time - release, unit: "s", open: "both",
   });
-  if (!opening.success) return { ...opening, value: takeoffOnly() };
+  if (!opening.success) return takeoffOnly(opening);
   const lineup = opening.value;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "launch" | "gather" | "lined" | "waterEntry" | "end"
-  > = AutoMovieMotionHumanPhases.sequence<
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+    "launch" | "gather" | "lined" | "waterEntry"
+  >> = AutoMovieMotionHumanPhases.sequenceResult<
     "launch" | "gather" | "lined" | "waterEntry"
   >(context, {
     phases: [
@@ -106,27 +107,29 @@ export function aerialPlatformDive(
       { name: "waterEntry", length: stopping.value, fixed: true },
     ],
   });
+  if (!clock.success) return takeoffOnly(clock);
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "launch" | "gather" | "lined" | "waterEntry" | "end"
+  > = clock.value;
   const dry = dive.prepareLineup({ phases, end: "lined" });
-  if (!dry.success) return {
-    ...dry,
-    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!dry.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { ...phases, events: () => [] },
-      base: takeoff,
-      parts: dry.value === null ? [] : [dry.value],
-    }),
-  };
+      base: departure,
+      parts: [dry],
+    });
   const immersed = dive.entry.prepareImmersion({ phases, start: "lined", stop: "end" });
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: immersed.success ? phases : { ...phases, events: () => [] },
-    base: takeoff,
-    parts: immersed.value === null ? [dry.value] : [dry.value, immersed.value],
+    base: departure,
+    parts: [dry, immersed],
     ...(immersed.success ? { decisive: "waterEntry" } : {}),
   });
-  return { ...immersed, value };
-
-  function takeoffOnly(): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...launch, events: () => [] }, base: takeoff, parts: [],
+  function takeoffOnly(
+    declined: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: { ...launch, events: () => [] }, base: departure, parts: [declined],
     });
   }
 }

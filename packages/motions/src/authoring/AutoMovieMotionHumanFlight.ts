@@ -75,10 +75,9 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence with both feet planted on the launch support.
    * @param props The support, water plane, keys and release conditions.
    * @returns The placed entry, its event and contacts, the airborne hips
-   *   reader and the preparation stage for the terminal display.
-   * @throws {Error} When the support, keys or crossing
-   *   fall outside the hands-first flight model. The immersion stage refuses
-   *   an off-clock or wet line-up, unsupported entry shape or shallow stop.
+   *   reader and the preparation stage for the terminal display, or a
+   *   finding on the support, keys or crossing. Immersion can return findings
+   *   on the line-up, entry shape or stop.
    */
   export function prepareWaterEntry(
     context: IAutoMovieMotionHumanActionContext,
@@ -101,9 +100,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence with both feet planted on the launch support.
    * @param props The support, patch, direct entry shape and launch conditions.
-   * @returns The leading foot contact and its display preparation stage.
-   * @throws {Error} For an unavailable release, infeasible
-   *   marker crossing, wet line-up, shallow stop or drift outside the patch.
+   * @returns The leading foot contact and its display preparation stage, or
+   *   findings on the release, crossing, line-up, stop or patch.
    */
   export function prepareFeetFirstWaterEntry(
     context: IAutoMovieMotionHumanActionContext,
@@ -124,8 +122,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence's context.
    * @param props The two points and the apex or the time.
-   * @returns The take-off velocity and the flight's seconds.
-   * @throws {Error} `parameter`: on `apex` when neither
+   * @returns The take-off velocity and the flight's seconds, or findings.
+   *   Returns `parameter` on `apex` when neither
    *   or both of `apex` and `duration` are given (fix: give exactly one); on
    *   `apex` or `seconds` when it is not positive (fix: give a positive
    *   value). `reach`: on `apex` when it lies below the rise to `end`,
@@ -429,10 +427,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, feet, targets and depth.
-   * @returns The prepared part.
-   * @throws {Error} For an unavailable incoming tangent,
-   *   a staggered landing, an off-plane or unreachable sole, or an end cue
-   *   before the stance can rise.
+   * @returns The landing part or a finding on its incoming tangent, sole,
+   *   or recovery cue.
    */
   export function land<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -451,9 +447,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence over its displayed incoming flight.
    * @param props The contact instants, foot, compression and outgoing velocity.
-   * @returns The support and release part.
-   * @throws {Error} If the strike, support reach, free
-   *   leg clearance or requested root rates fall outside the prepared contact.
+   * @returns The support and release part or a finding on the strike,
+   *   support reach, free-leg clearance or requested root rates.
    */
   export function supportOneFoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -471,9 +466,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence over the prepared incoming flight.
    * @param props The finite mat site, material response and search window.
-   * @returns The bearing motion and the receiving layer's drive.
-   * @throws {Error} For a missed face, wrong bearing part,
-   *   unsuitable mat layer or a response exceeding its available compression.
+   * @returns The bearing motion and the receiving layer's drive, or findings
+   *   about the arrival, mat layer or available compression.
    */
   export function landOnMat<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -492,9 +486,8 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The supported occurrence over its launch motion.
    * @param props The release second, water, entry shape and launch conditions.
-   * @returns The water measurement and its dry line-up preparation stage.
-   * @throws {Error} For an unavailable release pose,
-   *   an infeasible entry or a marker that cannot stay dry before line-up.
+   * @returns The water measurement and dry line-up stage, or findings on the
+   *   release, entry, or clearance before line-up.
    */
   export function prepareDive(
     context: IAutoMovieMotionHumanActionContext,
@@ -528,10 +521,9 @@ export namespace AutoMovieMotionHumanFlight {
    *
    * @param context The occurrence's context.
    * @param props The phases, turns, shape, velocity, instants and landing.
-   * @returns The prepared part.
-   * @throws {Error} `parameter` on an off-clock `end`,
-   *   unordered shape instants or an unmet turn request, and `reach` on a
-   *   missed landing.
+   * @returns The prepared turn or findings with any usable flight. An
+   *   off-clock cue or unmet turn returns `parameter`. A missed landing
+   *   returns `reach`.
    */
   export function rotate<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -586,11 +578,9 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The named instants, exit velocity, drag areas in m², landing
    *   frame and optional shape keys in strictly increasing order.
-   * @returns The prepared part.
-   * @throws {Error} The same physical refusals as
-   *   `measureFall`; `parameter` on a missing or mismatched `open` or `end`, a
-   *   key outside the ordered fall window, or a path too sharp for the film's
-   *   finest key spacing.
+   * @returns The prepared fall or findings with its usable prefix. The
+   *   placement can refuse mismatched cues, out-of-window keys or motion
+   *   that exceeds the film's finest key spacing.
    */
   export function fall<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -610,9 +600,8 @@ export namespace AutoMovieMotionHumanFlight {
    * @param context The occurrence's context.
    * @param props The exit velocity, drag, canopy and landing frame.
    * @param start The exit second on the action clock. Defaults to zero.
-   * @returns The elapsed measures and the placement command.
-   * @throws {Error} For a negative exit second or the
-   *   physical refusals of {@link fall}. Placement applies its cue and key refusals.
+   * @returns The elapsed measures and the placement command, or findings with
+   *   any usable fall. Placement reports its cue and key findings.
    */
   export function prepareFall(
     context: IAutoMovieMotionHumanActionContext,
