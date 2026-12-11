@@ -64,18 +64,10 @@ export function upright(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
   p: UprightP,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared = readHumanValidation(context, () => place(context, p));
-  return prepared.success ? prepared.value : prepared;
-}
-
-function place(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-  p: UprightP,
-): ReturnType<typeof upright> {
   if (p.kind === "descend" && p.style !== undefined)
     return p.style === "rappel"
       ? prepareRopeRappel(context, p)
-      : { success: true, value: prepareRopeFastSlide(context, p) };
+      : prepareRopeFastSlide(context, p);
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   // The defaults the plan reads, each with the use it reports, in the order
@@ -100,7 +92,9 @@ function place(
   const split: number = splitRead.value;
   const standOff: number = standOffRead.value;
   const spread: number = spreadRead.value;
-  const line: IRopeLineLine = ropeLineRead(context, p.rope, p.line);
+  const preparedLine: ReturnType<typeof ropeLineRead> = ropeLineRead(context, p.rope, p.line);
+  if (!preparedLine.success) return preparedLine;
+  const line: IRopeLineLine = preparedLine.value;
   const arm: number = measure.upperArm + measure.forearm;
   const stepRead: IAutoMovieMotionHumanDefault.INumbered =
     numbered("rope.step");
@@ -118,19 +112,23 @@ function place(
       target: { type: "link", link },
     })(0).position;
   }
+  type EnteredPair = Record<AutoMovieHumanSide, IAutoMovieVector3>;
+  function paired(part: "Hand" | "Toes"): ReturnType<typeof readHumanValidation<EnteredPair>> {
+    return readHumanValidation(context, () => ({ left: entered(`left${part}`), right: entered(`right${part}`) }));
+  }
   // A descent starts from where the entering hands hold the rope.
-  const hands: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
-    p.kind === "descend"
-      ? { left: entered("leftHand"), right: entered("rightHand") }
-      : undefined;
+  const gripping: ReturnType<typeof paired> | undefined = p.kind === "descend" ? paired("Hand") : undefined;
+  if (gripping?.success === false) return gripping;
+  const hands: EnteredPair | undefined = gripping?.value;
   const rise: number = p.kind === "climb" ? Math.max(0, p.rise) : 0;
   const top: number =
     p.kind === "climb" ? start + rise : Math.max(hands!.left.y, hands!.right.y);
   if (top > line.high.y)
-    throw ropeLineRefusal(
+    return ropeLineRefusal(
       p.kind === "climb" ? "rise" : "line",
       p.kind === "climb" ? p.rise : p.line,
       `the rope is ${(top - line.high.y).toFixed(3)} m too short`,
+      context.offset,
     );
 
   const forward: IAutoMovieVector3 = humanFrameForward(
@@ -139,7 +137,9 @@ function place(
   const lateral: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw + 90,
   );
-  const holds: IRopeHoldsOn = ropeHoldsOn(context, p.rope, p.line);
+  const bound: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, p.rope, p.line);
+  if (!bound.success) return bound;
+  const holds: IRopeHoldsOn = bound.value;
   const atHeight: ReturnType<typeof prepareAtHeight> =
     prepareAtHeight(line);
   const toward: ReturnType<typeof ropeHoldsPrepareToward> =
@@ -218,10 +218,9 @@ function place(
   }
 
   // A climb stands on the floor where it stood: its feet's places at entry.
-  const toes: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
-    p.kind === "climb"
-      ? { left: entered("leftToes"), right: entered("rightToes") }
-      : undefined;
+  const planted: ReturnType<typeof paired> | undefined = p.kind === "climb" ? paired("Toes") : undefined;
+  if (planted?.success === false) return planted;
+  const toes: EnteredPair | undefined = planted?.value;
   const steps: IRopeHoldsStep[] = [];
   if (p.kind === "climb") {
     // Grip and lock, then draw up the lock whenever the lower hand rises.
@@ -277,10 +276,11 @@ function place(
     // reach the floor and the hands let go.
     const speed: number = p.speed ?? descentRead!.value;
     if (speed <= 0)
-      throw ropeLineRefusal(
+      return ropeLineRefusal(
         "speed",
         speed,
         "a descent needs a positive speed bound",
+        context.offset,
       );
     const duration: number = Math.max(beat, (2 * step) / speed);
     let right: number = hands!.right.y;
@@ -341,11 +341,13 @@ function place(
       stance("release", [ground("left"), ground("right")], UPRIGHT),
     );
   }
-  const clock: IRopeHoldsClock = ropeHoldsClock(
+  const timed: ReturnType<typeof ropeHoldsClock> = ropeHoldsClock(
     context,
     ropeHoldsOneFootAtATime(steps),
     p.manner,
   );
+  if (!timed.success) return timed;
+  const clock: IRopeHoldsClock = timed.value;
   const hanging = AutoMovieMotionHumanBase.hang(context, clock);
   const base = hanging.value;
   if (base === null) return noHumanMotionValue(hanging);

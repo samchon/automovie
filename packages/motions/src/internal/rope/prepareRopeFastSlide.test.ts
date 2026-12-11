@@ -10,12 +10,12 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { upright } from "./rope-support/upright";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareRopeFastSlide", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -100,7 +100,7 @@ describe("prepareRopeFastSlide", () => {
       ),
     );
 
-    const slide = prepareRopeFastSlide(slideCtx, slideCtx.params);
+    const slide = requireMotionValue(prepareRopeFastSlide(slideCtx, slideCtx.params));
     assert.ok(nclose(slide.end, (0.06 / 0.4) * (15 / 8), 1e-12));
     assert.equal(slide.ends?.kind, "hanging");
     assert.deepEqual(
@@ -127,10 +127,9 @@ describe("prepareRopeFastSlide", () => {
       },
       { props: [rope] },
     );
-    assert.throws(
-      () => prepareRopeFastSlide(standingCtx, standingCtx.params),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "base",
+    assert.equal(
+      readMotionFinding(prepareRopeFastSlide(standingCtx, standingCtx.params)).axis,
+      "base",
     );
 
     const climbCtx = motionActionContext(
@@ -169,28 +168,29 @@ describe("prepareRopeFastSlide", () => {
         ],
       },
     );
-    assert.throws(
-      () => prepareRopeFastSlide(withRestingRope(baseHanging), baseHanging.params),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "distance",
+    assert.equal(
+      readMotionFinding(
+        prepareRopeFastSlide(withRestingRope(baseHanging), baseHanging.params),
+      ).axis,
+      "distance",
     );
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareRopeFastSlide(withRestingRope(baseHanging, false), {
           ...baseHanging.params,
           distance: 0.06,
         }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "line",
+      ).axis,
+      "line",
     );
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareRopeFastSlide(withRestingRope(baseHanging, true), {
           ...baseHanging.params,
           distance: 4.5,
         }),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "distance",
+      ).axis,
+      "distance",
     );
   });
 });

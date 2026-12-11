@@ -13,6 +13,7 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -26,7 +27,6 @@ import { stagedHangHoldName } from "../suspension-exercise/stagedHangHoldName";
 import { prepareMonkeyTraverseEntry } from "./prepareMonkeyTraverseEntry";
 import { on as ropeHoldsOn } from "./rope-holds/on";
 import { read as ropeLineRead } from "./rope-line/read";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("prepareMonkeyTraverseEntry", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -60,8 +60,8 @@ describe("prepareMonkeyTraverseEntry", () => {
       {},
       { at: { x: 0, y: 0, z: 0 }, yaw: 90, props: [rope] },
     );
-    const line = ropeLineRead(setupCtx, "rope", "line");
-    const holds = ropeHoldsOn(setupCtx, "rope", "line");
+    const line = requireMotionValue(ropeLineRead(setupCtx, "rope", "line"));
+    const holds = requireMotionValue(ropeHoldsOn(setupCtx, "rope", "line"));
 
     const rhTarget = holds.at({ x: 0.45, y: 2.2, z: 0 }, { x: 0, y: -1, z: 0 });
     const lhTarget = holds.at({ x: 0.25, y: 2.2, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -203,23 +203,23 @@ describe("prepareMonkeyTraverseEntry", () => {
       line: "line",
       along: 1.2,
     };
-    const entered = prepareMonkeyTraverseEntry(contCtx, route, line);
+    const entered = requireMotionValue(prepareMonkeyTraverseEntry(contCtx, route, line));
     assert.ok(nclose(entered.hands.right.station, shownRightHand.x - line.low.x, 0.02));
     assert.ok(nclose(entered.feet.left.station, shownLeftFoot.x - line.low.x, 0.02));
 
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareMonkeyTraverseEntry(
           contCtx,
           { ...route, along: -1.2 },
           line,
         ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "along",
+      ).axis,
+      "along",
     );
 
-    assert.throws(
-      () =>
+    assert.equal(
+      readMotionFinding(
         prepareMonkeyTraverseEntry(
           {
             ...contCtx,
@@ -232,8 +232,8 @@ describe("prepareMonkeyTraverseEntry", () => {
           route,
           line,
         ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "cut",
+      ).axis,
+      "cut",
     );
   });
 });
