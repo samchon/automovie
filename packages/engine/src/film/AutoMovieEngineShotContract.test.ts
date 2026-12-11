@@ -77,6 +77,12 @@ function stageOf(
   });
 }
 
+const LOWER_CROSSING: readonly IAutoMovieStageSupportWindow[] = [
+  { from: 0, surfaces: ["path"] },
+  { from: 0.52, surfaces: ["threshold", "room"] },
+  { from: 0.7, surfaces: ["room"] },
+];
+
 /** Compile the actual staged walk and frame actions against a bent-leg fixture. */
 function compileSupport(
   stage: IAutoMovieStage,
@@ -402,8 +408,8 @@ describe("AutoMovieEngineShotContract.realizeShotContract", (): void => {
 
 describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
   test("preserves measured shot and beat state on a duplicate carried plant entry", (): void => {
-    const stage = stageOf([{ from: 0, surfaces: ["path"] }], 0);
-    const compiled = compileSupport(stage, 0.1, {
+    const stage = stageOf(LOWER_CROSSING, 0);
+    const compiled = compileSupport(stage, 0.25, {
       plants: [
         { node: "departed", plants: [] },
         { node: "departed", plants: [] },
@@ -420,7 +426,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
       "knightA", "knightB",
     ]);
     const lower = compiled.value.continuity.closing.actors.find(({ node }) => node === "knightA");
-    assert.ok(lower && nclose(lower.transform.translation.x, 0.1));
+    assert.ok(lower && nclose(lower.transform.translation.x, 0.25));
   });
 
   test("preserves both original staging causes in the registered shot result", (): void => {
@@ -465,11 +471,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations The two constant floors are three metres apart, the moving endpoints are authored, and the lower seam is 0.13 m; no height query supplies the expected values. The rig is a synthetic leg for a portable support oracle rather than a claim about human stair biomechanics.
    */
   test("actor ground follows a named floor and crossing on the normal shot path", (): void => {
-    const crossing: readonly IAutoMovieStageSupportWindow[] = [
-      { from: 0, surfaces: ["path"] },
-      { from: 0.52, surfaces: ["threshold", "room"] },
-      { from: 0.7, surfaces: ["room"] },
-    ];
+    const crossing = LOWER_CROSSING;
     const first = compileSupport(stageOf(crossing, 0), 0.25);
     if (first.success === false)
       throw new Error(JSON.stringify(first.errors));
