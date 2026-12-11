@@ -63,17 +63,20 @@ export function preparePlanNamedVault(
 ) => ReturnType<typeof planSupport> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const surface = crossingSurfacePrepareRead(context, frame);
+  const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(context, frame);
   const stand = prepareStandPosture(body);
   return (
     ref: IAutoMovieMotionHumanCrossing.ISurface,
     hand: AutoMovieHumanSide,
   ): ReturnType<typeof planSupport> => {
-    const deck: ICrossingSurfaceExtent = surface(ref);
+    const read: ReturnType<typeof surface> = surface(ref);
+    if (!read.success) return read;
+    const deck: ICrossingSurfaceExtent = read.value;
 
     // The top must start ahead, within a leg length, and stay below the hip by
     // half its height, the range a step vault's stepping foot reaches.
-    planNamedVaultAdmitTop(deck, measure.hipHeight, ref.point);
+    const admitted: ReturnType<typeof planNamedVaultAdmitTop> = planNamedVaultAdmitTop(context, deck, measure.hipHeight, ref.point);
+    if (!admitted.success) return admitted;
     const yaw: number = context.entry.posture.yaw;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       context.entry.pose,

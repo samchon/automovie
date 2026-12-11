@@ -51,15 +51,8 @@ export function planNamedCrossing(
     if (!walked.success) return walked;
     return checkedPlan(walked.value, [request.obstacle], walked.warnings);
   }
-  if (request.kind === "vault") {
-    const vault: IAutoMovieResult<ReturnType<ReturnType<typeof preparePlanNamedVault>>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
-      preparePlanNamedVault(context, crossingFrame())(
-        request.over,
-        request.hand ?? "left",
-      ),
-    );
-    return vault.success ? vault.value : vault;
-  }
+  if (request.kind === "vault")
+    return preparePlanNamedVault(context, crossingFrame())(request.over, request.hand ?? "left");
   return prepareFlight(request);
 
   function crossingFrame(): IHumanFramePrepared {
@@ -87,10 +80,10 @@ export function planNamedCrossing(
   ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
     const frame: IHumanFramePrepared = crossingFrame();
 
-    const prepared: IAutoMovieResult<ILanding, IAutoMovieMotionError, null> = readHumanValidation(context, (): ILanding =>
+    const prepared: IAutoMovieResult<ILanding, IAutoMovieMotionError, null> =
       request.kind === "gap"
         ? prepareGapLanding(context, frame)(request)
-        : prepareObstacleLanding(context, frame)(request.obstacle));
+        : prepareObstacleLanding(context, frame)(request.obstacle);
     if (!prepared.success) return prepared;
     const landing: ILanding = prepared.value;
     const jumped: ReturnType<typeof planJump> = planJump({

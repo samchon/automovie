@@ -148,10 +148,12 @@ export function prepare(
   )
     return { success: true, value: { end: 0, stages: [], arrives: true } };
 
-  const profile: IAutoMovieMotionHumanVariationProfiled | undefined =
+  const profiled: ReturnType<typeof AutoMovieMotionHumanVariation.profile> | undefined =
     props.profile === undefined
       ? undefined
       : AutoMovieMotionHumanVariation.profile(context, props.profile);
+  if (profiled?.success === false) return profiled;
+  const profile: IAutoMovieMotionHumanVariationProfiled | undefined = profiled?.value;
   const selected: ReturnType<typeof prepareStepLocomotionTravelGait> = prepareStepLocomotionTravelGait(
     context,
     props,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
 
@@ -45,7 +45,7 @@ describe("checkSupportTransferDock", () => {
     const result: ReturnType<typeof checkSupportTransferDock> = checkSupportTransferDock(from, to, 0, 1, coMoving);
     if (result.success) return ["admitted", reads];
     assert.equal(result.errors.length, 1);
-    const error = result.errors[0]!;
+    const error: IAutoMovieMotionError = result.errors[0]!;
     assert.equal(error.location?.filmTime, error.value);
     return [error.axis, error.value, reads];
   };

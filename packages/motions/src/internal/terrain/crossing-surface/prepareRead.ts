@@ -4,11 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrossing,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,8 +37,8 @@ import { refusal as crossingSurfaceRefusal } from "./refusal";
 export function prepareRead(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-): (ref: IAutoMovieMotionHumanCrossing.ISurface) => ICrossingSurfaceExtent {
-  return (ref: IAutoMovieMotionHumanCrossing.ISurface): ICrossingSurfaceExtent => {
+): (ref: IAutoMovieMotionHumanCrossing.ISurface) => IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> {
+  return (ref: IAutoMovieMotionHumanCrossing.ISurface): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> => {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(ref.prop);
     const prop: IAutoMovieMotionHumanProp = reader.prop;
     const surface: IAutoMovieAffordance | undefined = prop.affordances?.find(
@@ -50,7 +52,8 @@ export function prepareRead(
     surface?.width === undefined ||
     surface.depth === undefined
   )
-    throw crossingSurfaceRefusal(
+    return crossingSurfaceRefusal(
+      context,
       "surface.point",
       ref.point,
       "the crossing needs a fixed level and dimensioned surface",
@@ -85,17 +88,18 @@ export function prepareRead(
     Math.abs(across.z - center.z) > 0.03 ||
     Math.abs(ahead.x - center.x) > 0.03
   )
-    throw crossingSurfaceRefusal(
+    return crossingSurfaceRefusal(
+      context,
       "surface.point",
       ref.point,
       "the top must be level and square to the crossing path",
     );
-    return {
+    return { success: true, value: {
       left: center.x - surface.width / 2,
       right: center.x + surface.width / 2,
       near: center.z - surface.depth / 2,
       far: center.z + surface.depth / 2,
       height: center.y,
-    };
+    } };
   };
 }

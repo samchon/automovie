@@ -86,7 +86,7 @@ export function stepOverPath(
     left: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x,
     right: body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
   };
-  const { height: ground, z: landing }: IStepOverLandingLanding =
+  const landed: ReturnType<typeof stepOverLanding> =
     stepOverLanding(
       context,
       framed,
@@ -97,6 +97,8 @@ export function stepOverPath(
         Math.max(nearest, near + far - framed.local(feet[lead]).z),
       ),
     );
+  if (!landed.success) return landed;
+  const { height: ground, z: landing }: IStepOverLandingLanding = landed.value;
   const end: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: framed.point({
       x: rest.left,
