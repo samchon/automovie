@@ -1,10 +1,11 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { admitHumanEvents } from "./admitHumanEvents";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("admitHumanEvents", () => {
   test("admits events within [0, end] up to the 1 ns edge tolerance and refuses events outside with range feasibility", () => {
@@ -22,33 +23,27 @@ describe("admitHumanEvents", () => {
       ],
     });
 
-    assert.throws(
-      (): void =>
-        admitHumanEvents("wave", {
+    {
+      const finding: IAutoMovieMotionError = readMotionFinding(admitHumanEvents("wave", {
           ...base,
           events: [{ name: "early", time: -2e-9 }],
-        }),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "parameter" &&
-        err.axis === "events" &&
-        err.value === -2e-9 &&
-        err.feasible?.kind === "range" &&
-        err.feasible.minimum === 0 &&
-        err.feasible.maximum === 1.5,
-    );
+        }));
+      assert.ok(finding.kind === "parameter" &&
+        finding.axis === "events" &&
+        finding.value === -2e-9 &&
+        finding.feasible?.kind === "range" &&
+        finding.feasible.minimum === 0 &&
+        finding.feasible.maximum === 1.5);
+    }
 
-    assert.throws(
-      (): void =>
-        admitHumanEvents("wave", {
+    {
+      const finding: IAutoMovieMotionError = readMotionFinding(admitHumanEvents("wave", {
           ...base,
           events: [{ name: "late", time: 1.5 + 2e-9 }],
-        }),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "parameter" &&
-        err.axis === "events" &&
-        err.value === 1.5 + 2e-9,
-    );
+        }));
+      assert.ok(finding.kind === "parameter" &&
+        finding.axis === "events" &&
+        finding.value === 1.5 + 2e-9);
+    }
   });
 });

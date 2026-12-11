@@ -99,7 +99,6 @@ export function readHumanPerformanceInstant(
       end,
       at.event,
       at.index ?? 0,
-      entry?.events,
     );
   }
   const found: IAutoMovieScheduleCue | undefined = events.filter(

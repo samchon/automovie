@@ -701,15 +701,15 @@ describe("perform airborne launch grip", () => {
           ],
         });
         const base: IAutoMovieMotionHumanPreparedPart =
-          AutoMovieMotionHumanFlight.arc(context, {
+          requireMotionValue(AutoMovieMotionHumanFlight.arc(context, {
             phases,
             start: "start",
             end: "end",
             gravity: 0,
             velocity: { x: 0, y: lift, z: 0 },
-          });
+          }));
         const launch: IAutoMovieMotionHumanPreparedPart =
-          AutoMovieMotionHumanCustody.launch(
+          requireMotionValue(AutoMovieMotionHumanCustody.prepareLaunch(
             AutoMovieMotionHumanAuthoring.over(context, [base]),
             {
               phases,
@@ -729,7 +729,7 @@ describe("perform airborne launch grip", () => {
                 },
               },
             },
-          );
+          ));
         return AutoMovieMotionHumanAuthoring.prepare(context, {
           phases,
           base,
@@ -1389,6 +1389,7 @@ describe("perform display carrier reads", () => {
     const baked: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance(input, [
         {
+          start: 0,
           record: {
             window: { start: 0, end: 1, subjects: [subject] },
             mode: { kind: "simulated" },
@@ -1906,7 +1907,7 @@ describe("perform displayed performer", () => {
     assert.ok(!missing.success && missing.value === performance);
     const rejected = missing.errors[0];
     assert.deepEqual(
-      [rejected?.kind, rejected?.axis, rejected?.value, rejected?.location?.filmTime],
+      [rejected?.kind, rejected?.path, rejected?.value, rejected?.location?.filmTime],
       ["parameter", "window.subjects", "ghost", 0],
     );
 
@@ -1922,6 +1923,7 @@ describe("perform displayed performer", () => {
       const rate: number = 120;
       const steps: number = duration * rate;
       return {
+        start,
         record: {
           window: { start, end, subjects: [subject] },
           mode: { kind: "simulated" },
@@ -3489,7 +3491,7 @@ describe("perform group contacts", () => {
       { kind: "simulated" },
     );
     assert.equal(simulation.success, false);
-    if (!simulation.success) assert.equal(simulation.errors[0]?.axis, "window");
+    if (!simulation.success) assert.equal(simulation.errors[0]?.path, "window");
     assert.equal(simulation.value, film);
   });
 });
@@ -4928,7 +4930,7 @@ describe("perform prepared carrier", () => {
           const over: IAutoMovieMotionHumanActionContext =
             AutoMovieMotionHumanAuthoring.over(context, [base]);
           const part: IAutoMovieMotionHumanPreparedPart =
-            AutoMovieMotionHumanCustody.push(over, {
+            requireMotionValue(AutoMovieMotionHumanCustody.push(over, {
               phases,
               carrier: prop.subject,
               handles: sides.map((side) => ({ side, site: side })),
@@ -4942,7 +4944,7 @@ describe("perform prepared carrier", () => {
                 { time: "contact", pose: localFrame(0) },
                 { time: "relax", pose: localFrame(1) },
               ],
-            });
+            }));
           return {
             ...AutoMovieMotionHumanAuthoring.prepare(context, {
               phases,
@@ -4980,10 +4982,10 @@ describe("perform prepared carrier", () => {
     );
     const offsets: IAutoMovieVector3[] = sides.map(
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-        AutoMovieMotionHumanGrip.prepareAt(stand, {
+        requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(stand, {
           side,
           target: { type: "site", entity: prop.subject, site: side },
-        })(0).goal.contact!,
+        }))(0)).goal.contact!,
     );
     function grips(t: number): IAutoMovieVector3[] {
       const shown: IAutoMovieResolvedBones = bones(t);
@@ -5154,7 +5156,7 @@ describe("perform prepared carrier live root", () => {
           ...entered,
           tracks: [...entered.tracks, moving],
         };
-        const pushed = AutoMovieMotionHumanCustody.push(
+        const pushed = requireMotionValue(AutoMovieMotionHumanCustody.push(
           AutoMovieMotionHumanAuthoring.over(context, [base]),
           {
             phases,
@@ -5166,7 +5168,7 @@ describe("perform prepared carrier live root", () => {
             end: "relax",
             release: "end",
           },
-        );
+        ));
         return AutoMovieMotionHumanAuthoring.prepare(context, {
           phases,
           base,
@@ -5191,10 +5193,10 @@ describe("perform prepared carrier live root", () => {
     const context = motionActionContext(body, {}, { props: [prop] });
     const offsets: IAutoMovieVector3[] = side.map(
       (hand: AutoMovieHumanSide): IAutoMovieVector3 =>
-        AutoMovieMotionHumanGrip.prepareAt(context, {
+        requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
           side: hand,
           target: { type: "site", entity: prop.subject, site: hand },
-        })(0).goal.contact!,
+        }))(0)).goal.contact!,
     );
     const frame = performance.prop(prop.subject);
     const bones = performance.bones("actor");
@@ -5351,7 +5353,7 @@ describe("perform prepared carrier retained", () => {
             const base: IAutoMovieMotionHumanPreparedPart =
               AutoMovieMotionHumanBase.entered(context, { phases });
             const share: IAutoMovieMotionHumanPreparedPart =
-              AutoMovieMotionHumanCustody.share(
+              requireMotionValue(AutoMovieMotionHumanCustody.share(
                 AutoMovieMotionHumanAuthoring.over(context, [base]),
                 {
                   phases,
@@ -5363,7 +5365,7 @@ describe("perform prepared carrier retained", () => {
                     { time: "end", pose: localFrame(1) },
                   ],
                 },
-              );
+              ));
             return AutoMovieMotionHumanAuthoring.prepare(context, {
               phases,
               base,
@@ -5441,13 +5443,13 @@ describe("perform prepared carrier retained", () => {
       propAt(stop - 1e-9),
       end,
     );
-    const contact: IAutoMovieVector3 = AutoMovieMotionHumanGrip.prepareAt(
+    const contact: IAutoMovieVector3 = requireMotionValue(requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(
       motionActionContext(body, {}, { props: [prop] }),
       {
         side: "right",
         target: { type: "site", entity: prop.subject, site: "right" },
       },
-    )(0).goal.contact!;
+    ))(0)).goal.contact!;
     // Test the material grip at closure, between keys and through the cut.
     for (const t of [0.5, 0.75, 1, stop - 1e-3, stop, 2.25]) {
       const palm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(

@@ -1,5 +1,6 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionEvent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
@@ -7,6 +8,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -134,7 +137,9 @@ export function prepareHumanNavigatedTravel(
   return failed({
     ...value,
     ...(value.decisive === "arrive" ? { decisive: "routeLimit" } : {}),
-    events: value.events.map((event) => event.name === "arrive" ? { ...event, name: "routeLimit" } : event),
+    events: value.events.map((event: IAutoMovieMotionEvent): IAutoMovieMotionEvent & { [DISPLAY_ON_REFUSAL]?: true } =>
+      event.name === "arrive" ? { ...event, name: "routeLimit", [DISPLAY_ON_REFUSAL]: true } : event,
+    ),
   });
 
   function failed(

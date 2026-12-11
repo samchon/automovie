@@ -38,6 +38,7 @@ import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
+import { DISPLAY_ON_REFUSAL } from "../performance-cues/DISPLAY_ON_REFUSAL";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -498,7 +499,7 @@ export function preparePlaceHumanIntent(
       ? previewHumanMotion(
           admittedMotion,
           !authored.success && admittedEvents.success
-            ? admittedMotion.events.filter(({ name }): boolean => name === "routeLimit")
+            ? admittedMotion.events.filter((event): boolean => DISPLAY_ON_REFUSAL in event && event[DISPLAY_ON_REFUSAL] === true)
             : [],
         )
       : admittedMotion;

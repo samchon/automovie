@@ -43,6 +43,7 @@ import { cuedLayers } from "./resolve-human-performance-schedule/cuedLayers";
 import { prepareAdditionalDisplay } from "./resolve-human-performance-schedule/prepareAdditionalDisplay";
 import { isHumanMotionAbort, type IHumanMotionAbortFinding } from "../human-refusal-diagnostics/humanMotionAbort";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 
 /**
  * Place a performance on the film clock with scoped timing demand. Report
@@ -97,7 +98,7 @@ export function resolveHumanPerformanceSchedule(
       self.demandAnchor = context.demandAnchor;
       self.meeting = context.meeting;
       try {
-        return preparePlaceHumanIntent(
+        const placed: ReturnType<ReturnType<typeof preparePlaceHumanIntent>> = preparePlaceHumanIntent(
           self,
           intent,
           context.entries,
@@ -107,6 +108,12 @@ export function resolveHumanPerformanceSchedule(
           context.checkCut,
           context.reserveEntry,
         )(context.start);
+        // A dependent alignment can refuse at this same second. Keep the
+        // producer finding in the order the placements actually attempted.
+        if (!placed.success)
+          for (const finding of placed.errors)
+            if (finding.domain === "motion") collect(finding, context.start);
+        return placed;
       } finally {
         self.demand = outer;
         self.horizon = outerHorizon;
@@ -261,10 +268,9 @@ export function resolveHumanPerformanceSchedule(
   }
 
   function addFinding(finding: IAutoMovieMotionError, filmTime: number): void {
-    const diagnostics = self.diagnostics;
-    if (diagnostics === undefined || diagnostics.includes(finding)) return;
-    if (finding.location?.filmTime !== undefined) diagnostics.push(finding);
-    else diagnostics.push({ ...finding, location: { ...finding.location, filmTime } });
+    recordHumanMotionFinding(self, finding.location?.filmTime === undefined
+      ? { ...finding, location: { ...finding.location, filmTime } }
+      : finding);
   }
 
   function diagnose(

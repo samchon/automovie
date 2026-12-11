@@ -36,5 +36,5 @@ export async function bakeHumanPlayback<Performance extends IAutoMovieMotionHuma
   const reading = await bakeHumanSimulationWindow(performance, state, window, mode);
   if (reading.value === null) return { ...reading, value: performance };
   const value: Performance = new create(input, [...windows, reading.value], state);
-  return reading.success ? { success: true, value } : { ...reading, value };
+  return { ...reading, value };
 }

@@ -81,8 +81,8 @@ import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanM
  * schedule's sampled search. The action retains its end if that search finds no
  * crossing.
  *
- * Authored airborne turns use staged rotation by default. Physical mode solves
- * for angular momentum. Explicit momentum always uses the physical solver.
+ * Airborne actions prepare their authored or momentum-driven turns before the
+ * performance places and samples their tracks.
  *
  * Each instance prepares its own displayed pose, contacts and prop custody. A
  * person stands at their starting place before their first action. Pose reads
