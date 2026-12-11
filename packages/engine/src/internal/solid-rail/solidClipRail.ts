@@ -1,5 +1,6 @@
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieResult,
   IAutoMovieSolidBody,
   IAutoMovieSolidClip,
@@ -14,6 +15,14 @@ import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
 
+/** Rail information prepared before publishing any vertex into the body. */
+interface IPreparedRailPoint {
+  point: Omit<IAutoMovieSolidClip.IRailPoint, "vertex">;
+  position: AutoMovieVector3Tuple;
+  surface: IAutoMovieSolidSurface;
+  uv: [number, number];
+}
+
 export function solidClipRail(
   body: IAutoMovieSolidBody.IBody,
   join: AutoMovieEngineSolidClip.IJoin,
@@ -24,33 +33,47 @@ export function solidClipRail(
   const faces: number[] = (
     blend.host.faces ?? blend.host.chart.map((): number => 0)
   ).map((f: number): number => index[f]!);
+  const warnings: IAutoMovieGeometryError[] = [];
+  /** Return a source failure with any warnings read before it. */
+  function fail(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+    if (failure.warnings !== undefined) warnings.push(...failure.warnings);
+    return warnings.length === 0 ? failure : { ...failure, warnings };
+  }
   /** Build a rail point on a face at its chart point and phase. */
   function point(
     face: number,
     chart: [number, number],
     phase: number,
     across?: [number, number],
-  ): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<IPreparedRailPoint, IAutoMovieGeometryError, null> {
     const surface: IAutoMovieSolidSurface = body.faces[face]!.surface;
     const sampled = surface.jet(chart[0], chart[1]);
     if (!sampled.success) return sampled;
-    const owner: number = solidMeshWriteOwner(body.mesh, surface);
-    const vertex: number = solidMeshWriteVertex(
-      body.mesh,
-      sampled.value.p,
-      owner,
-      chart[0],
-      chart[1],
-    );
-    return { success: true, value: {
-      vertex,
-      phase,
-      faces: [face],
-      chart: new Map([[face, chart]]),
-      ...(across !== undefined ? { across } : {}),
-    } };
+    if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
+    return {
+      success: true,
+      value: {
+        point: {
+          phase,
+          faces: [face],
+          chart: new Map([[face, chart]]),
+          ...(across !== undefined ? { across } : {}),
+        },
+        position: [...sampled.value.p],
+        surface,
+        uv: chart,
+      },
+    };
   }
-  const out: IAutoMovieSolidClip.IRailPoint[] = [];
+  /** Read a join sample and accumulate warnings in the order requested. */
+  function sample(t: number): ReturnType<AutoMovieEngineSolidClip.IJoin["rail"]> {
+    const read = join.rail(t);
+    if (read.success && read.warnings !== undefined) warnings.push(...read.warnings);
+    return read;
+  }
+  const prepared: IPreparedRailPoint[] = [];
   for (let k: number = 0; k < count; k++) {
     const column = point(
         faces[k]!,
@@ -58,23 +81,29 @@ export function solidClipRail(
         (2 * Math.PI * k) / count,
         blend.across[k]!,
     );
-    if (!column.success) return column;
-    out.push(column.value);
+    if (!column.success) return fail(column);
+    prepared.push(column.value);
     const next: number = faces[(k + 1) % count]!;
     if (next === faces[k]) continue;
 
     // The crossing: the last parameter on this face and the first on the next.
     let lo: number = blend.seed + (2 * Math.PI * k) / count;
     let hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
-    let low: AutoMovieEngineSolidClip.ISample | null = join.rail(lo);
-    let high: AutoMovieEngineSolidClip.ISample | null = join.rail(hi);
+    const first = sample(lo);
+    if (!first.success) return fail(first);
+    const last = sample(hi);
+    if (!last.success) return fail(last);
+    let low = first.value;
+    let high = last.value;
     for (
       let i: number = 0;
       i < SOLID_CLIP_BISECTIONS && low !== null && high !== null;
       i++
     ) {
       const m: number = (lo + hi) / 2;
-      const r: AutoMovieEngineSolidClip.ISample | null = join.rail(m);
+      const middle = sample(m);
+      if (!middle.success) return fail(middle);
+      const r = middle.value;
       // At the crossing itself the rail may stand on the boundary of both
       // faces and settle on neither; once the bracket is a millionth of a
       // column the two ends already place the crossing.
@@ -92,7 +121,9 @@ export function solidClipRail(
         let dead: [number, number] = [m, m];
         for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
           const a: number = (lo + dead[0]) / 2;
-          const ra: AutoMovieEngineSolidClip.ISample | null = join.rail(a);
+          const left = sample(a);
+          if (!left.success) return fail(left);
+          const ra = left.value;
           if (ra === null) dead = [a, dead[1]];
           else if (index[ra.hostFace] === faces[k]) {
             lo = a;
@@ -101,7 +132,9 @@ export function solidClipRail(
         }
         for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
           const b: number = (dead[1] + hi) / 2;
-          const rb: AutoMovieEngineSolidClip.ISample | null = join.rail(b);
+          const right = sample(b);
+          if (!right.success) return fail(right);
+          const rb = right.value;
           if (rb === null) dead = [dead[0], b];
           else if (index[rb.hostFace] === next) {
             hi = b;
@@ -124,10 +157,11 @@ export function solidClipRail(
           low!,
           high!,
         );
-        if (!off.success) return off;
+        if (!off.success) return fail(off);
+        if (off.warnings !== undefined) warnings.push(...off.warnings);
         const { ends, seam } = off.value;
         if (adjacent && ends <= seam + SOLID_CLIP_CROSSING) break;
-        return refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`);
+        return fail(refuseGeometry("construction", `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`));
       }
       if (index[r.hostFace] === faces[k]) {
         lo = m;
@@ -138,19 +172,29 @@ export function solidClipRail(
       }
     }
     if (low === null || high === null)
-      return refuseGeometry("construction", `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`);
+      return fail(refuseGeometry("construction", `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`));
     if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
-      return refuseGeometry("construction", `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`);
+      return fail(refuseGeometry("construction", `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`));
     const established = point(
       faces[k]!,
       [low.host[0], low.host[1]],
       (lo + hi) / 2 - blend.seed,
     );
-    if (!established.success) return established;
-    const crossing: IAutoMovieSolidClip.IRailPoint = established.value;
+    if (!established.success) return fail(established);
+    const crossing = established.value.point;
     crossing.faces.push(index[high.hostFace]!);
     crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
-    out.push(crossing);
+    prepared.push(established.value);
   }
-  return { success: true, value: out };
+  const value = prepared.map(({ point, position, surface, uv }): IAutoMovieSolidClip.IRailPoint => ({
+    ...point,
+    vertex: solidMeshWriteVertex(
+      body.mesh,
+      position,
+      solidMeshWriteOwner(body.mesh, surface),
+      uv[0],
+      uv[1],
+    ),
+  }));
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ConstructionShapes } from "./ConstructionShapes";
+import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
 import { requireGeometryValue } from "../geometry/requireGeometryValue";
 import { ConstructionSurfaceComparison } from "./ConstructionSurfaceComparison";
 
@@ -205,9 +206,14 @@ export namespace ConstructionChecks {
   ): string[] {
     const out: string[] = [];
     for (const point of join.curve.points) {
-      const rail: ReturnType<IAutoMovieSolidJoin.IJoin["rail"]> = join.rail(
+      const sampled = join.rail(
         point.t,
       );
+      if (!sampled.success) {
+        out.push(readGeometryFailureReason(sampled));
+        continue;
+      }
+      const rail = sampled.value;
       if (rail === null) {
         const back: IAutoMovieSolidIntersection.IPoint | null = join.curve.at(
           point.t,

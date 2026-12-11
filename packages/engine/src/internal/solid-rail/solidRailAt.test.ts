@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
+import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidRailAt } from "./solidRailAt";
 
 const CHORD: number = 2;
@@ -51,7 +52,7 @@ const at = (rate: [number, number, number, number]): IAutoMovieSolidIntersection
 /* The rail's part offset angle from +z toward +x, in degrees, for a part plane tilted by `degrees` about y. */
 function lean(degrees: number, mode: IAutoMovieSolidRail.Mode, share?: number): number {
   const a: number = (degrees * Math.PI) / 180;
-  const rail: IAutoMovieSolidRail.IRail | null = solidRailAt(
+  const rail = requireGeometryValue(solidRailAt(
     plane("part", [Math.sin(a), 0, Math.cos(a)], [Math.cos(a), 0, -Math.sin(a)]),
     host,
     at([Math.sin(a), Math.cos(a), 1, 0]),
@@ -61,7 +62,7 @@ function lean(degrees: number, mode: IAutoMovieSolidRail.Mode, share?: number): 
     mode,
     undefined,
     share,
-  );
+  ));
   assert(rail !== null, `no ${mode} rail at ${degrees}`);
   const [x, y, z]: Readonly<AutoMovieVector3Tuple> = rail.partPoint;
   assert(Math.abs(Math.hypot(x, y, z) - CHORD) < 1e-9 && z > 0, `${mode} chord at ${degrees}`);

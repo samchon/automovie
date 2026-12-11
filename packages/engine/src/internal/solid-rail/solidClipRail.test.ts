@@ -1,4 +1,5 @@
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
@@ -98,7 +99,6 @@ describe("solidClipRail", (): void => {
   test("settles an unread interval by touching points or the nearest shared seam", (): void => {
     type Join = Parameters<typeof solidClipRail>[1];
     type Columns = Parameters<typeof solidClipRail>[2];
-    type Sample = NonNullable<ReturnType<Join["rail"]>>;
     const quarter: number = Math.PI / 4;
     const cases: [string, boolean, [[number, number], [number, number]], boolean][] = [
       ["touching world points", false, [[7, 0], [7, 0]], true],
@@ -108,14 +108,15 @@ describe("solidClipRail", (): void => {
     for (const [name, shared, ends, accepted] of cases) {
       // Each face reads the rail only within a quarter turn of its own ends.
       const join: Join = {
-        rail: (t: number): Sample | null => {
+        rail: (t: number): ReturnType<Join["rail"]> => {
           const phase: number = t % (2 * Math.PI);
           const face: 0 | 1 = phase < Math.PI ? 0 : 1;
           const within: number = phase - face * Math.PI;
-          if (within >= quarter && within <= 3 * quarter) return null;
+          if (within >= quarter && within <= 3 * quarter)
+            return { success: true, value: null };
           const hostFace: 0 | 1 = within < quarter ? face : face === 0 ? 1 : 0;
           const host: [number, number] = ends[hostFace];
-          return { hostFace, host, hostPoint: [host[0], host[1], 0] };
+          return { success: true, value: { hostFace, host, hostPoint: [host[0], host[1], 0] } };
         },
       };
       const columns: Columns = { seed: 0, host: { chart: ends, faces: [0, 1] }, across: [[1, 0], [1, 0]] };
@@ -127,5 +128,26 @@ describe("solidClipRail", (): void => {
       if (!rail.success) throw new Error(`${name}: ${readGeometryFailureReason(rail)}`);
       assert.deepEqual(rail.value.map(({ faces }: IAutoMovieSolidClip.IRailPoint): number[] => faces), [[0], [0, 1], [1], [1, 0]], name);
     }
+  });
+
+  test("preserves a refused crossing read without publishing any rail vertices", (): void => {
+    const body = flatBody(true);
+    const before = structuredClone(body.mesh);
+    const failure = refuseGeometry("surface", "The receiving chart refused a rail point.", {
+      path: "$host.faces[1]",
+    });
+    const result = solidClipRail(
+      body,
+      { rail: () => failure },
+      {
+        seed: 0,
+        host: { chart: [[8, 0], [8, 0]], faces: [0, 1] },
+        across: [[1, 0], [1, 0]],
+      },
+      [0, 1],
+      2,
+    );
+    assert.deepEqual(result, failure);
+    assert.deepEqual(body.mesh, before);
   });
 });

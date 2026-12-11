@@ -331,7 +331,6 @@ describe("AutoMovieEngineSolidClip", (): void => {
   test("`rail` settles an interval where neither face reads the rail", (): void => {
     type Join = Parameters<typeof AutoMovieEngineSolidClip.rail>[1];
     type Columns = Parameters<typeof AutoMovieEngineSolidClip.rail>[2];
-    type Sample = NonNullable<ReturnType<Join["rail"]>>;
     const quarter: number = Math.PI / 4;
     for (const [name, shared, ends, accepted] of [
       [
@@ -368,14 +367,15 @@ describe("AutoMovieEngineSolidClip", (): void => {
       boolean,
     ][]) {
       const join: Join = {
-        rail: (t: number): Sample | null => {
+        rail: (t: number): ReturnType<Join["rail"]> => {
           const phase: number = t % (2 * Math.PI);
           const face: 0 | 1 = phase < Math.PI ? 0 : 1;
           const within: number = phase - face * Math.PI;
-          if (within >= quarter && within <= 3 * quarter) return null;
+          if (within >= quarter && within <= 3 * quarter)
+            return { success: true, value: null };
           const hostFace: 0 | 1 = within < quarter ? face : face === 0 ? 1 : 0;
           const host: [number, number] = ends[hostFace];
-          return { hostFace, host, hostPoint: [host[0], host[1], 0] };
+          return { success: true, value: { hostFace, host, hostPoint: [host[0], host[1], 0] } };
         },
       };
       const columns: Columns = {

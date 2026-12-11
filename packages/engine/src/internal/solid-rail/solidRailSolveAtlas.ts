@@ -9,6 +9,7 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
+import type { AutoMovieEngineSolidTraceSolve } from "../../geometry/AutoMovieEngineSolidTraceSolve";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
@@ -31,6 +32,24 @@ export function solidRailSolveAtlas(
   report?: IAutoMovieSolidRailSolve.IAtlasReport,
 ): IAutoMovieSolidRailSolveAtlasSection | null {
   const visited: number[] = [face];
+  let triedErrors: readonly IAutoMovieGeometryError[] | undefined;
+  const observation: AutoMovieEngineSolidTraceSolve.IObservation = {
+    failure: null,
+    trial: null,
+    meeting: null,
+    step: null,
+  };
+  /** Read a trial and preserve its refusal if no valid alternative settles. */
+  function trialAt(
+    face: number,
+    u: number,
+    v: number,
+    canCross: boolean,
+  ): IAutoMovieSolidTraceTrialTrial | null {
+    const read = solidTraceTrial(host, face, u, v, canCross, observation);
+    triedErrors ??= observation.trial?.errors;
+    return read;
+  }
   /** Record a failure in the report, then return null. */
   function fail(
     reason: string,
@@ -39,8 +58,9 @@ export function solidRailSolveAtlas(
   ): null {
     if (report !== undefined) {
       report.reason = reason;
-      if (errors === undefined) delete report.errors;
-      else report.errors = errors;
+      const findings = errors ?? triedErrors;
+      if (findings === undefined) delete report.errors;
+      else report.errors = findings;
       report.numbers = {
         ...numbers,
         ...Object.fromEntries(
@@ -56,8 +76,7 @@ export function solidRailSolveAtlas(
   if (width <= 0 || AutoMovieEngineSolidVector.norm(m) <= 0)
     return fail("no positive chord or no section plane");
   let left: number = switches;
-  let current: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
-    host,
+  let current: IAutoMovieSolidTraceTrialTrial | null = trialAt(
     face,
     start[0],
     start[1],
@@ -125,8 +144,7 @@ export function solidRailSolveAtlas(
         if (!inside.success) return inside;
         if (!inside.value) continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
-        host,
+      const next: IAutoMovieSolidTraceTrialTrial | null = trialAt(
         foot.face,
         u1,
         v1,
@@ -204,7 +222,7 @@ export function solidRailSolveAtlas(
           "solved on a trimmed-away part of a face with no neighbour across",
           here,
         );
-      current = solidTraceTrial(host, next.face, next.u, next.v, false);
+      current = trialAt(next.face, next.u, next.v, false);
       if (current === null)
         return fail("the neighbour's foot lies on no face", {
           ...here,
@@ -272,8 +290,7 @@ export function solidRailSolveAtlas(
         }
         if (lo > 0) {
           const clipped: IAutoMovieSolidTraceTrialTrial | null =
-            solidTraceTrial(
-              host,
+            trialAt(
               face0,
               current.u + lo * dx[0],
               current.v + lo * dx[1],
@@ -298,8 +315,7 @@ export function solidRailSolveAtlas(
         const reached: IAutoMovieSolidTraceTrialTrial | null =
           beyond === null
             ? null
-            : solidTraceTrial(
-                host,
+            : trialAt(
                 beyond.face,
                 beyond.u,
                 beyond.v,
@@ -308,8 +324,7 @@ export function solidRailSolveAtlas(
         const crossed: IAutoMovieSolidTraceTrialTrial | null =
           reached !== null
             ? { ...reached, crossed: true }
-            : solidTraceTrial(
-                host,
+            : trialAt(
                 face0,
                 u1,
                 v1,
@@ -338,8 +353,7 @@ export function solidRailSolveAtlas(
         }
         continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = solidTraceTrial(
-        host,
+      const next: IAutoMovieSolidTraceTrialTrial | null = trialAt(
         face0,
         u1,
         v1,

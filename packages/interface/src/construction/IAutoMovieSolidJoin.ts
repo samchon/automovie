@@ -29,13 +29,13 @@ export namespace IAutoMovieSolidJoin {
     continuity: "G2";
 
     /**
-     * Read the rails at curve parameter t in radians, or null on a local solve
-     * failure.
+     * Read the rails at curve parameter t in radians. A successful null means
+     * the local solve did not settle on a rail.
      */
-    rail(t: number): IAutoMovieSolidRail.IRail | null;
+    rail(t: number): IAutoMovieResult<IAutoMovieSolidRail.IRail | null, IAutoMovieGeometryError, null>;
 
     /**
-     * Solve the rails at radian parameter t again, reporting the quantities
+     * Explain the solve at radian parameter t, reporting the quantities
      * read and the failed premise (`AutoMovieEngineSolidRail.explain`); null
      * when the curve has no point at t.
      */
@@ -49,9 +49,9 @@ export namespace IAutoMovieSolidJoin {
 
     /**
      * Sample the host chart loop at count uniform radian parameters from the
-     * seed, or null on a failed rail.
+     * seed. A successful null means at least one rail did not settle.
      */
-    loop(count: number): [number, number][] | null;
+    loop(count: number): IAutoMovieResult<[number, number][] | null, IAutoMovieGeometryError, null>;
 
     /**
      * Read current chord laws at radian t, in mm; part is null for a fixed

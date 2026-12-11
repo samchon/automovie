@@ -132,8 +132,8 @@ export namespace AutoMovieEngineSolidClip {
      * Read the rail at a curve parameter.
      *
      * @param t The curve parameter, radians.
-     * @returns The rail's host sample, or null where the rail fails locally.
+     * @returns The rail's host sample, with a successful null where the local solve has no rail.
      */
-    rail(t: number): ISample | null;
+    rail(t: number): IAutoMovieResult<ISample | null, IAutoMovieGeometryError, null>;
   }
 }

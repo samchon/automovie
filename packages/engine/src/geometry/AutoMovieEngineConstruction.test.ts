@@ -17,7 +17,6 @@ import type {
   IAutoMovieLoftRelief,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
-  IAutoMovieSolidRail,
   IAutoMovieSolidSurface,
   IAutoMovieVector3,
   IAutoMovieViewPart,
@@ -507,7 +506,8 @@ describe("AutoMovieEngineConstruction.realize", (): void => {
       if (join === undefined)
         throw new Error(real.diagnostics[0]?.detail ?? "no join");
       return join.curve.points.map((p: IAutoMovieSolidIntersection.IPoint) => {
-        const rail: IAutoMovieSolidRail.IRail = join.rail(p.t)!;
+        const rail = requireGeometryValue(join.rail(p.t));
+        assert.ok(rail !== null);
         return {
           point: p.point,
           chord: Math.hypot(
