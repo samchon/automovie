@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieResult,
-  IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieProjectile,
   IAutoMovieProjectileState,
@@ -76,9 +75,11 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       const release: number = 0.5;
       const swing: IAutoMovieMotionProp.ITrack<AutoMovieArchetypeSiegeEngine.Affordance> =
         AutoMovieArchetypeSiegeEngine.swing(engine, release);
-      const arm: IAutoMovieMotionProfile.IPlan =
+      if (swing.profile.type !== "pendulum")
+        throw new RangeError("A siege engine's arm swings as a pendulum.");
+      const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan> =
         AutoMovieEngineMotionProfile.prepare(swing.profile);
-      const pin: IAutoMovieMotionProfile.IPlan =
+      const pin: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
         AutoMovieEngineMotionProfile.prepare({
           type: "minimum-jerk",
           from: 0,
@@ -86,10 +87,9 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           start: 0,
           end: release,
         });
-      if (swing.profile.type !== "pendulum")
-        throw new RangeError("A siege engine's arm swings as a pendulum.");
-      const end: number =
-        release + AutoMovieEngineMotionProfile.prepare(swing.profile).period;
+      if (!arm.success) throw new AggregateError(arm.errors, "The capture requires an admitted pendulum profile.");
+      if (!pin.success) throw new AggregateError(pin.errors, "The capture requires an admitted minimum-jerk profile.");
+      const end: number = release + arm.value.period;
       return {
         duration: end,
         instants: [
@@ -101,8 +101,8 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
             name: `${kind}-arm`,
             at: (t: number): IArchetypeCaptureExtendedArmouryAtResult => ({
               archetype: requireArchetypeFixture(engine.articulate({
-                arm: arm.at(t).value,
-                pin: pin.at(t).value,
+                arm: arm.value.at(t).value,
+                pin: pin.value.at(t).value,
               })),
             }),
           },

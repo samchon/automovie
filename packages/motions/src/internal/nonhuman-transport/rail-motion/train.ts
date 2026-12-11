@@ -22,14 +22,15 @@ import { tripRange } from "./tripRange";
  * The path and chain follow Godot `7c97c29`, `scene/3d/path_3d.cpp` and
  * `scene/3d/spline_ik_3d.cpp`.
  *
- * @throws {Error} When the profile refuses the travel limits.
  */
 export function train<Link extends string>(
   props: AutoMovieMotionRail.ITrain<Link>,
 ): AutoMovieMotionRail.IRailResult<AutoMovieMotionRail.IConsist<Link>> {
   const { path, run, cars } = props;
-  const motion: IAutoMovieMotionProfile.IPlan =
+  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
     AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
+  if (!prepared.success) return prepared;
+  const motion: IAutoMovieMotionProfile.IPlan = prepared.value;
   const laid: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
     AutoMovieEngineMotionChain.alongCurve({
       path,

@@ -9,6 +9,7 @@ import { sailSteady } from "../internal/motion-sail/sailSteady";
 import { sailTurn } from "../internal/motion-sail/sailTurn";
 import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
 import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
+import type { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
 
 /**
  * A sailing hull's speed, heel and manoeuvres, and a motorboat's planing
@@ -299,8 +300,9 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function turn(
     props: ITurn,
-  ): IAutoMovieResult<ITurnPlan, IAutoMovieEngineKernelError<RefusalKind>, null> {
-    return admitKernelResult(sailTurn(props));
+  ): IAutoMovieResult<ITurnPlan, IAutoMovieEngineKernelError<RefusalKind | AutoMovieEngineMotionProfile.ProfileRefusal>, null> {
+    const result: ReturnType<typeof sailTurn> = sailTurn(props);
+    return "errors" in result ? result : admitKernelResult(result);
   }
 
   /**

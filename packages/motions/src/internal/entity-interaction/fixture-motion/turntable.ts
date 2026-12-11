@@ -15,8 +15,6 @@ import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRa
 /**
  * Push a turntable through an angle profile and let it coast at release.
  *
- * @throws {Error} If `AutoMovieEngineMotionProfile.prepare` from
- *   `@automovie/engine` cannot admit `push`.
  */
 export function turntable<Link extends string>(
   props: IAutoMovieMotionFixture.ITurntableProps<Link>,
@@ -25,8 +23,13 @@ export function turntable<Link extends string>(
   const refused: IFixtureFinding | null =
     admitFixtureJoint(props.entity, props.spindle, "spindle", ["continuous"]);
   if (refused !== null) return refuseFixture(props, "turntable", props.push.start, refused);
-  const push: IAutoMovieMotionProfile.IPlan =
+  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
     AutoMovieEngineMotionProfile.prepare(props.push);
+  if (!prepared.success)
+    return refuseFixture(props, "turntable", props.push.start, prepared.errors.map((source): IFixtureFinding => ({
+      ...source, axis: `push.${source.axis}`, source,
+    })));
+  const push: IAutoMovieMotionProfile.IPlan = prepared.value;
   const releasing: IFixtureFinding | null =
     admitFixtureRange(
       "release",

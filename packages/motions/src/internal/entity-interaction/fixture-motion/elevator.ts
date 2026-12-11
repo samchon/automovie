@@ -73,7 +73,7 @@ export function elevator<Link extends string>(
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   let at: number = props.landing;
   let ready: number = -Infinity;
-  let failure: IFixtureFinding | null = null;
+  let failure: IFixtureFinding | readonly IFixtureFinding[] | null = null;
   let refusalTime: number = first;
   for (const [i, trip] of props.trips.entries()) {
     const refused: IFixtureFinding | null =
@@ -96,7 +96,7 @@ export function elevator<Link extends string>(
       break;
     }
     const depart: number = trip.start + props.doorDuration;
-    const move: IAutoMovieMotionProfile.IPlan =
+    const planned: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
       AutoMovieEngineMotionProfile.prepare({
         type: "jerk-limited",
         from: props.landings[at]!,
@@ -106,6 +106,14 @@ export function elevator<Link extends string>(
         acceleration: props.rated.acceleration,
         jerk: props.rated.jerk,
       });
+    if (!planned.success) {
+      failure = planned.errors.map((source): IFixtureFinding => ({
+        ...source, axis: `trips[${i}].${source.axis}`, source,
+      }));
+      refusalTime = depart;
+      break;
+    }
+    const move: IAutoMovieMotionProfile.IPlan = planned.value;
     moves.push(move);
     doors.push(
       { start: trip.start, opening: false },

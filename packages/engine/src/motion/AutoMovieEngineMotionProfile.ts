@@ -34,23 +34,25 @@ export namespace AutoMovieEngineMotionProfile {
    * changing the caller's record afterwards changes nothing it returns.
    *
    * @param profile The profile.
-   * @returns The plan, sampled at any film second.
-   * @throws {Error} When a minimum-jerk window does not end after its start; a
+   * @returns The plan, sampled at any film second, or a finding when a minimum-jerk window does not end after its start, a
    *   rate, acceleration, jerk, frequency, mass, moment or arm is not positive;
    *   or a pendulum's release is 180 degrees or more from rest, past the single
    *   libration well about the hanging balance.
    */
   export function prepare(
     profile: IAutoMovieMotionProfilePendulum,
-  ): IPendulumPlan;
+  ): IAutoMovieResult<IPendulumPlan, IAutoMovieEngineKernelError<ProfileRefusal>, null>;
   export function prepare(
     profile: IAutoMovieMotionProfile,
-  ): IAutoMovieMotionProfile.IPlan;
+  ): IAutoMovieResult<IAutoMovieMotionProfile.IPlan, IAutoMovieEngineKernelError<ProfileRefusal>, null>;
   export function prepare(
     profile: IAutoMovieMotionProfile,
-  ): IAutoMovieMotionProfile.IPlan {
+  ): IAutoMovieResult<IAutoMovieMotionProfile.IPlan, IAutoMovieEngineKernelError<ProfileRefusal>, null> {
     return prepareMotionProfile(profile);
   }
+
+  /** A motion profile's authored window, cap or pendulum release can be declined. */
+  export type ProfileRefusal = "window" | "parameter" | "libration";
 
   /** A planned pendulum. */
   export interface IPendulumPlan extends IAutoMovieMotionProfile.IPlan {

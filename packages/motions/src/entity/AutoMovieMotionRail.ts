@@ -1,5 +1,6 @@
 import type {
   AutoMovieEngineMotionPath,
+  AutoMovieEngineMotionProfile,
   IAutoMovieEngineMotionChainAlong,
   IAutoMovieEngineKernelError,
 } from "@automovie/engine";
@@ -79,7 +80,7 @@ export namespace AutoMovieMotionRail {
   /** A train or tram trip outside its track, or a refused consist geometry. */
   export type IRailResult<T> = IAutoMovieResult<
     T,
-    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainAlong.RefusalKind | "head">,
+    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainAlong.RefusalKind | AutoMovieEngineMotionProfile.ProfileRefusal | "head">,
     null
   >;
 
@@ -100,7 +101,6 @@ export namespace AutoMovieMotionRail {
    *   for either end of the run falling outside `[consist length, path length]`
    *   on an open track. The chain reader throws if a car's reference points
    *   coincide at a sampled second.
-   * @throws {Error} When the profile refuses the travel limits.
    */
   export function train<Link extends string>(
     props: ITrain<Link>,
@@ -142,7 +142,7 @@ export namespace AutoMovieMotionRail {
    */
   export function cableCar<Link extends string>(
     props: ICableCar<Link>,
-  ): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<"head">, null> {
+  ): ReturnType<typeof cableCarImplementation<Link>> {
     return cableCarImplementation<Link>(props);
   }
 }

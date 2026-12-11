@@ -161,7 +161,7 @@ export namespace AutoMovieEngineMotionAttitude {
    * @param props The two attitudes, the start and the limits.
    * @returns The prepared turn.
    */
-  export function prepareSlew(props: ISlew): ISlewPlan {
+  export function prepareSlew(props: ISlew): ReturnType<typeof attitudePrepareSlew> {
     return attitudePrepareSlew(props);
   }
 

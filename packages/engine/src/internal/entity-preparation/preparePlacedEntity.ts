@@ -121,8 +121,7 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
           travels[at] = value;
           order.push(at);
         }
-        return demand
-          .read(
+        const posed: IAutoMovieArticulatedRigReader.IScalarResult = demand.read(
             angles,
             {
               translation: pose.root.position,
@@ -131,8 +130,9 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
             },
             travels,
             order,
-          )
-          .map(
+          );
+        if (!posed.success) throw new RangeError(posed.errors[0]!.reason);
+        return posed.value.map(
             (
               frame: IAutoMovieTransform | undefined,
             ): IAutoMovieRigidTransform | undefined =>

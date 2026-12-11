@@ -3,6 +3,7 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
+import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 import { refused } from "./refused";
@@ -16,6 +17,7 @@ export function sailTurn(
   props: AutoMovieEngineMotionSail.ITurn,
 ):
   | IAutoMovieResult.ISuccess<AutoMovieEngineMotionSail.ITurnPlan, never>
+  | IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>>
   | IKernelRefusal<AutoMovieEngineMotionSail.RefusalKind> {
   const { before, heading, start, rate, acceleration } = props;
   if (rate <= 0) return refused("size", "rate", rate);
@@ -37,7 +39,7 @@ export function sailTurn(
     return refused("luff", "heading", heading);
   const jibe = through(stern);
   const fraction = (jibe ? stern : bow) / travel;
-  const plan = AutoMovieEngineMotionProfile.prepare({
+  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> = AutoMovieEngineMotionProfile.prepare({
     type: "trapezoid",
     from: 0,
     to: 1,
@@ -45,6 +47,8 @@ export function sailTurn(
     rate: rate / Math.abs(travel),
     acceleration: acceleration / Math.abs(travel),
   });
+  if (!prepared.success) return prepared;
+  const plan: typeof prepared.value = prepared.value;
   const crossing = AutoMovieEngineMath.bracketedRoot(
     (t) => plan.at(t).value - fraction,
     start,

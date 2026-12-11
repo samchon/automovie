@@ -160,13 +160,12 @@ export namespace AutoMovieMotionSpacecraft {
    * `slewEnd` mark the engine's bounded turn on the film clock.
    *
    * @param props The craft, fixed world position and authored turn.
-   * @returns The entity plan with its angular rate and endpoint holds.
-   * @throws {Error} When the turn's motion profile refuses the drive limits.
+   * @returns The entity plan with its angular rate and endpoint holds, or the finding on the drive limits.
    * @see AutoMovieEngineMotionAttitude.prepareSlew
    */
   export function slew<Link extends string>(
     props: ISlew<Link>,
-  ): IAutoMovieResult.ISuccess<IAutoMovieMotionEntityPlan<Link>, never> {
+  ): ReturnType<typeof slewImplementation<Link>> {
     return slewImplementation<Link>(props);
   }
 
