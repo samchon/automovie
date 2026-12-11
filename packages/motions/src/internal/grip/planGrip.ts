@@ -6,6 +6,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
@@ -54,6 +55,7 @@ export function planGrip<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
   verifyAcquisition: boolean,
+  retainSteadyGrip: boolean = false,
 ): IAutoMovieMotionHumanPreparedPart {
   const duration: number = props.phases.end;
   const start: number =
@@ -149,13 +151,20 @@ export function planGrip<Instant extends string>(
   // custody timeline and refuses a hand holding two things at once.
   // A second hand joining a prop the other hand holds supports it unless
   // the author takes it (a pass from hand to hand).
+  const other: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
+  const heldByOther: boolean = prop !== undefined && context.entry.holds[other] === prop;
   const take: boolean =
     prop !== undefined &&
     release === undefined &&
-    (props.take ??
-      (props.side === "left"
-        ? context.entry.holds.right
-        : context.entry.holds.left) !== prop);
+    (props.take ?? !heldByOther);
+  // A pickup with the free hand can leave it closed around a prop already
+  // carried by the other one. That hold continues into the next action while
+  // the original hand remains the authority for the prop's world frame.
+  const retained: boolean = take || (
+    retainSteadyGrip &&
+    heldByOther &&
+    context.entry.holds[props.side] === undefined
+  );
   // The grip carries its prop in the hand only where the act attaches the
   // prop to it outright: a take, which keeps it past the action; a
   // placement, which sets it down at the release; or a stage after the
@@ -563,7 +572,7 @@ export function planGrip<Instant extends string>(
                 },
         },
       ],
-      holds: take
+      holds: retained
         ? [
             {
               side: props.side,

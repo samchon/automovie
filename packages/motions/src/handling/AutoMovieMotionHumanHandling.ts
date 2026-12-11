@@ -69,7 +69,8 @@ export namespace AutoMovieMotionHumanHandling {
    * travel and grasped width. Johansson and Westling (1984, Exp Brain Res
    * 56:550) distinguish load from lift-off. The load defaults to 0.15 s and
    * the lift to 0.1 m. An explicit zero lift takes the grip in place. If the
-   * other hand already holds the prop, this hand takes a steadying grip.
+   * other hand already holds the prop, the free hand keeps a steadying grip
+   * into the following action while the original hand carries the prop.
    *
    * `gripClosed` is decisive. `liftOff` starts the rise, `lifted` marks its end
    * and `upright` marks the end of the return to carry. With zero lift,

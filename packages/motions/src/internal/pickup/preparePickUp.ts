@@ -74,6 +74,7 @@ export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<string>,
     verifyAcquisition: boolean,
+    retainSteadyGrip: boolean,
   ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
@@ -254,6 +255,7 @@ export function preparePickUp(
           stages,
         },
         context.params.use === undefined,
+        true,
       ),
     ],
     decisive: "gripClosed",

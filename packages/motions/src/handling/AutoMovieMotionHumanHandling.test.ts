@@ -1086,6 +1086,18 @@ describe("handling pickup digit trajectory", () => {
         }),
     );
     assert.deepStrictEqual([steadying?.kind, steadying?.axis, steadying?.feasible], ["parameter", "lift", { kind: "range", minimum: 0, maximum: 0, unit: "m" }], "the steadying hand admits only zero lift");
+    const supported: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.pickUp({
+      ...context,
+      params: { ...context.params, lift: 0 },
+      entry: { ...context.entry, holds: { left: PARAMS.prop } },
+    });
+    assert.equal(supported.holds[0]?.side, "right", "the free hand keeps the new grip");
+    assert.equal(supported.holds[0]?.prop, PARAMS.prop);
+    assert.deepEqual(
+      supported.contacts.find(({ part, kind }) => part === "rightHand" && kind === "grip")?.support,
+      { kind: "prop", subject: PARAMS.prop, carries: false },
+      "the steadying window leaves the carry with the original hand",
+    );
   });
 });
 
