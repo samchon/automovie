@@ -24,8 +24,17 @@ describe("solidRailSolveSection", () => {
     assert(below !== null && Math.abs(below[1] + 2) < 1e-12);
   });
 
-  test("refuses a zero normal, a plane parallel to the surface, a start off the domain and a root beyond it", () => {
-    assert.equal(requireGeometryValue(solidRailSolveSection(plane([-100, 100]), [0.1, 1.5], [0, 0, 0], [0, 0, 0], 2, 40, 1e-12)), null);
+  test("reports the zero input normal as a refused section plane", () => {
+    const refused = solidRailSolveSection(plane([-100, 100]), [0.1, 1.5], [0, 0, 0], [0, 0, 0], 2, 40, 1e-12);
+    assert.ok(!refused.success);
+    assert.equal(refused.value, null);
+    const [finding] = refused.errors;
+    assert.equal(finding?.path, "$input.normal");
+    assert.deepEqual(finding?.value, [0, 0, 0]);
+    assert.match(finding?.fix ?? "", /finite, nonzero normal/);
+  });
+
+  test("finds no root for a parallel plane, a start off the domain or a root beyond it", () => {
     assert.equal(requireGeometryValue(solidRailSolveSection(plane([-100, 100]), [0.1, 1.5], [0, 0, 0], [0, 0, 1], 2, 40, 1e-12)), null);
     assert.equal(requireGeometryValue(solidRailSolveSection(plane([-100, 100]), [150, 1.5], [0, 0, 0], [1, 0, 0], 2, 40, 1e-12)), null);
     assert.equal(requireGeometryValue(solidRailSolveSection(plane([0.05, 100]), [0.1, 1.5], [0, 0, 0], [1, 0, 0], 2, 40, 1e-12)), null);
