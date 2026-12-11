@@ -29,6 +29,8 @@ import { prepareSupportedInstrument } from "../internal/instrument-performance/p
 import { instrumentGuitarVoiceFixture } from "../internal/test/motions/authoring/instrumentGuitarVoiceFixture";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
@@ -123,7 +125,7 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
   };
   const options = { posture: entry.posture, offset: fixture.context.offset, subject: fixture.context.subject };
   const context = motionActionContext(body, params, { ...options, props: [guitar, strap] });
-  const motion = AutoMovieMotionHumanHandling.play(context);
+  const motion = requireMotionValue(AutoMovieMotionHumanHandling.play(context));
   assert.ok(motion.contacts.some(({ region, material }) => region === "shoulderLeft" && material !== undefined));
   assert.equal(motion.inputs.length, 0, "the wearer's own instrument is read from its mounting bone");
   assert.equal(motion.holds.length, 0);
@@ -144,9 +146,9 @@ test("A supported guitar keeps its mount while both hands play actual strings", 
       ? { ...site, frame: { ...site.frame, translation: { ...site.frame.translation, y: site.frame.translation.y + 0.02 } } }
       : site),
   };
-  assert.equal(captureRefusal(isHumanMotionAbort, () =>
+  assert.equal(readMotionFinding(
     AutoMovieMotionHumanHandling.play(motionActionContext(body, params, { ...options, props: [guitar, disconnected] })),
-  )?.axis, "support.anchors[0]");
+  ).axis, "support.anchors[0]");
   const seated = motionActionContext(body, {}, {
     ...options, base: { kind: "seated" },
     posture: { ...entry.posture, joints: { ...entry.posture.joints, leftUpperLeg: [85, 0, 0], leftLowerLeg: [85, 0, 0] } },

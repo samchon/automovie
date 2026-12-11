@@ -69,7 +69,6 @@ import {
 } from "../index";
 import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
 import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
@@ -86,7 +85,7 @@ import {
   prepareFrame as humanHandPrepareFrame,
 } from "../internal/hand-placement/human-hand/prepareFrame";
 import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
@@ -171,9 +170,9 @@ describe("handling harp plan", () => {
         props: [harp],
         offset: 7,
       });
-    const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.harp(
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.harp(
       context,
-    );
+    ));
     const play: number = motion.events.find(({ name }) => name === "play")!.time;
     assert.deepEqual(motion.decisive, "note1", "first pluck is decisive");
     assert.ok(nclose(motion.end, 3, 1e-9), "the fixed action lasts 3 s");
@@ -210,15 +209,13 @@ describe("handling harp plan", () => {
       assert.ok(AutoMovieEngineVector3.distance((side === "left" ? left : right)(pose).point, point) <=
         AutoMovieEngineFilmTolerance.SITE, `${name} displays at its string`);
     }
-    const absent: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanHandling.harp({
-          ...context,
-          params: { ...params, notes: [{ ...params.notes[0]!, pitch: 68 }] },
-        }),
+    const absent: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanHandling.harp({
+        ...context,
+        params: { ...params, notes: [{ ...params.notes[0]!, pitch: 68 }] },
+      }),
     );
-    assert.deepEqual([absent?.kind, absent?.axis], ["affordance", "instrument.prop"], "missing intermediate string");
+    assert.deepEqual([absent.kind, absent.axis], ["affordance", "instrument.prop"], "missing intermediate string");
   });
 });
 
@@ -340,9 +337,9 @@ describe("handling instrument performance plan", () => {
         ],
       },
     };
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.play(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.play(
       motionActionContext(body, params, { ...options, props: [keyboard, pedal] }),
-    );
+    ));
     const onset: number = eventTime(plan, "play") + 0.25;
     const release: number = onset + 0.5;
     assert.deepEqual(plan.decisive, "note1", "the first note is decisive");
@@ -428,9 +425,9 @@ describe("handling instrument performance plan", () => {
       posture: REST,
       props: [guitar],
     };
-    const stopped: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.play(
+    const stopped: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.play(
       motionActionContext(body, params, { ...options, holds: { left: "pick" } }),
-    );
+    ));
     const note: number = eventTime(stopped, "note1");
     const finger: IAutoMovieMotionHumanPreparedContact | undefined = material(
       stopped,
@@ -444,7 +441,7 @@ describe("handling instrument performance plan", () => {
       stopped.contacts.every(({ part }): boolean => part !== "leftHand") &&
       stopped.holds.length === 0, "the specified fret finger sustains while the other hand stays free to hold");
     for (const sound of ["pluck", "strum"] as const) {
-      const open: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanHandling.play(
+      const open: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHandling.play(
         motionActionContext(body, {
           instrument: {
             type: "fretted", prop: guitar.subject, stop: "right", frets: 12,
@@ -452,7 +449,7 @@ describe("handling instrument performance plan", () => {
           },
           notes: [{ pitch: 40, time: 0, duration: 0.5 }],
         } satisfies IAutoMovieMotionHumanPlay, options),
-      );
+      ));
       const touch: IAutoMovieMotionHumanPreparedContact | undefined = material(
         open,
         "guitar",
@@ -466,14 +463,12 @@ describe("handling instrument performance plan", () => {
       [{ right: "pick" }, "sides"],
       [{ left: guitar.subject }, "instrument.prop"],
     ] as const) {
-      const refused: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanHandling.play(
-            motionActionContext(body, params, { ...options, holds }),
-          ),
+      const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        AutoMovieMotionHumanHandling.play(
+          motionActionContext(body, params, { ...options, holds }),
+        ),
       );
-      assert.deepEqual([refused?.kind, refused?.axis], ["affordance", axis], "custody refusal");
+      assert.deepEqual([refused.kind, refused.axis], ["affordance", axis], "custody refusal");
     }
   }
 

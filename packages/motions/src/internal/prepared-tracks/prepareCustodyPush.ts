@@ -120,9 +120,9 @@ export function prepareCustodyPush<Instant extends string>(
   const lean: number = measured.effort.lean;
   // With a set, the lean opens there and is at full weight as the hands
   // close and the carrier starts.
-  const trunk: IAutoMovieMotionHumanPreparedPart =
+  const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined =
     lean === 0
-      ? prepareHumanPart({})
+      ? undefined
       : AutoMovieMotionHumanTrunk.lean(context, {
           phases: props.phases,
           start: props.set ?? props.start,
@@ -131,6 +131,9 @@ export function prepareCustodyPush<Instant extends string>(
           toward: { type: "heading", azimuth: lean > 0 ? 0 : 180 },
           angle: Math.abs(lean),
         });
+  if (leaned?.success === false) return decline(leaned);
+  warnings.push(...(leaned?.warnings ?? []));
+  const trunk: IAutoMovieMotionHumanPreparedPart = leaned?.value ?? prepareHumanPart({});
   const under: ReturnType<typeof prepareHumanBeneath> =
     lean === 0
       ? beneath

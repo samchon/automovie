@@ -294,8 +294,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The instrument, its notes, the hands and the instants.
-   * @returns The part.
-   * @throws {Error} The same input refusals as
+   * @returns The part or the same input findings as
    *   `measureVoice`, plus `parameter` when a stroke has no interval or exceeds
    *   the phases, `affordance` for an instrument held by its player and `reach`
    *   for a missed contact or an uncertified cross-digit clearance.
@@ -303,7 +302,7 @@ export namespace AutoMovieMotionHumanHand {
   export function voice<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IVoice<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanHandVoice<Instant>> {
     return prepareHumanHandVoice(context, props);
   }
 
@@ -645,8 +644,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the digit, the target, the travel and
    *   the instants.
-   * @returns The part.
-   * @throws {Error} `parameter` on `at` where it is not
+   * @returns The part or `parameter` on `at` where it is not
    *   after `from`: name the fully-down instant after the start. `parameter` on
    *   `travel` for a travel that is not positive: give the key's travel in
    *   metres. With `drive`, `parameter` on `target` for a target that is not a
@@ -656,7 +654,7 @@ export namespace AutoMovieMotionHumanHand {
   export function press<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPress<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof handPress<Instant>> {
     return handPress<Instant>(context, props);
   }
 
@@ -743,8 +741,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The phases, the hand, the keys and the instants.
-   * @returns The part.
-   * @throws {Error} `parameter` on `keys` for no key:
+   * @returns The part or `parameter` on `keys` for no key:
    *   name at least one. `parameter` on `keys[i].digit` for a digit two keys
    *   name: give each key its own digit. `parameter` on `keys[i].travel` for a
    *   travel that is not positive: give the key's travel in metres. `parameter`
@@ -755,7 +752,7 @@ export namespace AutoMovieMotionHumanHand {
   export function chord<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IChord<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof handChord<Instant>> {
     return handChord<Instant>(context, props);
   }
 

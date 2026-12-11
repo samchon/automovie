@@ -270,8 +270,7 @@ export namespace AutoMovieMotionHumanHandling {
    * last playing sites during recovery.
    *
    * @param context The occurrence, with the instrument, notes and optional pedal.
-   * @returns The prepared passage.
-   * @throws {Error} The refusals of
+   * @returns The prepared passage or the findings of
    *   `AutoMovieMotionHumanHand.voice` and `AutoMovieMotionHumanFoot.pedal`,
    *   `affordance` on `sides` for a playing hand needed by its entry, or
    *   `parameter` if the fixed end leaves no recovery time or a non-fretted
@@ -281,7 +280,7 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function play(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareInstrumentPlayAction> {
     return prepareInstrumentPlayAction(context);
   }
 
@@ -293,15 +292,15 @@ export namespace AutoMovieMotionHumanHandling {
    * A hand that the score does not use can keep its entry grip.
    *
    * @param context The staged harp, timed notes and optional hand assignments.
-   * @returns The prepared passage, decisive at the first note.
-   * @throws {Error} The refusals of {@link play} for a
+   * @returns The prepared passage, decisive at the first note, or the findings
+   *   of {@link play} for a
    *   missing string, unavailable hand, infeasible pluck or insufficient time.
    * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/pitch.py#L2368-L2399 for MIDI pitch numbering.
    * @mechanics delegated
    */
   export function harp(
     context: IAutoMovieMotionHumanActionContext<IHarp>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHarpAction> {
     return prepareHarpAction(context);
   }
 

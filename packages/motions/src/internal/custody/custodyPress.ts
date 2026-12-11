@@ -124,11 +124,10 @@ export function custodyPress(
     if (!rested.success) return rested;
     const entered: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [base]);
-    const trunk: IAutoMovieMotionHumanPreparedPart[] =
-      effort.lean === 0
-        ? []
-        : [
-            AutoMovieMotionHumanTrunk.lean(entered, {
+    const warnings: IAutoMovieMotionError[] = [...(rested.warnings ?? [])];
+    const leaned: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> | undefined = effort.lean === 0
+      ? undefined
+      : AutoMovieMotionHumanTrunk.lean(entered, {
               phases,
               start: "start",
               end: "end",
@@ -136,13 +135,15 @@ export function custodyPress(
               fall: phases.end - release,
               toward: { type: "heading", azimuth: effort.lean < 0 ? 180 : 0 },
               angle: Math.abs(effort.lean),
-            }),
-          ];
+        });
+    if (leaned?.success === false)
+      return warnings.length === 0 ? leaned : { ...leaned, warnings: [...warnings, ...(leaned.warnings ?? [])] };
+    warnings.push(...(leaned?.warnings ?? []));
+    const trunk: IAutoMovieMotionHumanPreparedPart[] = leaned === undefined ? [] : [leaned.value];
     const leaning: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(entered, trunk);
     const parts: IAutoMovieMotionHumanPreparedPart[] = [...trunk];
     const errors: IAutoMovieMotionError[] = [];
-    const warnings: IAutoMovieMotionError[] = [...(rested.warnings ?? [])];
     for (const { side, face } of palms) {
       const bearing: ReturnType<typeof AutoMovieMotionHumanBearing.bear> = AutoMovieMotionHumanBearing.bear(leaning, {
         phases,
