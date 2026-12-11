@@ -580,7 +580,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       } catch (error) {
         throw refuseQuadrupedReach(species.archetype, seconds, error);
       }
-      return AutoMovieArchetypeFrame.compose(asked.placement, {
+      return worldQuarters(asked.placement, motion);
+    }
+
+    /** Move the neutral hindquarters anchor through the sample's placement. */
+    function worldQuarters(
+      placement: IAutoMovieTransform,
+      motion: AutoMovieArchetypeFrame.IMotion,
+    ): IAutoMovieTransform {
+      return AutoMovieArchetypeFrame.compose(placement, {
         translation: motion.translation,
         rotation: motion.rotation,
         scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -682,7 +690,13 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           }
           if (tailFollow) {
             tail ??= { follow: quadrupedTailFollow(animal, species, quarters, plan.end) };
-            archetype = tail.follow?.(archetype, placement, seconds) ?? archetype;
+            if (tail.follow !== undefined)
+              archetype = tail.follow(
+                archetype,
+                placement,
+                seconds,
+                worldQuarters(placement, placed().quarters()),
+              );
           }
           archetype = terrain.tail(archetype, placement);
           if (!trial) ground?.verify(archetype, placement);

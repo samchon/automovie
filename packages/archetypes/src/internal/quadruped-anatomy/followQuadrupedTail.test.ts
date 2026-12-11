@@ -75,7 +75,7 @@ describe("followQuadrupedTail", (): void => {
   function follower(quarters: (t: number) => IAutoMovieTransform) {
     const follow = followQuadrupedTail(horse, species, quarters, 30);
     assert.ok(follow !== undefined);
-    return (t: number) => ends(follow(horse, PLACEMENT, t).parts);
+    return (t: number) => ends(follow(horse, PLACEMENT, t, quarters(t)).parts);
   }
 
   test("trails a start by its steady lag, swings ahead at a halt, and never passes the dock", (): void => {
@@ -104,10 +104,14 @@ describe("followQuadrupedTail", (): void => {
     assert.ok(follow !== undefined);
     const rest: IQuadrupedTailBar[] = bars(horse.parts);
     const most: number[] = rest.map((): number => 0);
-    for (let k: number = 1; k <= 48; ++k)
-      bars(follow(horse, PLACEMENT, 1 + (2 * k) / 48).parts).forEach((bar: IQuadrupedTailBar, j: number): void => {
-        most[j] = Math.max(most[j]!, bent(bar, rest[j]!));
-      });
+    for (let k: number = 1; k <= 48; ++k) {
+      const time: number = 1 + (2 * k) / 48;
+      bars(follow(horse, PLACEMENT, time, moving(time)).parts).forEach(
+        (bar: IQuadrupedTailBar, j: number): void => {
+          most[j] = Math.max(most[j]!, bent(bar, rest[j]!));
+        },
+      );
+    }
     for (let j: number = 1; j < most.length; ++j) assert.ok(most[j]! > most[j - 1]!, `bar ${j} bends ${most[j]} degrees, bar ${j - 1} ${most[j - 1]}`);
   });
 
@@ -134,6 +138,19 @@ describe("followQuadrupedTail", (): void => {
         const read: IAutoMovieVector3 | undefined = reads[index];
         assert.ok(read !== undefined && vclose(read, fresh(order[index] ?? 0).tip, 0));
       });
+  });
+
+  test("reads the body's supplied anchor only once for the tail and its plane", (): void => {
+    let preparedReads: number = 0;
+    const follow = followQuadrupedTail(horse, species, (time: number): IAutoMovieTransform => {
+      ++preparedReads;
+      return moving(time);
+    }, 30);
+    assert.ok(follow !== undefined && preparedReads > 0);
+    const initial: number = preparedReads;
+    for (const time of [1.1, 2.5, 1.1, 0.5])
+      follow(horse, PLACEMENT, time, moving(time));
+    assert.equal(preparedReads, initial);
   });
 
   test("swings with the hindquarters' own turn, not only their travel", (): void => {

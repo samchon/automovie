@@ -85,9 +85,9 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       joints,
       anchor: quarters,
       colliders: (
-        t: number,
+        _t: number,
+        at: IAutoMovieTransform,
       ): readonly IAutoMovieSecondaryChain.ICollider[] => {
-        const at: IAutoMovieTransform = quarters(t);
         return [
           {
             type: "plane",
@@ -113,8 +113,9 @@ export function followQuadrupedTail<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
     at: IAutoMovieTransform,
     t: number,
+    anchor: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, D> => {
-    const segments: IAutoMovieSecondaryChain.ISegment[] = chain.sample(t).segments;
+    const segments: IAutoMovieSecondaryChain.ISegment[] = chain.sample(t, anchor).segments;
     const current: IQuadrupedWorldPosePose = pose.read(model, at);
     const local: (IAutoMovieQuaternion | undefined)[] = [...current.local];
     // The unswung world rotation of the bar each caudal bar hangs from, and that bar's swing.
