@@ -286,11 +286,7 @@ export namespace AutoMovieEngineSchedule {
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
     const result = resolveResult(composition, laws);
-    if (result.success) {
-      if (result.value === null)
-        throw new Error("An admitted schedule must provide its placements.");
-      return result.value;
-    }
+    if (result.success) return result.value;
     const failure: PlacementError = result.errors[0]!;
     throw failure.cause === "callback" ? failure.value : failure.diagnostic;
   }
@@ -313,7 +309,7 @@ export namespace AutoMovieEngineSchedule {
   }
 
   /** A completed placement or the genuine schedule placed before an error. */
-  export type PlacementResult = IAutoMovieResult<IAutoMovieSchedule | null, PlacementError>;
+  export type PlacementResult = IAutoMovieResult<IAutoMovieSchedule, PlacementError, IAutoMovieSchedule | null>;
 
   /** A schedule's entry with its subject's place among the subjects. */
   interface ISubjectEntry {

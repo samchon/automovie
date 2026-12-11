@@ -18,6 +18,5 @@ export function prepareNativeClipReader(
     parent: { start: -Infinity, end: Infinity },
   });
   if (!prepared.success) throw new Error(prepared.errors.map(({ fix }) => fix).join(" "));
-  if (prepared.value === null) throw new Error("An admitted clip clock must provide its playback reader.");
   return prepared.value(side);
 }

@@ -23,9 +23,7 @@ export function preparePlaybackTime(
   const prepared: ReturnType<
     typeof preparePlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond>
   > = preparePlaybackClock(props, playbackSecond);
-  if (!prepared.success) return { ...prepared, value: null };
-  if (prepared.value === null)
-    throw new Error("An admitted playback clock must provide its time mapping.");
+  if (!prepared.success) return prepared;
   const clock: IPlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond> =
     prepared.value;
   const start: number = clock.open;

@@ -91,7 +91,6 @@ export function aquaticCrewPrepareScull<Link extends string>(
       reason: "the hull clock cannot be placed over this stroke",
       fix: "supply a finite placement of the stroke on the film clock",
     });
-  if (clock.value === null) throw new Error("An admitted stroke clock must provide its time mapping.");
   const second: ReturnType<typeof clock.value> = clock.value("after");
 
   const rig: IAutoMovieArticulatedRigReader<Link> =

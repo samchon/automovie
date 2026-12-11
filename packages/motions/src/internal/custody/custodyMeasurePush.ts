@@ -18,5 +18,5 @@ export function custodyMeasurePush(
     context,
     props,
   );
-  return { ...measured, value: measured.value?.effort ?? null };
+  return measured.success ? { ...measured, value: measured.value.effort } : measured;
 }

@@ -141,5 +141,5 @@ export namespace IAutoMovieSecondaryChain {
   }
 
   /** The prepared chain or every independent invalid input. */
-  export type IResult = IAutoMovieResult<IPrepared | null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IPrepared, IAutoMovieConstraintError, null>;
 }

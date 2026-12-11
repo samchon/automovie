@@ -21,7 +21,10 @@ export function prepareHumanPerformanceDisplay(
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
+): IAutoMovieMotionError.IResult<
+  IAutoMovieMotionHumanPerformance.IDisplayReader,
+  IAutoMovieMotionHumanPerformance.IDisplayReader | null
+> {
   try {
     const errors: IAutoMovieMotionError[] = [];
     const read: ReturnType<typeof prepareHumanDisplayBatch> =

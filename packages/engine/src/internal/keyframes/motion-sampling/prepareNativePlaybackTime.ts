@@ -18,6 +18,5 @@ export function prepareNativePlaybackTime(
       scalarSecond,
     );
   if (!prepared.success) throw new Error(prepared.errors.map(({ fix }) => fix).join(" "));
-  if (prepared.value === null) throw new Error("An admitted playback clock must provide its time mapping.");
   return prepared.value.bind("after");
 }

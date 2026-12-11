@@ -5,7 +5,7 @@ import { HumanMotionRefusals } from "./HumanMotionRefusals";
 
 /** Compose a validated result without dropping its independent findings. */
 export function requireHumanValidation<T>(
-  checked: IAutoMovieResult<T | null, IAutoMovieMotionError>,
+  checked: IAutoMovieResult<T, IAutoMovieMotionError, unknown>,
   axis?: string,
   requiredSubject?: string,
 ): NonNullable<T> {

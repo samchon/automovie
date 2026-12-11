@@ -86,7 +86,7 @@ export namespace AutoMovieEngineMotionSampling {
   }
 
   /** The bound playback clock or the findings that prevent binding it. */
-  export type PlaybackTimeResult<T> = IAutoMovieResult<T | null, IPlaybackTimeError>;
+  export type PlaybackTimeResult<T> = IAutoMovieResult<T, IPlaybackTimeError, null>;
 
   /** Select a source-side reader before sampling parent seconds. */
   export interface IBindPlaybackSide {

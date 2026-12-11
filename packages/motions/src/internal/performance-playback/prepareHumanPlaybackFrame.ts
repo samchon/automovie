@@ -16,7 +16,10 @@ export function prepareHumanPlaybackFrame(
   windows: readonly IHumanSimulationReading[],
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
+): IAutoMovieMotionError.IResult<
+  IAutoMovieMotionHumanPerformance.IDisplayReader,
+  IAutoMovieMotionHumanPerformance.IDisplayReader | null
+> {
   return prepareHumanPerformanceDisplay(state, end, demand, (subject) =>
     prepareShownHumanPlaybackPose(windows, subject),
   );

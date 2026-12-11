@@ -2,7 +2,7 @@ import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/inte
 
 /** Read an admitted stock model for a capture or a motion test. */
 export function requireArchetypeFixture<Model>(
-  result: IAutoMovieResult<Model | null, IAutoMovieArchetypeError>,
+  result: IAutoMovieResult<Model, IAutoMovieArchetypeError, unknown>,
 ): NonNullable<Model> {
   if (!result.success)
     throw new Error(result.errors.map((error) => `${error.path}: ${error.reason}`).join("\n"));

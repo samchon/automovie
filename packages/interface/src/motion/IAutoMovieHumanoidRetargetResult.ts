@@ -11,8 +11,9 @@ import type { IAutoMovieMotion } from "./IAutoMovieMotion";
  * borrows unchanged pose and expression data from the source.
  */
 export type IAutoMovieHumanoidRetargetResult = IAutoMovieResult<
-  IAutoMovieHumanoidRetargetResult.IValue | null,
-  IAutoMovieConstraintError
+  IAutoMovieHumanoidRetargetResult.IValue,
+  IAutoMovieConstraintError,
+  IAutoMovieHumanoidRetargetResult.IValue | null
 >;
 
 export namespace IAutoMovieHumanoidRetargetResult {

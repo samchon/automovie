@@ -469,7 +469,7 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     frame(
       demand: IDisplayDemand,
-    ): IAutoMovieMotionError.IResult<IDisplayReader>;
+    ): IAutoMovieMotionError.IResult<IDisplayReader, IDisplayReader | null>;
 
     /** The resolved schedule. Use {@link time} to resolve a played action cue. */
     readonly schedule: IAutoMovieSchedule;

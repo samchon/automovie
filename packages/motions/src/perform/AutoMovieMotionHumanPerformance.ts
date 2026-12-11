@@ -219,7 +219,10 @@ export class AutoMovieMotionHumanPerformance
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
+  ): IAutoMovieMotionError.IResult<
+    IAutoMovieMotionHumanPerformance.IDisplayReader,
+    IAutoMovieMotionHumanPerformance.IDisplayReader | null
+  > {
     return prepareHumanPlaybackFrame(
       this.resolved,
       this.windows,

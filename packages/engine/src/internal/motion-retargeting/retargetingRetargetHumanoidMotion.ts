@@ -205,9 +205,15 @@ export function retargetingRetargetHumanoidMotion(
   appendNested(collector, targetValidation, (path: string): string => path);
   const result: IAutoMovieConstraintValidation = collector.toValidation();
   const useContacts: boolean = targetValidation.success && contactsEnabled;
-  if (!targetValidation.success &&
-    (motion === scaled || !AutoMovieEngineMotionValidation.validateMotion({ motion: scaled, skeleton: props.target }).success))
-    return { ...result, value: null };
+  if (!targetValidation.success) {
+    if (result.success)
+      throw new Error("The retargeting result lost its target-motion findings.");
+    if (motion === scaled || !AutoMovieEngineMotionValidation.validateMotion({
+      motion: scaled,
+      skeleton: props.target,
+    }).success)
+      return result;
+  }
 
   return {
     ...result,

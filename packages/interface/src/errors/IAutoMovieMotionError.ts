@@ -27,6 +27,6 @@ export interface IAutoMovieMotionError
 
 /** Result shapes used by motion measurements. */
 export namespace IAutoMovieMotionError {
-  /** A measurement that can produce its value only after admission. */
-  export type IResult<T> = IAutoMovieResult<T | null, IAutoMovieMotionError>;
+  /** A motion measurement, with its available fallback when admission fails. */
+  export type IResult<T, FallbackT = null> = IAutoMovieResult<T, IAutoMovieMotionError, FallbackT>;
 }
