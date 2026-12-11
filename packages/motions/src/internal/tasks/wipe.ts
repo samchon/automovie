@@ -103,7 +103,7 @@ export function wipe(
   );
   if (!opening.success) return opening;
   const start: IAutoMovieMotionFrameTarget = opening.value;
-  const measured: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure> =>
+  const measured: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number =>
     AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: `${side}Arm`,
       side,
