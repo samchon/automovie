@@ -246,7 +246,7 @@ export namespace preparePhysicalSupportInput {
     if (residual !== undefined) observation.residual = residual;
     if (!fit.success) {
       observation.findings = fit.errors;
-      observation.rejection = fit.errors.map(({ reason }) => reason).join("; ");
+      observation.rejection = fit.errors.map(({ reason }) => reason).join("\n");
       return { profile, observation };
     }
     const strict: IPhysicalPoseObservation = observePhysicalPose(

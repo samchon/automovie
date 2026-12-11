@@ -111,6 +111,7 @@ export namespace checkVehicleScenes {
       takes: every(BICYCLE.takes),
       read: readBicycle,
     },
+    { scene: "van-and-pickup", takes: [0, 2], read: readLoading },
   ];
 
   /** Scenario 4. */
@@ -125,6 +126,26 @@ export namespace checkVehicleScenes {
       /move during the stopped transfer/,
     );
   }
+}
+
+/** Read the open joints and the support heights of both placed loads. */
+function readLoading({ composition, performance }: checkSceneTakes.IPlayed): void {
+  const van = performance.state("van")(performance.end);
+  const pickup = performance.state("pickup")(performance.end);
+  assert(van["cargoLeftDoor"]! > 0 && van["cargoLeftDoor"] === van["cargoRightDoor"]);
+  assert(van["bonnet"]! > 0 && pickup["tailgate"]! > 0);
+  const model = (id: string): SceneArchetype.Model => {
+    const object = composition.objects?.find(({ subject }) => subject === id);
+    assert(object);
+    return SceneArchetype.model(object);
+  };
+  const cargo = performance.site("van", "cargo")(performance.end);
+  const briefcase = performance.prop("case")(performance.end);
+  assert(Math.abs(briefcase.position.y - cargo.position.y) <= AutoMovieEngineFilmTolerance.SITE);
+  const hinge = performance.site("pickup", "tailgate")(performance.end);
+  const grip = model("pickup").affordance("tailgateGrip");
+  const toolbox = performance.prop("toolbox")(performance.end);
+  assert(Math.abs(toolbox.position.y - hinge.position.y - grip.aperture! / 2) <= AutoMovieEngineFilmTolerance.SITE);
 }
 
 /**

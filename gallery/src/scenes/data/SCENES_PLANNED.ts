@@ -290,15 +290,30 @@ const CASE_STANCE: number = 0.7;
  */
 const REAR_DOOR_SWING: number = 60;
 
-/**
- * The stance stays outside the moving leaf. Keep the opener facing into the
- * cargo bay with the working shoulder near the closed handle and room for
- * the other half of the swing.
- */
+/** Center the working arm on the actual hinge arc's chord from the clear side. */
+const VAN_OPEN: Car = VAN.articulate({
+  cargoLeftDoor: REAR_DOOR_SWING,
+  cargoRightDoor: REAR_DOOR_SWING,
+});
 const VAN_STANCE = {
-  left: { x: PARKED.van - 0.25, z: VAN_REAR - 0.27, yaw: -10 },
-  right: { x: PARKED.van + 0.25, z: VAN_REAR - 0.27, yaw: 10 },
+  left: vanDoorStance("left", "cargoLeftDoorHandle"),
+  right: vanDoorStance("right", "cargoRightDoorHandle"),
 };
+
+function vanDoorStance(
+  side: "left" | "right",
+  handle: "cargoLeftDoorHandle" | "cargoRightDoorHandle",
+): { x: number; z: number; yaw: number } {
+  const closed = VAN_HANDLE[side];
+  const open = parked(VAN_OPEN, PARKED.van, handle);
+  const along = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(open, closed));
+  const sign = side === "left" ? 1 : -1;
+  const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
+  const middle = AutoMovieEngineVector3.addScaled(closed, AutoMovieEngineVector3.subtract(open, closed), 0.5);
+  // Author a quarter metre of clearance and put the working shoulder on the chord's middle.
+  const mark = AutoMovieEngineVector3.addScaled(AutoMovieEngineVector3.addScaled(middle, inward, 0.25), along, -0.18);
+  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieEngineQuaternion.DEG2RAD };
+}
 
 /**
  * A bag on the floor where a standing hand picks it up: beside the right foot

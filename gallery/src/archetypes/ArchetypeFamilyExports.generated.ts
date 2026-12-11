@@ -495,6 +495,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeBalancePole: [
     "create",
   ],
+  AutoMovieArchetypeBall: [
+    "create",
+  ],
   AutoMovieArchetypeBarbell: [
     "create",
   ],
@@ -726,6 +729,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
   AutoMovieArchetypeNecklace: [
     "create",
   ],
+  AutoMovieArchetypeOvalBall: [
+    "create",
+  ],
   AutoMovieArchetypeOx: [
     "create",
   ],
@@ -742,6 +748,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypePourVessel: [
+    "create",
+  ],
+  AutoMovieArchetypePuck: [
     "create",
   ],
   AutoMovieArchetypePullUpBar: [
@@ -811,6 +820,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeSnorkel: [
+    "create",
+  ],
+  AutoMovieArchetypeSphericalBall: [
     "create",
   ],
   AutoMovieArchetypeSpinningRod: [
