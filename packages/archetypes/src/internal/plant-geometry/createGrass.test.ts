@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createGrass } from "./createGrass";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -18,7 +19,7 @@ const ROOT: IAutoMovieRigidTransform = {
 };
 
 test("draws the little bluestem clump's band middles with five culm hinges", (): void => {
-  const plant = createGrass({});
+  const plant = requireArchetypeFixture(createGrass({}));
   // NC State: height 2-4 ft, width 1.5-3 ft; Go Botany: blades 9-45 cm by 1.5-9 mm.
   assert.deepEqual(
     Object.fromEntries(
@@ -33,7 +34,7 @@ test("draws the little bluestem clump's band middles with five culm hinges", ():
 });
 
 test("is an entity whose culms bend a quarter turn either way, siblings on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createGrass({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createGrass({})));
   const prepared = AutoMovieEngineEntity.prepare(entity);
   for (const id of ["culm0", "culm1", "culm2", "culm3", "culm4"] as const) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(

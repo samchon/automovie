@@ -5,6 +5,8 @@ import type { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFis
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
 import { FISH_BANDS } from "./FISH_BANDS";
@@ -15,18 +17,23 @@ import { FISH_UNITS } from "./FISH_UNITS";
 export function createFish(
   params: AutoMovieArchetypeFish.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeFish.Affordance,
   AutoMovieArchetypeFish.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFish.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFish.Dimension>(
       "fish",
       FISH_UNITS,
       seed,
       params,
+      errors,
     );
-  const length: number = draw.dimensions(FISH_BANDS).length;
+  const d: Readonly<Record<AutoMovieArchetypeFish.Dimension, number>> =
+    draw.dimensions(FISH_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const length: number = d.length;
   const count: number = FISH_SEGMENTS;
   const step: number = (PEDUNCLE * length) / count;
   const depth: number = (DEPTH * length) / 2;
@@ -142,7 +149,7 @@ export function createFish(
 
   // FishBase's length-weight relation: grams from total length in cm.
   const grams: number = WEIGHT_A * (length * 100) ** WEIGHT_B;
-  return builder.build(draw.derive("mass", grams / 1000));
+  return { success: true, data: builder.build(draw.derive("mass", grams / 1000)) };
 }
 
 /**

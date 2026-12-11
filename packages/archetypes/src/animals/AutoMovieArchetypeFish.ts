@@ -27,13 +27,12 @@ export namespace AutoMovieArchetypeFish {
    * @param params The model id and any fixed length.
    * @param seed A number that draws the length. With no seed, the length
    *   takes the middle of its band.
-   * @returns The fish and its body's hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a length outside its band.
+   * @returns The articulated fish or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeFish.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeFish.Affordance,
     AutoMovieArchetypeFish.Dimension
   > {

@@ -5,6 +5,8 @@ import type { AutoMovieArchetypeInsect } from "../../animals/AutoMovieArchetypeI
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_UNITS } from "./INSECT_UNITS";
@@ -13,19 +15,22 @@ import { INSECT_UNITS } from "./INSECT_UNITS";
 export function createInsect(
   params: AutoMovieArchetypeInsect.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeInsect.Affordance,
   AutoMovieArchetypeInsect.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInsect.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeInsect.Dimension>(
       "insect",
       INSECT_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeInsect.Dimension, number>> =
     draw.dimensions(INSECT_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = d.length;
   const axis: number = (ABDOMEN + CLEARANCE) * length;
 
@@ -171,7 +176,7 @@ export function createInsect(
     });
   }
 
-  return builder.build(d.mass);
+  return { success: true, data: builder.build(d.mass) };
 }
 
 /**

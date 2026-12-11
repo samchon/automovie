@@ -24,13 +24,12 @@ export namespace AutoMovieArchetypeInsect {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the dimensions. With no seed, they take
    *   the middle of their bands.
-   * @returns The insect and its wing hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   * @returns The articulated honey bee or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeInsect.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeInsect.Affordance,
     AutoMovieArchetypeInsect.Dimension
   > {

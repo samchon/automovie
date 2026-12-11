@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createShrub } from "./createShrub";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -18,7 +19,7 @@ const ROOT: IAutoMovieRigidTransform = {
 };
 
 test("draws the common boxwood's band middles with three stem hinges", (): void => {
-  const plant = createShrub({});
+  const plant = requireArchetypeFixture(createShrub({}));
   // NC State: height 5-20 ft and width 5-15 ft. De Cáceres et al.: 0.06-14.74 kg dry biomass.
   assert.deepEqual(
     Object.fromEntries(
@@ -33,7 +34,7 @@ test("draws the common boxwood's band middles with three stem hinges", (): void 
 });
 
 test("is an entity whose main stems bend a quarter turn either way, siblings on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createShrub({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createShrub({})));
   const prepared = AutoMovieEngineEntity.prepare(entity);
   for (const id of ["stem0", "stem1", "stem2"] as const) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(

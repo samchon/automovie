@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createFlower } from "./createFlower";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -18,7 +19,7 @@ const ROOT: IAutoMovieRigidTransform = {
 };
 
 test("draws the oxeye daisy's band middles with its stem on one hinge", (): void => {
-  const plant = createFlower({});
+  const plant = requireArchetypeFixture(createFlower({}));
   // NC State: height 1-3 ft, bloom 1-2 in, leaf 3-6 in.
   // Stutz et al.: (10.3 g / 10 + 12.92 g / 4) / 2 is 2.13 g per shoot.
   assert.deepEqual(
@@ -34,7 +35,7 @@ test("draws the oxeye daisy's band middles with its stem on one hinge", (): void
 });
 
 test("is an entity whose stem bends a quarter turn either way toward the wind", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createFlower({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createFlower({})));
   const prepared = AutoMovieEngineEntity.prepare(entity);
   for (const id of ["stem"] as const) {
     const link: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(

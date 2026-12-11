@@ -23,13 +23,12 @@ export namespace AutoMovieArchetypeFlower {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the dimensions. With no seed, they take
    *   the middle of their bands.
-   * @returns The flower and its stem's hinge.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   * @returns The articulated daisy or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeFlower.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeFlower.Affordance,
     AutoMovieArchetypeFlower.Dimension
   > {

@@ -12,6 +12,8 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
 import { SHRUB_BANDS } from "./SHRUB_BANDS";
 import { SHRUB_UNITS } from "./SHRUB_UNITS";
@@ -21,19 +23,22 @@ import { addStemHinge } from "./addStemHinge";
 export function createShrub(
   params: AutoMovieArchetypeShrub.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeShrub.Affordance,
   AutoMovieArchetypeShrub.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShrub.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShrub.Dimension>(
       "shrub",
       SHRUB_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeShrub.Dimension, number>> =
     draw.dimensions(SHRUB_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { height, width } = d;
 
   const builder: AutoMovieArchetypeBuilder<
@@ -129,7 +134,7 @@ export function createShrub(
     { joints, boneIndices: indices, weights },
     { color: FOLIAGE },
   );
-  return builder.build(d.mass);
+  return { success: true, data: builder.build(d.mass) };
 }
 
 /** The main stems, each carrying one sector of the crown. */

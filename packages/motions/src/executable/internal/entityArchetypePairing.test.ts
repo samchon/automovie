@@ -35,6 +35,7 @@ import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
 import { AutoMovieMotionRotorcraft } from "../../entity/AutoMovieMotionRotorcraft";
 import { AutoMovieMotionSnake } from "../../entity/AutoMovieMotionSnake";
 import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
+import { requireArchetypeFixture } from "../../internal/test/requireArchetypeFixture";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Uses the stock vehicle binding to read the seats, fixed footplates and actual blade corners.
@@ -100,7 +101,7 @@ test("the double scull moves both seats on its stroke while the footplates remai
  * wrists fall at the stroke's bottom, and the hands tuck in the bound's pause.
  */
 test("the bird flight law flaps and bounds the stock bird archetype on its own hinges", (): void => {
-  const bird = AutoMovieArchetypeBird.create();
+  const bird = requireArchetypeFixture(AutoMovieArchetypeBird.create());
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(bird);
   // Pennycuick (1990): a 0.647 m pigeon wing pair spans 0.064 m^2; the area
   // scales with the drawn span squared at the same shape.
@@ -165,7 +166,7 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
  */
 test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s", (z: number): void => {
   const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(
-    AutoMovieArchetypeBird.create(),
+    requireArchetypeFixture(AutoMovieArchetypeBird.create()),
   );
   const prepared: IAutoMovieEntity.IPrepared<string> = AutoMovieEngineEntity.prepare(entity);
   const rest = prepared.pose({
@@ -231,7 +232,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
  * point of the link behind it, with the head held at the snout.
  */
 test("the serpentine pose plays its wave on the stock snake archetype's own hinges", (): void => {
-  const snake = AutoMovieArchetypeSnake.create();
+  const snake = requireArchetypeFixture(AutoMovieArchetypeSnake.create());
   const length: number = snake.dimensions.length ?? Number.NaN;
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(snake);
   const links: number[] = chainLinks(entity, AutoMovieArchetypeSnake.SEGMENTS, length);
@@ -275,7 +276,7 @@ test("the serpentine pose plays its wave on the stock snake archetype's own hing
  * behind each hinge, within the archetype's bend.
  */
 test("the body-and-tail pose plays its wave on the stock fish archetype's own hinges", (): void => {
-  const fish = AutoMovieArchetypeFish.create();
+  const fish = requireArchetypeFixture(AutoMovieArchetypeFish.create());
   const length: number = fish.dimensions.length ?? Number.NaN;
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(fish);
   const links: number[] = chainLinks(entity, AutoMovieArchetypeFish.SEGMENTS, length);
@@ -438,7 +439,7 @@ test("the autorotation law lands the stock helicopter archetype on its skids, tu
  * drawn.
  */
 test("the swarm carries stock honey bee archetypes on its member frames", (): void => {
-  const insect = AutoMovieArchetypeInsect.create();
+  const insect = requireArchetypeFixture(AutoMovieArchetypeInsect.create());
   const prepared = AutoMovieEngineEntity.prepare(AutoMovieEngineEntity.fromModel(insect));
   const length: number = insect.dimensions.length ?? Number.NaN;
   const result = AutoMovieMotionFlock.swarm({
@@ -493,7 +494,7 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
  * branch's, since no source read gives a daisy stem's.
  */
 test("the vegetation pose bends the stock flower's stem on its own hinge", (): void => {
-  const flower = AutoMovieArchetypeFlower.create();
+  const flower = requireArchetypeFixture(AutoMovieArchetypeFlower.create());
   const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(flower);
   const stem = flower.affordance("stem").frame;
   const along = AutoMovieEngineQuaternion.rotateVector(stem.rotation, { x: 1, y: 0, z: 0 });
@@ -553,13 +554,13 @@ test("the vegetation pose bends the stock flower's stem on its own hinge", (): v
 test("stock grass culms and shrub stems bend independently on their material hinges", (): void => {
   const fixtures = [
     {
-      model: AutoMovieArchetypeGrass.create(),
+      model: requireArchetypeFixture(AutoMovieArchetypeGrass.create()),
       prefix: "culm",
       segments: ["culm", "raceme"],
       count: 5,
     },
     {
-      model: AutoMovieArchetypeShrub.create(),
+      model: requireArchetypeFixture(AutoMovieArchetypeShrub.create()),
       prefix: "stem",
       segments: ["stem"],
       count: 3,

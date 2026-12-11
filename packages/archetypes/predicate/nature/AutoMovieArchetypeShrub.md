@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The model's origin stands on the floor and its height and width are in metres. The seed draws the boxwood's dimensions from its cited bands, or the middle values when the seed is omitted. Each named stem bends independently about its ground hinge. The visible crown follows all three stems, while the rigid sectors retain the model's mass and colliders. An out-of-band override throws an archetype refusal before geometry is built.
+The model's origin stands on the floor and its height and width are in metres. The seed draws the boxwood's dimensions from its cited bands, or the middle values when the seed is omitted. Each named stem bends independently about its ground hinge. The visible crown follows all three stems, while the rigid sectors retain the model's mass and colliders. The result includes every independent out-of-band override found before geometry is built.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

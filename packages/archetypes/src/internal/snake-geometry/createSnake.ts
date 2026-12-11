@@ -5,6 +5,8 @@ import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSn
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { IChainJoint } from "../chain-body/IChainJoint";
 import { addChainHinges } from "../chain-body/addChainHinges";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
@@ -15,18 +17,23 @@ import { SNAKE_UNITS } from "./SNAKE_UNITS";
 export function createSnake(
   params: AutoMovieArchetypeSnake.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeSnake.Affordance,
   AutoMovieArchetypeSnake.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnake.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnake.Dimension>(
       "snake",
       SNAKE_UNITS,
       seed,
       params,
+      errors,
     );
-  const length: number = draw.dimensions(SNAKE_BANDS).length;
+  const d: Readonly<Record<AutoMovieArchetypeSnake.Dimension, number>> =
+    draw.dimensions(SNAKE_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  const length: number = d.length;
   const count: number = SNAKE_SEGMENTS;
   const step: number = length / count;
   const girth: number = GIRTH * length;
@@ -71,7 +78,7 @@ export function createSnake(
     });
   }
   addChainHinges(builder, chain, BEND);
-  return builder.build(draw.derive("mass", volume * TISSUE_DENSITY));
+  return { success: true, data: builder.build(draw.derive("mass", volume * TISSUE_DENSITY)) };
 }
 
 /**

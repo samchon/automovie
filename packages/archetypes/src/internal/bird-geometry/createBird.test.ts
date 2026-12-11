@@ -12,6 +12,7 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { createBird } from "./createBird";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -22,8 +23,18 @@ const ROOT: IAutoMovieRigidTransform = {
 /** The wings, each mirrored. */
 const SIDES = ["left", "right"] as const;
 
+test("reports all invalid independent pigeon dimensions at the public entry", (): void => {
+  const result = AutoMovieArchetypeBird.create({ length: 0, mass: 0, span: 0 });
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map((error) => error.path).sort(), [
+    "$input.length",
+    "$input.mass",
+    "$input.span",
+  ]);
+});
+
 test("draws the rock pigeon's band middles unseeded and lays the arm wing on Johnston's humerus and ulna", (): void => {
-  const bird = createBird({});
+  const bird = requireArchetypeFixture(createBird({}));
   // All About Birds: length 0.30 to 0.36 m, wingspan 0.50 to 0.67 m, 265 to 380 g.
   assert.deepEqual(
     Object.fromEntries(
@@ -40,7 +51,7 @@ test("draws the rock pigeon's band middles unseeded and lays the arm wing on Joh
 });
 
 test("is an entity whose shoulders swing 90 degrees each way and whose wrists ride them", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createBird({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createBird({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
     entity.rig.bones.find(({ bone }) => bone === id)!;
   for (const side of SIDES) {
@@ -61,7 +72,7 @@ test("is an entity whose shoulders swing 90 degrees each way and whose wrists ri
  * @evidence contracts/development/testing.md#independent-expectations Table 2's 58.1 and 31.7 mm rest bones determine the two chain spans in the middle of the length band. The authored ground plane is Y=0.
  */
 test("gives each leg the measured bars and a sole the walking law can place", (): void => {
-  const bird: ReturnType<typeof AutoMovieArchetypeBird.create> = createBird({});
+  const bird: Extract<ReturnType<typeof AutoMovieArchetypeBird.create>, { success: true }>["data"] = requireArchetypeFixture(createBird({}));
   const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(bird);
   const rest: IAutoMovieEntity.IPosed = AutoMovieEngineEntity.prepare(entity).pose({
     root: ROOT,
@@ -86,7 +97,7 @@ test("gives each leg the measured bars and a sole the walking law can place", ()
 });
 
 test("lays each hand wing under its arm wing and turns it about their shared normal, so a swept hand slides under the arm", (): void => {
-  const bird = createBird({});
+  const bird = requireArchetypeFixture(createBird({}));
   for (const side of SIDES) {
     const arm: IAutoMovieModelPart = bird.parts.find(({ id }) => id === `${side}-arm-wing`)!;
     assert.ok(
@@ -107,7 +118,7 @@ test("lays each hand wing under its arm wing and turns it about their shared nor
 });
 
 test("raises each wing on a positive shoulder travel and sweeps each hand back on a positive wrist travel", (): void => {
-  const prepared = AutoMovieEngineEntity.prepare(AutoMovieEngineEntity.fromModel(createBird({})));
+  const prepared = AutoMovieEngineEntity.prepare(AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createBird({}))));
   const rest = prepared.pose({ root: ROOT, links: {}, travels: {} }).links;
   for (const side of SIDES) {
     const raised = prepared.pose({

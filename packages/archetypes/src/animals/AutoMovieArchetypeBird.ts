@@ -28,14 +28,12 @@ export namespace AutoMovieArchetypeBird {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the remaining dimensions. With no seed,
    *   dimensions take the middle of their bands.
-   * @returns The bird and its wing and leg hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band, or a
-   *   span too short for the arm wings the length gives.
+   * @returns A standing, articulated pigeon or all invalid authored dimensions.
    */
   export function create(
     params: AutoMovieArchetypeBird.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeBird.Affordance,
     AutoMovieArchetypeBird.Dimension
   > {

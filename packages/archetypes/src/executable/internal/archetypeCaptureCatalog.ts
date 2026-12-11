@@ -327,8 +327,8 @@ export function archetypeCaptureCatalog(): Readonly<
       // The bird at rest, and with both wings raised 40 degrees and the hands
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
-        bird: AutoMovieArchetypeBird.create(),
-        "bird-raised": AutoMovieArchetypeBird.create().articulate({
+        bird: requireArchetypeFixture(AutoMovieArchetypeBird.create()),
+        "bird-raised": requireArchetypeFixture(AutoMovieArchetypeBird.create()).articulate({
           leftShoulder: 40,
           rightShoulder: 40,
           leftWrist: 60,
@@ -338,8 +338,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The snake straight, and bent 30 degrees at every third joint.
     snake: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        snake: AutoMovieArchetypeSnake.create(),
-        "snake-bent": AutoMovieArchetypeSnake.create().articulate({
+        snake: requireArchetypeFixture(AutoMovieArchetypeSnake.create()),
+        "snake-bent": requireArchetypeFixture(AutoMovieArchetypeSnake.create()).articulate({
           segment3: 30,
           segment6: -30,
           segment9: 30,
@@ -348,8 +348,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The fish straight, and curled toward a C-start.
     fish: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        fish: AutoMovieArchetypeFish.create(),
-        "fish-curled": AutoMovieArchetypeFish.create().articulate({
+        fish: requireArchetypeFixture(AutoMovieArchetypeFish.create()),
+        "fish-curled": requireArchetypeFixture(AutoMovieArchetypeFish.create()).articulate({
           segment2: 20,
           segment3: 30,
           segment4: 30,
@@ -359,14 +359,14 @@ export function archetypeCaptureCatalog(): Readonly<
     // The daisy upright, and its stem bent 30 degrees toward +Z.
     flower: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        flower: AutoMovieArchetypeFlower.create(),
-        "flower-bent": AutoMovieArchetypeFlower.create().articulate({ stem: 30 }),
+        flower: requireArchetypeFixture(AutoMovieArchetypeFlower.create()),
+        "flower-bent": requireArchetypeFixture(AutoMovieArchetypeFlower.create()).articulate({ stem: 30 }),
       }),
     // The bluestem clump, and its culms bent 30 degrees toward +Z.
     grass: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        grass: AutoMovieArchetypeGrass.create(),
-        "grass-bent": AutoMovieArchetypeGrass.create().articulate({
+        grass: requireArchetypeFixture(AutoMovieArchetypeGrass.create()),
+        "grass-bent": requireArchetypeFixture(AutoMovieArchetypeGrass.create()).articulate({
           culm0: 30,
           culm1: 30,
           culm2: 30,
@@ -377,8 +377,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The boxwood, and its stems bent 10 degrees toward +Z.
     shrub: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        shrub: AutoMovieArchetypeShrub.create(),
-        "shrub-bent": AutoMovieArchetypeShrub.create().articulate({
+        shrub: requireArchetypeFixture(AutoMovieArchetypeShrub.create()),
+        "shrub-bent": requireArchetypeFixture(AutoMovieArchetypeShrub.create()).articulate({
           stem0: 10,
           stem1: 10,
           stem2: 10,
@@ -403,8 +403,8 @@ export function archetypeCaptureCatalog(): Readonly<
     // The honey bee at mid-stroke, and with its wings folded back.
     insect: (): IArchetypeCaptureSubject =>
       createStillArchetypeCaptureSubject({
-        insect: AutoMovieArchetypeInsect.create(),
-        "insect-folded": AutoMovieArchetypeInsect.create().articulate({
+        insect: requireArchetypeFixture(AutoMovieArchetypeInsect.create()),
+        "insect-folded": requireArchetypeFixture(AutoMovieArchetypeInsect.create()).articulate({
           leftWing: 90,
           rightWing: 90,
         }),

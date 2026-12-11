@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createInsect } from "./createInsect";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 /** The model's own placement: the entity's root at the world origin. */
 const ROOT: IAutoMovieRigidTransform = {
@@ -20,7 +21,7 @@ const ROOT: IAutoMovieRigidTransform = {
 const SIDES = ["left", "right"] as const;
 
 test("draws the worker honey bee's band middles and roots each wing pair on the thorax", (): void => {
-  const insect = createInsect({});
+  const insect = requireArchetypeFixture(createInsect({}));
   // Animal Diversity Web: workers 10 to 15 mm. The stock mass band is 80 to 120 mg.
   assert.deepEqual(
     Object.fromEntries(
@@ -35,7 +36,7 @@ test("draws the worker honey bee's band middles and roots each wing pair on the 
 });
 
 test("is an entity whose wings stroke 45 degrees ahead and fold 90 back on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createInsect({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createInsect({})));
   for (const side of SIDES) {
     const wing: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === `${side}Wing`,
@@ -49,7 +50,7 @@ test("is an entity whose wings stroke 45 degrees ahead and fold 90 back on the r
 
 test("folds both wings back over the abdomen on a positive travel", (): void => {
   const prepared = AutoMovieEngineEntity.prepare(
-    AutoMovieEngineEntity.fromModel(createInsect({})),
+    AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createInsect({}))),
   );
   const folded = prepared.pose({
     root: ROOT,

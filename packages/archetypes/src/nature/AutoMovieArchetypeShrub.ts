@@ -23,13 +23,12 @@ export namespace AutoMovieArchetypeShrub {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the dimensions. With no seed, they take
    *   the middle of their bands.
-   * @returns The shrub and its stems' hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   * @returns The articulated shrub or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeShrub.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeShrub.Affordance,
     AutoMovieArchetypeShrub.Dimension
   > {

@@ -25,13 +25,12 @@ export namespace AutoMovieArchetypeSnake {
    * @param params The model id and any fixed length.
    * @param seed A number that draws the length. With no seed, the length
    *   takes the middle of its band.
-   * @returns The snake and its body's hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a length outside its band.
+   * @returns The articulated snake or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeSnake.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeSnake.Affordance,
     AutoMovieArchetypeSnake.Dimension
   > {

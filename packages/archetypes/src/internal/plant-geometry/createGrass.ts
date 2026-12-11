@@ -4,6 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
 import { GRASS_BANDS } from "./GRASS_BANDS";
 import { GRASS_UNITS } from "./GRASS_UNITS";
@@ -13,19 +15,22 @@ import { addStemHinge } from "./addStemHinge";
 export function createGrass(
   params: AutoMovieArchetypeGrass.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeGrass.Affordance,
   AutoMovieArchetypeGrass.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGrass.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGrass.Dimension>(
       "grass",
       GRASS_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeGrass.Dimension, number>> =
     draw.dimensions(GRASS_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const { height, width, blade, bladeWidth } = d;
 
   const builder: AutoMovieArchetypeBuilder<
@@ -100,7 +105,7 @@ export function createGrass(
     addStemHinge(builder, `culm${k}`, base, tip, [`culm-${k}`, `raceme-${k}`]);
   }
 
-  return builder.build(d.mass);
+  return { success: true, data: builder.build(d.mass) };
 }
 
 /** The clump's leaf blades and flowering culms. */

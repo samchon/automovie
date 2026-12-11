@@ -5,6 +5,8 @@ import type { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBir
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";
@@ -13,19 +15,22 @@ import { BIRD_UNITS } from "./BIRD_UNITS";
 export function createBird(
   params: AutoMovieArchetypeBird.IParams,
   seed?: number,
-): AutoMovieArchetype<
+): AutoMovieArchetype.IConstruction<
   AutoMovieArchetypeBird.Affordance,
   AutoMovieArchetypeBird.Dimension
 > {
+  const errors: AutoMovieArchetypeRefusal[] = [];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBird.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBird.Dimension>(
       "bird",
       BIRD_UNITS,
       seed,
       params,
+      errors,
     );
   const d: Readonly<Record<AutoMovieArchetypeBird.Dimension, number>> =
     draw.dimensions(BIRD_BANDS);
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const length: number = d.length;
   const span: number = d.span;
 
@@ -63,6 +68,16 @@ export function createBird(
   const shoulderZ: number = SHOULDER_AHEAD * length;
   const arm: number = humerus + ulna;
   const wrist: number = shoulderX + arm;
+  if (span <= 2 * wrist)
+    return refusedArchetypeConstruction([new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "bird",
+      axis: "span",
+      value: span,
+      feasible: { kind: "range", minimum: 2 * wrist, maximum: BIRD_BANDS.span.maximum, unit: "m", open: "minimum" },
+      reason: "the half-span must leave a positive hand wing beyond the posed wrist",
+      fix: "increase the wingspan or use a shorter body",
+    })]);
   const chord: number = span / ASPECT_RATIO;
   const armChord: number = ARM_CHORD * chord;
   const tipChord: number = TIP_CHORD * chord;
@@ -241,7 +256,7 @@ export function createBird(
       parts: [`${side}-hand-wing`],
     });
   }
-  return builder.build(d.mass);
+  return { success: true, data: builder.build(d.mass) };
 }
 
 /** The wings, each mirrored across the body's midline. */

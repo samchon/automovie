@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { createFish } from "./createFish";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 test("holds the rainbow trout's band middle straight along -Z with FishBase's mass for its length", (): void => {
-  const fish = createFish({});
+  const fish = requireArchetypeFixture(createFish({}));
   // Missouri Department of Conservation: 254 to 381 mm total length.
   const length: number = (0.254 + 0.381) / 2;
   assert.ok(Math.abs((fish.dimensions.length ?? Number.NaN) - length) <= 1e-12);
@@ -29,7 +30,7 @@ test("holds the rainbow trout's band middle straight along -Z with FishBase's ma
 });
 
 test("is an entity whose links chain head to tail and bend 45 degrees either way", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(createFish({}));
+  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createFish({})));
   const bone = (id: string): IAutoMovieArticulatedRig.IBone<string> =>
     entity.rig.bones.find(({ bone }) => bone === id)!;
   for (let k: number = 1; k <= 5; k++) {

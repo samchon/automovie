@@ -23,13 +23,12 @@ export namespace AutoMovieArchetypeGrass {
    * @param params The model id and any fixed dimensions.
    * @param seed A number that draws the dimensions. With no seed, they take
    *   the middle of their bands.
-   * @returns The clump and its culms' hinges.
-   * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
+   * @returns The articulated grass clump or independent dimensional findings.
    */
   export function create(
     params: AutoMovieArchetypeGrass.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<
+  ): AutoMovieArchetype.IConstruction<
     AutoMovieArchetypeGrass.Affordance,
     AutoMovieArchetypeGrass.Dimension
   > {
