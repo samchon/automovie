@@ -65,7 +65,7 @@ test("binds an admitted cloth's integration from its rest pose", () => {
   assert.equal(admitted.success, true);
   if (!admitted.success) return;
   const run: ReturnType<
-    ReturnType<typeof admitted.data.prepareStepWithBoundaries>
+    ReturnType<typeof admitted.value.prepareStepWithBoundaries>
   > = admitted.value.prepareStepWithBoundaries()(initial);
   run.advance({ ...initial, step: 1 });
   // Without gravity or wind the rest pose is an equilibrium.

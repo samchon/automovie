@@ -90,8 +90,10 @@ describe("metachronal gait stance", () => {
     assert.equal(across.errors[0]!.cause, "pairs");
     assert.equal(across.errors[0]!.axis, "pairs[2].right");
     assert.equal(across.errors[0]!.value, 2);
-    assert.equal(across.feasible?.maximum, 1);
-    assert.equal(across.feasible?.unit, "occurrences");
+    const feasible = across.errors[0]?.feasible;
+    assert.ok(feasible?.kind === "range");
+    assert.equal(feasible.maximum, 1);
+    assert.equal(feasible.unit, "occurrences");
   });
 });
 
