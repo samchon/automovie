@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
 import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
@@ -24,10 +23,6 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     push: 0.25,
     velocity: { x: 3, y: 3, z: 0 },
     twists: 0.5,
-    to: {
-      type: "world",
-      transform: { position: { x: 2, y: 0.7, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
-    },
     bar: "bar",
     mat: { type: "site", entity: "mat", site: "top" },
     frequency: 5,
@@ -50,6 +45,8 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     assert.equal(takeoff.mock.lastCall?.[1].feet, "right");
     assert.equal(measure.mock.lastCall?.[1].release, 0.25);
     assert.equal(rotate.mock.lastCall?.[1].landing, "body");
+    assert.equal(rotate.mock.lastCall?.[1].landingPlacement, "height");
+    assert.equal(rotate.mock.lastCall?.[1].land, params.mat);
     assert.equal(landing.mock.lastCall?.[1].land, "back");
     assert.deepEqual(clear.mock.lastCall?.[1], { obstacles: ["bar"], end: 0.75 });
     assert.equal(plan.events.find(({ name }) => name === "touchdown")?.time, 0.75);

@@ -20,7 +20,7 @@ The high jump uses the last bearing foot, an authored pull-off interval and rele
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The foot is the sole bearing contact at entry. The flight command checks the velocity and marked body arrival. The bar clearance and mat commands separately admit the fixture geometry and back contact.
+The foot is the sole bearing contact at entry. The flight command checks the velocity and body arrival at the named height or placed target, and the finite mat still admits the natural horizontal landing. The bar clearance and mat commands separately admit the fixture geometry and back contact.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 

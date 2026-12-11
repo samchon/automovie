@@ -36,8 +36,9 @@ export function prepareFosburyFlop(
     twists: p.twists,
     shape: "arch",
     velocity: p.velocity,
-    land: p.to,
+    land: p.to ?? p.mat,
     landing: "body",
+    ...(p.to === undefined ? { landingPlacement: "height" } : {}),
   };
   const measured = requireHumanValidation(AutoMovieMotionHumanFlight.measureRotate(under, {
     ...turn,

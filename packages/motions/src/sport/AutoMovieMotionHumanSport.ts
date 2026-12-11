@@ -64,8 +64,8 @@ export namespace AutoMovieMotionHumanSport {
     /** Turns about the long axis set by the run-up and bar orientation. */
     twists: number;
 
-    /** The back-first arrival's root location and the mat's surface height. */
-    to: IAutoMovieMotionFrameTarget;
+    /** A fixed arrival location on the mat. The natural ballistic location when absent. */
+    to?: IAutoMovieMotionFrameTarget;
 
     /** The bar's fixed collision prop. */
     bar: string;
