@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCurveDomain,
   IAutoMovieGhoshConicApproximationBalance,
   IAutoMovieGhoshConicApproximationDisplacement,
 } from "@automovie/interface";
@@ -22,16 +23,16 @@ import { displaceRecoveryGhoshApproximation } from "./displaceRecoveryGhoshAppro
  * @param bounds The weight bracket.
  * @param maximumExchanges The exchange budget.
  * @param roundoffMm The coordinates' roundoff in millimetres.
- * @returns `[rho, refined maximum displacement in millimetres]`, or
- *   `undefined` when the exchanges run out or a normal is invalid.
+ * @returns Weight and maximum measured displacement, or `undefined` when
+ *   the exchanges run out or a normal is invalid.
  */
 export function balanceRecoveryGhoshApproximation(
   sample: IAutoMovieGhoshConicApproximationBalance.Sample,
-  domain: readonly [number, number],
-  bounds: readonly [number, number],
+  domain: IAutoMovieCurveDomain,
+  bounds: IAutoMovieGhoshConicApproximationBalance.IWeightBracket,
   maximumExchanges: number,
   roundoffMm: number,
-): readonly [number, number] | undefined {
+): IAutoMovieGhoshConicApproximationBalance.IValue | undefined {
   /**
    * A cached source point/normal already expressed in the tangent triangle.
    */
@@ -60,7 +61,7 @@ export function balanceRecoveryGhoshApproximation(
   const parameterRoundoff: number =
     128 *
     Number.EPSILON *
-    Math.max(Math.abs(domain[0]), Math.abs(domain[1]), domain[1] - domain[0]);
+    Math.max(Math.abs(domain.start), Math.abs(domain.end), domain.end - domain.start);
 
   /**
    * Reuse deterministic borrowed callbacks, retaining only call-local
@@ -87,7 +88,7 @@ export function balanceRecoveryGhoshApproximation(
   /**
    * A signed-lobe sum vanishes precisely at the witnessed equioscillation.
    */
-  function imbalance(rho: number): readonly [number, number] | undefined {
+  function imbalance(rho: number): ILobeBalance | undefined {
     let positive: number = 0;
     let negative: number = 0;
     for (const witness of witnesses) {
@@ -99,7 +100,7 @@ export function balanceRecoveryGhoshApproximation(
       positive = Math.max(positive, d);
       negative = Math.min(negative, d);
     }
-    return [positive + negative, Math.max(positive, -negative)];
+    return { signedSum: positive + negative, maximum: Math.max(positive, -negative) };
   }
 
   /**
@@ -142,19 +143,19 @@ export function balanceRecoveryGhoshApproximation(
     return best;
   }
   for (let i: number = 1; i < 32; ++i) {
-    const t: number = domain[0] + ((domain[1] - domain[0]) * i) / 32;
+    const t: number = domain.start + ((domain.end - domain.start) * i) / 32;
     const value: Coordinate | undefined = coordinate(t);
     if (value === undefined) return undefined;
     witnesses.push({ t, coordinate: value });
   }
   for (let exchange: number = 0; exchange < maximumExchanges; ++exchange) {
-    let left: number = bounds[0];
-    let right: number = bounds[1];
-    const el: readonly [number, number] | undefined = imbalance(left);
-    const er: readonly [number, number] | undefined = imbalance(right);
+    let left: number = bounds.lower;
+    let right: number = bounds.upper;
+    const el: ILobeBalance | undefined = imbalance(left);
+    const er: ILobeBalance | undefined = imbalance(right);
     if (el === undefined || er === undefined) return undefined;
-    const numericalConic: boolean = Math.max(el[1], er[1]) <= roundoffMm;
-    if (!numericalConic && el[0] * er[0] > 0) return undefined;
+    const numericalConic: boolean = Math.max(el.maximum, er.maximum) <= roundoffMm;
+    if (!numericalConic && el.signedSum * er.signedSum > 0) return undefined;
     let rho: number = (left + right) / 2;
     for (
       let iteration: number = 0;
@@ -162,16 +163,16 @@ export function balanceRecoveryGhoshApproximation(
       ++iteration
     ) {
       rho = (left + right) / 2;
-      const error: readonly [number, number] | undefined = imbalance(rho);
+      const error: ILobeBalance | undefined = imbalance(rho);
       if (error === undefined) return undefined;
-      if (error[0] * el[0] > 0) left = rho;
+      if (error.signedSum * el.signedSum > 0) left = rho;
       else right = rho;
     }
-    const measured: readonly [number, number] | undefined = imbalance(rho);
+    const measured: ILobeBalance | undefined = imbalance(rho);
     if (measured === undefined) return undefined;
-    if (measured[1] <= roundoffMm) return [rho, measured[1]];
+    if (measured.maximum <= roundoffMm) return { rho, maximumSampleErrorMm: measured.maximum };
     witnesses.sort((a: Witness, b: Witness): number => a.t - b.t);
-    const observations: Observation[] = [{ t: domain[0], d: 0 }];
+    const observations: Observation[] = [{ t: domain.start, d: 0 }];
     for (const witness of witnesses) {
       const d: number | undefined = displaceRecoveryGhoshApproximation(
         witness.coordinate,
@@ -180,8 +181,8 @@ export function balanceRecoveryGhoshApproximation(
       if (d === undefined) return undefined;
       observations.push({ t: witness.t, d });
     }
-    observations.push({ t: domain[1], d: 0 });
-    let maximum: number = measured[1];
+    observations.push({ t: domain.end, d: 0 });
+    let maximum: number = measured.maximum;
     const located: Observation[] = [];
     for (let i: number = 1; i + 1 < observations.length; ++i) {
       const before: Observation = observations[i - 1]!;
@@ -199,7 +200,7 @@ export function balanceRecoveryGhoshApproximation(
         maximum = Math.max(maximum, Math.abs(found.d));
       }
     }
-    if (maximum <= measured[1] + roundoffMm) return [rho, maximum];
+    if (maximum <= measured.maximum + roundoffMm) return { rho, maximumSampleErrorMm: maximum };
     let added: boolean = false;
     for (const found of located) {
       if (witnesses.some((witness: Witness): boolean => witness.t === found.t))
@@ -212,4 +213,10 @@ export function balanceRecoveryGhoshApproximation(
     if (!added) return undefined;
   }
   return undefined;
+}
+
+/** Signed extrema balance and maximum absolute displacement in millimetres. */
+interface ILobeBalance {
+  signedSum: number;
+  maximum: number;
 }

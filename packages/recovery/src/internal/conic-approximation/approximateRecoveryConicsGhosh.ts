@@ -72,9 +72,7 @@ export function approximateRecoveryConicsGhosh(
   }
   const errors: string[] = validateRecoveryConicApproximation(curve, options);
   const diagnostics: Set<string> = new Set(errors);
-  let arcs:
-    | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
-    | undefined;
+  let arcs: IAutoMovieRegisteredConicArc[] | undefined;
   let queries: number = 0;
   let omitted: number = 0;
   let visits: number = 0;
@@ -341,18 +339,18 @@ export function approximateRecoveryConicsGhosh(
         Math.abs(q[0]),
         Math.abs(q[1]),
       );
-    const refined: readonly [number, number] | undefined = balanceRecoveryGhoshApproximation(
+    const refined: ReturnType<typeof balanceRecoveryGhoshApproximation> = balanceRecoveryGhoshApproximation(
       sample,
-      [a, b],
-      [left, right],
+      { start: a, end: b },
+      { lower: left, upper: right },
       options.maximumDepth,
       uncertainty,
     );
     if (refined === undefined) return undefined;
-    const rho: number = refined[0];
+    const rho: number = refined.rho;
     const weight: number = rho / (1 - rho);
     if (rho === 1 || weight <= 0) return undefined;
-    let maximum: number = refined[1];
+    let maximum: number = refined.maximumSampleErrorMm;
 
     // These half-shifted nodes never participate in fitting the weight.
     for (let i: number = 0; i < 64; ++i) {

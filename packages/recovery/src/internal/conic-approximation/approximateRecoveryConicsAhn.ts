@@ -56,9 +56,7 @@ export function approximateRecoveryConicsAhn(
     curve,
     options,
   );
-  let arcs:
-    | [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]]
-    | undefined;
+  let arcs: IAutoMovieRegisteredConicArc[] | undefined;
   let queries: number = 0;
   let unresolved: number = 0;
   const reasons: Map<string, number> = new Map();

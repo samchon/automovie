@@ -10,11 +10,11 @@ import { recoveryFinding } from "../operation-results/recoveryFinding";
 export function recoveryConicResult(
   method: string,
   status: "complete" | "partial" | "refused",
-  arcs: readonly [IAutoMovieRegisteredConicArc, ...IAutoMovieRegisteredConicArc[]] | undefined,
+  arcs: readonly IAutoMovieRegisteredConicArc[] | undefined,
   queries: number,
   diagnostics: Iterable<string>,
 ): IAutoMovieConicApproximation.IResult {
-  const admitted: typeof arcs = status === "refused" ? undefined : arcs;
+  const admitted: typeof arcs = status === "refused" || arcs?.length === 0 ? undefined : arcs;
   const value: IAutoMovieConicApproximation.IValue = {
     method,
     queries,

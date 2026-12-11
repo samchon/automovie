@@ -6,16 +6,19 @@ import type { AutoMovieRecoveryOperator } from "./AutoMovieRecoveryOperator";
 export type IAutoMovieRecoveryResult<T> = IAutoMovieResult<
   T | null,
   IAutoMovieRecoveryError
-> & {
-  /** Operation that produced the result. */
-  readonly operator: AutoMovieRecoveryOperator;
-
-  /** Reported domain coverage or the way the operation terminated. */
-  readonly type: IAutoMovieRecoveryResult.Coverage | IAutoMovieRecoveryResult.Termination;
-};
+> & IAutoMovieRecoveryResult.IStatus;
 
 /** Recovery status carried with the result. */
 export namespace IAutoMovieRecoveryResult {
+  /** Operation identity and coverage reported with the result. */
+  export interface IStatus {
+    /** Operation that produced the result. */
+    readonly operator: AutoMovieRecoveryOperator;
+
+    /** Reported coverage or the way the operation terminated. */
+    readonly type: Coverage | Termination;
+  }
+
   /** Whether the usable output covers the requested domain. */
   export type Coverage = "complete" | "partial";
 

@@ -16,7 +16,7 @@ export function humanResultFailure<Reason extends string>(
   value: unknown,
   expected: string,
   kind: IAutoMovieGeometryError["kind"] = "measurement",
-): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError & { readonly reason: Reason }> {
+): IAutoMovieResult.IFailure<null, IHumanGeometryFailure<Reason>> {
   return {
     success: false,
     value: null,
@@ -31,4 +31,9 @@ export function humanResultFailure<Reason extends string>(
       fix: `Check ${path} and supply ${expected}.`,
     }],
   };
+}
+
+/** A geometry finding with its originating reason preserved. */
+interface IHumanGeometryFailure<Reason extends string> extends IAutoMovieGeometryError {
+  readonly reason: Reason;
 }

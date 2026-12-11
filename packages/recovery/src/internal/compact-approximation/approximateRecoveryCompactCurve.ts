@@ -8,6 +8,7 @@ import type {
   IAutoMovieConicApproximation,
   IAutoMoviePiecewisePlanarCurveSource,
   IAutoMovieRegisteredPlanarCurvePiece,
+  IAutoMovieRegisteredPlanarCurvePieceConic,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
@@ -440,9 +441,10 @@ export function approximateRecoveryCompactCurve(
           conic.value.coverage === "complete" &&
           conic.value.arcs.length === 1
         ) {
-          const candidate: IAutoMovieRegisteredPlanarCurvePiece & {
-            kind: "conic";
-          } = { ...conic.value.arcs[0]!, kind: "conic" };
+          const candidate: IAutoMovieRegisteredPlanarCurvePieceConic = {
+            ...conic.value.arcs[0]!,
+            kind: "conic",
+          };
           candidate.maximumSampleErrorMm = Math.max(
             candidate.maximumSampleErrorMm,
             verifyConic(candidate, validation),

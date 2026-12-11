@@ -8,6 +8,7 @@ import type {
   IAutoMovieRecoveryCriticalBracketsPreparation,
   IAutoMovieRecoveryDiskBoundaryPreparation,
   IAutoMovieRecoveryDiskChart,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryImageChartAssert,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
@@ -25,6 +26,7 @@ import type {
   IAutoMovieRecoverySourceSlabsObservation,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -169,12 +171,12 @@ export namespace AutoMovieRecoveryShape {
    * Reobserve named saved section planes in the original registered millimetre
    * frame. Supply byte-verified source and artifact identities, source
    * selection and original face mapping. The result records fresh raw cuts and
-   * bound source lineage. Mismatched identity, frame, incidence or saved
-   * populations throw.
+   * bound source lineage. Saved-cut refusals retain earlier bound sections
+   * and the findings from the refused binding.
    */
   export function observeOrderedCuts(
     input: IAutoMovieRecoveryOrderedLineage.IInput,
-  ): IAutoMovieRecoveryOrderedCuts {
+  ): IAutoMovieResult<IAutoMovieRecoveryOrderedCuts, IAutoMovieRecoveryError, IAutoMovieRecoveryOrderedCuts | null> {
     return observeRecoveryOrderedCuts(input);
   }
 

@@ -13,6 +13,7 @@ import type {
 import { observeRecoverySections } from "../mesh-observations/observeRecoverySections";
 import { bindRecoverySavedFits } from "./bindRecoverySavedFits";
 import { observeRecoveryOrderedCuts } from "./observeRecoveryOrderedCuts";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("bindRecoverySavedFits", (): void => {
   /** A closed right tetrahedron cut at z = 1 mm: one closed triangle with three corners. */
@@ -63,7 +64,7 @@ describe("bindRecoverySavedFits", (): void => {
       },
     ],
   };
-  const cuts: IAutoMovieRecoveryOrderedCuts = observeRecoveryOrderedCuts(input);
+  const cuts: IAutoMovieRecoveryOrderedCuts = requireRecoveryValue(observeRecoveryOrderedCuts(input));
   const target: IAutoMovieRecoveryOrderedLineage.ITarget = {
     coordinateMm: 1,
     contourIndex: 0,
