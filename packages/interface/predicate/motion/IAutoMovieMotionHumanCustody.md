@@ -25,3 +25,17 @@ A segment must name a face so the collision has an exterior position and outward
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 Link shares, face conventions and collider geometry come from the existing segment target and its fitted frame reader.
+
+# src/motion/IAutoMovieMotionHumanCustody.ts#IAutoMovieMotionHumanCustody.ILaunch
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Launch takes a stated aim or inherits the fitted grip's world motion at the named release cue.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The inherited aim uses the displayed frame and both rates together. The spin follows the exact local axis of a nonspherical body's measured angular velocity.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The release reads the existing prepared grip. The flight owns propagation from that state.

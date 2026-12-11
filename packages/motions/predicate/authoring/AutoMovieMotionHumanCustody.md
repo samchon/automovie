@@ -25,3 +25,17 @@ Preparation admits the receiver's declared contact. The performance's existing m
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The command emits one time-stamped mount, with no added body tracks.
+
+# src/authoring/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.launch
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+An inherited launch carries the displayed grip's release velocity and, for an extended rigid implement, its spin.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The held frame sampled at release supplies the initial position, rotation and rates. The projectile axis is expressed in the implement's launch frame, using its signed world angular velocity.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Release samples the one prepared frame once. The records then carry the initial state for flight evaluation.

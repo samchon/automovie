@@ -526,8 +526,8 @@ export namespace IAutoMovieMotionHumanCustody {
     start?: Instant;
     /** The release instant: custody ends and the flight begins. */
     time: Instant;
-    /** Where the prop goes. */
-    aim: IAim<Instant>;
+    /** The authored flight, or the velocity and spin of the displayed grip. */
+    aim: IAim<Instant> | { type: "inherit" };
     /**
      * The rigid grip's prepared pose has no live frame dependency. The placed
      * performance can then attach the prop directly to the displayed hand when

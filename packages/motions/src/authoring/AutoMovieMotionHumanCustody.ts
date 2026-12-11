@@ -1037,6 +1037,8 @@ export namespace AutoMovieMotionHumanCustody {
    *   flight binds the lower arc by default, or the high arc when selected,
    *   from the displayed release. The prop must fly without drag;
    * - `velocity`: the release velocity itself, world metres per second;
+   * - `inherit`: keep the displayed grip's velocity at release and its spin
+   *   for a nonspherical prop;
    * - `rebound`: a push that bounces the prop once on `surface` (the floor under
    *   the release point when absent, taken as level) and brings it back to
    *   where the releasing hand holds it at `at`, the surface returning the

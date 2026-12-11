@@ -1,3 +1,4 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -58,7 +59,11 @@ export function custodyLaunch<Instant extends string>(
       reason: "the hands would release the prop before they take it",
       fix: "take the prop back at an instant before its release",
     });
-  const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim;
+  const held = prepareHumanFrame(context, { type: "held", prop: props.prop })(prepareHumanBeneath(context));
+  const inherited = props.aim.type === "inherit" ? held.sample(release) : undefined;
+  const aim: IAutoMovieMotionHumanCustody.IAim<Instant> = props.aim.type === "inherit"
+    ? { type: "velocity", velocity: inherited!.velocity }
+    : props.aim;
   admitTargetFlight(aim);
   const back: number | undefined =
     aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
@@ -100,11 +105,7 @@ export function custodyLaunch<Instant extends string>(
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = sphered(prop);
   // The grip offset comes from entry. The parts beneath pose that grip at
   // the launch and, for a rebound, at the return to the same hand.
-  const heldFrame: (t: number) => IAutoMovieRigidTransform =
-    prepareHumanFrame(context, { type: "held", prop: props.prop })(
-      prepareHumanBeneath(context),
-    ).at;
-  const frame: IAutoMovieRigidTransform = heldFrame(release);
+  const frame: IAutoMovieRigidTransform = inherited?.transform ?? held.at(release);
   const point: IAutoMovieVector3 = frame.position;
   // A world aim uses the sphere's centre while the record keeps its origin.
   const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
@@ -114,7 +115,7 @@ export function custodyLaunch<Instant extends string>(
       (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
     );
   const flight: IPlannedAim = prepareReleased(
-    context, heldFrame, aim, restitution,
+    context, held.at, aim, restitution,
   )({
     time: release,
     back,
@@ -126,6 +127,7 @@ export function custodyLaunch<Instant extends string>(
       ? undefined
       : prepareBounced(prop.body, sphere)(frame),
   });
+  const spin = inherited === undefined ? 0 : AutoMovieEngineVector3.length(inherited.angularVelocity);
   const launch: IAutoMovieMotionPropLaunch = {
     prop: props.prop,
     time: release,
@@ -133,6 +135,18 @@ export function custodyLaunch<Instant extends string>(
     ...flight,
     touching: props.sides,
     ...(sphere === undefined ? {} : { sphere }),
+    ...(inherited === undefined ? {} : { rotation: frame.rotation }),
+    ...(inherited === undefined || sphere !== undefined || spin === 0 ? {} : {
+      attitude: {
+        kind: "spin",
+        axis: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(frame.rotation),
+          AutoMovieEngineVector3.scale(inherited.angularVelocity, 1 / spin),
+        ),
+        rate: (spin * 180) / Math.PI,
+        rotation: frame.rotation,
+      },
+    }),
   };
   return prepareHumanPart({
     defaults: scattered.defaults,
