@@ -241,6 +241,56 @@ describe("AutoMovieEngineBuiltRoute.plan", (): void => {
     lowDoorSide?: boolean;
   }
 
+  test("reads a future boundary only when an unavailable endpoint needs it", (): void => {
+    const environment: IAutoMovieBuiltEnvironment = levels();
+    const existing: IAutoMovieSurface = environment.surfaces.find(
+      (entry): boolean => entry.surface.id === "office-floor",
+    )!.surface;
+    const polygon: IAutoMovieVector3[] = existing.polygon;
+    let boundaryReads: number = 0;
+    const pending: IAutoMovieSurface = {
+      ...existing,
+      id: "office-later",
+      availableStart: 5,
+      get polygon(): IAutoMovieVector3[] {
+        ++boundaryReads;
+        return polygon;
+      },
+    };
+    const props: IAutoMovieBuiltRoute.IProps = {
+      ...MOVER,
+      from: { space: "office", point: { x: 12, y: 0, z: 2 } },
+      to: { space: "office", point: { x: 13, y: 0, z: 3 } },
+      at: 0,
+      tolerance: 0,
+    };
+    const route: IAutoMovieBuiltRoute.IResult = AutoMovieEngineBuiltRoute.plan({
+      ...environment,
+      connectors: [],
+      surfaces: [...environment.surfaces, { space: "office", surface: pending }],
+      walkable: [...environment.walkable, pending.id],
+    }, props);
+    assert.equal(route.success, true);
+    assert.ok(nclose(route.value.route.length, Math.SQRT2, 1e-9));
+    assert.equal(boundaryReads, 0);
+
+    const unavailable: IAutoMovieBuiltRoute.IResult = AutoMovieEngineBuiltRoute.plan({
+      ...environment,
+      connectors: [],
+      surfaces: [{ space: "office", surface: pending }],
+      walkable: [pending.id],
+    }, props);
+    assert.equal(unavailable.success, false);
+    assert.equal(unavailable.value, null);
+    assert.deepEqual(unavailable.errors.map(({ kind, path }) => ({ kind, path })), [
+      { kind: "unavailable", path: "$input.from.point" },
+      { kind: "unavailable", path: "$input.to.point" },
+    ]);
+    assert.ok(unavailable.errors.every((error): boolean =>
+      error.kind === "unavailable" && error.surface === pending.id && error.availableFrom === 5));
+    assert.equal(boundaryReads, 1);
+  });
+
   /*
    * One level walkable floor patch.
    */
@@ -1236,10 +1286,13 @@ describe("AutoMovieEngineBuiltRoute.plan stock buildings", (): void => {
    */
   test("plan through the stock building as a writer would: its swinging door is a passage that opens with the leaf, and its stair flight is never walked under", (): void => {
     const radius: number = 0.25;
-    const site: IAutoMovieEnvironment = AutoMovieArchetypeEnvironment.create({
-      id: "route-test",
-      items: { home: { use: stockBuilding(), at: { x: 0, y: 0, z: 0 } } },
-    });
+    const assembled: ReturnType<typeof AutoMovieArchetypeEnvironment.create> =
+      AutoMovieArchetypeEnvironment.create({
+        id: "route-test",
+        items: { home: { use: stockBuilding(), at: { x: 0, y: 0, z: 0 } } },
+      });
+    assert.equal(assembled.success, true);
+    const site: IAutoMovieEnvironment = assembled.value;
     const stock: IAutoMovieBuiltEnvironment = site.builtEnvironments[0]!;
     const door: IAutoMovieBuiltConnector | undefined = stock.connectors.find(
       (connector: IAutoMovieBuiltConnector): boolean =>

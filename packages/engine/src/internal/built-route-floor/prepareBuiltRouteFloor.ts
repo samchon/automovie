@@ -1,21 +1,20 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import {
   prepareClosestPointOnSegmentXZ,
 } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
-import type { IBuiltRouteFloorCut } from "./IBuiltRouteFloorCut";
+import type { IBuiltRouteFloorBoundary } from "./IBuiltRouteFloorBoundary";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
 import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
 import type { IBuiltRouteFloorProps } from "./IBuiltRouteFloorProps";
 import { arcNodes } from "./arcNodes";
 import { isBuiltRouteFloorPointClear } from "./isBuiltRouteFloorPointClear";
+import { prepareBuiltRouteFloorBoundary } from "./prepareBuiltRouteFloorBoundary";
 import {
   prepareBuiltRouteFloorEdgeGrid,
 } from "./prepareBuiltRouteFloorEdgeGrid";
-import { wound } from "./wound";
 
 /**
  * Where a disc of one radius can stand on one walkable surface, with the
@@ -61,21 +60,8 @@ import { wound } from "./wound";
 export function prepareBuiltRouteFloor(
   props: IBuiltRouteFloorProps,
 ): IBuiltRouteFloor {
-  const outer: IAutoMovieVector3[] = wound(props.surface.polygon, true);
-  const rimmed: IAutoMovieVector3[][] = [
-    ...(props.surface.holes ?? []),
-    ...props.flights,
-  ].map((ring: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
-    wound(ring, false),
-  );
-  const cuts: IAutoMovieVector3[][] = [
-    ...rimmed,
-    ...props.obstacles.map(
-      (ring: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
-        wound(ring, false),
-    ),
-  ];
-  const rings: IAutoMovieVector3[][] = [outer, ...cuts];
+  const { rings, placeOuter, cuts }: IBuiltRouteFloorBoundary =
+    prepareBuiltRouteFloorBoundary(props);
   const edges: IBuiltRouteFloorEdge[] = rings.flatMap(
     (ring: IAutoMovieVector3[]): IBuiltRouteFloorEdge[] =>
       ring.map(
@@ -89,14 +75,6 @@ export function prepareBuiltRouteFloor(
         }),
       ),
   );
-  const cutPlaces: IBuiltRouteFloorCut[] = cuts.map(
-    (ring: IAutoMovieVector3[], index: number): IBuiltRouteFloorCut => ({
-      place: AutoMovieEngineSpace.prepareFootprintRingPlacement(
-        AutoMovieEngineSpace.footprintRing(ring),
-      ),
-      rimmed: index < rimmed.length,
-    }),
-  );
   const grid: IBuiltRouteFloorGrid = prepareBuiltRouteFloorEdgeGrid(
     edges,
     props.radius,
@@ -109,10 +87,8 @@ export function prepareBuiltRouteFloor(
     minimumClearance,
     canFitDisc: minimumClearance <= grid.maximumDiscRadius,
     headroom: props.headroom,
-    placeOuter: AutoMovieEngineSpace.prepareFootprintRingPlacement(
-      AutoMovieEngineSpace.footprintRing(outer),
-    ),
-    cuts: cutPlaces,
+    placeOuter,
+    cuts,
     ground: props.ground,
     edges,
     grid,

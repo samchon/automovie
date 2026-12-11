@@ -55,10 +55,10 @@ export function placeEnd(
         kind: "unavailable",
         end,
         space: given.space,
-        surface: later.floor.surface.id,
+        surface: later.surface,
         availableFrom: later.availableFrom,
         expected: `A walkable surface available at second ${props.at}`,
-        reason: `the ${name} (${metres(point.x)}, ${metres(point.z)}) in space "${given.space}" stands on surface "${later.floor.surface.id}", which is not available until second ${later.availableFrom}, after the planned second ${props.at}`,
+        reason: `the ${name} (${metres(point.x)}, ${metres(point.z)}) in space "${given.space}" stands on surface "${later.surface}", which is not available until second ${later.availableFrom}, after the planned second ${props.at}`,
         fix: `plan the route at second ${later.availableFrom} or later, or move the ${name} onto a surface available at second ${props.at}`,
       };
     return {

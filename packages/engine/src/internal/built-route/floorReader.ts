@@ -8,9 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IBuiltRouteFloor } from "../built-route-floor/IBuiltRouteFloor";
+import type { IBuiltRouteFloorBoundary } from "../built-route-floor/IBuiltRouteFloorBoundary";
+import { holdsBuiltRouteFloorPoint } from "../built-route-floor/holdsBuiltRouteFloorPoint";
 import {
   prepareBuiltRouteFloor,
 } from "../built-route-floor/prepareBuiltRouteFloor";
+import { prepareBuiltRouteFloorBoundary } from "../built-route-floor/prepareBuiltRouteFloorBoundary";
 import {
   builtSpaceStatesVolume,
 } from "../built-space-volume/builtSpaceStatesVolume";
@@ -64,39 +67,62 @@ export function floorReader(
     prepared.set(space, floors);
     const surfaces = surfacesBySpace.get(space);
     if (surfaces === undefined) return floors;
-    const bounded: boolean = builtSpaceStatesVolume(record);
-    const contains = bounded && prepareBuiltSpaceContainment(record);
-    const obstacles = obstaclesBySpace.get(space) ?? [];
-    const serving = connectorsBySpace.get(space) ?? [];
+    let contains: ReturnType<typeof prepareBuiltSpaceContainment> | false | undefined;
+    const obstacles: (readonly IAutoMovieVector3[])[] = obstaclesBySpace.get(space) ?? [];
+    const serving: IConnectorGeometry[] = connectorsBySpace.get(space) ?? [];
+    function raisedRuns(ground: (x: number, z: number) => number): IAutoMovieVector3[][] {
+      return serving.flatMap(
+        (route: IConnectorGeometry): IAutoMovieVector3[][] => flights(route, ground),
+      );
+    }
     for (const entry of surfaces
       .sort((a: IAutoMovieBuiltSurface, b: IAutoMovieBuiltSurface): number =>
         compareCodeUnits(a.surface.id, b.surface.id),
       )) {
       const surface: IAutoMovieSurface = entry.surface;
+      const availableFrom: number = surface.availableStart ?? -Infinity;
+      if (!(availableFrom <= props.at)) {
+        let membership: Pick<IBuiltRouteFloor, "placeOuter" | "cuts"> | undefined;
+        floors.later.push({
+          surface: surface.id,
+          availableFrom,
+          holds(point: IAutoMovieVector3): boolean {
+            if (membership === undefined) {
+              const { placeOuter, cuts }: IBuiltRouteFloorBoundary =
+                prepareBuiltRouteFloorBoundary({
+                  surface,
+                  obstacles,
+                  flights: serving.length === 0 ? [] : raisedRuns(prepareSurfaceGround(surface)),
+                });
+              membership = { placeOuter, cuts };
+            }
+            return holdsBuiltRouteFloorPoint(membership, point);
+          },
+        });
+        continue;
+      }
+
+      const containsPoint: ReturnType<typeof prepareBuiltSpaceContainment> | false =
+        contains ??= builtSpaceStatesVolume(record) && prepareBuiltSpaceContainment(record);
       const ground: (x: number, z: number) => number =
         prepareSurfaceGround(surface);
       const floor: IBuiltRouteFloor = prepareBuiltRouteFloor({
         space,
         surface,
         ground,
-        flights: serving.flatMap(
-          (route: IConnectorGeometry): IAutoMovieVector3[][] =>
-            flights(route, ground),
-        ),
+        flights: raisedRuns(ground),
         obstacles,
         radius: props.radius,
-        headroom: contains
+        headroom: containsPoint
           ? (point: IAutoMovieVector3): boolean =>
-              contains({
+              containsPoint({
                 x: point.x,
                 y: ground(point.x, point.z) + props.height,
                 z: point.z,
               })
           : (): boolean => true,
       });
-      const availableFrom: number = surface.availableStart ?? -Infinity;
-      if (availableFrom <= props.at) floors.available.push(floor);
-      else floors.later.push({ floor, availableFrom });
+      floors.available.push(floor);
     }
     return floors;
   };
