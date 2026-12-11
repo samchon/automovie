@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -33,6 +34,13 @@ export function checkSnapshotCamera(): void {
     .segments("fay")
     .filter((segment) => segment.name === "photograph");
   assert.equal(photos.length, 2);
+  const gil = performance.performers.find(({ subject }) => subject === "gil");
+  assert.ok(gil, "the staged portrait subject is present");
+  const face = gil.body.surfaces.regions.face;
+  const facePoint =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(face);
+  const gilBones = performance.bones(gil.subject);
+  const lensAt = performance.site("camera", "lens");
   for (const photo of photos) {
     const grip = photo.motion.contacts.find(
       (contact) =>
@@ -60,6 +68,21 @@ export function checkSnapshotCamera(): void {
     const midGrip: number = ((grip.start + grip.end) / 2) * duration;
     for (const time of [supported, shutter, midGrip])
       checkGripAt(performance, photo, photo.offset + time);
+    const target = facePoint(
+      gilBones(photo.entryTime)[AutoMovieEngineBoneIndex[face.bone]]!,
+    );
+    const lens = lensAt(photo.offset + supported);
+    const ray = AutoMovieEngineQuaternion.rotateVector(lens.rotation, {
+      x: 0, y: 1, z: 0,
+    });
+    const toward = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(target, lens.position),
+    );
+    assert.ok(
+      AutoMovieEngineVector3.dot(ray, toward) >=
+        Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180),
+      "the displayed lens points at Gil's entry face when the support hand closes",
+    );
   }
 }
 

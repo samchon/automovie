@@ -397,17 +397,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "judo-randori",
-      // The grappling throw has no public template until #4942.
-      refusedUntil: 4942,
-      title: "Judo randori",
+      title: "Judo screen rehearsal",
       summary:
-        "Two judoka bow, loosen up and square off, and one throws the other with a shoulder throw.",
+        "Two performers bow, square off and rehearse a turn and a separate floor reaction.",
       setting: "partner",
       roles: { tor: "tori", uke: "uke" },
       needs: [],
 
-      // The alternate cast cannot maintain the sleeve contact at these marks.
-      bodySwap: false,
     },
     "judo",
     [
@@ -456,11 +452,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
   scene(
     {
       id: "wrestling-reset",
-      // The grappling shot has no public template until #4942.
-      refusedUntil: 4942,
       title: "Wrestling reset",
       summary:
-        "Two wrestlers shake hands and crouch; one shoots a single leg and is stopped.",
+        "Two wrestlers shake hands and rehearse a low cue and a standing reaction.",
       setting: "partner",
       roles: { red: "initiator", blue: "defender" },
       needs: [],

@@ -118,7 +118,6 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       setting: "gym",
       roles: { hap: "member", ike: "member", jem: "member", kai: "member" },
       needs: [],
-      refusedUntil: 4925,
     },
     "leg-day",
     [
@@ -163,7 +162,13 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       person("kai", "f1", 2.4, 0, 0, [
         act("hipThrust", {
           count: 2,
-          on: { prop: "bench", affordance: "edge" },
+          on: { kind: "prop", subject: "bench", point: "edge" },
+          enter: 1.5,
+          rise: 0.8,
+          lower: 0.9,
+          recover: 1.5,
+          loweredAngle: 30,
+          hold: 0.3,
         }),
         act("exercise", {
           kind: "lunge",
@@ -182,8 +187,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         width: BOX.side,
         depth: BOX.side,
       }),
-      object("bench", "createBench", "flat", 2.4, -0.6, 270),
-      object("wall", "createWall", "full", -2.4, -0.6),
+      { ...object("bench", "createBench", "flat", 2.4, -0.6, 270), fixed: true },
+      { ...object("wall", "createWall", "full", -2.4, -0.6), fixed: true },
     ],
   ),
   scene(

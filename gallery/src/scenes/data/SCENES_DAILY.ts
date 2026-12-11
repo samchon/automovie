@@ -368,7 +368,16 @@ export const SCENES_DAILY: readonly IScene[] = [
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("photograph", { prop: "camera" }),
+        act("photograph", {
+          prop: "camera",
+          target: {
+            type: "world",
+            transform: {
+              position: { x: -1, y: 1.6, z: 6 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        }),
         act("comeHere", { hand: "left" }),
       ]),
       person("jay", "m1", 0, -0.5, 0, [

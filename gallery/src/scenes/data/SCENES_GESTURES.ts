@@ -1,8 +1,17 @@
+import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
+
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
 const { act, at, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
+
+/** The portrait's subject at both exposure cues. */
+const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
+  type: "site",
+  entity: "gil",
+  site: "face",
+};
 
 /** The everyday scenes of emblems, habits and resting poses, and of social mutual actions: hands that talk, care for the face, a photograph, sitting low without a seat, games of the hands and toasts. */
 export const SCENES_GESTURES: readonly IScene[] = [
@@ -81,7 +90,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("checkWatch"),
       ]),
       person("eli", "m1", 0.5, 0, 0, [
-        act("blowNose"),
+        act("blowNose", { head: 15 }),
         act("rubEyes"),
         act("touch", {
           target: { kind: "self", region: "nape" },
@@ -113,14 +122,22 @@ export const SCENES_GESTURES: readonly IScene[] = [
           handle: "grip",
           use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
         }),
-        act("photograph", { prop: "camera" }, { anchor: "sn-shot1" }),
+        act(
+          "photograph",
+          { prop: "camera", target: PORTRAIT },
+          { anchor: "sn-shot1" },
+        ),
         // Keep the camera steady as Fay silently asks for a different pose.
         act(
           "stand",
           { hold: 2.05, sway: 0 },
           { anchor: "sn-no", over: [act("gesture", { kind: "shakeHead" })] },
         ),
-        act("photograph", { prop: "camera" }, { anchor: "sn-shot2" }),
+        act(
+          "photograph",
+          { prop: "camera", target: PORTRAIT },
+          { anchor: "sn-shot2" },
+        ),
         act("comeHere", { hand: "left" }, { anchor: "sn-come" }),
         act("look", { target: at("gil", "face"), duration: 1 }),
       ]),

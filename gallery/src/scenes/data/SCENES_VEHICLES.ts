@@ -349,10 +349,6 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       setting: "ride",
       roles: { pusher: "shopper" },
       needs: [],
-      // pushCart enters with the hands at the handles, and stepping up to
-      // the bar at a stance sized to the arms has no public command until
-      // #4975.
-      refusedUntil: 4975,
     },
     "trolley",
     [
@@ -370,7 +366,6 @@ export const SCENES_VEHICLES: readonly IScene[] = [
             { side: "right", site: "rightHandle" },
           ],
           resistance: { type: "weight", coefficient: 0.02, load: 23 },
-          to: { x: 0, y: 0, z: -0.56 },
           arrival: {
             position: { x: 0, y: 0, z: 0.35 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },

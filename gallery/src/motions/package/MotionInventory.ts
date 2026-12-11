@@ -108,6 +108,23 @@ export namespace MotionInventory {
       ],
       ["crabWalk", [["to", vector]]],
       ["kiss", [["region", isString], ["partner", isString]]],
+      [
+        "photograph",
+        [
+          ["prop", isString],
+          ["target", (value): boolean => record(value) && isString(value.type)],
+        ],
+      ],
+      [
+        "blowNose",
+        [
+          [
+            "head",
+            (value): boolean =>
+              typeof value === "number" && Number.isFinite(value) && value > 0,
+          ],
+        ],
+      ],
       ["pour", [["timing", pourTiming]]],
       [
         "stageProp",
@@ -337,6 +354,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanCarrier: {
       supportTransfer: "carrierSupportTransfer",
+      approachCart: "approachCart",
       pushCart: "pushCart",
       push: "push",
       holdHandles: "holdHandles",
@@ -464,6 +482,7 @@ export namespace MotionInventory {
       walk: "walk",
     },
     AutoMovieMotionHumanGrappling: {
+      grapple: "grapple",
       clinch: "clinch",
       headlock: "headlock",
       restrain: "restrain",
@@ -551,6 +570,7 @@ export namespace MotionInventory {
       bicycleCrunch: "bicycleCrunch",
       lyingLegRaise: "lyingLegRaise",
       gluteBridge: "gluteBridge",
+      hipThrust: "hipThrust",
       russianTwist: "russianTwist",
       birdDog: "birdDog",
       sunSalutation: "sunSalutation",

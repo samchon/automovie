@@ -12,13 +12,11 @@ export const MISSING_COMMANDS = {
   // Daily life and handling.
   tiptoe: 4914,
   jacketOn: 4974,
-  approachCart: 4975,
 
   // Exercise and stretch.
   aSkip: 4924,
   jumpRope: 4924,
   burpee: 4924,
-  hipThrust: 4925,
   benchPress: 4926,
   rowing: 4926,
   cycling: 4926,
@@ -52,6 +50,5 @@ export const MISSING_COMMANDS = {
 
   // Fight and combat.
   armWrestle: 4945,
-  grapple: 4942,
   sabre: 4946,
 } as const satisfies Readonly<Record<string, number>>;

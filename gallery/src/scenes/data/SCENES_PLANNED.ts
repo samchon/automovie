@@ -1084,20 +1084,55 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ),
     ],
   ),
-  planned(
+  scene(
     {
       id: "parkour",
       title: "Parkour",
       summary:
-        "Two runners vault a wall, scramble up a ledge, get up from the floor and climb.",
+        "Two runners drill a low vault, a ledge scramble, a floor recovery and a ladder climb.",
       setting: "sport",
-      needs: [4962],
+      roles: { ren: "runner", sol: "runner" },
+      needs: [],
     },
-    {
-      cast: "two runners; a wall, a bar",
-      pieces:
-        "loaded contacts on any region, a support-sequence planner, vault, scramble, get-up and climb as rows",
-    },
+    "parkour",
+    [
+      person("ren", "m1", -1.5, 0, 0, [
+        act("parkourVault", {
+          kind: "vault",
+          over: { prop: "vault", point: "top" },
+          hand: "right",
+        }),
+        act("walk", { to: to(-1.5, 2.34), face: 0 }),
+        act("scramble", {
+          on: { kind: "prop", subject: "ledge", point: "front" },
+        }),
+      ]),
+      person("sol", "m2", 1.5, -1.5, 0, [
+        act("lieDown", { kind: "prone", hold: 0.4 }),
+        act("getUp"),
+        act("walk", { to: to(1.5, 2.25), face: 0 }),
+        act("climbLadder", {
+          ladder: "rails",
+          rungs: 1,
+          grips: "rails",
+          seconds: 8,
+        }),
+      ]),
+    ],
+    [
+      { ...object("vault", "createTable", "coffee", -1.5, 0.65), fixed: true },
+      { ...object("ledge", "createTable", "coffee", -1.5, 2.95, 180), fixed: true },
+      {
+        ...object("rails", "createLadder", "fixed", 1.5, 2.6, 180, 0, {
+          rungs: 5,
+          spacing: 0.3,
+          width: 0.41,
+          rungDiameter: 0.03,
+        }),
+        fixed: true,
+      },
+      { ...object("backstop", "createWall", "full", 1.5, 3), fixed: true },
+    ],
   ),
   scene(
     {

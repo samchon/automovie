@@ -321,17 +321,11 @@ export const SCENES_BOUTS: readonly IScene[] = [
       id: "wrestling-scramble",
       title: "Wrestling scramble",
       summary:
-        "Two wrestlers circle and fake shots; one single leg is stopped, the next takes him down.",
+        "Two screen wrestlers circle and rehearse two signals, ending with a separately timed floor reaction.",
       setting: "combat",
       roles: { red: "wrestler", blue: "wrestler" },
       needs: [],
       skill: "novice",
-      // The grappling mutual's `grapple` law has no template until #4942
-      // ships it.
-      refusedUntil: 4942,
-
-      // The alternate cast cannot reach the staged grips at these marks.
-      bodySwap: false,
     },
     "wrestling-scramble",
     [
