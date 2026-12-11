@@ -50,6 +50,7 @@ import type {
 } from "./IAutoMovieMotionHumanEffectorPelvis";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
 import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
+import type { IAutoMovieMotionHumanFitGoals } from "./IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGetUp } from "./IAutoMovieMotionHumanGetUp";
@@ -1630,6 +1631,9 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The body's tilt and turn and its joint angles, degrees. */
     posture: IAutoMovieMotionHumanExerciseKey.IKey;
+
+    /** Included angles between displayed landmarks fitted at this instant, degrees. */
+    angles?: readonly IAutoMovieMotionHumanFitGoals.IAngle[];
 
     /** Whether the body stops there; it passes through when absent. */
     stop?: boolean;

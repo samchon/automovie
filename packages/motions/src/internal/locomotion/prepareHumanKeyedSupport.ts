@@ -208,11 +208,12 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   const posed: readonly IKey[] = times.map((time: number): IKey => {
     while (key < keys.length && keys[key]!.time <= time) stated = keys[key++];
     const relative = selfContacts.filter(({ start, end }: IHumanKeyedSelfSupport): boolean => start <= time && time <= end);
+    const angles = stated?.time === time ? stated.angles : undefined;
     const aloft = flying(time) !== undefined;
     // In flight no support bears: the joints take the stated posture, and the
     // arc laid below once the take-off and the landing are fitted places the
     // root.
-    if (aloft && relative.length === 0) {
+    if (aloft && relative.length === 0 && (angles?.length ?? 0) === 0) {
       const posture: IAutoMovieMotionHumanPosture = stated === undefined
         ? preferred
         : postureAt(preferred, stated.posture, body.measure.stature);
@@ -272,7 +273,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
       props.balance === "free" || aloft ? undefined : prepareBalancePoints(settled);
     const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
-      { posture: seed, start, targets },
+      { posture: seed, start, targets, ...(angles === undefined ? {} : { angles }) },
       balancePoints,
     );
     let failed: number = -1;
@@ -309,7 +310,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     }
     if (!result.feasible)
       throw new AutoMovieMotionHumanRefusal({
-        kind: "reach", axis: targetAxis(0), value: time,
+        kind: "reach", axis: (angles?.length ?? 0) > 0 ? `keys[${key - 1}].angles` : targetAxis(0), value: time,
         reason: `no fitted posture retains these contacts within its joint and body-clearance limits at ${time} s`,
         fix: "adjust the posture or bring its supported parts nearer",
       });

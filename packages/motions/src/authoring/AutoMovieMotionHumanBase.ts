@@ -1656,6 +1656,7 @@ export namespace AutoMovieMotionHumanBase {
    * A pivot foot turns about a fixed heel or ball. A self-contact keeps the
    * palm or foot point in the named bone's frame as that part moves. A
    * relative pose goal uses the same fit and playback without bearing contact.
+   * An included angle on a posture key is fitted on that key with its contacts.
    * Other changing targets can drift between keys, so author suitable keys
    * where precise placement matters. Static balance checks the projection of the
    * centre of mass against the bearing contacts at each fitted key. Explicit

@@ -20,7 +20,7 @@ The keyed support command records the anatomical contacts, their timing and the 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The supported poses fit the material point and normal at each shared key. For a fixed palm the first admitted wrist attitude defines a stationary wrist target from the canonical hand-local palm point. The arm fit keeps that target and the body's authored elbow line across the support window. A relative point joins the same fit in its target's live bone frame and contributes no external support. The phase law uses a ballistic arc only between the declared release and landing.
+The supported poses fit the material point and normal at each shared key. A key's included angles use the same fit's displayed landmarks at that instant. For a fixed palm the first admitted wrist attitude defines a stationary wrist target from the canonical hand-local palm point. The arm fit keeps that target and the body's authored elbow line across the support window. A relative point joins the same fit in its target's live bone frame and contributes no external support. The phase law uses a ballistic arc only between the declared release and landing.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
