@@ -16,6 +16,7 @@ import { type LeggedArticulationGuide } from "./leggedArticulation-operations/Le
 import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
 import type { ILeggedFittedArticulationGoal } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationGoal";
 import type { ILeggedFittedArticulationKey } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationKey";
+import type { ILeggedFittedArticulationPrefix } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationPrefix";
 import type { ILeggedFittedArticulationProps } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationProps";
 import { readLeggedAttitudeDegrees } from "./leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
@@ -33,7 +34,7 @@ export function prepareLeggedFittedArticulation(
 ): IAutoMovieResult<
   LeggedArticulationGuide,
   IAutoMovieEngineKernelError | IAutoMovieMotionError,
-  { end: number; read: LeggedArticulationGuide } | null
+  ILeggedFittedArticulationPrefix | null
 > {
   const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
   // The guide of the keys the placement last measured, which are the keys it
@@ -41,9 +42,10 @@ export function prepareLeggedFittedArticulation(
   let guide!: LeggedArticulationGuide;
   const start: number = props.times[0]!;
   let observedAt: number = start;
-  let prefix: { end: number; guide: LeggedArticulationGuide } | null = null;
+  let admittedThrough: number = start;
   let rejected: IAutoMovieEngineKernelError | undefined;
-  let worst: { notice: IAutoMovieEngineKernelError; error: number } | undefined;
+  let worst: IAutoMovieEngineKernelError | undefined;
+  let worstError: number = 1;
   try {
     placeHumanFittedKeys<ILeggedFittedArticulationKey>({
       times: props.times,
@@ -94,7 +96,8 @@ export function prepareLeggedFittedArticulation(
         const current = prepareLeggedArticulation(keys);
         guide = current;
         worst = undefined;
-        prefix = null;
+        worstError = 1;
+        admittedThrough = start;
         let blocked: boolean = false;
         const firstAfter: (t: number) => number =
           AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -104,10 +107,7 @@ export function prepareLeggedFittedArticulation(
         return (t: number): number => {
           observedAt = t;
           const next: number = firstAfter(t);
-          if (!blocked) {
-            const end: number = times[next - 1]!;
-            if (end > (prefix?.end ?? start)) prefix = { end, guide: current };
-          }
+          if (!blocked) admittedThrough = times[next - 1]!;
           let goal: ILeggedFittedArticulationGoal;
           let frame: IAutoMovieRigidTransform;
           try {
@@ -116,8 +116,10 @@ export function prepareLeggedFittedArticulation(
           } catch (error) {
             if (error instanceof RangeError) {
               blocked = true;
-              if (worst?.error !== Infinity)
-                worst = { notice: finding("fit", t, t, null, error.message), error: Infinity };
+              if (worstError !== Infinity) {
+                worst = finding("fit", t, t, null, error.message);
+                worstError = Infinity;
+              }
               return Infinity;
             }
             throw error;
@@ -130,15 +132,15 @@ export function prepareLeggedFittedArticulation(
             : 0;
           const error: number = Math.max(positionError, attitudeError);
           if (error > 1) blocked = true;
-          if (error > (worst?.error ?? 1)) {
+          if (error > worstError) {
             const turn: boolean = attitudeError > positionError;
-            const notice = finding(
+            worst = finding(
               turn ? "attitude" : "position", t, turn ? attitude : position,
               turn ? SITE_ATTITUDE : RIGID,
               `The displayed sole differs by ${position} m and ${attitude} degrees at ${t} s.`,
               frame,
             );
-            worst = { notice, error };
+            worstError = error;
           }
           return error;
         };
@@ -149,7 +151,7 @@ export function prepareLeggedFittedArticulation(
     if (rejected !== undefined && error === rejected)
       return refuse(rejected);
     if (isHumanMotionAbort(error) && !error.structural) {
-      const miss = worst?.notice;
+      const miss = worst;
       if (miss !== undefined && error.value === miss.location?.filmTime)
         return refuse({ ...miss, reason: `${miss.reason} ${error.reason}` });
       return refuse(toHumanMotionError(error, error.location?.filmTime ?? observedAt));
@@ -158,15 +160,15 @@ export function prepareLeggedFittedArticulation(
   }
 
   function refuse(failure: IAutoMovieEngineKernelError | IAutoMovieMotionError): IAutoMovieResult.IFailure<
-    { end: number; read: LeggedArticulationGuide } | null,
+    ILeggedFittedArticulationPrefix | null,
     IAutoMovieEngineKernelError | IAutoMovieMotionError
   > {
-    const admitted = prefix;
+    const end: number = admittedThrough;
     return {
       success: false,
-      value: admitted === null ? null : {
-        end: admitted.end,
-        read: (time) => admitted.guide(Math.min(time, admitted.end)),
+      value: end <= start ? null : {
+        end,
+        read: (time: number): readonly IAutoMovieQuaternion[] => guide(Math.min(time, end)),
       },
       errors: [failure],
     };

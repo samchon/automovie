@@ -21,6 +21,7 @@ import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
 import type { IFurnishRoomItem } from "./IFurnishRoomItem";
 import type { IFurnishRoomParams } from "./IFurnishRoomParams";
+import type { IFurnishRoomPlan } from "./IFurnishRoomPlan";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
@@ -135,10 +136,7 @@ export function furnishRoom(
 }
 
 /** Fit the complete room before any room props are realized. */
-function planRoom(id: string, params: IFurnishRoomParams): {
-  related: IResolveFurnishingPiecesResult;
-  gridPlaced: Map<string, IFurnishingRectPlacement>;
-} {
+function planRoom(id: string, params: IFurnishRoomParams): IFurnishRoomPlan {
   const { layout, grid } = params;
   const { aisle, room } = layout;
   if (layout.invalidDimensions)
@@ -150,7 +148,7 @@ function planRoom(id: string, params: IFurnishRoomParams): {
       reason: `${id} room and aisle need positive dimensions`,
       fix: "Give the room and its aisle positive dimensions.",
     });
-  if (grid !== undefined && (!Number.isSafeInteger(grid.count) || grid.count < 1))
+  if (grid !== undefined && grid.count < 1)
     throw createArchetypeError({
       kind: "parameter",
       archetype: id,

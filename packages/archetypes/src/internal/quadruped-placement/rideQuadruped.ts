@@ -65,6 +65,7 @@ import { alongRideArchetype } from "../trajectory/alongRideArchetype";
 import { bankedTrajectoryArchetype } from "../trajectory/bankedTrajectoryArchetype";
 import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
 import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
+import type { IPreparedQuadrupedTail } from "./IPreparedQuadrupedTail";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { admitQuadrupedRideAdmission } from "./admitQuadrupedRideAdmission";
@@ -535,7 +536,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       trial
         ? undefined
         : prepareCrossingsQuadrupedPoleSwing(ground, animal.parts, shown);
-    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb) {
+    function prepareGoal(limb: AutoMovieArchetypeQuadrupedBody.Limb): ReturnType<typeof quadrupedSwingGoalPrepare> {
       const rest: readonly IAutoMovieVector3[] = rig.limbs[limb];
       return quadrupedSwingGoalPrepare(
         {
@@ -606,9 +607,9 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       });
     }
     const tailFollow: boolean = trajectory.tailFollow === true && !trial;
-    let tail: ReturnType<typeof prepareTail> | undefined;
+    let tail: IPreparedQuadrupedTail<Affordance, Dimension> | undefined;
 
-    function prepareTail() {
+    function prepareTail(): IPreparedQuadrupedTail<Affordance, Dimension> {
       const outcome = quadrupedTailFollow(animal, species, quarters, plan.end);
       const distinct = new Map<string, IAutoMovieArchetypeError>();
       const findings: readonly IAutoMovieArchetypeError[] = outcome.success

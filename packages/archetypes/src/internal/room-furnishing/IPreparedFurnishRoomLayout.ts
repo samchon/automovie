@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieFurnishingLayout,
-  IAutoMovieFurnishingOverride,
-  IAutoMovieFurnishingRectangle,
-} from "@automovie/interface";
+import type { IAutoMovieFurnishingLayout } from "@automovie/interface";
 
+import type { IFurnishRoomInvalidArea } from "./IFurnishRoomInvalidArea";
+import type { IFurnishRoomOverrideEntry } from "./IFurnishRoomOverrideEntry";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 
 /** Room geometry shared across placements of the same furnishing module. */
@@ -14,7 +12,7 @@ export interface IPreparedFurnishRoomLayout {
   invalidDimensions: boolean;
   room: IFurnishingRectRect;
   keepClear: ReadonlyMap<string, IFurnishingRectRect>;
-  invalidArea: { name: string; area: IAutoMovieFurnishingRectangle } | undefined;
+  invalidArea: IFurnishRoomInvalidArea | undefined;
   overrides: IAutoMovieFurnishingLayout["overrides"];
-  overrideEntries: readonly { role: string; override: IAutoMovieFurnishingOverride }[];
+  overrideEntries: readonly IFurnishRoomOverrideEntry[];
 }
