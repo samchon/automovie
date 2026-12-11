@@ -34,7 +34,7 @@ describe("trajectory", () => {
     assert.equal(caneTraj.moves[0]!.pause, undefined);
   });
 
-  test("refuses empty station lists and non-positive station durations", () => {
+  test("reports invalid stations and retains the admitted route", () => {
     const empty = trajectory(start, { prop: "cane", kind: "cane", stations: [] });
     assert.ok(!empty.success);
     assert.equal(empty.value, null);
@@ -69,5 +69,16 @@ describe("trajectory", () => {
     );
     assert.equal(incomplete.value.moves.length, 1);
     assert.equal(incomplete.value.moves[0]?.to.position.z, 0.2);
+
+    const collapsedHold: ReturnType<typeof trajectory> = trajectory(start, {
+      prop: "cane",
+      kind: "cane",
+      stations: [{ x: 0, z: 0.2, duration: 2 ** 54, pause: 1 }],
+    });
+    assert.ok(!collapsedHold.success);
+    assert.deepEqual(
+      collapsedHold.errors.map(({ kind, path }) => [kind, path]),
+      [["parameter", "stations[0].pause"]],
+    );
   });
 });

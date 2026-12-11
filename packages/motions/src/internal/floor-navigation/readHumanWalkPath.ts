@@ -18,12 +18,10 @@ export function readHumanWalkPath(
   const warnings = [...(prepared.warnings ?? []), ...(routed.warnings ?? [])];
   const notices = warnings.length === 0 ? {} : { warnings };
   const attempt = routed.value;
-  if (attempt === null || attempt.type === "unavailable") {
+  if (attempt === null || !("route" in attempt)) {
     if (routed.success) throw new Error("An admitted navigation route must supply a placed route.");
     return { success: false, value: attempt, errors: routed.errors, ...notices };
   }
-  if (!("route" in attempt))
-    throw new Error("An admitted navigation route reader must supply its prepared route.");
   const route: AutoMovieEngineNavigationMesh.IRoute = attempt.route;
   const origin: IAutoMovieVector3 | undefined = route.waypoints[0];
   if (origin === undefined)
