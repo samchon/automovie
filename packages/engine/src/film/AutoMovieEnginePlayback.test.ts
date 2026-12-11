@@ -323,9 +323,9 @@ describe("AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary", (): void =
     before?: readonly [number, string, number],
     after?: readonly [number, string, number],
   ): boolean {
-    if ((result.success ? result.boundary : "unavailable") !== boundary)
+    if ((result.success ? result.value.boundary : "unavailable") !== boundary)
       return false;
-    if (!result.success) return true;
+    if (!result.success) return result.value === null && result.errors.length > 0;
     function same(
       end: IAutoMovieClassifyPlaybackBoundary.IEndpoint,
       expected: readonly [number, string, number] | undefined,
@@ -337,7 +337,7 @@ describe("AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary", (): void =
           nclose(end.seconds, expected[2]))
       );
     }
-    return same(result.before, before) && same(result.after, after);
+    return same(result.value.before, before) && same(result.value.after, after);
   }
 
   /**

@@ -34,8 +34,6 @@ export type * from "./IAutoMovieCameraClearanceDeformationRadius";
 export type * from "./IAutoMovieCameraClearanceSampleTimes";
 export type * from "./IAutoMovieCaptureRuntimeIdentity";
 export type * from "./IAutoMovieClassifyPlaybackBoundary";
-export type * from "./IAutoMovieClassifyPlaybackBoundaryAvailable";
-export type * from "./IAutoMovieClassifyPlaybackBoundaryUnavailable";
 export type * from "./IAutoMovieCollisionProxyReference";
 export type * from "./IAutoMovieCollisionProxyReferenceAsset";
 export type * from "./IAutoMovieCollisionProxyReferenceGeneratedBoxV1";

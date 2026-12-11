@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
+import type { IAutoMovieRouteError } from "../validation/IAutoMovieRouteError";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";
 import type { IAutoMovieBuiltRouteCramped } from "./IAutoMovieBuiltRouteCramped";
@@ -16,7 +17,6 @@ import type { IAutoMovieBuiltRouteNarrowConnector } from "./IAutoMovieBuiltRoute
 import type { IAutoMovieBuiltRouteOffFloor } from "./IAutoMovieBuiltRouteOffFloor";
 import type { IAutoMovieBuiltRouteOneWayConnector } from "./IAutoMovieBuiltRouteOneWayConnector";
 import type { IAutoMovieBuiltRouteOpeningWithoutConnector } from "./IAutoMovieBuiltRouteOpeningWithoutConnector";
-import type { IAutoMovieBuiltRouteUnavailable } from "./IAutoMovieBuiltRouteUnavailable";
 import type { IAutoMovieBuiltRouteUnavailableLanding } from "./IAutoMovieBuiltRouteUnavailableLanding";
 import type { IAutoMovieBuiltRouteUnreachable } from "./IAutoMovieBuiltRouteUnreachable";
 
@@ -113,8 +113,22 @@ export namespace IAutoMovieBuiltRoute {
   export type IEndpointError =
     | IAutoMovieBuiltRouteOffFloor
     | IAutoMovieBuiltRouteCramped
-    | IAutoMovieBuiltRouteUnavailable
+    | IUnavailableEndpoint
     | IAutoMovieBuiltRouteLowHeadroom;
+
+  /** An endpoint lies on a surface that has not become available. */
+  export interface IUnavailableEndpoint extends IAutoMovieRouteError {
+    /** Selects the unavailable endpoint error. */
+    readonly kind: "unavailable";
+    /** Affected endpoint. */
+    end: "from" | "to";
+    /** Space in which the endpoint was given. */
+    space: string;
+    /** Earliest available surface holding the endpoint. */
+    surface: string;
+    /** Shot-local second at which the surface becomes available. */
+    availableFrom: number;
+  }
 
   /** A clear route from one end to the other. */
   export interface IRoute {

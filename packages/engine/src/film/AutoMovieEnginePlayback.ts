@@ -12,6 +12,7 @@ import {
 
 import type { IAuthoredShot } from "../internal/film-shared/IAuthoredShot";
 import { playbackSampleAt } from "../internal/film-shared/playbackSampleAt";
+import { refusePlaybackBoundary } from "../internal/shot-playback/refusePlaybackBoundary";
 import { resumesShot } from "../internal/shot-playback/resumesShot";
 import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
 
@@ -37,7 +38,7 @@ export namespace AutoMovieEnginePlayback {
       after < before ||
       after >= timeline.runtime
     )
-      return { success: false };
+      return refusePlaybackBoundary(props);
 
     const outgoing: IAutoMoviePlaybackEntry = playbackEntryAt(entries, before);
     const incoming: IAutoMoviePlaybackEntry = playbackEntryAt(entries, after);
@@ -65,7 +66,7 @@ export namespace AutoMovieEnginePlayback {
         resumesShot(sequence.shots, outgoing, incoming)
       )
     )
-      return { success: true, boundary: "cut", ...ends };
+      return { success: true, value: { boundary: "cut", ...ends } };
 
     const broken: boolean = (props.discontinuities ?? []).some(
       ({ shot, seconds }): boolean =>
@@ -73,8 +74,7 @@ export namespace AutoMovieEnginePlayback {
     );
     return {
       success: true,
-      boundary: broken ? "discontinuity" : "continuous",
-      ...ends,
+      value: { boundary: broken ? "discontinuity" : "continuous", ...ends },
     };
   }
 
