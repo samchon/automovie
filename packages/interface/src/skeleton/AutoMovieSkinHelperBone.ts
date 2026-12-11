@@ -1,3 +1,5 @@
+import type { AutoMovieBodyHelperBone } from "./AutoMovieBodyHelperBone";
+
 /**
  * Helper joints beyond the humanoid bones.
  *
@@ -24,10 +26,14 @@
  * | `leftUpperLid`, `rightUpperLid` | `FACIAL_L_EyelidUpperA`, `FACIAL_R_EyelidUpperA` |
  * | `leftLowerLid`, `rightLowerLid` | `FACIAL_L_EyelidLowerA`, `FACIAL_R_EyelidLowerA` |
  *
+ * The body helpers ({@link AutoMovieBodyHelperBone}) copy MetaHuman's body
+ * twist and corrective joints the same way.
+ *
  * Reference: Epic Games, MetaHuman DNA Calibration (8297ff1),
  * `data/dna_files/Ada.dna`, joint definitions.
  */
 export type AutoMovieSkinHelperBone =
+  | AutoMovieBodyHelperBone
   | "leftUpperArmTwist"
   | "leftLowerArmTwist"
   | "leftUpperLegTwist"

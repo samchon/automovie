@@ -9,6 +9,7 @@ import {
   IAutoMovieMeshMorphTarget,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieSkinRollHelper,
   IAutoMovieTransform,
@@ -25,6 +26,7 @@ import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
+import { readHelperSkinBone } from "./readHelperSkinBone";
 
 /**
  * Apply a IAutoMoviePose to a built model by running the engine's
@@ -111,18 +113,37 @@ export function prepareApplyPose(
     if (sourceIndex === undefined || sourceRestLocal === undefined) return [];
     return [{ bone, helper, sourceIndex, sourceRestLocal }];
   });
+  // The drivers read and the twist helpers compose their sources' clinical
+  // angles through the same axes and rest frames as the engine's skin.
   const follow: (pose: IAutoMoviePose) => IAutoMoviePose =
-    AutoMovieEngineKinematics.prepareResolveHelperFollow(skeleton);
+    AutoMovieEngineKinematics.prepareResolveHelperFollow(
+      skeleton,
+      jointAxes,
+      restFrames,
+    );
   const helperLocals: (
     pose: Pick<IAutoMoviePose, "helpers">,
-  ) => readonly Pick<IAutoMovieTransform, "translation" | "rotation">[] =
-    AutoMovieEngineSkinning.prepareHelperLocals(skeleton.helpers ?? []);
-  const helperObjects: readonly (THREE.Object3D | undefined)[] = (
-    skeleton.helpers ?? []
-  ).map(
-    (helper: IAutoMovieHelperBone): THREE.Object3D | undefined =>
-      target.helpers?.get(helper.bone),
+    posed?: readonly IAutoMovieResolvedBone[],
+  ) => readonly Pick<
+    IAutoMovieTransform,
+    "translation" | "rotation" | "scale"
+  >[] = AutoMovieEngineSkinning.prepareHelperLocals(
+    skeleton.helpers ?? [],
+    (skeleton.helpers ?? []).length === 0
+      ? undefined
+      : resolve({ skeleton: skeleton.id, root: null, joints: [] }),
+    jointAxes,
   );
+  const helperObjects: readonly {
+    frame: THREE.Object3D | undefined;
+    skin: THREE.Object3D | undefined;
+  }[] = (skeleton.helpers ?? []).map((helper: IAutoMovieHelperBone) => {
+    const frame: THREE.Object3D | undefined = target.helpers?.get(helper.bone);
+    return {
+      frame,
+      skin: frame === undefined ? undefined : readHelperSkinBone(frame),
+    };
+  });
   const morphs: IPreparedPoseMorph[] = [];
 
   target.object.traverse((object: THREE.Object3D): void => {
@@ -171,22 +192,25 @@ export function prepareApplyPose(
     if (helperObjects.length !== 0) {
       const locals: readonly Pick<
         IAutoMovieTransform,
-        "translation" | "rotation"
-      >[] = helperLocals(pose);
-      for (const [index, object] of helperObjects.entries()) {
+        "translation" | "rotation" | "scale"
+      >[] = helperLocals(pose, resolved);
+      for (const [index, { frame, skin }] of helperObjects.entries()) {
         const local = locals[index];
-        if (object === undefined || local === undefined) continue;
-        object.position.set(
+        if (frame === undefined || local === undefined) continue;
+        frame.position.set(
           local.translation.x,
           local.translation.y,
           local.translation.z,
         );
-        object.quaternion.set(
+        frame.quaternion.set(
           local.rotation.x,
           local.rotation.y,
           local.rotation.z,
           local.rotation.w,
         );
+        // The skin scales along the helper's posed axes; its children ride
+        // the unscaled frame.
+        skin?.scale.set(local.scale.x, local.scale.y, local.scale.z);
       }
     }
     for (const { mesh, indices, read } of morphs) {

@@ -1,3 +1,4 @@
+export type * from "./AutoMovieBodyHelperBone";
 export type * from "./AutoMovieBodyRegion";
 export type * from "./AutoMovieHumanoidBone";
 export type * from "./AutoMovieHumanoidRegion";

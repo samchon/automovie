@@ -23,7 +23,7 @@ function at(
 }
 
 describe("prepareHelperDriverWeights", (): void => {
-  for (const kernel of ["gaussian", "linear"] as const) {
+  for (const kernel of ["gaussian", "exponential", "linear"] as const) {
     const weigh = prepareHelperDriverWeights(
       { ...DRIVER, kernel, radius: 120, threshold: 0 },
       DEFAULT_JOINT_AXES,
@@ -68,6 +68,38 @@ describe("prepareHelperDriverWeights", (): void => {
     // A pure swing leaves the twist at rest.
     assert.ok(nclose(twist(at(0, 60, 0))[0]!, 1, 1e-12));
     assert.ok(nclose(twist(at(0, 60, 90))[1]!, 1, 1e-12));
+  });
+
+  test("decays the exponential kernel as exp(-d / radius)", (): void => {
+    // Two examples on one arc: the solve of [[1, k(b)], [k(b), 1]] against
+    // [k(d), k(b - d)] is closed form, so the read weights expose the kernel.
+    const radius: number = 95;
+    const b: number = 80;
+    const weigh = prepareHelperDriverWeights(
+      {
+        ...DRIVER,
+        kernel: "exponential",
+        radius,
+        normalize: false,
+        threshold: 0,
+        poses: [
+          { name: "rest", flexion: 0, abduction: 0, twist: 0, helpers: [] },
+          { name: "far", flexion: b, abduction: 0, twist: 0, helpers: [] },
+        ],
+      },
+      DEFAULT_JOINT_AXES,
+      undefined,
+    )!;
+    const k = (degrees: number): number => Math.exp(-degrees / radius);
+    for (const d of [10, 30, 55]) {
+      const kb: number = k(b);
+      const det: number = 1 - kb * kb;
+      const rest: number = (k(d) - kb * k(b - d)) / det;
+      const far: number = (k(b - d) - kb * k(d)) / det;
+      const weights: number[] = [...weigh(at(d, 0, 0))];
+      assert.ok(nclose(weights[0]!, Math.min(1, Math.max(0, rest)), 1e-9));
+      assert.ok(nclose(weights[1]!, Math.min(1, Math.max(0, far)), 1e-9));
+    }
   });
 
   test("normalizes the weights when the driver asks", (): void => {

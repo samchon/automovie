@@ -35,6 +35,7 @@ import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
+import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
@@ -239,7 +240,7 @@ export function prepareSceneModel(
             applySceneObjectTransform(mesh, tpl.part.transform);
 
           if (isAutoMovieSkinnedMesh(mesh) && tpl.skin !== null) {
-            const palette: string = JSON.stringify(tpl.skin.joints);
+            const palette: string = `${tpl.dualQuaternion}:${JSON.stringify(tpl.skin.joints)}`;
             let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
             if (skeleton === undefined) {
               const jointBones: THREE.Bone[] = tpl.skin.joints.map(
@@ -255,7 +256,7 @@ export function prepareSceneModel(
                   return bone;
                 },
               );
-              skeleton = new THREE.Skeleton(jointBones);
+              skeleton = buildSkinSkeleton(jointBones, tpl.dualQuaternion);
               skeletons.set(palette, skeleton);
               ownedSkeletons.push(skeleton);
             }

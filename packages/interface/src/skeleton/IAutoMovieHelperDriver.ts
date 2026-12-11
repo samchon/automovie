@@ -41,10 +41,12 @@ export interface IAutoMovieHelperDriver {
 
   /**
    * The radial basis function of the distance `d` with width `radius`:
-   * `gaussian` is `exp(-(d / radius)^2)`, `linear` is
-   * `max(0, 1 - d / radius)`.
+   * `gaussian` is `exp(-(d / radius)^2)`, `exponential` is
+   * `exp(-d / radius)`, `linear` is `max(0, 1 - d / radius)`. RigLogic's
+   * Gaussian, `exp(-d / r^2)` with `d` and `r` in radians, is `exponential`
+   * with `radius` the degrees of `r^2` radians.
    */
-  kernel: "gaussian" | "linear";
+  kernel: "gaussian" | "exponential" | "linear";
 
   /** Kernel width in degrees, finite and above zero. */
   radius: number;

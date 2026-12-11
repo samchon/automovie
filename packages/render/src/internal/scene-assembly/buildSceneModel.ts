@@ -31,6 +31,7 @@ import type { IOwnedResource } from "./IOwnedResource";
 import { attachMorphRegionMesh } from "./attachMorphRegionMesh";
 import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
+import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
@@ -342,7 +343,7 @@ export function buildSceneModel(
         if (part.transform !== null) applySceneObjectTransform(mesh, part.transform);
 
         if (isAutoMovieSkinnedMesh(mesh) && skin !== null) {
-          const palette: string = JSON.stringify(skin.joints);
+          const palette: string = `${dualQuaternion}:${JSON.stringify(skin.joints)}`;
           let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
           if (skeleton === undefined) {
             const jointBones: THREE.Bone<THREE.Object3DEventMap>[] =
@@ -361,7 +362,7 @@ export function buildSceneModel(
                   return bone;
                 },
               );
-            skeleton = own(new THREE.Skeleton(jointBones));
+            skeleton = own(buildSkinSkeleton(jointBones, dualQuaternion));
             skeletons.set(palette, skeleton);
           }
           group.add(mesh);

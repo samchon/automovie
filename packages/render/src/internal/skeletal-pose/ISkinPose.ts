@@ -54,6 +54,12 @@ export interface ISkinPose {
   palette: Float64Array;
 
   /**
+   * The stretch table of a {@link HelperStretchSkeleton}, `SKIN_STRETCH_STRIDE`
+   * entries per skeleton slot, or null for any other skeleton.
+   */
+  stretch: Float64Array | null;
+
+  /**
    * The bind matrix, its inverse and each weighted joint's world and inverse
    * rest matrices the joint table was written from, 16 elements each.
    */

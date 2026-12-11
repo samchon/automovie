@@ -64,7 +64,9 @@ export function prepareHelperDriverWeights(
     const ratio: number = distance / radius;
     return driver.kernel === "gaussian"
       ? Math.exp(-ratio * ratio)
-      : Math.max(0, 1 - ratio);
+      : driver.kernel === "exponential"
+        ? Math.exp(-ratio)
+        : Math.max(0, 1 - ratio);
   }
   const examples: IAutoMovieQuaternion[] = driver.poses.map(
     (pose: IAutoMovieHelperDriverPose): IAutoMovieQuaternion =>

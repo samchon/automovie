@@ -24,8 +24,19 @@ export const DQ_SKINNING_PARS_GLSL: string = /* glsl */ `
 		return vec4( a.w * b.xyz + b.w * a.xyz + cross( a.xyz, b.xyz ), a.w * b.w - dot( a.xyz, b.xyz ) );
 	}
 
+	mat4 automovieRigidBone( const in mat4 bone ) {
+		mat4 rigid = bone;
+		rigid[ 0 ][ 3 ] = 0.0;
+		return rigid;
+	}
+
+	mat4 automovieStretch( const in float slot, const in mat4 bone ) {
+		if ( bone[ 0 ][ 3 ] == 0.0 ) return mat4( 1.0 );
+		return bindMatrixInverse * getBoneMatrix( slot + bone[ 0 ][ 3 ] ) * bindMatrix;
+	}
+
 	void automovieJointDualQuaternion( const in mat4 bone, out vec4 rotation, out vec4 dual ) {
-		mat4 joint = bindMatrixInverse * bone * bindMatrix;
+		mat4 joint = bindMatrixInverse * automovieRigidBone( bone ) * bindMatrix;
 		rotation = automovieRotationQuaternion( mat3( joint ) );
 		dual = 0.5 * automovieQuaternionProduct( vec4( joint[ 3 ].xyz, 0.0 ), rotation );
 	}
