@@ -13,7 +13,7 @@ import { waitDrawFence } from "./waitDrawFence";
  * refused submission retires its buffer instead of returning it to the pool.
  *
  * @returns The bytes, once the GPU has written them.
- * @see https://registry.khronos.org/webgl/specs/latest/2.0/#SYNC_OBJECTS
+ * @see https://registry.khronos.org/webgl/specs/latest/2.0/
  */
 export function readDrawTargetPixels(
   downsampler: IDrawDownsampler,
