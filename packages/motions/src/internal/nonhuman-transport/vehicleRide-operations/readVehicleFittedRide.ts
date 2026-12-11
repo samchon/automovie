@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError, type VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
 
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
@@ -36,21 +36,22 @@ export function readVehicleFittedRide(
   const start: number = trajectory.knots[0]!;
   const probe: ReturnType<typeof at> = at(trajectory.at(start), start);
   if (!probe.success)
-    return refuseVehicleDriveError({
-      axis: "vehicle.samples",
-      value: contacts.length,
-      feasible: null,
-      reason: probe.errors[0]!.reason,
-      fix: "give at least three support points not on one line",
-    });
-  // The probe admitted the points, and a fit depends on nothing else that
-  // can fail, so every later read succeeds.
+    return {
+      success: false,
+      errors: probe.errors.map((error) => ({
+        ...error,
+        path: error.path.replace(/^\$input\.contacts/, "$input.vehicle.samples"),
+        location: { ...error.location, filmTime: start },
+        feasible: null,
+      })),
+    };
+  // The probe admits the support layout. Keep the surface's authored clock for later poses.
   return (
     state: IAutoMovieMotionTrajectory.IState,
     t: number,
   ): ISupport => {
     const shown: ReturnType<typeof at> = at(state, t);
-    if (!shown.success) throw new Error(shown.errors[0]!.reason);
+    if (!shown.success) throw new Error(shown.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "));
     return shown.data;
   };
 }

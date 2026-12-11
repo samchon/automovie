@@ -103,7 +103,14 @@ export function driveTracked<Link extends string>(
         travel: (displacement: number): number => displacement,
       });
     if (!conveyor.success)
-      return refuseVehicleDrive(field + ".path", belt.path.length, conveyor.errors[0]!.reason);
+      return {
+        success: false,
+        errors: conveyor.errors.map((error) => ({
+          ...error,
+          path: `$input.${field}.${error.path.slice("$input.".length)}`,
+          feasible: null,
+        })),
+      };
     const band: ITrackedBelt<Link> | VehicleDriveRefusal =
       prepareTrackedBelt({
         belt,
