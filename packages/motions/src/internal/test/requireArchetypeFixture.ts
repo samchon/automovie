@@ -4,7 +4,8 @@ import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/inte
 
 /** Read an admitted stock model for a motion test. */
 export function requireArchetypeFixture<Model>(
-  result: IAutoMovieResult<Model, IAutoMovieArchetypeError>,
+  result: IAutoMovieResult.ISuccess<Model, IAutoMovieArchetypeError>
+    | IAutoMovieResult.IFailure<unknown, IAutoMovieArchetypeError>,
 ): Model {
   assert.ok(
     result.success,
