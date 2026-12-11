@@ -20,7 +20,7 @@ export function preparePlanarSupportCandidate(
   const { root, links, joints } = props;
   const floor: number = props.floor - root.y;
   const contact: number = floor + (props.terminal.lift ?? 0);
-  const [upper, lower, middle, terminal] = links;
+  const { first: upper, second: lower, third: middle, fourth: terminal } = links;
   const solve: ReturnType<typeof prepareSolveTwoBoneIK> = prepareSolveTwoBoneIK(
     upper.length,
     lower.length,
@@ -48,7 +48,7 @@ export function preparePlanarSupportCandidate(
       return undefined;
     if (distance <= roundoff && inner === 0) {
       for (const bend of branches) {
-        const turn: number | undefined = liftPlanarSupportAngle(-bend * Math.PI, joints[1], angleRoundoff);
+        const turn: number | undefined = liftPlanarSupportAngle(-bend * Math.PI, joints.second, angleRoundoff);
         if (turn === undefined) continue;
         for (const first of readFoldedPlanarSupportAngles(joints, links, third, turn, angleRoundoff)) {
           const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(first, turn, bend);
@@ -74,9 +74,9 @@ export function preparePlanarSupportCandidate(
 
     function solveBranches(lift: number, bendAngle: number): AutoMovieEnginePlanarSupport.IPose | undefined {
       for (const bend of branches) {
-        const first: number | undefined = liftPlanarSupportAngle(aim + bend * lift, joints[0], angleRoundoff);
+        const first: number | undefined = liftPlanarSupportAngle(aim + bend * lift, joints.first, angleRoundoff);
         if (first === undefined) continue;
-        const turn: number | undefined = liftPlanarSupportAngle(-bend * bendAngle, joints[1], angleRoundoff);
+        const turn: number | undefined = liftPlanarSupportAngle(-bend * bendAngle, joints.second, angleRoundoff);
         if (turn === undefined) continue;
         const posed: AutoMovieEnginePlanarSupport.IPose | undefined = placed(first, turn, bend);
         if (posed !== undefined) return posed;
@@ -90,7 +90,7 @@ export function preparePlanarSupportCandidate(
       bend: -1 | 1,
     ): AutoMovieEnginePlanarSupport.IPose | undefined {
       const second: number = first + turn;
-      const middleTurn: number | undefined = liftPlanarSupportAngle(third - second, joints[2], angleRoundoff);
+      const middleTurn: number | undefined = liftPlanarSupportAngle(third - second, joints.third, angleRoundoff);
       if (middleTurn === undefined) return undefined;
       const upperSine: number = Math.sin(first);
       const lowerSine: number = Math.sin(second);
@@ -104,13 +104,16 @@ export function preparePlanarSupportCandidate(
         return undefined;
       const thirdDirection: number = second + middleTurn;
       return {
-        points: [
-          { ...root }, point(y1, z1), point(y2, z2), point(y3, z3),
-          props.terminal.minimum === props.terminal.maximum
+        points: {
+          root: { ...root },
+          firstEnd: point(y1, z1),
+          secondEnd: point(y2, z2),
+          thirdEnd: point(y3, z3),
+          terminal: props.terminal.minimum === props.terminal.maximum
             ? { x: root.x, y: root.y + y4, z: props.terminal.minimum }
             : point(y4, z4),
-        ],
-        directions: [first, second, thirdDirection, thirdDirection + lastTurn],
+        },
+        directions: { first, second, third: thirdDirection, fourth: thirdDirection + lastTurn },
         bend,
       };
     }

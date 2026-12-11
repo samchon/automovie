@@ -7,8 +7,8 @@ export function preparePlanarSupportBounds(
   props: AutoMovieEnginePlanarSupport.IProps,
   roundoff: number,
 ): (box: PlanarSupportBox) => boolean {
-  const [upper, lower, middle, terminal] = props.links;
-  const [first, firstTurn] = props.joints;
+  const { first: upper, second: lower, third: middle, fourth: terminal } = props.links;
+  const { first, second: firstTurn } = props.joints;
   const floor: number = props.floor - props.root.y;
   const contact: number = floor + (props.terminal.lift ?? 0);
   const reachCosine: AutoMovieEnginePlanarSupport.IBounds = magnitude(
@@ -28,7 +28,7 @@ export function preparePlanarSupportBounds(
     multiply(sine(second), lower.length),
   );
 
-  return ([z4, fourth, turn]: PlanarSupportBox): boolean => {
+  return ({ z: z4, heading: fourth, turn }: PlanarSupportBox): boolean => {
     const third: AutoMovieEnginePlanarSupport.IBounds = add(fourth, multiply(turn, -1));
     const fourthCosine: AutoMovieEnginePlanarSupport.IBounds = boundPlanarSupportCosine(fourth);
     const fourthSine: AutoMovieEnginePlanarSupport.IBounds = sine(fourth);

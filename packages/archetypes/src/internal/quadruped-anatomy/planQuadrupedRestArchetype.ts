@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  type AutoMovieEnginePlanarSupport,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -24,6 +25,7 @@ import { prepareQuadrupedPose } from "../quadruped-placement/prepareQuadrupedPos
 import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
+import type { IQuadrupedRestBodyStation } from "./IQuadrupedRestBodyStation";
 import type { IQuadrupedRestPlacedPart } from "./IQuadrupedRestPlacedPart";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
@@ -83,7 +85,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     fore: prepareProgressQuadrupedRest(windows.fore),
     hind: prepareProgressQuadrupedRest(windows.hind),
   };
-  const folded: Record<"fore" | "hind", readonly [number, number]> = {
+  const folded: Record<"fore" | "hind", AutoMovieEnginePlanarSupport.IPreferredDistal> = {
     fore: directionsQuadrupedRest(params.folded.fore),
     hind: directionsQuadrupedRest(params.folded.hind),
   };
@@ -228,10 +230,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       );
     if (requested.length > 0) {
       const bars = new Map(parts.map((part) => [part.id, part] as const));
-      const stations = new Map<number, {
-        readonly body: number;
-        readonly frames: readonly (IAutoMovieTransform | undefined)[];
-      }>();
+      const stations: Map<number, IQuadrupedRestBodyStation> = new Map();
       for (const limb of requested) {
         const end = limb.endsWith("Fore") ? "fore" : "hind";
         const points = source.limbs[limb];
@@ -381,8 +380,8 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         return from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * current;
       }
       const distal: [number, number] = [
-        angle(third, fourth, folded[end][0]),
-        angle(fourth, fifth, folded[end][1]),
+        angle(third, fourth, folded[end].third),
+        angle(fourth, fifth, folded[end].fourth),
       ];
       const shape: IAutoMovieModelPart["geometry"] = terminals[limb].geometry;
       if (

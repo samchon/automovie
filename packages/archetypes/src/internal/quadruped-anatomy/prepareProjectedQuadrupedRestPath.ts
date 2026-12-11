@@ -2,6 +2,7 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
+import type { IQuadrupedRestSupportPreference } from "./IQuadrupedRestSupportPreference";
 import type { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
 
 type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
@@ -108,17 +109,14 @@ export function prepareProjectedQuadrupedRestPath(
     }, choice.directions);
   }
 
-  function preferred(from: ISupportKnot, to: ISupportKnot, ratio: number): {
-    readonly position: number;
-    readonly directions: readonly [number, number];
-  } {
+  function preferred(from: ISupportKnot, to: ISupportKnot, ratio: number): IQuadrupedRestSupportPreference {
     const share: number = (ratio - from.ratio) / (to.ratio - from.ratio);
     return {
       position: blend(from.goal.foot.z, to.goal.foot.z, share),
-      directions: [
-        mixAngle(from.goal.directions[0], to.goal.directions[0], share),
-        mixAngle(from.goal.directions[1], to.goal.directions[1], share),
-      ],
+      directions: {
+        third: mixAngle(from.goal.directions.third, to.goal.directions.third, share),
+        fourth: mixAngle(from.goal.directions.fourth, to.goal.directions.fourth, share),
+      },
     };
   }
 }

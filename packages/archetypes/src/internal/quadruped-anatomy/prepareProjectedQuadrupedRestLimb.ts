@@ -2,7 +2,7 @@ import { AutoMovieEnginePlanarSupport, AutoMovieEngineVector3 } from "@automovie
 import type { IAutoMovieArticulatedRig, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
+import type { IQuadrupedProjectedRestGoal } from "./IQuadrupedProjectedRestGoal";
 
 /**
  * Reuse the posed limb's actual sagittal chain and closed clinical flexion
@@ -21,15 +21,20 @@ export function prepareProjectedQuadrupedRestLimb(
   const second = segment(1);
   const third = segment(2);
   const fourth = segment(3);
-  const links = [first.link, second.link, third.link, fourth.link] as const;
-  const reach: number = links.reduce((sum: number, link): number => sum + link.length, 0);
+  const links: AutoMovieEnginePlanarSupport.IProps["links"] = {
+    first: first.link, second: second.link, third: third.link, fourth: fourth.link,
+  };
+  const reach: number = links.first.length + links.second.length + links.third.length + links.fourth.length;
   const bend: -1 | 1 = limb.endsWith("Fore") ? -1 : 1;
-  const relative = [
-    bounds(second, principal(second.heading - first.heading)),
-    bounds(third, principal(third.heading - second.heading)),
-    bounds(fourth, principal(fourth.heading - third.heading)),
-  ] as const;
-  const standing = [third.heading, fourth.heading] as const;
+  const relative = {
+    second: bounds(second, principal(second.heading - first.heading)),
+    third: bounds(third, principal(third.heading - second.heading)),
+    fourth: bounds(fourth, principal(fourth.heading - third.heading)),
+  };
+  const standing: AutoMovieEnginePlanarSupport.IPreferredDistal = {
+    third: third.heading,
+    fourth: fourth.heading,
+  };
   return { reach, radius: fourth.link.radius, standing, project, close };
 
   function segment(index: number) {
@@ -63,7 +68,7 @@ export function prepareProjectedQuadrupedRestLimb(
   function bounds(
     link: ReturnType<typeof segment>,
     reference: number,
-  ): { minimum: number; maximum: number } {
+  ): AutoMovieEnginePlanarSupport.IBounds {
     return { minimum: reference - link.upper, maximum: reference - link.lower };
   }
 
@@ -75,8 +80,8 @@ export function prepareProjectedQuadrupedRestLimb(
     root: IAutoMovieVector3,
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: readonly [number, number],
-  ): IQuadrupedRestGoal & { directions: readonly [number, number] } {
+    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+  ): IQuadrupedProjectedRestGoal {
     return solve(AutoMovieEnginePlanarSupport.project, root, pitch, terminal, preferred);
   }
 
@@ -84,8 +89,8 @@ export function prepareProjectedQuadrupedRestLimb(
     root: IAutoMovieVector3,
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: readonly [number, number],
-  ): IQuadrupedRestGoal & { directions: readonly [number, number] } {
+    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+  ): IQuadrupedProjectedRestGoal {
     return solve(AutoMovieEnginePlanarSupport.close, root, pitch, terminal, preferred);
   }
 
@@ -94,12 +99,12 @@ export function prepareProjectedQuadrupedRestLimb(
     root: IAutoMovieVector3,
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: readonly [number, number],
-  ): IQuadrupedRestGoal & { directions: readonly [number, number] } {
+    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+  ): IQuadrupedProjectedRestGoal {
     const result = solveKey({
       root,
       links,
-      joints: [bounds(first, first.heading - (pitch * Math.PI) / 180), ...relative],
+      joints: { first: bounds(first, first.heading - (pitch * Math.PI) / 180), ...relative },
       floor,
       terminal,
       preferred,
@@ -109,12 +114,12 @@ export function prepareProjectedQuadrupedRestLimb(
       throw new RangeError(
         `${limb} support. ${result.errors.map((error) => error.reason).join(" ")}`,
       );
-    const pose = result.value;
+    const { points, directions } = result.value;
     return {
-      foot: pose.points[4],
-      chain: [...pose.points],
+      foot: points.terminal,
+      chain: [points.root, points.firstEnd, points.secondEnd, points.thirdEnd, points.terminal],
       terminal: fourth.link.length,
-      directions: [pose.directions[2], pose.directions[3]],
+      directions: { third: directions.third, fourth: directions.fourth },
     };
   }
 }

@@ -5,8 +5,10 @@ import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import type { IPlanarSupportCoordinates } from "./IPlanarSupportCoordinates";
 import type { IPlanarSupportSearchEntry } from "./IPlanarSupportSearchEntry";
 import { PLANAR_SUPPORT_BOX_BUDGET } from "./PLANAR_SUPPORT_BOX_BUDGET";
+import { PLANAR_SUPPORT_LINKS } from "./PLANAR_SUPPORT_LINKS";
 import type { PlanarSupportBox } from "./PlanarSupportBox";
 import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";
 import { preparePlanarSupportBounds } from "./preparePlanarSupportBounds";
@@ -22,34 +24,38 @@ import { readLockedPlanarSupport } from "./readLockedPlanarSupport";
 export function projectPlanarSupport(
   props: AutoMovieEnginePlanarSupport.IProps,
   search: boolean = true,
-): IAutoMovieResult.ISuccess<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> | IAutoMovieResult.IFailure<null, AutoMovieEnginePlanarSupport.IError> {
+): IAutoMovieResult<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError, null> {
   const { root, links, joints, terminal } = props;
   const tau: number = 2 * Math.PI;
+  const jointOrder: AutoMovieEnginePlanarSupport.IBounds[] = PLANAR_SUPPORT_LINKS.map((name) => joints[name]);
   const angleRoundoff: number = 64 * Number.EPSILON * Math.max(
     1,
-    ...joints.flatMap((joint) => [Math.abs(joint.minimum), Math.abs(joint.maximum)]),
+    ...jointOrder.flatMap((joint) => [Math.abs(joint.minimum), Math.abs(joint.maximum)]),
   );
   const errors: AutoMovieEnginePlanarSupport.IError[] = [];
-  for (const [index, { length, radius }] of links.entries()) {
-    if (length <= 0) invalid(`links[${index}].length`, length, "A positive axial length.");
-    if (radius < 0) invalid(`links[${index}].radius`, radius, "A nonnegative cross-section radius.");
+  for (const name of PLANAR_SUPPORT_LINKS) {
+    const { length, radius } = links[name];
+    if (length <= 0) invalid(`links.${name}.length`, length, "A positive axial length.");
+    if (radius < 0) invalid(`links.${name}.radius`, radius, "A nonnegative cross-section radius.");
   }
-  for (const [index, bounds] of joints.entries())
+  for (const name of PLANAR_SUPPORT_LINKS) {
+    const bounds: AutoMovieEnginePlanarSupport.IBounds = joints[name];
     if (bounds.maximum < bounds.minimum || bounds.maximum - bounds.minimum > tau + angleRoundoff)
-      invalid(`joints[${index}]`, bounds, "An ordered joint interval at most one turn wide.");
+      invalid(`joints.${name}`, bounds, "An ordered joint interval at most one turn wide.");
+  }
   if (terminal.maximum < terminal.minimum)
     invalid("terminal", terminal, "An ordered longitudinal interval.");
   if (terminal.lift !== undefined && terminal.lift < 0)
     invalid("terminal.lift", terminal.lift, "A terminal lift at or above the floor.");
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const reach: number = links.reduce((total, link) => total + link.length, 0);
+  const reach: number = PLANAR_SUPPORT_LINKS.reduce((total, name) => total + links[name].length, 0);
   const roundoff: number = 64 * Number.EPSILON * Math.max(
     1,
     reach,
     Math.abs(props.floor - root.y),
     terminal.lift ?? 0,
-    ...links.map((link) => link.radius),
+    ...PLANAR_SUPPORT_LINKS.map((name) => links[name].radius),
   );
   const z: AutoMovieEnginePlanarSupport.IBounds = {
     minimum: Math.max(-reach - roundoff, terminal.minimum - root.z),
@@ -60,10 +66,10 @@ export function projectPlanarSupport(
   if (props.floor - root.y > roundoff)
     return refuse("infeasible", "The root is below the support plane.");
 
-  const nominalHeading: number = props.preferred[1];
+  const nominalHeading: number = props.preferred.fourth;
   const nominalZ: number = terminal.preferred - root.z;
-  const nominalTurn: number = nominalHeading - props.preferred[0];
-  if (search && joints.every((joint) => joint.minimum === joint.maximum)) {
+  const nominalTurn: number = nominalHeading - props.preferred.third;
+  if (search && jointOrder.every((joint) => joint.minimum === joint.maximum)) {
     const pose: AutoMovieEnginePlanarSupport.IPose | undefined = readLockedPlanarSupport(props, roundoff, angleRoundoff);
     return pose === undefined
       ? refuse("infeasible", "The locked joint angles do not place the terminal on the requested support.")
@@ -71,7 +77,7 @@ export function projectPlanarSupport(
   }
   const candidate: ReturnType<typeof preparePlanarSupportCandidate> = preparePlanarSupportCandidate(props, roundoff, angleRoundoff);
   if (!search) {
-    const turn: number | undefined = liftPlanarSupportAngle(nominalTurn, joints[3], angleRoundoff);
+    const turn: number | undefined = liftPlanarSupportAngle(nominalTurn, joints.fourth, angleRoundoff);
     if (turn === undefined || nominalZ < z.minimum - roundoff || nominalZ > z.maximum + roundoff)
       return refuse("infeasible", "The nominal position or final joint lies outside its admitted interval.");
     const pose: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(clamp(nominalZ, z), nominalHeading, turn);
@@ -81,18 +87,18 @@ export function projectPlanarSupport(
   }
 
   const heading: AutoMovieEnginePlanarSupport.IBounds = {
-    minimum: joints.reduce((total, joint) => total + joint.minimum, 0) - angleRoundoff,
-    maximum: joints.reduce((total, joint) => total + joint.maximum, 0) + angleRoundoff,
+    minimum: jointOrder.reduce((total, joint) => total + joint.minimum, 0) - angleRoundoff,
+    maximum: jointOrder.reduce((total, joint) => total + joint.maximum, 0) + angleRoundoff,
   };
   const directions: AutoMovieEnginePlanarSupport.IBounds = heading.maximum - heading.minimum < tau
     ? heading
     : { minimum: nominalHeading - Math.PI, maximum: nominalHeading + Math.PI };
-  const nominal: readonly [number, number, number] = [
-    clamp(nominalZ, z),
-    projectAngle(nominalHeading, directions),
-    projectAngle(nominalTurn, joints[3]),
-  ];
-  const exact: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(...nominal);
+  const nominal: IPlanarSupportCoordinates<number> = {
+    z: clamp(nominalZ, z),
+    heading: projectAngle(nominalHeading, directions),
+    turn: projectAngle(nominalTurn, joints.fourth),
+  };
+  const exact: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(nominal.z, nominal.heading, nominal.turn);
   if (exact !== undefined) return { success: true, value: exact };
 
   const fits: ReturnType<typeof preparePlanarSupportBounds> = preparePlanarSupportBounds(props, roundoff);
@@ -100,30 +106,34 @@ export function projectPlanarSupport(
   const angleStep: number = FILM_REFINEMENT_ANGLE * DEG2RAD;
   let visit: number = 0;
   let stoppedAtResolution: boolean = false;
-  enqueue([z, directions, joints[3]]);
+  enqueue({ z, heading: directions, turn: joints.fourth });
   for (let checked: number = 0; queue.size() !== 0 && checked < PLANAR_SUPPORT_BOX_BUDGET; ++checked) {
     const { box }: IPlanarSupportSearchEntry = queue.pop();
-    const center: readonly [number, number, number] = [middle(box[0]), middle(box[1]), middle(box[2])];
-    const pose: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(...center);
+    const center: IPlanarSupportCoordinates<number> = {
+      z: middle(box.z),
+      heading: middle(box.heading),
+      turn: middle(box.turn),
+    };
+    const pose: AutoMovieEnginePlanarSupport.IPose | undefined = candidate(center.z, center.heading, center.turn);
     if (pose !== undefined) return { success: true, value: pose };
 
-    const forwardWidth: number = (box[0].maximum - box[0].minimum) / FILM_REFINEMENT;
-    const headingWidth: number = (box[1].maximum - box[1].minimum) / angleStep;
-    const turnWidth: number = (box[2].maximum - box[2].minimum) / angleStep;
+    const forwardWidth: number = (box.z.maximum - box.z.minimum) / FILM_REFINEMENT;
+    const headingWidth: number = (box.heading.maximum - box.heading.minimum) / angleStep;
+    const turnWidth: number = (box.turn.maximum - box.turn.minimum) / angleStep;
     const widest: number = Math.max(forwardWidth, headingWidth, turnWidth);
     if (widest <= 1) {
       stoppedAtResolution = true;
       continue;
     }
     if (forwardWidth === widest) {
-      enqueue([{ minimum: box[0].minimum, maximum: center[0] }, box[1], box[2]]);
-      enqueue([{ minimum: center[0], maximum: box[0].maximum }, box[1], box[2]]);
+      enqueue({ ...box, z: { minimum: box.z.minimum, maximum: center.z } });
+      enqueue({ ...box, z: { minimum: center.z, maximum: box.z.maximum } });
     } else if (headingWidth === widest) {
-      enqueue([box[0], { minimum: box[1].minimum, maximum: center[1] }, box[2]]);
-      enqueue([box[0], { minimum: center[1], maximum: box[1].maximum }, box[2]]);
+      enqueue({ ...box, heading: { minimum: box.heading.minimum, maximum: center.heading } });
+      enqueue({ ...box, heading: { minimum: center.heading, maximum: box.heading.maximum } });
     } else {
-      enqueue([box[0], box[1], { minimum: box[2].minimum, maximum: center[2] }]);
-      enqueue([box[0], box[1], { minimum: center[2], maximum: box[2].maximum }]);
+      enqueue({ ...box, turn: { minimum: box.turn.minimum, maximum: center.turn } });
+      enqueue({ ...box, turn: { minimum: center.turn, maximum: box.turn.maximum } });
     }
   }
 
@@ -134,9 +144,9 @@ export function projectPlanarSupport(
   function enqueue(box: PlanarSupportBox): void {
     if (!fits(box)) return;
     const rank: number = Math.hypot(
-      (clamp(nominal[0], box[0]) - nominal[0]) / FILM_REFINEMENT,
-      (clamp(nominal[1], box[1]) - nominal[1]) / angleStep,
-      (clamp(nominal[2], box[2]) - nominal[2]) / angleStep,
+      (clamp(nominal.z, box.z) - nominal.z) / FILM_REFINEMENT,
+      (clamp(nominal.heading, box.heading) - nominal.heading) / angleStep,
+      (clamp(nominal.turn, box.turn) - nominal.turn) / angleStep,
     );
     queue.push({ box, rank, visit: visit++ });
   }
@@ -171,7 +181,7 @@ export function projectPlanarSupport(
   function refuse(
     cause: "infeasible" | "resolution",
     reason: string,
-  ): IAutoMovieResult.ISuccess<AutoMovieEnginePlanarSupport.IPose, AutoMovieEnginePlanarSupport.IError> | IAutoMovieResult.IFailure<null, AutoMovieEnginePlanarSupport.IError> {
+  ): IAutoMovieResult.IFailure<null, AutoMovieEnginePlanarSupport.IError> {
     return {
       success: false,
       value: null,

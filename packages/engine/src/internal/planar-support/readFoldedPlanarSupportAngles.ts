@@ -9,13 +9,14 @@ export function readFoldedPlanarSupportAngles(
   roundoff: number,
 ): number[] {
   const tau: number = 2 * Math.PI;
-  const first: AutoMovieEnginePlanarSupport.IBounds = joints[0];
-  const middle: AutoMovieEnginePlanarSupport.IBounds = joints[2];
+  const first: AutoMovieEnginePlanarSupport.IBounds = joints.first;
+  const middle: AutoMovieEnginePlanarSupport.IBounds = joints.third;
   const low: number = third - turn - middle.maximum;
   const high: number = third - turn - middle.minimum;
   const angles: number[] = [];
-  const cylinder: number = Math.max(0, ...links.slice(0, 2).filter((link) => link.type === "cylinder").map((link) => link.radius));
-  const capsule: number = Math.max(0, ...links.slice(0, 2).filter((link) => link.type === "capsule").map((link) => link.radius));
+  const proximal: readonly AutoMovieEnginePlanarSupport.ILink[] = [links.first, links.second];
+  const cylinder: number = Math.max(0, ...proximal.filter((link) => link.type === "cylinder").map((link) => link.radius));
+  const capsule: number = Math.max(0, ...proximal.filter((link) => link.type === "capsule").map((link) => link.radius));
 
   // At a full fold the two centerlines coincide. On each quadrant the lower
   // surface is a concave cosine/sine sum until the dominant shell changes.
