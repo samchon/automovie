@@ -214,6 +214,7 @@ export function HumanMountOnPlan(
     ? undefined
     : requireHumanValidation(seating.success ? seating : {
         success: false,
+        value: null,
         errors: seating.errors.map((error) => ({
           ...error,
           location: { ...error.location, filmTime: context.offset },

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -22,14 +21,14 @@ export function prepareHumanPerformanceDisplay(
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,
-): IAutoMovieResult<IAutoMovieMotionHumanPerformance.IDisplayReader, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
   try {
     const errors: IAutoMovieMotionError[] = [];
     const read: IAutoMovieMotionHumanPerformance.IDisplayReader =
       prepareHumanDisplayBatch(self, end, demand, show, (refusal): void => {
         errors.push(toHumanMotionError(refusal));
       });
-    if (errors.length !== 0) return { success: false, errors };
+    if (errors.length !== 0) return { success: false, value: null, errors };
     return {
       success: true,
       value:
@@ -39,6 +38,6 @@ export function prepareHumanPerformanceDisplay(
     };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    return { success: false, errors: [toHumanMotionError(error)] };
+    return { success: false, value: null, errors: [toHumanMotionError(error)] };
   }
 }

@@ -16,9 +16,10 @@ export function humanValidationFailure(
   findings: readonly IAutoMovieMotionHumanRefusal.IProps[],
   time: number = 0,
   point?: IAutoMovieVector3,
-): IAutoMovieResult.IFailure<IAutoMovieMotionError> {
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return {
     success: false,
+    value: null,
     errors: findings.map((finding) =>
       toHumanMotionError(
         new AutoMovieMotionHumanRefusal({

@@ -85,6 +85,10 @@ export namespace AutoMovieEngineMotionSampling {
     cause: PlaybackTimeFailure;
   }
 
+  /** The bound playback clock or the findings that prevent binding it. */
+  export type PlaybackTimeResult<T> = IAutoMovieResult.ISuccess<T, IPlaybackTimeError>
+    | IAutoMovieResult.IFailure<null, IPlaybackTimeError>;
+
   /** Select a source-side reader before sampling parent seconds. */
   export interface IBindPlaybackSide {
     /** Bind the reader of the source second for one sampling `side`. */
@@ -133,7 +137,7 @@ export namespace AutoMovieEngineMotionSampling {
    */
   export function preparePlaybackTime(
     props: IPlaybackTime,
-  ): IAutoMovieResult<IBindPlaybackSide, IPlaybackTimeError> {
+  ): PlaybackTimeResult<IBindPlaybackSide> {
     return preparePlaybackTimeImplementation(props);
   }
 

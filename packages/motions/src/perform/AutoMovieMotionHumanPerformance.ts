@@ -183,11 +183,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public static prepare(
     input: IAutoMovieMotionHumanPerformance.IInput,
-  ): IAutoMovieResult<
-    AutoMovieMotionHumanPerformance,
-    IAutoMovieMotionError,
-    AutoMovieMotionHumanPerformance
-  > {
+  ): IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieMotionError> {
     const value: AutoMovieMotionHumanPerformance =
       new AutoMovieMotionHumanPerformance(input);
     const { errors, warnings }: AutoMovieMotionHumanPerformance = value;
@@ -222,10 +218,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public frame(
     demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPerformance.IDisplayReader,
-    IAutoMovieMotionError
-  > {
+  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanPerformance.IDisplayReader> {
     return prepareHumanPlaybackFrame(
       this.resolved,
       this.windows,
@@ -263,11 +256,7 @@ export class AutoMovieMotionHumanPerformance
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<
-    IAutoMovieResult<
-      AutoMovieMotionHumanPerformance,
-      IAutoMovieMotionError,
-      AutoMovieMotionHumanPerformance
-    >
+    IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieMotionError>
   > {
     try {
       const value: AutoMovieMotionHumanPerformance = await bakeHumanPlayback(

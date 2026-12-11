@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionHumanCrowd } from "./IAutoMovieMotionHumanCrowd";
 import type { IAutoMovieMotionHumanEnsemble } from "./IAutoMovieMotionHumanEnsemble";
 import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanFormation";
@@ -73,10 +72,7 @@ export namespace IAutoMovieMotionHumanGroup {
   }
 
   /** `crowd`'s result. */
-  export type ICrowdResult = IAutoMovieResult<
-    IAutoMovieMotionHumanCrowd.IResult,
-    IAutoMovieMotionError
-  >;
+  export type ICrowdResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCrowd.IResult>;
 
   /** A queue whose head leaves and whose others step up. */
   export interface IQueue {

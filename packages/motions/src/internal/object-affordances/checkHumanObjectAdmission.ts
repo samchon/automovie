@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -20,7 +19,7 @@ import { readHumanObjectPropKind } from "./check-human-object-admission/readHuma
 export function checkHumanObjectAdmission(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.ICheck,
-): IAutoMovieResult<undefined, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<null> {
   const t: number = context.offset + (props.time ?? 0);
   let reader: IAutoMovieMotionHumanPropReader;
   try {
@@ -28,7 +27,7 @@ export function checkHumanObjectAdmission(
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal) || !error.structural || error.kind !== "affordance" || error.value !== props.prop)
       throw error;
-    return { success: false, errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...error, axis: "prop" }), t)] };
+    return { success: false, value: null, errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...error, axis: "prop" }), t)] };
   }
   const prop: IAutoMovieMotionHumanProp = reader.prop;
   const findings: Omit<IAutoMovieMotionHumanRefusal.IProps, "kind">[] = [];
@@ -119,10 +118,11 @@ export function checkHumanObjectAdmission(
         fix: "take the prop in the hand the act needs first, or check the hand that holds it",
       });
   }
-  if (findings.length === 0) return { success: true, value: undefined };
+  if (findings.length === 0) return { success: true, value: null };
   const point = prop.fixed === true ? prop.frame.position : undefined;
   return {
     success: false,
+    value: null,
     errors: findings.map((finding) => toHumanMotionError(
       new AutoMovieMotionHumanRefusal({ ...finding, performer: context.subject, kind: "affordance" }),
       t,

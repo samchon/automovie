@@ -110,6 +110,7 @@ export function prepareMountHang(
     if (rest === undefined)
       return {
         success: false,
+        value: null,
         errors: [mountFootrestError(support, "the hung irons have no material seat")],
       };
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
@@ -174,11 +175,12 @@ export function prepareMountHang(
       AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     );
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const hung: IPrepareMountMaterialSeatContext | undefined = rebind(state);
   if (hung === undefined)
     return {
       success: false,
+      value: null,
       errors: [mountFootrestError(support, "the hung irons have no material seat")],
     };
   const seated: IPrepareCoupledMountResult = prepareCoupledMount(

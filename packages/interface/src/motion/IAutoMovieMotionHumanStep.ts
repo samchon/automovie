@@ -11,7 +11,6 @@ import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanE
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
@@ -603,10 +602,7 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /** `measureLocomote`'s result. */
-  export type ILocomoteMeasure = IAutoMovieResult<
-    IAutoMovieMotionHumanStepLocomoted,
-    IAutoMovieMotionError
-  >;
+  export type ILocomoteMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanStepLocomoted>;
 
   /** A foot schedule prepared before the surrounding clock is placed. */
   export interface IPreparedLocomotion {

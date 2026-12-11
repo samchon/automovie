@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieMotionTimePlacement,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type {
@@ -24,7 +23,7 @@ import { prepareUnloopedPlayback } from "./prepareUnloopedPlayback";
 export function preparePlaybackClock<T>(
   props: AutoMovieEngineMotionSampling.IPlaybackTime,
   project: PlaybackProjection<T>,
-): IAutoMovieResult<IPlaybackClock<T>, AutoMovieEngineMotionSampling.IPlaybackTimeError> {
+): AutoMovieEngineMotionSampling.PlaybackTimeResult<IPlaybackClock<T>> {
   const { source, parent, loop, placement, pointSide = "after" } = props;
   const { start, end }: IAutoMovieMotionInterval = source;
   const { start: open, end: close }: IAutoMovieMotionInterval = parent;
@@ -64,7 +63,7 @@ export function preparePlaybackClock<T>(
       "a finite offset",
       "Use a finite placement offset.",
     ));
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
 
   const from: number = rate > 0 ? start : end;
   const to: number = rate > 0 ? end : start;
@@ -73,7 +72,7 @@ export function preparePlaybackClock<T>(
   const pointSource: boolean = start === end;
   if (loop !== "repeat" && loop !== "mirror") {
     if (from !== to && first >= last)
-      return { success: false, errors: [playbackRefusal(
+      return { success: false, value: null, errors: [playbackRefusal(
         "scale",
         "placement.scale",
         scale,
@@ -95,7 +94,7 @@ export function preparePlaybackClock<T>(
     };
   }
   if (open === close && Math.abs(open) === Infinity)
-    return { success: false, errors: [playbackRefusal(
+    return { success: false, value: null, errors: [playbackRefusal(
       "interval",
       "parent.start",
       open,
@@ -129,7 +128,7 @@ export function preparePlaybackClock<T>(
     seam(-1) >= first ||
     last >= seam(2)
   )
-    return { success: false, errors: [playbackRefusal(
+    return { success: false, value: null, errors: [playbackRefusal(
       "loop",
       "source",
       span,
@@ -158,7 +157,7 @@ export function preparePlaybackClock<T>(
         "Use a window whose projected legs are distinguishable.",
       ));
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const bind: ProjectedBinding<T> = preparePeriodicPlayback(
     from,
     to,

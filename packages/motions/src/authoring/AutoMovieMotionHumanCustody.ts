@@ -15,7 +15,6 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -537,7 +536,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function measurePush(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMeasurePush,
-  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError> {
+  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPushed> {
     return custodyMeasurePush(context, props);
   }
 
@@ -627,7 +626,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function measureJuggle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJugglePattern,
-  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
+  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyJuggled> {
     return measureCustodyJuggle(context, props);
   }
 
@@ -656,7 +655,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function pace(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPace,
-  ): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
+  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPaced> {
     return custodyPace(context, props);
   }
 

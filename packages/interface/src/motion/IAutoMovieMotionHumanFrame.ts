@@ -4,7 +4,6 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
@@ -449,20 +448,11 @@ export namespace IAutoMovieMotionHumanFrame {
   }
 
   /** `doorway`'s result. */
-  export type IDoorwayResult = IAutoMovieResult<
-    IAutoMovieMotionHumanFrameDoorway,
-    IAutoMovieMotionError
-  >;
+  export type IDoorwayResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFrameDoorway>;
 
   /** `binding`'s result. */
-  export type IBindingResult = IAutoMovieResult<
-    IAutoMovieMotionHumanFrameBinding,
-    IAutoMovieMotionError
-  >;
+  export type IBindingResult = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFrameBinding>;
 
   /** `bar`, `wall` and `beyond`'s result. */
-  export type IPlaceResult = IAutoMovieResult<
-    IAutoMovieRigidTransform,
-    IAutoMovieMotionError
-  >;
+  export type IPlaceResult = IAutoMovieMotionError.IResult<IAutoMovieRigidTransform>;
 }

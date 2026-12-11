@@ -1,7 +1,4 @@
-import type {
-  AutoMovieMotionSampleSide,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieMotionSampleSide } from "@automovie/interface";
 
 import type {
   AutoMovieEngineMotionSampling,
@@ -22,10 +19,7 @@ import { preparePlaybackClock } from "./preparePlaybackClock";
  */
 export function preparePlaybackTime(
   props: AutoMovieEngineMotionSampling.IPlaybackTime,
-): IAutoMovieResult<
-  AutoMovieEngineMotionSampling.IBindPlaybackSide,
-  AutoMovieEngineMotionSampling.IPlaybackTimeError
-> {
+): AutoMovieEngineMotionSampling.PlaybackTimeResult<AutoMovieEngineMotionSampling.IBindPlaybackSide> {
   const prepared: ReturnType<
     typeof preparePlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond>
   > = preparePlaybackClock(props, playbackSecond);

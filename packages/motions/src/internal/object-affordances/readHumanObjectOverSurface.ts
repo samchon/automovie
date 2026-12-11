@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanObjectOver,
   IAutoMoviePlanarPoint,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,7 +22,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 export function readHumanObjectOverSurface(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanObject.IOver,
-): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanObjectOver> {
   const time: number = context.offset + props.time;
   let face: IAutoMovieMotionHumanFrame.IFace | null;
   try {
@@ -34,7 +33,7 @@ export function readHumanObjectOverSurface(
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal) || !error.structural || error.kind !== "affordance" || error.value !== props.prop)
       throw error;
-    return { success: false, errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...error, axis: "prop" }), time)] };
+    return { success: false, value: null, errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({ ...error, axis: "prop" }), time)] };
   }
   if (face === null)
     return surfaceFailure(
@@ -72,6 +71,7 @@ export function readHumanObjectOverSurface(
   )
     return {
       success: false,
+      value: null,
       errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({
         performer: context.subject,
         kind: "reach",
@@ -83,9 +83,10 @@ export function readHumanObjectOverSurface(
     };
   return { success: true, value: { height: local.y, inside: edge } };
 
-  function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieResult<never, IAutoMovieMotionError> {
+  function surfaceFailure(reason: string, fix: string, point?: IAutoMovieVector3): IAutoMovieMotionError.IResult<never> {
     return {
       success: false,
+      value: null,
       errors: [toHumanMotionError(new AutoMovieMotionHumanRefusal({
         performer: context.subject, kind: "affordance", axis: "site", value: props.site, reason, fix,
       }), time, point)],

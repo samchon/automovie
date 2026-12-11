@@ -93,7 +93,7 @@ export function prepareSecondaryChain(
     offsets.push(offset);
     previous = joint.tip;
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
 
   const count: number = Math.max(
     INTERVALS,

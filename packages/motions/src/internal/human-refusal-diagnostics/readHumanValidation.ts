@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -12,7 +11,7 @@ export function readHumanValidation<T>(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   read: () => T,
   time: number = 0,
-): IAutoMovieResult<T, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<T> {
   try {
     return { success: true, value: read() };
   } catch (error) {
@@ -23,6 +22,6 @@ export function readHumanValidation<T>(
       error.locate({ performer: context.subject, act: "", instance: 0 }),
       context.offset + time,
     );
-    return { success: false, errors: diagnostics };
+    return { success: false, value: null, errors: diagnostics };
   }
 }

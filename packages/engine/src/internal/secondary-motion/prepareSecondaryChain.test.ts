@@ -79,6 +79,7 @@ describe("prepareSecondaryChain", () => {
       ],
     }, 0);
     if (result.success) assert.fail("none of the invalid inputs is repaired implicitly");
+    assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(({ path, kind, value }) => [path, kind, value]), [
       ["$input.end", "temporal", 0],
       ["$input.step", "range", 0],

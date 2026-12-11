@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPushed,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
@@ -14,7 +13,7 @@ import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
 export function custodyMeasurePush(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMeasurePush,
-): IAutoMovieResult<IAutoMovieMotionHumanCustodyPushed, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPushed> {
   const measured: ReturnType<typeof measureCustodyPush> = measureCustodyPush(
     context,
     props,

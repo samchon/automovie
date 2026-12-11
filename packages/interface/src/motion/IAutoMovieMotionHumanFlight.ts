@@ -2,7 +2,6 @@ import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResol
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -708,7 +707,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureRotate`'s result. */
-  export type IRotateMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightRotated, IAutoMovieMotionError>;
+  export type IRotateMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightRotated>;
 
   /**
    * A somersaulting and twisting flight (`AutoMovieMotionHumanFlight.rotate`).
@@ -762,7 +761,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureFall`'s result. */
-  export type IFallMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightFallen, IAutoMovieMotionError>;
+  export type IFallMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightFallen>;
 
   /** The measured path and its placement on the prepared exit clock. */
   export interface IPreparedFall {
@@ -864,7 +863,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureLeap`'s result. */
-  export type ILeapMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightLeapt, IAutoMovieMotionError>;
+  export type ILeapMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightLeapt>;
 
   /**
    * A leap from a moving support (`AutoMovieMotionHumanFlight.leap`).
@@ -903,7 +902,7 @@ export namespace IAutoMovieMotionHumanFlight {
   }
 
   /** `measureTether`'s result. */
-  export type ITetherMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionError>;
+  export type ITetherMeasure = IAutoMovieMotionError.IResult<IAutoMovieMotionHumanFlightTethered>;
 
   /**
    * A fall on an elastic cord (`AutoMovieMotionHumanFlight.tether`).

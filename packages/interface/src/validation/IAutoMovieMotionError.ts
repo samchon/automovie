@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieMotionHumanRefusal } from "../motion/IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieError } from "./IAutoMovieError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
@@ -22,4 +23,11 @@ export interface IAutoMovieMotionError
 
   /** Arm group that the law identifies, when applicable. */
   readonly group?: number;
+}
+
+/** Result shapes used by motion measurements. */
+export namespace IAutoMovieMotionError {
+  /** A measurement that can produce its value only after admission. */
+  export type IResult<T> = IAutoMovieResult.ISuccess<T, IAutoMovieMotionError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>;
 }

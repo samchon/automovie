@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionObstacleAperture,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -329,7 +328,7 @@ export namespace AutoMovieMotionHumanObject {
   export function check(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ICheck,
-  ): IAutoMovieResult<undefined, IAutoMovieMotionError> {
+  ): IAutoMovieMotionError.IResult<null> {
     return checkHumanObjectAdmission(context, props);
   }
 
@@ -363,7 +362,7 @@ export namespace AutoMovieMotionHumanObject {
   export function over(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.IOver,
-  ): IAutoMovieResult<IAutoMovieMotionHumanObjectOver, IAutoMovieMotionError> {
+  ): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanObjectOver> {
     return readHumanObjectOverSurface(context, props);
   }
 }

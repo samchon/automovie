@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyJuggledBeat,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -25,7 +24,7 @@ export function measureCustodyJuggle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IJugglePattern,
   lead: AutoMovieHumanSide = "right",
-): IAutoMovieResult<IAutoMovieMotionHumanCustodyJuggled, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyJuggled> {
   const { pattern, height, throws, dwell = 0.75 } = props;
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   const syntax = /^[0-9a-z]+$/i.test(pattern);

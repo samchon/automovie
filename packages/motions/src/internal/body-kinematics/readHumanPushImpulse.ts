@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanRefusal,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,7 +31,7 @@ import { preparePoseBones } from "./preparePoseBones";
 export function readHumanPushImpulse(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IImpulseProps,
-): IAutoMovieResult<IAutoMovieMotionHumanForceImpulsed, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceImpulsed> {
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   const { start, end } = props;
   if (end <= start)

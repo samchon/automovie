@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,7 +22,7 @@ export function measureCustodyPace(
   { load, speed, grade = 0 }: IAutoMovieMotionHumanCustody.IPace,
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
   root?: IAutoMovieVector3,
-): IAutoMovieResult<IAutoMovieMotionHumanCustodyPaced, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanCustodyPaced> {
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
   if (load < 0) findings.push(invalid("load", load, 0, null, "kg"));
   if (speed <= 0) findings.push(invalid("speed", speed, 0, null, "m/s", "minimum"));

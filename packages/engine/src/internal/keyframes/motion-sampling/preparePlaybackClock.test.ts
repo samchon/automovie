@@ -57,6 +57,7 @@ describe("preparePlaybackClock", () => {
       [clock({ start: 0, end: Infinity }, 0, 1, "mirror"), "loop", "source", "Use a positive source leg with distinct projected seams."],
     ] as const) {
       assert.ok(!result.success, axis);
+      assert.equal(result.value, null);
       assert.deepEqual(
         result.errors.map(({ cause, path, fix: repair }) => [cause, path, repair]),
         [[type, `$input.${axis}`, fix]],

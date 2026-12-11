@@ -78,7 +78,7 @@ export function prepareCoupledMount(
       errors.push(mountFootrestError(support, "the left tread has no bearing foothold", "left"));
     if (right === undefined)
       errors.push(mountFootrestError(support, "the right tread has no bearing foothold", "right"));
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   }
 
   const seatSocket = body.surfaces.sockets.seat;
@@ -157,7 +157,7 @@ export function prepareCoupledMount(
     if (side === "left") limbs.leftLeg = { point: ankle.position, bend };
     else limbs.rightLeg = { point: ankle.position, bend };
   }
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   const placed = resolve({ ...preferred, root, limbs }).pose;
   const unseeded: IAutoMovieMotionHumanPosture = resolvedJoints(
     { ...preferred, root },
@@ -345,7 +345,7 @@ export function prepareCoupledMount(
       closest !== undefined && closest.separation < 0
         ? `the ${closest.bone} penetrates ${closest.subject}.${closest.part} by ${(-closest.separation).toExponential(3)} m (${details})`
         : `the rider did not retain the seat and both treads (${details})`;
-    return { success: false, errors: [mountFootrestError(support, reason)] };
+    return { success: false, value: null, errors: [mountFootrestError(support, reason)] };
   }
 
   const posture = first.posture;
@@ -368,6 +368,7 @@ export function prepareCoupledMount(
   if (legOverlap(placedBody))
     return {
       success: false,
+      value: null,
       errors: [mountFootrestError(support, "the fitted legs overlap")],
     };
   const near = admitted(
@@ -389,7 +390,7 @@ export function prepareCoupledMount(
       errors.push(mountFootrestError(support, "the left foot has no bearing point on its tread", "left"));
     if (far === undefined)
       errors.push(mountFootrestError(support, "the right foot has no bearing point on its tread", "right"));
-    return { success: false, errors };
+    return { success: false, value: null, errors };
   }
   if (
     !supports(body, shown, support, placedBody, pelvisFrame, pelvic, [
@@ -399,6 +400,7 @@ export function prepareCoupledMount(
   )
     return {
       success: false,
+      value: null,
       errors: [mountFootrestError(support, "the actual seat and treads cannot support the fitted rider")],
     };
   return {

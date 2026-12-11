@@ -64,6 +64,7 @@ describe("secondaryPrepare", () => {
   test("passes the chain's refusals through", () => {
     const refused = secondaryPrepare({ ...props, step: -1 });
     if (refused.success) assert.fail("a negative step has no knot spacing");
+    assert.equal(refused.value, null);
     assert.deepEqual(refused.errors.map(({ path, value, reason }) => ({ path, value, reason })), [
       { path: "$input.step", value: -1, reason: "the knot step must be positive" },
     ]);

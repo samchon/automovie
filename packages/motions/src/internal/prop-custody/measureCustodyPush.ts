@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieRigidTransform,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,7 +26,7 @@ import type { IMeasuredPush } from "./measure-custody-push/IMeasuredPush";
 export function measureCustodyPush(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IMeasurePush,
-): IAutoMovieResult<IMeasuredPush, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IMeasuredPush> {
   const { handles, resistance }: IAutoMovieMotionHumanCustody.IMeasurePush =
     props;
   const { body, entry: { feet, posture } } = context;
@@ -144,7 +143,7 @@ export function measureCustodyPush(
       reason: `the requested ${newtons} N falls outside the nominal traction range`,
       fix: "give a resistance from zero to the stated traction limit",
     });
-  if (errors.length !== 0) return { success: false, errors };
+  if (errors.length !== 0) return { success: false, value: null, errors };
   if (newtons === undefined) throw new Error("Admitted resistance needs an effort");
 
   const floor: number = AutoMovieMotionHumanMeasure.prepareFloor(body)(feet);

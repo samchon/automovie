@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -19,7 +18,7 @@ import { humanValidationFailure } from "../human-refusal-diagnostics/humanValida
 export function readHumanForceDirection(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanForce.IDirectionProps,
-): IAutoMovieResult<IAutoMovieMotionHumanForceDirected, IAutoMovieMotionError> {
+): IAutoMovieMotionError.IResult<IAutoMovieMotionHumanForceDirected> {
   const { impulse } = props;
   const size: number = Math.hypot(impulse.x, impulse.z);
   if (size === 0)

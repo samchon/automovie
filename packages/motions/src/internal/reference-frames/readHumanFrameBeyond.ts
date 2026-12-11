@@ -120,7 +120,7 @@ export function readHumanFrameBeyond(
       fix: "use a wider landing deck",
     });
   if (findings.length !== 0) errors.push(...humanValidationFailure(context, findings).errors);
-  if (!from.success || !to.success || errors.length !== 0) return { success: false, errors };
+  if (!from.success || !to.success || errors.length !== 0) return { success: false, value: null, errors };
   const lane: number = Math.max(
     to.value.left + margin,
     Math.min(0, to.value.right - margin),
