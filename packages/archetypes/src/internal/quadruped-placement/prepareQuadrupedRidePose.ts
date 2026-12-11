@@ -28,6 +28,8 @@ import { QUADRUPED_PELVIS_BONE } from "../quadruped-anatomy/QUADRUPED_PELVIS_BON
 import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
+import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
+import { boundsQuadrupedRootRange } from "../quadruped-anatomy/boundsQuadrupedRootRange";
 import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoot";
 import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
@@ -471,7 +473,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     settled: IQuadrupedRidePoseTypesSettled,
     preferredRoot: number,
   ): IQuadrupedForeRootFit<ReadonlyMap<QuadrupedRidePoseTypesTarget, IQuadrupedForeSolution>> {
-    const { targets, range, coordinateScale } = settled;
+    const { targets, range, coordinateScale, floor } = settled;
     const height: number = chooseQuadrupedBodyRoot(range, preferredRoot, coordinateScale);
     const fore: readonly IQuadrupedRideForeTarget[] = [targets.leftFore, targets.rightFore].flatMap(
       (target: QuadrupedRidePoseTypesTarget): IQuadrupedRideForeTarget[] => {
@@ -529,9 +531,20 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     // longitudinally to share their feasible root without losing its lift.
     const adjusted: Fits = at(height, true);
     if (adjusted.size === fore.length) return { height, fit: adjusted };
+    const free: ReadonlySet<"leftFore" | "rightFore"> = new Set(
+      (["leftFore", "rightFore"] as const).filter((limb) =>
+        fore.some(({ target }): boolean => target === targets[limb] && target.adjustSwing),
+      ),
+    );
+    const movable: IQuadrupedRootRangeRange = boundsQuadrupedRootRange({
+      leftFore: targets.leftFore.constraint,
+      rightFore: targets.rightFore.constraint,
+      leftHind: targets.leftHind.constraint,
+      rightHind: targets.rightHind.constraint,
+    }, floor, free);
     return nearestQuadrupedForeRoot(
       height,
-      range,
+      movable,
       fore.flatMap(({ target, input }): number[] => cutsQuadrupedForeRoot(
         input, target.adjustSwing ? "free-swing" : undefined,
       )),

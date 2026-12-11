@@ -20,6 +20,7 @@ export function refuseEquineStanceArchetype(
     kind: "parameter",
     archetype,
     axis,
+    path: `$input.${axis}`,
     value,
     feasible: null,
     reason,

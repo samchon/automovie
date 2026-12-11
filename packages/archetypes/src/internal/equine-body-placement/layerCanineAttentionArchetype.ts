@@ -100,9 +100,22 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
 
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
-    // A window holds the seconds strictly inside both of its ends.
+    const hit: ICanineAttentionWindow | undefined = active(t);
+    return hit === undefined ? base : attend(base, hit, t);
+  }
+
+  /** Read the window strictly between its endpoints. */
+  function active(t: number): ICanineAttentionWindow | undefined {
     const hit: ICanineAttentionWindow | undefined = find(t);
-    if (hit === undefined || t <= hit.start) return base;
+    return hit !== undefined && t > hit.start && t < hit.end ? hit : undefined;
+  }
+
+  /** Pose a sample inside an active attention window. */
+  function attend(
+    base: AutoMovieArchetypeRide.ISample<Id, D>,
+    hit: ICanineAttentionWindow,
+    t: number,
+  ): AutoMovieArchetypeRide.ISample<Id, D> {
     const cue: AutoMovieArchetypeCanineAttention.IAttend = hit.cue;
     const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
     const ratio: number = share(
@@ -168,7 +181,9 @@ export function layerCanineAttentionArchetype<Id extends string, D extends strin
     instants,
     at,
     frame: (id: Id, t: number): IAutoMovieTransform => {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
+      const hit: ICanineAttentionWindow | undefined = active(t);
+      if (hit === undefined) return ride.frame(id, t);
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> = attend(ride.at(t), hit, t);
       return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(id).frame,

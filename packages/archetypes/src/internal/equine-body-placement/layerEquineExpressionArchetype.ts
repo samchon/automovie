@@ -176,7 +176,11 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
    * The layered sample at a film second.
    */
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
-    const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
+    return posedAt(t) ?? ride.at(t);
+  }
+
+  /** Pose an active expression and leave idle reads to the base ride. */
+  function posedAt(t: number): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
     const channels: IEquineExpressionPoseChannels = {
       ears: {},
       jaw: 0,
@@ -258,7 +262,8 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
       channels.tail.swing === 0 &&
       Object.keys(channels.ears).length === 0
     )
-      return base;
+      return undefined;
+    const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
     const current: readonly (IAutoMovieTransform | undefined)[] = framesOf(base.archetype);
     const target: IAutoMovieVector3 | undefined = heading?.aim === undefined
       ? undefined
@@ -459,7 +464,8 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
     marks,
     at,
     frame: (id: Id, t: number): IAutoMovieTransform => {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> | undefined = posedAt(t);
+      if (sample === undefined) return ride.frame(id, t);
       return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(id).frame,

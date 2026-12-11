@@ -1,5 +1,7 @@
+import type { EquineHobbleCueRow } from "../internal/equine-equipment/EquineHobbleCueRow";
 import type { EquineStanceExtrasRow } from "../internal/equine-footing/EquineStanceExtrasRow";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
 /**
@@ -224,5 +226,7 @@ export namespace AutoMovieArchetypeEquineStanceCue {
     | ICrowHops
     | ISetBack
     | School
-    | EquineStanceExtrasRow;
+    | EquineStanceExtrasRow
+    | AutoMovieArchetypeEquineLibertyCue.Row
+    | EquineHobbleCueRow;
 }

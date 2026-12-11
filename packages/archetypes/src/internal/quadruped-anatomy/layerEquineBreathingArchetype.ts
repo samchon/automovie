@@ -140,11 +140,16 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   }
 
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
-    const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
+    return expandedAt(t) ?? ride.at(t);
+  }
+
+  /** Pose an expanded ribcage and leave idle reads to the base ride. */
+  function expandedAt(t: number): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
     const now: AutoMovieArchetypeEquineBreathing.IBreath = breath(t);
     const full: number = (1 + Math.cos(2 * Math.PI * now.phase)) / 2;
     const growth: number = now.depth * full;
-    if (growth === 0) return base;
+    if (growth === 0) return undefined;
+    const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
     const flare: number =
       EQUINE_BREATHING_FLARE.widen *
       full *
@@ -234,7 +239,8 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     at,
     breath,
     frame: (id: Id, t: number): IAutoMovieTransform => {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> | undefined = expandedAt(t);
+      if (sample === undefined) return ride.frame(id, t);
       return AutoMovieArchetypeFrame.compose(
         sample.placement,
         sample.archetype.affordance(id).frame,
