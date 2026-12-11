@@ -55,14 +55,14 @@ describe("searchIllinoisRoot", () => {
     ] satisfies [number, number][]) {
       const found: IAutoMovieRootSearch = searchIllinoisRoot(square, a, b, 1e-14, 100);
       assert.ok(
-        found.success && Math.abs(found.value - Math.SQRT2) <= 1e-12,
+        found.success && typeof found.value === "number" && Math.abs(found.value - Math.SQRT2) <= 1e-12,
         `[${a}, ${b}]`,
       );
     }
     const steep = (x: number): number => Math.exp(x) - 2;
     const found: IAutoMovieRootSearch = searchIllinoisRoot(steep, 0, 5, 1e-12, 20);
     assert.ok(
-      found.success &&
+      found.success && typeof found.value === "number" &&
         Math.abs(steep(found.value)) <= 1e-12 &&
         Math.abs(found.value - Math.LN2) <= 1e-12,
       "stagnation",

@@ -1,8 +1,5 @@
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "./IAutoMovieResult";
-import type { IAutoMovieRootSearchBracket } from "./IAutoMovieRootSearchBracket";
-import type { IAutoMovieRootSearchEvaluation } from "./IAutoMovieRootSearchEvaluation";
-import type { IAutoMovieRootSearchLimit } from "./IAutoMovieRootSearchLimit";
 
 /**
  * Outcome of a bracketed root search whose function may fail to evaluate.
@@ -11,26 +8,42 @@ import type { IAutoMovieRootSearchLimit } from "./IAutoMovieRootSearchLimit";
  * search stops at once instead of carrying an unreadable value into its next
  * chord. A search whose function cannot fail keeps its plain numeric return.
  */
-export type IAutoMovieRootSearch =
-  | IAutoMovieRootSearch.ISuccess
-  | IAutoMovieResult.IFailure<IAutoMovieRootSearch.IFailureValue, IAutoMovieConstraintError>;
+export type IAutoMovieRootSearch = IAutoMovieResult<
+  number | IAutoMovieRootSearch.IFailureValue,
+  IAutoMovieConstraintError
+>;
 
 /** Checked root and search progress when it could not be found. */
 export namespace IAutoMovieRootSearch {
-  /** Root argument in the bracket's own unit. */
-  export type ISuccess = IAutoMovieResult.ISuccess<number, IAutoMovieConstraintError>;
+  /** The bracket's two ends read values of the same sign. */
+  export interface IBracket {
+    /** No sign change between the two ends. */
+    type: "bracket";
+  }
+
+  /** The function had no reading at one evaluated argument. */
+  export interface IEvaluation {
+    /** The function returned null. */
+    type: "evaluation";
+    /** Argument at which the function had no reading. */
+    at: number;
+  }
+
+  /** The search stopped before it met the requested width. */
+  export interface ILimit {
+    /** The search did not converge. */
+    type: "limit";
+    /** Last argument evaluated. */
+    at: number;
+    /** Lower end of the remaining bracket. */
+    low: number;
+    /** Upper end of the remaining bracket. */
+    high: number;
+  }
 
   /** The cause and retained search progress. */
-  export type IFailureValue =
-    | IAutoMovieRootSearchBracket
-    | IAutoMovieRootSearchEvaluation
-    | IAutoMovieRootSearchLimit;
+  export type IFailureValue = IBracket | IEvaluation | ILimit;
 
   /** Outcome of a search that throws when its ends share one sign. */
-  export type ILimitedResult =
-    | ISuccess
-    | IAutoMovieResult.IFailure<
-        IAutoMovieRootSearchEvaluation | IAutoMovieRootSearchLimit,
-        IAutoMovieConstraintError
-      >;
+  export type ILimitedResult = IAutoMovieResult<number | IEvaluation | ILimit, IAutoMovieConstraintError>;
 }

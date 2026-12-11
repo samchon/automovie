@@ -17,7 +17,7 @@ describe("bracketedRootSearch", () => {
       1e-9,
     );
     assert.equal(found.success, false);
-    assert.ok(!found.success && found.value.type === "evaluation" && found.value.at > 0 && found.value.at < 2);
+    assert.ok(!found.success && typeof found.value !== "number" && found.value.type === "evaluation" && found.value.at > 0 && found.value.at < 2);
   });
 
   test("reports the last argument and the remaining bracket when the limit runs out", () => {
@@ -28,7 +28,7 @@ describe("bracketedRootSearch", () => {
       1e-15,
       2,
     );
-    assert.ok(!found.success && found.value.type === "limit");
+    assert.ok(!found.success && typeof found.value !== "number" && found.value.type === "limit");
     const { low, high, at } = found.value;
     // The cube root's zero, 0.3, stays inside the reported bracket.
     assert.ok(low < 0.3 && 0.3 < high, `${low} ${high}`);
@@ -42,6 +42,6 @@ describe("bracketedRootSearch", () => {
       3,
       1e-13,
     );
-    assert.ok(found.success && Math.abs(found.value - Math.PI / 2) <= 1e-13);
+    assert.ok(found.success && typeof found.value === "number" && Math.abs(found.value - Math.PI / 2) <= 1e-13);
   });
 });

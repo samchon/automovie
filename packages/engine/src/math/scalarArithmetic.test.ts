@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineMath as MathEngine } from "../index";
-import type { IAutoMovieRootSearchLimit } from "@automovie/interface";
+import type { IAutoMovieRootSearch } from "@automovie/interface";
 
 
 describe("scalar arithmetic", () => {
@@ -213,7 +213,7 @@ describe("bracketed searches", () => {
 
   test("distinguishes an unread sample and a surviving bracket after the step limit", () => {
     const found = MathEngine.bracketedRootSearch(square, 0, 2, tolerance);
-    assert.ok(found.success);
+    assert.ok(found.success && typeof found.value === "number");
     near(found.value, Math.SQRT2, 1e-11);
     const visited: number[] = [];
     const evaluation = MathEngine.bracketedRootSearch((x) => {
@@ -223,7 +223,7 @@ describe("bracketed searches", () => {
     assert.ok(!evaluation.success);
     assert.deepEqual(evaluation.value, { type: "evaluation", at: 1 });
     assert.deepEqual(visited, [0, 2, 1]);
-    const exhausted: IAutoMovieRootSearchLimit = {
+    const exhausted: IAutoMovieRootSearch.ILimit = {
       type: "limit", at: 1, low: 1, high: 2,
     };
     const limited = MathEngine.bracketedRootSearch(square, 2, 0, tolerance, 1);
