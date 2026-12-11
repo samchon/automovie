@@ -5,19 +5,21 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyStrip,
+  IAutoMovieHumanSeamConstruction,
   IAutoMovieHumanSurfaceAppendage,
   IAutoMovieLoftChain,
   IAutoMovieLoftSurfaceJet,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
-import { humanSeamArc } from "../../seam/seam/humanSeamArc";
 import { humanSeamSquare } from "../../seam/seam/humanSeamSquare";
 import { HumanBodyStripH } from "./HumanBodyStripH";
-import { humanBodyStripAcross } from "./humanBodyStripAcross";
-import { humanBodyStripClamp } from "./humanBodyStripClamp";
+import { humanBodyStripAcross, humanBodyStripJet } from "./humanBodyStripAcross";
+import { humanBodyStripArc } from "./humanBodyStripArc";
 import { humanBodyStripSurface } from "./humanBodyStripSurface";
 
 /**
@@ -36,14 +38,16 @@ export function humanBodyStripControls(
   root: IAutoMovieHumanSurfaceAppendage,
   u: number,
   sense: number,
-): AutoMovieVector3Tuple[] {
-  const c: IAutoMovieHumanBodyStrip.IColumn = column(
+): IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> {
+  const centre = column(
     base,
     appendage,
     root,
     u,
     sense,
   );
+  if (!centre.success) return centre;
+  const c = centre.value;
   const rows: number[][] = root.rows ?? [];
   const n: number = 6 + rows.length;
   const h: number = 1 / (n - 3);
@@ -51,22 +55,18 @@ export function humanBodyStripControls(
 
   // Edge rows from the clamped B-spline's end derivatives.
   // Each edge's arclength jet, copied at the edge speed l (rule J1).
-  const [, a1, a2] = humanSeamAdopt(
+  const [, firstFrom, secondFrom] = humanSeamAdopt(
     { point: c.A, tangent: c.a1, curvature: c.a2 },
     c.l,
-  ) as unknown as [
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-  ];
-  const [, c1, c2] = humanSeamAdopt(
+  );
+  const [, firstTo, secondTo] = humanSeamAdopt(
     { point: c.C, tangent: c.c1, curvature: c.c2 },
     c.l,
-  ) as unknown as [
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-    AutoMovieVector3Tuple,
-  ];
+  );
+  const a1 = vector(firstFrom);
+  const a2 = vector(secondFrom);
+  const c1 = vector(firstTo);
+  const c2 = vector(secondTo);
   out[0] = c.A;
   out[1] = AutoMovieEngineSolidVector.sum(c.A, AutoMovieEngineSolidVector.scale(a1, h / 3));
   out[2] = AutoMovieEngineSolidVector.sum(c.A, AutoMovieEngineSolidVector.scale(a1, h), AutoMovieEngineSolidVector.scale(a2, (h * h) / 3));
@@ -79,20 +79,24 @@ export function humanBodyStripControls(
   // of the blends of the neighbouring columns.
   if (rows.length > 0) {
     const delta: number = 1e-4;
-    const before: IAutoMovieHumanBodyStrip.IColumn = column(
+    const before = column(
       base,
       appendage,
       root,
       u - delta,
       sense,
     );
-    const after: IAutoMovieHumanBodyStrip.IColumn = column(
+    if (!before.success) return before;
+    const after = column(
       base,
       appendage,
       root,
       u + delta,
       sense,
     );
+    if (!after.success) return after;
+    const low = before.value;
+    const high = after.value;
     rows.forEach((row: number[], r: number): void => {
       const i: number = 3 + r;
       function knot(j: number): number {
@@ -100,12 +104,12 @@ export function humanBodyStripControls(
       }
       const xi: number = (knot(i + 1) + knot(i + 2) + knot(i + 3)) / 3;
       const e1: AutoMovieVector3Tuple = humanLimbFrameUnit(
-        AutoMovieEngineSolidVector.sum(blend(after, xi, 0), AutoMovieEngineSolidVector.scale(blend(before, xi, 0), -1)),
+        AutoMovieEngineSolidVector.sum(blend(high, xi, 0), AutoMovieEngineSolidVector.scale(blend(low, xi, 0), -1)),
       );
       const normal: AutoMovieVector3Tuple = humanLimbFrameUnit(AutoMovieEngineSolidVector.cross(e1, blend(c, xi, 1)));
       const e3: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(e1, normal);
       const M: number = row.length / 3;
-      const ab: [number, number, number, number] =
+      const ab =
         AutoMovieEngineSplineCurve.evaluate(row.slice(0, 2 * M), M, u);
       const cc: number = AutoMovieEngineSplineCurve.evaluate(
         [...row.slice(2 * M), ...row.slice(2 * M)],
@@ -120,7 +124,12 @@ export function humanBodyStripControls(
       );
     });
   }
-  return out;
+  return { success: true, value: out };
+}
+
+/** Read the three world components preserved by arclength jet adoption. */
+function vector(v: readonly number[]): AutoMovieVector3Tuple {
+  return [v[0]!, v[1]!, v[2]!];
 }
 
 /**
@@ -134,14 +143,17 @@ function column(
   root: IAutoMovieHumanSurfaceAppendage,
   u: number,
   sense: number,
-): IAutoMovieHumanBodyStrip.IColumn {
+): IAutoMovieResult<IAutoMovieHumanBodyStrip.IColumn, IAutoMovieGeometryError, null> {
   const end: number =
     root.end === "bottom"
       ? appendage.layers[0]!.y
       : appendage.layers[appendage.layers.length - 1]!.y;
   const outward: number = root.end === "bottom" ? -1 : 1;
-  const A: AutoMovieVector3Tuple = humanBodyStripSurface(appendage, end, u);
-  const [a1, a2] = station(appendage, end, u, outward);
+  const appendagePoint = humanBodyStripSurface(appendage, end, u);
+  if (!appendagePoint.success) return appendagePoint;
+  const A = appendagePoint.value;
+  const appendageJet = station(appendage, end, u, outward, A);
+  if (!appendageJet.success) return appendageJet;
   const [s, remainder, ds, dr] = AutoMovieEngineSplineCurve.evaluate(
     root.root,
     root.root.length / 2,
@@ -151,7 +163,9 @@ function column(
   const winding: number = root.winding ?? 0;
   const t: number = remainder + winding * u;
   const dt: number = dr + winding;
-  const C: AutoMovieVector3Tuple = humanBodyStripSurface(base, s, t);
+  const basePoint = humanBodyStripSurface(base, s, t);
+  if (!basePoint.success) return basePoint;
+  const C = basePoint.value;
 
   // Chart direction across the loop, away from its inside: the tangent
   // (dt, ds) in (phase, station) turned clockwise, (ds, -dt), made square
@@ -159,20 +173,28 @@ function column(
   // Turned in the chart alone, it stood far off square wherever phase and
   // station differ in scale, and swung through a right angle within 1e-4
   // rad of the loop's station extremes.
+  const sampledBaseJet = humanBodyStripJet(base, s, t);
+  if (!sampledBaseJet.success) return sampledBaseJet;
+  const baseMetric = metric(base, s, t, sampledBaseJet.value);
+  if (!baseMetric.success) return baseMetric;
   const [wt, ws] = humanSeamSquare(
-    metric(base, s, t),
+    baseMetric.value,
     [sense * ds, -sense * dt],
     [dt, ds],
   );
-  const [c1, c2] = humanBodyStripAcross(base, s, t, wt, ws);
+  const baseJet = humanBodyStripAcross(base, s, t, wt, ws, sampledBaseJet.value);
+  if (!baseJet.success) return baseJet;
   return {
-    A,
-    a1,
-    a2,
-    C,
-    c1,
-    c2,
-    l: root.reach * Math.hypot(...AutoMovieEngineSolidVector.sum(C, AutoMovieEngineSolidVector.scale(A, -1))),
+    success: true,
+    value: {
+      A,
+      a1: appendageJet.value.tangent,
+      a2: appendageJet.value.curvature,
+      C,
+      c1: baseJet.value.tangent,
+      c2: baseJet.value.curvature,
+      l: root.reach * Math.hypot(...AutoMovieEngineSolidVector.sum(C, AutoMovieEngineSolidVector.scale(A, -1))),
+    },
   };
 }
 
@@ -186,35 +208,42 @@ function metric(
   chain: IAutoMovieLoftChain,
   s: number,
   t: number,
-): [number, number, number] {
+  jet: IAutoMovieLoftSurfaceJet | null,
+): IAutoMovieResult<IAutoMovieHumanSeamConstruction.SquareMetric, IAutoMovieGeometryError, null> {
   let Pt: AutoMovieVector3Tuple;
   let Ps: AutoMovieVector3Tuple;
-  if (AutoMovieEngineLoftJet.carries(chain)) {
-    const j: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-      chain,
-      humanBodyStripClamp(chain, s),
-      t,
-    );
-    Pt = j.t;
-    Ps = j.s;
+  if (jet !== null) {
+    Pt = jet.t;
+    Ps = jet.s;
   } else {
+    const phaseHi = humanBodyStripSurface(chain, s, t + 1e-4);
+    if (!phaseHi.success) return phaseHi;
+    const phaseLo = humanBodyStripSurface(chain, s, t - 1e-4);
+    if (!phaseLo.success) return phaseLo;
+    const stationHi = humanBodyStripSurface(chain, s + HumanBodyStripH, t);
+    if (!stationHi.success) return stationHi;
+    const stationLo = humanBodyStripSurface(chain, s - HumanBodyStripH, t);
+    if (!stationLo.success) return stationLo;
     Pt = AutoMovieEngineSolidVector.scale(
       AutoMovieEngineSolidVector.sum(
-        humanBodyStripSurface(chain, s, t + 1e-4),
-        AutoMovieEngineSolidVector.scale(humanBodyStripSurface(chain, s, t - 1e-4), -1),
+        phaseHi.value,
+        AutoMovieEngineSolidVector.scale(phaseLo.value, -1),
       ),
       1 / 2e-4,
     );
     Ps = AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineSolidVector.sum(humanBodyStripSurface(chain, s + HumanBodyStripH, t), AutoMovieEngineSolidVector.scale(humanBodyStripSurface(chain, s - HumanBodyStripH, t), -1)),
+      AutoMovieEngineSolidVector.sum(stationHi.value, AutoMovieEngineSolidVector.scale(stationLo.value, -1)),
       1 / (2 * HumanBodyStripH),
     );
   }
-  return [
-    AutoMovieEngineSolidVector.dot(Pt, Pt),
-    AutoMovieEngineSolidVector.dot(Pt, Ps),
-    AutoMovieEngineSolidVector.dot(Ps, Ps),
-  ];
+  return {
+    success: true,
+    value: [
+      AutoMovieEngineSolidVector.dot(Pt, Pt),
+      AutoMovieEngineSolidVector.dot(Pt, Ps),
+      AutoMovieEngineSolidVector.dot(Ps, Ps),
+    ],
+  };
 }
 
 /**
@@ -268,33 +297,34 @@ function station(
   end: number,
   u: number,
   outward: number,
-): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
+  p0: AutoMovieVector3Tuple,
+): IAutoMovieResult<IAutoMovieHumanBodyStrip.IAcross, IAutoMovieGeometryError, null> {
   if (AutoMovieEngineLoftJet.carries(chain)) {
-    const j: IAutoMovieLoftSurfaceJet = AutoMovieEngineLoftJet.at(
-      chain,
-      end,
-      u,
-    );
-    return humanSeamArc(
-      AutoMovieEngineSolidVector.scale(
-        j.s,
-        outward,
+    const j = AutoMovieEngineLoftJet.at(chain, end, u);
+    if (!j.success) return j;
+    return {
+      success: true,
+      value: humanBodyStripArc(
+        AutoMovieEngineSolidVector.scale(j.value.s, outward),
+        j.value.ss,
       ),
-      j.ss,
-    ) as IAutoMovieHumanBodyStrip.AcrossResult;
+    };
   }
-  const p0: AutoMovieVector3Tuple = humanBodyStripSurface(chain, end, u);
-  const p1: AutoMovieVector3Tuple = humanBodyStripSurface(
+  const one = humanBodyStripSurface(
     chain,
     end - outward * HumanBodyStripH,
     u,
   );
-  const p2: AutoMovieVector3Tuple = humanBodyStripSurface(
+  if (!one.success) return one;
+  const two = humanBodyStripSurface(
     chain,
     end - 2 * outward * HumanBodyStripH,
     u,
   );
-  return humanSeamArc(
+  if (!two.success) return two;
+  const p1 = one.value;
+  const p2 = two.value;
+  const value = humanBodyStripArc(
     AutoMovieEngineSolidVector.scale(
       AutoMovieEngineSolidVector.sum(
         AutoMovieEngineSolidVector.scale(p0, 3),
@@ -311,5 +341,6 @@ function station(
       ),
       1 / (HumanBodyStripH * HumanBodyStripH),
     ),
-  ) as IAutoMovieHumanBodyStrip.AcrossResult;
+  );
+  return { success: true, value };
 }

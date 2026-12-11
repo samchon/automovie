@@ -88,6 +88,8 @@ export function humanHandSkinTargets(
             humanHandDigitChainFingerOf(d, i + 1, fingers[i + 1]!, "left", 1),
         ),
     ];
+    // This fit reads mesh positions and triangles. With no openings or
+    // appendages, refused shading samples leave that measurement intact.
     const mesh = humanBodySurfaceGenerate({
       ...calibration,
       chains,
@@ -107,7 +109,7 @@ export function humanHandSkinTargets(
       ),
       apertures: [],
       appendages: undefined,
-    }).mesh;
+    }).value.mesh;
     const skin: IAutoMovieHumanKnuckleSection.IMeasure =
       humanKnuckleSectionMeasure(
         mesh.positions,

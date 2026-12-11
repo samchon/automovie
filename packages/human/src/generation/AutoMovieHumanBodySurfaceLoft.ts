@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodySurfaceLoft,
   IAutoMovieHumanSurfaceAppendage,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "../internal/body-surface/body-surface-loft/HUMAN_BODY_SURFACE_LOFT_LOOP";
@@ -50,7 +52,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
   export function join(
     context: IAutoMovieHumanSurfaceContext,
     appendage: IAutoMovieHumanSurfaceAppendage,
-  ): void {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     return humanBodySurfaceLoftJoin(context, appendage);
   }
 
