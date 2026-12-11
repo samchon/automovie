@@ -313,9 +313,11 @@ describe("AutoMovieEngineCompositionPose relational goals", (): void => {
     assert.ok(!outside.active &&
         outside.point === null &&
         JSON.stringify(outside.targets) === JSON.stringify(bodies.a!.pose(2.5)), "outside the window the prior stands");
+    const originalPoint: IAutoMovieVector3 = { ...frozen.point! };
+    frozen.point!.x += 5;
     const frozenAgain = freeze.value(1.75);
     assert.ok(frozenAgain.success);
-    assert.deepEqual(frozenAgain.value.point, frozen.point);
+    assert.deepEqual(frozenAgain.value.point, originalPoint);
     assert.deepEqual(targetReads, [1, 1.5], "freeze reads the entry target once");
 
     const missingActor = prepareReach("track", "b", "head", "absent");

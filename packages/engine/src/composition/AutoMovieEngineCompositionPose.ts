@@ -317,6 +317,8 @@ export namespace AutoMovieEngineCompositionPose {
           }
         : undefined;
     let frozenPoint: IAutoMovieVector3 | undefined;
+    let preparedSupport: Pick<IAutoMovieResolveRelationalGoal.ISupport, "bone" | "minimum" | "maximum"> | undefined;
+    let preparedFit: ReturnType<typeof prepareFitPhysicalWholeBodyTarget> | undefined;
     const value = (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
       if (t < start || t >= end)
@@ -363,18 +365,27 @@ export namespace AutoMovieEngineCompositionPose {
       const support: IAutoMovieResolveRelationalGoal.ISupport =
         performer.support(t);
       const held: IAutoMovieRigidTransform = prior[support.bone]!;
-      // Prepare the fit on the support held at this moment.
-      const fit = prepareFitPhysicalWholeBodyTarget({
-        profile: performer.profile,
-        bones: performer.bones,
-        iterations,
-        tolerance,
-        support: {
+      if (
+        preparedFit === undefined ||
+        preparedSupport === undefined ||
+        preparedSupport.bone !== support.bone ||
+        preparedSupport.minimum !== support.minimum ||
+        preparedSupport.maximum !== support.maximum
+      ) {
+        preparedSupport = {
           bone: support.bone,
           minimum: support.minimum,
           maximum: support.maximum,
-        },
-      })({
+        };
+        preparedFit = prepareFitPhysicalWholeBodyTarget({
+          profile: performer.profile,
+          bones: performer.bones,
+          iterations,
+          tolerance,
+          support: preparedSupport,
+        });
+      }
+      const fit = preparedFit({
         targets: prior,
         support: {
           point: AutoMovieEngineVector3.add(
@@ -390,14 +401,15 @@ export namespace AutoMovieEngineCompositionPose {
           ...(approach === undefined ? {} : { approach }),
         },
       });
+      const published: IAutoMovieVector3 = { ...point };
       if (!fit.success)
         return {
           ...fit,
           value: fit.value === null
-            ? { targets: prior, point, active: true }
-            : { ...fit.value, point, active: true },
+            ? { targets: prior, point: published, active: true }
+            : { ...fit.value, point: published, active: true },
         };
-      return { ...fit, value: { ...fit.value, point, active: true } };
+      return { ...fit, value: { ...fit.value, point: published, active: true } };
     };
     return { success: true, value };
   }
