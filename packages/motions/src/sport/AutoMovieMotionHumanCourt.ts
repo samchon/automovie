@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +25,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The defender, target, spacing and duration.
    * @returns A prepared stepping action and its realized footfalls.
-   * @throws {Error} When a distance or duration is outside
+   * Returned findings explain when a distance or duration is outside
    *   its range, the defended line has insufficient space or the route cannot
    *   be stepped from the entry.
    * @mechanics delegated
@@ -73,7 +72,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The standing performer, ball in one or both hands and aim.
    * @returns The prepared delivery with `stroke` decisive and one launch.
-   * @throws {Error} For an overlay or unsupported base,
+   * Returned findings explain an overlay or unsupported base,
    *   an occupied supporting hand, an unsuitable ball, a nonpositive flight
    *   duration, or a delivery pose the arms cannot reach.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-level-manuals-level-1-eng.pdf#page=188
@@ -82,7 +81,7 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function chestPass(
     context: IAutoMovieMotionHumanActionContext<IChestPass>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareCourtChestPass> {
     return prepareCourtChestPass(context);
   }
 
@@ -118,7 +117,7 @@ export namespace AutoMovieMotionHumanCourt {
    * @param context The ball, hand, count, period, contact, palm place and
    *   stroke.
    * @returns The prepared dribble.
-   * @throws {Error} `base` on `over` for a carrier that
+   * Returned findings include `base` on `over` for a carrier that
    *   stands on a prop, and on `base` for a dribble entered other than
    *   standing with no carrier. `affordance` on `ball` when the dribbling hand
    *   does not hold the ball. `parameter` on `hand` when both hands hold it, on
@@ -130,7 +129,7 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function dribble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IDribble>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareCourtDribble> {
     return prepareCourtDribble(context);
   }
 
@@ -265,7 +264,7 @@ export namespace AutoMovieMotionHumanCourt {
    *
    * @param context The entering defender, optional aim point and manner.
    * @returns The contest's prepared motion, decisive at `stroke`.
-   * @throws {Error} For inadmissible manner or when an
+   * Returned findings explain inadmissible manner or why an
    *   arm cannot fit the palm targets with the entry footing.
    * @see https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-manual-level-2-eng.pdf#page=89
    * @mechanics delegated
@@ -274,7 +273,7 @@ export namespace AutoMovieMotionHumanCourt {
     context: IAutoMovieMotionHumanActionContext<
       Pick<IAutoMovieMotionHumanBallSport.IParams, "at" | "manner">
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHighHandContest> {
     return prepareHighHandContest(context);
   }
 }

@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -29,6 +28,7 @@ import {
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type {
   ContestInstant,
@@ -40,10 +40,10 @@ export function prepareHighHandContest(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanBallSport.IParams, "at" | "manner">
   >,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { at, manner } = context.params;
-  const phases: IAutoMovieMotionHumanPhases<ContestInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<ContestInstant>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "preparation", length: 0.34, event: false },
         { name: "ready", length: 0, still: true },
@@ -54,6 +54,8 @@ export function prepareHighHandContest(
       ],
       manner,
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<ContestInstant> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const crouch: IAutoMovieMotionHumanPreparedPart =
@@ -68,14 +70,25 @@ export function prepareHighHandContest(
     });
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> | undefined = at === undefined ? undefined : AutoMovieMotionHumanLook.at(crouched, {
+    phases,
+    start: "start",
+    end: "end",
+    target: { type: "world", transform: { position: at, rotation: AutoMovieEngineQuaternion.identity() } },
+    recruit: "head",
+    track: "frozen",
+  });
+  if (watch?.success === false) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases, base, parts: [crouch, watch],
+  });
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
       crouch,
       ...(["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
-          AutoMovieMotionHumanReach.arm(crouched, {
+        (side: AutoMovieHumanSide): ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =>
+          readHumanValidation(crouched, () => AutoMovieMotionHumanReach.arm(crouched, {
             phases,
             side,
             shape: "flat",
@@ -94,31 +107,15 @@ export function prepareHighHandContest(
               },
             ],
             back: "end",
-          }),
+          })),
       ),
-      ...(at === undefined
-        ? []
-        : [
-            {
-              ...AutoMovieMotionHumanLook.at(crouched, {
-                phases,
-                start: "start",
-                end: "end",
-                target: {
-                  type: "world",
-                  transform: {
-                    position: at,
-                    rotation: AutoMovieEngineQuaternion.identity(),
-                  },
-                },
-                recruit: "head",
-                track: "frozen",
-              }),
-              events: [],
-            },
-          ]),
+      ...(watch === undefined ? [] : [{ ...watch, value: { ...watch.value, events: [] } }]),
     ],
     decisive: "stroke",
     interrupts: COURT_CONTEST_CUTS,
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

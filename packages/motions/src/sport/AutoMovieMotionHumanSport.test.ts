@@ -46,7 +46,6 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../index";
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
@@ -114,24 +113,17 @@ describe("AutoMovieMotionHumanSport", () => {
    */
   function refusesTargetOver(
     centre: IAutoMovieVector3,
-    strike: (target: IAutoMovieMotionTarget) => unknown,
+    strike: (target: IAutoMovieMotionTarget) => ReturnType<typeof AutoMovieMotionHumanSport.kickBall>,
   ): void {
     const over: IAutoMovieMotionTarget = {
       kind: "point",
       frame: "world",
       at: { x: centre.x, y: 0, z: centre.z },
     };
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => strike(over),
-    );
-    assert.ok(
-      refusal !== null &&
-        refusal.kind === "parameter" &&
-        refusal.axis === "target" &&
-        refusal.value === over,
-      `parameter on target, carrying it: ${String(refusal)}`,
-    );
+    const refused: ReturnType<typeof strike> = strike(over);
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(refused);
+    assert.deepEqual([finding.kind, finding.axis, refused.value], ["parameter", "target", null]);
+    assert.equal(finding.value, over);
   }
 
   test("refuses an implement address or split step with no authored setup", async () => {
@@ -242,7 +234,7 @@ describe("AutoMovieMotionHumanSport", () => {
     }
   });
 
-  test("kicks a lying ball on the authored phases around the cited swing and refuses each documented input", async () => {
+  test("kicks a lying ball on the authored phases around the cited swing and refuses each documented input", async (): Promise<void> => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
@@ -276,7 +268,7 @@ describe("AutoMovieMotionHumanSport", () => {
     const kick = (
       params: Partial<IAutoMovieMotionHumanKickBall.IParams>,
       props: readonly IAutoMovieMotionHumanProp[] = [ball],
-    ): IAutoMovieMotionHumanPrepared =>
+    ): ReturnType<typeof AutoMovieMotionHumanSport.kickBall> =>
       AutoMovieMotionHumanSport.kickBall(
         motionActionContext<IAutoMovieMotionHumanKickBall.IParams>(
           performer,
@@ -292,7 +284,7 @@ describe("AutoMovieMotionHumanSport", () => {
       );
     // Timing: the authored backswing, the cited 0.1 s swing (Wesson 2002),
     // the authored follow-through and return.
-    const prepared: IAutoMovieMotionHumanPrepared = kick({ speed: 20 });
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(kick({ speed: 20 }));
     const beats: [string, number][] = [
       ["ready", 0],
       ["strokeStart", 0.3],
@@ -315,25 +307,21 @@ describe("AutoMovieMotionHumanSport", () => {
       kind: string,
       axis: string,
       props?: readonly IAutoMovieMotionHumanProp[],
-    ): void =>
-      assert.throws(
-        () => kick(params, props),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === kind &&
-          error.axis === axis,
-        `${kind} on ${axis}`,
-      );
+    ): void => {
+      const refusal: ReturnType<typeof kick> = kick(params, props);
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(refusal);
+      assert.deepEqual([finding.kind, finding.axis, refusal.value], [kind, axis, null], `${kind} on ${axis}`);
+    };
     // Each refusal beside an admitted neighbour.
     for (const axis of ["backswing", "followThrough", "recovery"] as const) {
       refused({ [axis]: 0 }, "parameter", axis);
-      assert.ok(kick({ [axis]: 0.05 }).end > 0, `${axis} admitted`);
+      assert.ok(requireMotionValue(kick({ [axis]: 0.05 })).end > 0, `${axis} admitted`);
     }
     refused({ speed: 0 }, "parameter", "speed");
-    assert.ok(kick({ speed: 0.5 }).end > 0, "a slow launch admitted");
+    assert.ok(requireMotionValue(kick({ speed: 0.5 })).end > 0, "a slow launch admitted");
     refused({ lift: 1 }, "parameter", "lift");
     refused({ speed: 10, lift: -0.1 }, "parameter", "lift");
-    assert.ok(kick({ speed: 10, lift: 0 }).end > 0, "a level launch admitted");
+    assert.ok(requireMotionValue(kick({ speed: 10, lift: 0 })).end > 0, "a level launch admitted");
     refused({}, "affordance", "ball", [{ ...ball, shapes: [] }]);
     refusesTargetOver(centre, (target) => kick({ target }));
   });
@@ -355,7 +343,7 @@ describe("AutoMovieMotionHumanSport", () => {
    * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry and its events are read.
    * @evidence contracts/development/testing.md#independent-expectations The beats are the authored lengths.
    */
-  test("heads a ball at the authored second and refuses each documented input", async () => {
+  test("heads a ball at the authored second and refuses each documented input", async (): Promise<void> => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
@@ -380,7 +368,7 @@ describe("AutoMovieMotionHumanSport", () => {
     const header = (
       params: Partial<IAutoMovieMotionHumanHeader.IParams>,
       props: readonly IAutoMovieMotionHumanProp[] = [ball],
-    ): IAutoMovieMotionHumanPrepared =>
+    ): ReturnType<typeof AutoMovieMotionHumanSport.header> =>
       AutoMovieMotionHumanSport.header(
         motionActionContext<IAutoMovieMotionHumanHeader.IParams>(
           performer,
@@ -388,7 +376,7 @@ describe("AutoMovieMotionHumanSport", () => {
           { props },
         ),
       );
-    const prepared: IAutoMovieMotionHumanPrepared = header({ speed: 8 });
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(header({ speed: 8 }));
     for (const [name, time] of [
       ["ready", 0],
       ["stroke", 0.4],
@@ -405,23 +393,19 @@ describe("AutoMovieMotionHumanSport", () => {
       kind: string,
       axis: string,
       props?: readonly IAutoMovieMotionHumanProp[],
-    ): void =>
-      assert.throws(
-        () => header(params, props),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === kind &&
-          error.axis === axis,
-        `${kind} on ${axis}`,
-      );
+    ): void => {
+      const refusal: ReturnType<typeof header> = header(params, props);
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(refusal);
+      assert.deepEqual([finding.kind, finding.axis, refusal.value], [kind, axis, null], `${kind} on ${axis}`);
+    };
     for (const axis of ["impact", "recovery"] as const) {
       refused({ [axis]: 0 }, "parameter", axis);
-      assert.ok(header({ [axis]: 0.3 }).end > 0, `${axis} admitted`);
+      assert.ok(requireMotionValue(header({ [axis]: 0.3 })).end > 0, `${axis} admitted`);
     }
     refused({ speed: 0 }, "parameter", "speed");
     refused({ lift: 1 }, "parameter", "lift");
     refused({ speed: 8, lift: -0.1 }, "parameter", "lift");
-    assert.ok(header({ speed: 8, lift: 0 }).end > 0, "a level launch admitted");
+    assert.ok(requireMotionValue(header({ speed: 8, lift: 0 })).end > 0, "a level launch admitted");
     refused({}, "affordance", "ball", [{ ...ball, shapes: [] }]);
     refusesTargetOver(centre, (target) => header({ target }));
   });
@@ -448,7 +432,7 @@ describe("AutoMovieMotionHumanSport", () => {
    * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry holding the racket, and its events and launch are read.
    * @evidence contracts/development/testing.md#independent-expectations The beats are the cited swing's and the authored lengths, and the launch heading is computed in the test from the ball and the target.
    */
-  test("returns a live ball with the held racket at the authored second around the cited swing", async () => {
+  test("returns a live ball with the held racket at the authored second around the cited swing", async (): Promise<void> => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     const identity = { x: 0, y: 0, z: 0, w: 1 };
     const ballModel = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
@@ -487,7 +471,7 @@ describe("AutoMovieMotionHumanSport", () => {
       params: Partial<IAutoMovieMotionHumanForehand.IParams>,
       props: readonly IAutoMovieMotionHumanProp[] = [ball, racket],
       holds: { right?: string } = { right: "racket" },
-    ): IAutoMovieMotionHumanPrepared =>
+    ): ReturnType<typeof AutoMovieMotionHumanSport.forehand> =>
       AutoMovieMotionHumanSport.forehand(
         motionActionContext<IAutoMovieMotionHumanForehand.IParams>(
           performer,
@@ -506,7 +490,7 @@ describe("AutoMovieMotionHumanSport", () => {
           },
         ),
       );
-    const prepared: IAutoMovieMotionHumanPrepared = swing({ speed: 9 });
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(swing({ speed: 9 }));
     const beats: [string, number][] = [
       ["ready", 0],
       ["strokeStart", 0.24],
@@ -538,22 +522,18 @@ describe("AutoMovieMotionHumanSport", () => {
       axis: string,
       props?: readonly IAutoMovieMotionHumanProp[],
       holds?: { right?: string },
-    ): void =>
-      assert.throws(
-        () => swing(params, props, holds),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === kind &&
-          error.axis === axis,
-        `${kind} on ${axis}`,
-      );
+    ): void => {
+      const refusal: ReturnType<typeof swing> = swing(params, props, holds);
+      const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(refusal);
+      assert.deepEqual([finding.kind, finding.axis, refusal.value], [kind, axis, null], `${kind} on ${axis}`);
+    };
     refused({ impact: 0.26 }, "parameter", "impact");
-    assert.ok(swing({ impact: 0.3 }).end > 0, "a short backswing admitted");
+    assert.ok(requireMotionValue(swing({ impact: 0.3 })).end > 0, "a short backswing admitted");
     refused({ recovery: 0 }, "parameter", "recovery");
     refused({ speed: 0 }, "parameter", "speed");
     refused({ lift: 1 }, "parameter", "lift");
     refused({ speed: 9, lift: -0.1 }, "parameter", "lift");
-    assert.ok(swing({ speed: 9, lift: 0 }).end > 0, "a level return admitted");
+    assert.ok(requireMotionValue(swing({ speed: 9, lift: 0 })).end > 0, "a level return admitted");
     refused({}, "affordance", "ball", [{ ...ball, shapes: [] }, racket]);
     refused({}, "affordance", "tool", [ball, racket], {});
     refusesTargetOver(centre, (target) => swing({ target }));
@@ -962,11 +942,8 @@ describe("baseball", async () => {
   });
 
   test("refuses the batting stance, a glove-less catcher and a negative hold", () => {
-    assert.throws(
-      () => prepare({ kind: "battingStance", hold: 1 }),
-      (error: unknown) => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "address",
-      "address",
-    );
+    const address: ReturnType<typeof readMotionFinding> = readMotionFinding(AutoMovieMotionHumanSport.baseball(motionActionContext(body, { kind: "battingStance", hold: 1 })));
+    assert.deepEqual([address.kind, address.axis], ["parameter", "address"]);
     for (const [params, axis] of [
       [{ kind: "catcherCrouch", hold: 1 }, "glove"],
       [{ kind: "groundBall", hold: -0.1 }, "hold"],

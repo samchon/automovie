@@ -51,7 +51,7 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -103,27 +103,30 @@ function prepare(
   const hands: readonly AutoMovieHumanSide[] = one
     ? [AutoMovieMotionHumanDominance.hand(context, params.hand)]
     : ["left", "right"];
-  const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> =
-    ballCourtClock(context, row);
+  const clock: ReturnType<typeof ballCourtClock> = ballCourtClock(context, row);
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> = clock.value;
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
   if (prop === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "prop",
       value: prop,
       reason: `${kind} releases a real prop`,
       fix: "name the ball the performer is holding",
-    });
+    }, context.entry.time);
   if (!dribble && target === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "at",
       value: target,
       reason: `${kind} needs an aim point`,
       fix: "give a world point for the flight or its first floor contact",
-    });
-  const ball: IBallCourtSphere = ballCourtSphere(context, prop, hands);
+    }, context.entry.time);
+  const admitted: ReturnType<typeof ballCourtSphere> = ballCourtSphere(context, prop, hands);
+  if (!admitted.success) return admitted;
+  const ball: IBallCourtSphere = admitted.value;
   const radius: number = ball.sphere.radius;
   const arm: number = body.measure.upperArm + body.measure.forearm;
 
@@ -297,19 +300,23 @@ function prepare(
       }),
     );
   if (parts.every((part): boolean => !("success" in part) || part.success)) parts.push(
-    readHumanValidation(context, () => AutoMovieMotionHumanCustody.launch(context, {
+    AutoMovieMotionHumanCustody.prepareLaunch(context, {
       phases,
       prop,
       sides: carriers,
       time: "stroke",
       aim: aim(context, ball, kind, row, target),
-    })),
+    }),
   );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
     decisive: "stroke",
     interrupts: BALL_SPORT_INTERRUPTS,
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

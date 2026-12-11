@@ -1,13 +1,16 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,7 +24,8 @@ import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
 import { KICK_SWING } from "./KICK_SWING";
 import { UPRIGHT } from "./UPRIGHT";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a standing instep kick of a lying ball: the kicking foot's instep is
@@ -35,11 +39,11 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
  */
 export function planKickBall(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
-): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanKickBall.IParams = context.params;
   for (const axis of ["backswing", "followThrough", "recovery"] as const)
     if (!(p[axis] > 0))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis,
         value: p[axis],
@@ -52,9 +56,9 @@ export function planKickBall(
         },
         reason: `a kick's ${axis} lasts a positive time`,
         fix: `give ${axis} in seconds above 0`,
-      });
+      }, context.entry.time);
   if (p.speed !== undefined && !(p.speed > 0))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "speed",
       value: p.speed,
@@ -67,9 +71,9 @@ export function planKickBall(
       },
       reason: "a launched ball leaves at a positive speed",
       fix: "give a speed above 0, or omit it for a contact-only kick",
-    });
+    }, context.entry.time);
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -81,17 +85,17 @@ export function planKickBall(
         p.speed === undefined
           ? "give the launch speed with the lift, or omit the lift"
           : "give a lift of 0 or more",
-    });
+    }, context.entry.time);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
       reason: "a kicked ball needs a spherical collider",
       fix: "kick a ball prop whose first shape is its sphere",
-    });
+    }, context.entry.time);
   const foot: AutoMovieHumanSide = p.foot ?? "right";
 
   // The ball's centre, read live, and the level line it is kicked along,
@@ -107,18 +111,18 @@ export function planKickBall(
   const ball: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: centre,
   })(0).position;
-  const line: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-    if (p.target === undefined) {
-      const heading: number =
-        (AutoMovieMotionHumanFrame.heading(
-          AutoMovieMotionHumanFrame.prepareAt(context, {
-            target: { type: "root" },
-          })(0).rotation,
-        ) *
-          Math.PI) /
-        180;
-      return { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
-    }
+  let line: IAutoMovieVector3;
+  if (p.target === undefined) {
+    const heading: number =
+      (AutoMovieMotionHumanFrame.heading(
+        AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: { type: "root" },
+        })(0).rotation,
+      ) *
+        Math.PI) /
+      180;
+    line = { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
+  } else {
     const aim: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: AutoMovieMotionHumanFrame.of(context, {
         target: p.target,
@@ -131,15 +135,15 @@ export function planKickBall(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "target",
         value: p.target,
         reason: "the target stands over the ball, so the kick has no direction",
         fix: "aim the kick at a point away from the ball",
-      });
-    return AutoMovieEngineVector3.normalize(level);
-  })();
+      }, context.offset, ball);
+    line = AutoMovieEngineVector3.normalize(level);
+  }
   const behind = (distance: number): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
@@ -158,7 +162,7 @@ export function planKickBall(
     roll: UPRIGHT,
   };
 
-  const phases: IAutoMovieMotionHumanPhases<
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     | "backswing"
     | "strokeStart"
     | "stroke"
@@ -167,7 +171,7 @@ export function planKickBall(
     | "end"
     | "ready"
     | "relax"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "backswing", length: p.backswing, event: false },
@@ -177,11 +181,13 @@ export function planKickBall(
     ],
     names: { start: "ready", end: "relax" },
   });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const effector = { type: "foot", side: foot, point: "instep" } as const;
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
-    AutoMovieMotionHumanWeapon.strike(context, {
+  const motion: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanWeapon.strike(context, {
       phases,
       limb: `${foot}Leg`,
       effector,
@@ -216,31 +222,35 @@ export function planKickBall(
           },
         },
       },
-    }),
-    ...(p.speed === undefined
-      ? []
-      : [
-          AutoMovieMotionHumanCustody.strike(context, {
-            phases,
-            prop: p.ball,
-            effector,
-            time: "stroke",
-            aim: {
-              type: "velocity",
-              velocity: {
-                x: line.x * p.speed,
-                y: p.lift ?? 0,
-                z: line.z * p.speed,
-              },
-            },
-          }),
-        ]),
-  ];
-  return {
+    }), phases.time("stroke"));
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
+  if (motion.success && p.speed !== undefined)
+    parts.push(
+      AutoMovieMotionHumanCustody.strike(context, {
+        phases,
+        prop: p.ball,
+        effector,
+        time: "stroke",
+        aim: {
+          type: "velocity",
+          velocity: {
+            x: line.x * p.speed,
+            y: p.lift ?? 0,
+            z: line.z * p.speed,
+          },
+        },
+      }),
+    );
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts,
+    family: "kickBall",
     decisive: "stroke",
     interrupts: {},
+  });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
   };
 }

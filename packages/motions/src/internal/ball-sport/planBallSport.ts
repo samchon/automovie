@@ -43,6 +43,7 @@ import {
   composeMotionHumanAction,
 } from "../phase-clock/composeMotionHumanAction";
 import { motionManner } from "../phase-clock/motionManner";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { courtStroke } from "../racket-stroke/courtStroke";
 import {
   prepareHumanFramePoint,
@@ -154,10 +155,10 @@ export function planBallSport(
     kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
   });
   if (!admittedHold.success) return admittedHold;
-  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-    context,
-    p.manner,
-  );
+  const manner: ReturnType<typeof readHumanValidation<IAutoMovieMotionManner.IModifiers>> =
+    readHumanValidation(context, () => motionManner(context, p.manner));
+  if (!manner.success) return manner;
+  const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
   // The ready stance has no stroke: it is held through `strokeEnd`, as the
   // racket's ready position is.
   const attack: number =
@@ -168,8 +169,8 @@ export function planBallSport(
         : p.kind === "ready"
           ? 0
           : 0.25;
-  const phases: IAutoMovieMotionHumanPhases<string> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const phaseResult: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "preparation",
@@ -188,6 +189,8 @@ export function planBallSport(
       ],
       manner: p.manner,
     });
+  if (!phaseResult.success) return phaseResult;
+  const phases: IAutoMovieMotionHumanPhases<string> = phaseResult.value;
   const clock: IAutoMovieMotionClock = phases.clock;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const into: (t: number) => number = clock.envelope(
@@ -246,7 +249,7 @@ export function planBallSport(
   const primitives: IAutoMovieMotionHumanPrimitive[] = [];
 
   // A throw-in's real ball: its grips and its launch.
-  let thrown: ReturnType<typeof throwInRelease> = undefined;
+  let thrown: ReturnType<typeof throwInRelease>["value"] = undefined;
   switch (p.kind) {
     case "dribble": {
       const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
@@ -485,7 +488,13 @@ export function planBallSport(
         AutoMovieEngineVector3.scale(line, travel),
       );
 
-      thrown = throwInRelease(p, clock, released, RELEASE);
+      const release: ReturnType<typeof throwInRelease> =
+        throwInRelease(p, clock, released, RELEASE, context.offset);
+      if (!release.success) return phaseResult.warnings === undefined ? release : {
+        ...release,
+        warnings: [...phaseResult.warnings, ...(release.warnings ?? [])],
+      };
+      thrown = release.value;
       const delivery = AutoMovieEngineVector3.prepareLerp(drawn, released);
       for (const side of ["left", "right"] as const) {
         const beside: IAutoMovieVector3 = local(entry, {
@@ -529,14 +538,17 @@ export function planBallSport(
     primitives,
     contact: "stroke",
   });
-  if (!composed.success) return composed;
-  const planned = { ...composed.value, events: phases.events() };
-  const value = thrown === undefined
+  const findings: Pick<typeof composed, "warnings"> = phaseResult.warnings === undefined ? {} : {
+    warnings: [...phaseResult.warnings, ...(composed.warnings ?? [])],
+  };
+  if (!composed.success) return { ...composed, ...findings };
+  const planned: IAutoMovieMotionHumanActionPlan = { ...composed.value, events: phases.events() };
+  const value: IAutoMovieMotionHumanActionPlan = thrown === undefined
     ? planned
     : {
         ...planned,
         contacts: [...planned.contacts, ...thrown.contacts],
         launches: [...(planned.launches ?? []), ...thrown.launches],
       };
-  return { ...composed, value };
+  return { ...composed, value, ...findings };
 }

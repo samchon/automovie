@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMoviePhysicalShapeSphere,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -15,7 +17,7 @@ import { unsuitablePassBall } from "./unsuitablePassBall";
 export function chestPassSphere(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
-): IAutoMoviePhysicalShapeSphere {
+): IAutoMovieResult<IAutoMoviePhysicalShapeSphere, IAutoMovieMotionError, null> {
   if (
     !AutoMovieMotionHumanFrame.affords(context, {
       prop: subject,
@@ -24,9 +26,10 @@ export function chestPassSphere(
       time: 0,
     })
   )
-    throw unsuitablePassBall(subject);
+    return unsuitablePassBall(subject, context.entry.time);
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     AutoMovieMotionHumanCustody.rigidSphere(context.prop(subject).prop, "grip");
-  if (sphere === undefined) throw unsuitablePassBall(subject);
-  return sphere;
+  return sphere === undefined
+    ? unsuitablePassBall(subject, context.entry.time)
+    : { success: true, value: sphere };
 }

@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand"
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
@@ -20,7 +21,7 @@ import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanM
  * @evidence contracts/development/testing.md#behavioral-verification The public template composes distinct planted and pivot support windows and releases the implement with the fitted motion.
  * @evidence contracts/development/testing.md#independent-expectations One 0.25 s wind-up and six 0.125 s phases put the two-turn release at 1 s.
  */
-test("lays heel-ball turns and releases the implement at the grip's measured rate", async () => {
+test("lays heel-ball turns and releases the implement at the grip's measured rate", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
   const posture = (yaw: number) => ({ yaw, pitch: 0, roll: 0, lift: 0, joints: {} });
   const target: IAutoMovieMotionFrameTarget = {
@@ -39,8 +40,8 @@ test("lays heel-ball turns and releases the implement at the grip's measured rat
     implement: { prop: "hammer", hand: "right", support: "handle", freedom: { type: "fixed" } },
   };
   const context = motionActionContext(body, params, { holds: { right: "hammer" } });
-  const base = vi.spyOn(AutoMovieMotionHumanBase, "support").mockReturnValue(prepareHumanPart({}));
-  const grip = vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue(prepareHumanPart({}));
+  const base = vi.spyOn(AutoMovieMotionHumanBase, "support").mockReturnValue({ success: true, value: prepareHumanPart({}) });
+  const grip = vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue({ success: true, value: prepareHumanPart({}) });
   const open = vi.spyOn(AutoMovieMotionHumanHand, "shape").mockReturnValue(prepareHumanPart({}));
   const launch = vi.spyOn(AutoMovieMotionHumanCustody, "launch").mockImplementation((_, input) => prepareHumanPart({
     launches: [{
@@ -49,7 +50,7 @@ test("lays heel-ball turns and releases the implement at the grip's measured rat
     }],
   }));
   try {
-    const plan = AutoMovieMotionHumanSport.hammerTurn(context);
+    const plan = requireMotionValue(AutoMovieMotionHumanSport.hammerTurn(context));
     assert.deepEqual(base.mock.lastCall?.[1].contacts.filter(({ kind }) => kind === "pivot").map(({ effector }) =>
       effector.type === "foot" ? [effector.side, effector.point] : [],
     ), [["left", "heel"], ["left", "ball"], ["left", "heel"], ["left", "ball"]]);

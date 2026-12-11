@@ -1,4 +1,3 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -21,7 +20,6 @@ import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRelayPass,
@@ -30,14 +28,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCrossing } from "../authoring/AutoMovieMotionHumanCrossing";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDominance } from "../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareBaseballPosition } from "../internal/baseball/prepareBaseballPosition";
@@ -45,6 +39,7 @@ import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
+import { prepareChestTrap } from "../internal/ball-sport/prepareChestTrap";
 import { prepareGroundDefense } from "../internal/ball-sport/prepareGroundDefense";
 import { prepareThighTrap } from "../internal/ball-sport/prepareThighTrap";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
@@ -55,7 +50,6 @@ import { prepareImplementHit } from "../internal/racket-stroke/prepareImplementH
 import { prepareRacketSplitStep } from "../internal/racket-stroke/prepareRacketSplitStep";
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
-import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
 import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 
 /**
@@ -205,7 +199,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The planted athlete, implement, ball and authored stroke.
    * @returns The prepared stroke and ball launch with `impact` decisive.
-   * @throws {Error} For invalid times, missing custody,
+   * Returned findings cover invalid times, missing custody,
    *   an airborne putt velocity or a refused reach, grip or material contact.
    * @mechanics delegated
    */
@@ -292,7 +286,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The occurrence, with the kind, ball and target bound.
    * @returns The prepared skill.
-   * @throws {Error} `parameter` on `prop` for a court
+   * Returned findings cover `parameter` on `prop` for a court
    *   release without a held spherical ball, on `at` for a pass with no
    *   target, on `count` or `hold` out of range; `base` for a kind other than
    *   a ground-level pass over a carrier.
@@ -333,7 +327,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the ball, foot, target, phase lengths
    *   and launch bound.
    * @returns The prepared kick with `stroke` decisive.
-   * @throws {Error} `parameter` on `backswing`,
+   * Returned findings cover `parameter` on `backswing`,
    *   `followThrough` or `recovery` that is not positive, on `speed` that is
    *   not positive, on `lift` that is negative or given without `speed`, and
    *   on `target` over the ball; `affordance` on `ball` for a prop without a
@@ -344,11 +338,8 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function kickBall(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKickBall.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...planKickBall(context),
-      family: "kickBall",
-    });
+  ): ReturnType<typeof planKickBall> {
+    return planKickBall(context);
   }
 
   /**
@@ -368,7 +359,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the ball, target, contact second,
    *   recovery and launch bound.
    * @returns The prepared header with `stroke` decisive.
-   * @throws {Error} `parameter` on `impact`,
+   * Returned findings cover `parameter` on `impact`,
    *   `recovery` or `speed` that is not positive, on `lift` that is negative
    *   or given without `speed`, and on `target` over the ball; `affordance` on
    *   `ball` for a prop without a spherical collider; and whatever the head
@@ -378,11 +369,8 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function header(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...planHeader(context),
-      family: "header",
-    });
+  ): ReturnType<typeof planHeader> {
+    return planHeader(context);
   }
 
   /**
@@ -395,83 +383,15 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The occurrence, ball, world contact point and action seconds.
    * @returns The prepared reception with `trap` decisive.
-   * @throws {Error} For nonpositive timing, a trunk
+   * Returned findings cover nonpositive timing, a trunk
    *   target outside the entered stance, an absent foot plant, or a missing
    *   or misaligned ball approach.
    * @mechanics delegated
    */
   export function chestTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap>,
-  ): IAutoMovieMotionHumanPrepared {
-    const p: IAutoMovieMotionHumanChestTrap = context.params;
-    AutoMovieMotionHumanEntry.planted(context);
-    const impact: number = HumanMotionBound.above(
-      "impact",
-      p.impact,
-      0,
-      "s",
-    );
-    const recovery: number = HumanMotionBound.above(
-      "recovery",
-      p.recovery,
-      0,
-      "s",
-    );
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "prepare", length: impact, fixed: true },
-        { name: "trap", length: recovery, fixed: true },
-      ],
-      names: { end: "relax" },
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const effector = { type: "chest" } as const;
-    const trunk: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrunk.lean(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          phases,
-          start: "start",
-          end: "end",
-          rise: impact,
-          fall: recovery,
-          within: [
-            {
-              effector,
-              target: {
-                type: "world",
-                transform: {
-                  position: p.point,
-                  rotation: AutoMovieEngineQuaternion.identity(),
-                },
-              },
-            },
-          ],
-        },
-      );
-    const ball: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.strike(
-        AutoMovieMotionHumanAuthoring.over(context, [base, trunk]),
-        {
-          phases,
-          prop: p.ball,
-          effector,
-          time: "trap",
-          aim: { type: "deflect", restitution: 0 },
-          contact: "sphere",
-        },
-      );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [trunk, ball],
-      family: "chestTrap",
-      decisive: "trap",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "stand", window: "fromRelax", blend: "deliberate" }],
-      }),
-    });
+  ): ReturnType<typeof prepareChestTrap> {
+    return prepareChestTrap(context);
   }
 
   /**
@@ -481,7 +401,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The incoming ball, thigh face address and timed body keys.
    * @returns The prepared one-leg reception, decisive at `trap`.
-   * @throws {Error} For invalid timing or contact share,
+   * Returned findings cover invalid timing or contact share,
    *   an unreachable support or an incoming ball away from the thigh.
    * @mechanics delegated
    */
@@ -497,7 +417,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The keeper's push, launch, bearing side and ground friction.
    * @returns The prepared dive with `touchdown` decisive.
-   * @throws {Error} For an incompatible launch, a
+   * Returned findings cover an incompatible launch, a
    *   missed side landing or a slide that cannot stop during the authored span.
    * @mechanics delegated
    */
@@ -513,7 +433,7 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The launch, hip, authored lean and ground friction.
    * @returns The prepared tackle with `touchdown` decisive.
-   * @throws {Error} For an unavailable push, an invalid
+   * Returned findings cover an unavailable push, an invalid
    *   lean, the wrong first bearing, or a slide that runs past its span.
    * @mechanics delegated
    */
@@ -545,7 +465,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the racket, ball, target, contact
    *   second, return and launch bound.
    * @returns The prepared forehand with `stroke` decisive.
-   * @throws {Error} `parameter` on `impact` at or before
+   * Returned findings cover `parameter` on `impact` at or before
    *   the 0.26 s swing, on `recovery` or `speed` that is not positive, on
    *   `lift` that is negative or given without `speed`, and on `target` over
    *   the ball; `affordance` on `tool` when the racket hand does not hold the
@@ -556,11 +476,8 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function forehand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...planForehand(context),
-      family: "forehand",
-    });
+  ): ReturnType<typeof planForehand> {
+    return planForehand(context);
   }
 
   /**
@@ -584,7 +501,7 @@ export namespace AutoMovieMotionHumanSport {
    * @param context The occurrence, with the stroke, hand, implement and
    *   contact bound.
    * @returns The prepared stroke.
-   * @throws {Error} `parameter` on `split` for a missing
+   * Returned findings cover `parameter` on `split` for a missing
    *   split step, `parameter` on `address` for a missing setup, `affordance` for an
    *   unavailable held implement, or the footing and reach refusals.
    * @mechanics local the stroke's keyed racket path, feet and clock

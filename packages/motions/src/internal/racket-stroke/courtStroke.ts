@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPlaced,
@@ -71,7 +70,7 @@ export function courtStroke(
   context: Context,
   kind: CourtStrokeKind,
   options: IOptions,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof composeMotionHumanAction> {
   const body: Context["body"] = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const profile: ICourtStrokeProfile =
@@ -316,10 +315,12 @@ export function courtStroke(
   const partner: IAutoMovieVector3 = local(profile.balance, arm);
 
   const centre = prepareHumanPlacedShoulders(body);
-  const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
+  const held: ReturnType<typeof readHeldRacket> | undefined =
     options.implement === undefined
       ? undefined
       : readHeldRacket(context, side, options.implement);
+  if (held?.success === false) return held;
+  const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined = held?.value;
   const racket: ReturnType<typeof courtRacketWrist> | undefined =
     tool === undefined
       ? undefined
@@ -480,17 +481,17 @@ export function courtStroke(
       );
   }
 
-  const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const planned: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base: humanBaseStill(duration, entry, contacts),
     clock,
     primitives,
     contact: "stroke",
   });
-  return tool === undefined
-    ? plan
-    : {
-        ...plan,
-        contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
-        holds: readStrikingHeldProps(context, tool),
-      };
+  if (planned.value === null || tool === undefined) return planned;
+  const plan: NonNullable<typeof planned.value> = planned.value;
+  return { ...planned, value: {
+    ...plan,
+    contacts: [...plan.contacts, ...readStrikingHeldGrips(tool)],
+    holds: readStrikingHeldProps(context, tool),
+  } };
 }

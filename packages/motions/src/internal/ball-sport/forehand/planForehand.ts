@@ -1,13 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,14 +18,15 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/index";
+import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
 import { FOREHAND_PEAK } from "./FOREHAND_PEAK";
 import { FOREHAND_TIMING } from "./FOREHAND_TIMING";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Plan a one-handed forehand return of a live ball: the held racket's face is
@@ -39,10 +43,10 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
  */
 export function planForehand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForehand.IParams>,
-): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanForehand.IParams = context.params;
   if (!(p.impact > FOREHAND_TIMING.swing))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "impact",
       value: p.impact,
@@ -55,9 +59,9 @@ export function planForehand(
       },
       reason: `a forehand's forward swing takes ${FOREHAND_TIMING.swing} s before the contact`,
       fix: `give the contact's second above ${FOREHAND_TIMING.swing}`,
-    });
+    }, context.entry.time);
   if (!(p.recovery > 0))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "recovery",
       value: p.recovery,
@@ -70,9 +74,9 @@ export function planForehand(
       },
       reason: "a forehand's return lasts a positive time",
       fix: "give recovery in seconds above 0",
-    });
+    }, context.entry.time);
   if (p.speed !== undefined && !(p.speed > 0))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "speed",
       value: p.speed,
@@ -85,9 +89,9 @@ export function planForehand(
       },
       reason: "a returned ball leaves at a positive speed",
       fix: "give a speed above 0, or omit it for a contact-only stroke",
-    });
+    }, context.entry.time);
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -99,23 +103,25 @@ export function planForehand(
         p.speed === undefined
           ? "give the launch speed with the lift, or omit the lift"
           : "give a lift of 0 or more",
-    });
+    }, context.entry.time);
   // The hand that holds the racket, or the named hand, which must hold it.
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
     prop: p.tool,
     ...(p.hand === undefined ? {} : { side: p.hand }),
     axis: "tool",
   });
+  if (!held.success) return held;
+  const side: AutoMovieHumanSide = held.value;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
       reason: "a returned ball needs a spherical collider",
       fix: "return a ball prop whose first shape is its sphere",
-    });
+    }, context.entry.time);
 
   // The ball's centre, read live, and the level line it is returned along,
   // read at the contact second.
@@ -130,18 +136,18 @@ export function planForehand(
   const ball: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: centre,
   })(p.impact).position;
-  const line: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-    if (p.target === undefined) {
-      const heading: number =
-        (AutoMovieMotionHumanFrame.heading(
-          AutoMovieMotionHumanFrame.prepareAt(context, {
-            target: { type: "root" },
-          })(0).rotation,
-        ) *
-          Math.PI) /
-        180;
-      return { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
-    }
+  let line: IAutoMovieVector3;
+  if (p.target === undefined) {
+    const heading: number =
+      (AutoMovieMotionHumanFrame.heading(
+        AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: { type: "root" },
+        })(0).rotation,
+      ) *
+        Math.PI) /
+      180;
+    line = { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
+  } else {
     const aim: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: AutoMovieMotionHumanFrame.of(context, {
         target: p.target,
@@ -154,15 +160,15 @@ export function planForehand(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "target",
         value: p.target,
         reason: "the target stands over the ball, so the return has no direction",
         fix: "aim the return at a point away from the ball",
-      });
-    return AutoMovieEngineVector3.normalize(level);
-  })();
+      }, context.offset + p.impact, ball);
+    line = AutoMovieEngineVector3.normalize(level);
+  }
   const behind = (distance: number): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
@@ -200,7 +206,7 @@ export function planForehand(
 
   // The contact second is the ball's: the backswing fills the time before the
   // measured swing, and neither is retimed.
-  const phases: IAutoMovieMotionHumanPhases<
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     | "backswing"
     | "strokeStart"
     | "stroke"
@@ -209,7 +215,7 @@ export function planForehand(
     | "end"
     | "ready"
     | "relax"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       {
         name: "backswing",
@@ -223,11 +229,13 @@ export function planForehand(
     ],
     names: { start: "ready", end: "relax" },
   });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const effector = { type: "held", prop: p.tool, site: "face" } as const;
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
-    AutoMovieMotionHumanWeapon.strike(context, {
+  const motion: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanWeapon.strike(context, {
       phases,
       limb: `${side}Arm`,
       effector,
@@ -238,31 +246,35 @@ export function planForehand(
       start: "start",
       time: "stroke",
       end: "end",
-    }),
-    ...(p.speed === undefined
-      ? []
-      : [
-          AutoMovieMotionHumanCustody.strike(context, {
-            phases,
-            prop: p.ball,
-            effector,
-            time: "stroke",
-            aim: {
-              type: "velocity",
-              velocity: {
-                x: line.x * p.speed,
-                y: p.lift ?? 0,
-                z: line.z * p.speed,
-              },
-            },
-          }),
-        ]),
-  ];
-  return {
+    }), phases.time("stroke"));
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
+  if (motion.success && p.speed !== undefined)
+    parts.push(
+      AutoMovieMotionHumanCustody.strike(context, {
+        phases,
+        prop: p.ball,
+        effector,
+        time: "stroke",
+        aim: {
+          type: "velocity",
+          velocity: {
+            x: line.x * p.speed,
+            y: p.lift ?? 0,
+            z: line.z * p.speed,
+          },
+        },
+      }),
+    );
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts,
+    family: "forehand",
     decisive: "stroke",
     interrupts: {},
+  });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
   };
 }

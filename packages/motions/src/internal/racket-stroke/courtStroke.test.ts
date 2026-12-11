@@ -7,9 +7,10 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { COURT_STROKE_PROFILES } from "./COURT_STROKE_PROFILES";
 import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
 import { courtStroke } from "./courtStroke";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("courtStroke", () => {
-  test("scales stroke beat duration by sqrt(stature / REFERENCE_STATURE) and mirrors lead foot by side", async () => {
+  test("scales stroke beat duration by sqrt(stature / REFERENCE_STATURE) and mirrors lead foot by side", async (): Promise<void> => {
     const body = await humanFixtureBody("m-average");
     const scale = Math.sqrt(body.measure.stature / REFERENCE_STATURE);
     const beats = COURT_STROKE_PROFILES.tennisForehand.beats;
@@ -17,8 +18,8 @@ describe("courtStroke", () => {
 
     const rightCtx = motionActionContext(body, { side: "right" as const });
     const leftCtx = motionActionContext(body, { side: "left" as const });
-    const rightPlan = courtStroke(rightCtx, "tennisForehand", {});
-    const leftPlan = courtStroke(leftCtx, "tennisForehand", {});
+    const rightPlan = requireMotionValue(courtStroke(rightCtx, "tennisForehand", {}));
+    const leftPlan = requireMotionValue(courtStroke(leftCtx, "tennisForehand", {}));
 
     assert.equal(rightPlan.contact, "stroke");
     assert.ok(nclose(rightPlan.end, expectedEnd, 1e-9));
@@ -39,10 +40,10 @@ describe("courtStroke", () => {
     );
   });
 
-  test("inserts symmetric takeoff and landing flight events on airborne strokes", async () => {
+  test("inserts symmetric takeoff and landing flight events on airborne strokes", async (): Promise<void> => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, { side: "right" as const });
-    const serve = courtStroke(ctx, "tennisServe", {});
+    const serve = requireMotionValue(courtStroke(ctx, "tennisServe", {}));
 
     const takeoff = serve.events.find((e) => e.name === "takeoff")!.time;
     const stroke = serve.events.find((e) => e.name === "stroke")!.time;

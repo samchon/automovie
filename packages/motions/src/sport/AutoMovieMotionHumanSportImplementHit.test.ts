@@ -1,4 +1,5 @@
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { type MockInstance, test, vi } from "vitest";
 
@@ -13,7 +14,6 @@ import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPar
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Each two-handed implement stroke names its model site and one decisive hit.
@@ -22,7 +22,7 @@ import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanM
  * @evidence contracts/development/testing.md#behavioral-verification Observes lead, support and ball commands through the public sporting law.
  * @evidence contracts/development/testing.md#independent-expectations The second grip precedes the stroke, and impact lands at the sum of preparation and swing.
  */
-test("places club and bat faces on the same clock as their ball contact", async () => {
+test("places club and bat faces on the same clock as their ball contact", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
   const tool: IAutoMovieMotionHumanProp = {
     subject: "tool",
@@ -50,23 +50,23 @@ test("places club and bat faces on the same clock as their ball contact", async 
     [{ ...stage, ...full, kind: "golfDrive" }, "face"],
     [{ ...stage, ...full, kind: "baseballHit" }, "strike"],
   ] as const satisfies readonly (readonly [AutoMovieMotionHumanSport.ImplementHit, string])[];
-  const call = (params: AutoMovieMotionHumanSport.ImplementHit) =>
-    requireMotionValue(AutoMovieMotionHumanSport.implementHit(motionActionContext(body, params, {
+  const call = (params: AutoMovieMotionHumanSport.ImplementHit): ReturnType<typeof AutoMovieMotionHumanSport.implementHit> =>
+    AutoMovieMotionHumanSport.implementHit(motionActionContext(body, params, {
       holds: { right: tool.subject },
       props: [tool],
-    })));
+    }));
   const reach = vi.spyOn(AutoMovieMotionHumanReach, "strike").mockReturnValue(prepareHumanPart({}));
   const grip: MockInstance<typeof AutoMovieMotionHumanGrip.on> =
     vi.spyOn(AutoMovieMotionHumanGrip, "on").mockReturnValue({
       success: true,
       value: prepareHumanPart({}),
     });
-  const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue(prepareHumanPart({}));
+  const strike = vi.spyOn(AutoMovieMotionHumanCustody, "strike").mockReturnValue({ success: true, value: prepareHumanPart({}) });
   const turn = vi.spyOn(AutoMovieMotionHumanTrunk, "turn").mockReturnValue(prepareHumanPart({}));
   try {
     for (const [params, site] of rows) {
       turn.mockClear();
-      const plan = call(params);
+      const plan = requireMotionValue(call(params));
       assert.equal(plan.events.find(({ name }) => name === "impact")?.time, 0.375);
       assert.equal(plan.decisive, "impact");
       assert.deepEqual(reach.mock.lastCall?.[1].goal.effector, { type: "held", prop: "tool", site });
@@ -75,10 +75,9 @@ test("places club and bat faces on the same clock as their ball contact", async 
       assert.equal(strike.mock.lastCall?.[1].contact, "sphere");
       assert.equal(turn.mock.calls.length, params.kind === "golfPutt" ? 0 : 2);
     }
-    assert.throws(
-      () => call({ ...rows[0][0], velocity: { x: 0, y: 1, z: 3 } }),
-      (error: unknown) => isHumanMotionAbort(error) && error.axis === "velocity.y",
-    );
+    const refusal: ReturnType<typeof call> = call({ ...rows[0][0], velocity: { x: 0, y: 1, z: 3 } });
+    assert.equal(readMotionFinding(refusal).axis, "velocity.y");
+    assert.equal(refusal.value, null);
   } finally {
     reach.mockRestore();
     grip.mockRestore();

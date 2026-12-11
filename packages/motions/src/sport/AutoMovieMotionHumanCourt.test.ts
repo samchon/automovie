@@ -48,7 +48,6 @@ import {
   AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanVerdicts,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -63,7 +62,6 @@ import {
 } from "../internal/test/motions/fixtures/stockCourtPassFixture";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
@@ -364,7 +362,7 @@ describe("sport court chest pass template plan", () => {
         { ...params, manner: { pace } },
         held,
       );
-      const plan: IAutoMovieMotionHumanPrepared = Court.chestPass(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(Court.chestPass(context));
       assert.deepEqual(plan.decisive, "stroke", "decisive stroke");
       assert.deepEqual(plan.events.map(({ name }) => name), [...beats.map(([name]) => name), "gazeOn", "settled"], "pass event order");
       for (const [index, [name, time]] of beats.entries())
@@ -462,7 +460,7 @@ describe("sport court chest pass template plan", () => {
         wrist(read(launch.time)),
       )(attachment);
       assert.ok(vclose(replayed.position, released.position, 1e-9), "release read is order independent");
-      const repeated = Court.chestPass(context).launches[0]!;
+      const repeated = requireMotionValue(Court.chestPass(context)).launches[0]!;
       assert.ok(vclose(repeated.point, launch.point, 1e-9) && vclose(repeated.velocity, launch.velocity, 1e-9), "the seed replays the launch");
     }
     const take: AutoMovieMotionHumanPerformance =
@@ -508,10 +506,8 @@ describe("sport court chest pass template plan", () => {
     displayedCentre(releaseTime);
     assert.ok(vclose(displayedCentre(arrivalTime), reached, 1e-9), "the aimed arrival replays after seeking back to release");
 
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
-      Court.chestPass(motionActionContext(body, params, { ...held, holds: {} })),
-    );
-    assert.deepEqual([refusal?.kind, refusal?.axis], ["affordance", "prop"], "the adjacent loose ball is refused");
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(Court.chestPass(motionActionContext(body, params, { ...held, holds: {} })));
+    assert.deepEqual([refusal.kind, refusal.axis], ["affordance", "prop"], "the adjacent loose ball is refused");
   });
 });
 
@@ -1273,9 +1269,9 @@ describe("sport court high hand contest plan", () => {
       [{}, 1],
       [{ manner: { pace: 0.5 }, at: { x: 0, y: 1.8, z: 2 } }, 2],
     ] as const) {
-      const motion: IAutoMovieMotionHumanPrepared = Court.highHandContest(
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(Court.highHandContest(
         motionActionContext(body, params, { offset: 3 }),
-      );
+      ));
       assert.deepStrictEqual(motion.events.map(({ name }) => name), beats.map(([name]) => name), "contest event order");
       beats.forEach(([name, time], index) => {
         assert.ok(nclose(motion.events[index]!.time, time * tempo), name);
@@ -1321,18 +1317,8 @@ describe("sport court high hand contest plan", () => {
         assert.deepStrictEqual(motion.interrupts[next]?.map(({ window }) => window), [{ start: next === "stageCatch" ? "stroke" : "relax", end: 1 }], next);
       }
     }
-    assert.throws(() => {
-      try {
-        Court.highHandContest(motionActionContext(body, { manner: { pace: 0 } }));
-      } catch (error) {
-        if (
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === "manner.pace"
-        )
-          throw error;
-      }
-    }, isHumanMotionAbort, "zero pace is inadmissible");
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(Court.highHandContest(motionActionContext(body, { manner: { pace: 0 } })));
+    assert.deepEqual([refusal.kind, refusal.axis], ["parameter", "manner.pace"], "zero pace is inadmissible");
   });
 });
 
@@ -1388,9 +1374,9 @@ describe("sport court dribble", () => {
         },
       ],
     };
-    const motion: IAutoMovieMotionHumanPrepared = Court.dribble(
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(Court.dribble(
       motionActionContext(body, params, held),
-    );
+    ));
     const at = (name: string): number => {
       const event = motion.events.find((candidate) => candidate.name === name);
       assert.ok(event !== undefined, `${name} is an event`);
@@ -1435,28 +1421,14 @@ describe("sport court dribble", () => {
       [{ period: 0 }, "period"],
       [{ contact: params.period }, "contact"],
       [{ stroke: -0.1 }, "stroke"],
-    ] as const)
-      assert.throws(
-        () => Court.dribble(motionActionContext(body, { ...params, ...change }, held)),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-        axis,
-      );
-    assert.throws(
-      () =>
-        Court.dribble(
-          motionActionContext(body, params, {
-            ...held,
-            holds: { left: ball.subject, right: ball.subject },
-          }),
-        ),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === "hand",
-      "a two-handed hold",
-    );
+    ] as const) {
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(Court.dribble(motionActionContext(body, { ...params, ...change }, held)));
+      assert.deepEqual([refusal.kind, refusal.axis], ["parameter", axis], axis);
+    }
+    const twoHands: ReturnType<typeof readMotionFinding> = readMotionFinding(Court.dribble(motionActionContext(body, params, {
+      ...held,
+      holds: { left: ball.subject, right: ball.subject },
+    })));
+    assert.deepEqual([twoHands.kind, twoHands.axis], ["parameter", "hand"], "a two-handed hold");
   });
 });

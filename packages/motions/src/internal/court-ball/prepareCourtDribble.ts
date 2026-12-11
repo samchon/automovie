@@ -1,12 +1,13 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
@@ -20,8 +21,12 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The dribbling palm's attitude along the root frame: its outward normal (`+Y`)
@@ -51,8 +56,7 @@ const DRIBBLE_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
  *
  * @param context The occurrence, with the ball, hand, count, cadence, contact,
  *   palm place and stroke bound.
- * @returns The prepared dribble with `release1` decisive.
- * @throws {Error} `base` on `over` for a carrier on a
+ * @returns The prepared dribble with `release1` decisive, or `base` on `over` for a carrier on a
  *   prop; `base` on `base` for a standing dribble not entered standing;
  *   `affordance` on `ball` when the hand does not hold it; `parameter` on
  *   `hand` when the other hand holds it too, on `count`, `period`, `contact`
@@ -60,56 +64,55 @@ const DRIBBLE_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
  */
 export function prepareCourtDribble(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IDribble>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanBallSport.IDribble = context.params;
   if (context.carrier?.support !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
       reason: "the ball bounces on the ground, and the carrier stands on a prop",
       fix: "dribble standing or over a walk or run on the ground",
-    });
-  if (context.carrier === undefined)
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  const hand: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
+    }, context.entry.time);
+  if (context.carrier === undefined) {
+    const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+    if (!standing.success) return standing;
+  }
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, {
     prop: params.ball,
     side: AutoMovieMotionHumanDominance.hand(context, params.hand),
     axis: "ball",
   });
+  if (!held.success) return held;
+  const hand: AutoMovieHumanSide = held.value;
   const holding: readonly AutoMovieHumanSide[] = AutoMovieMotionHumanEntry.holding(
     context,
     params.ball,
   );
   if (holding.length !== 1)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "hand",
       value: holding,
       reason: "a dribble pushes the ball from one hand, and both hands hold it",
       fix: "enter with the ball in the dribbling hand alone",
+    }, context.entry.time);
+  const count: number = Math.round(params.count);
+  if (!(count >= 1))
+    return createHumanRangeRefusal("count", params.count, {
+      kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
+    }, refuseHumanMotion);
+  const { period, contact, stroke }: IAutoMovieMotionHumanBallSport.IDribble = params;
+  for (const [axis, value, maximum, open, unit] of [
+    ["period", period, null, "minimum", "s"],
+    ["contact", contact, period, "both", "s"],
+    ["stroke", stroke, null, undefined, "m"],
+  ] as const) {
+    const range: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum, ...(open === undefined ? {} : { open }), unit,
     });
-  const count: number = HumanMotionBound.whole("count", params.count);
-  const period: number = HumanMotionBound.above(
-    "period",
-    params.period,
-    0,
-    "s",
-  );
-  const contact: number = HumanMotionBound.within(
-    "contact",
-    params.contact,
-    0,
-    period,
-    "s",
-    "both",
-  );
-  const stroke: number = HumanMotionBound.least(
-    "stroke",
-    params.stroke,
-    0,
-    "m",
-  );
+    if (!range.success) return range;
+  }
   const bounce: number = period - contact;
   // The palm's place from the pelvis along the root frame: the rig origin's
   // frame, its origin moved to where the pelvis stands over it at rest.
@@ -121,7 +124,7 @@ export function prepareCourtDribble(
   // The hand gathers the ball to the palm's place over one bounce's time,
   // then pushes, lets go, and takes each rebound back as the next push.
   const pushes: readonly number[] = Array.from({ length: count }, (_, i) => i + 1);
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -134,6 +137,8 @@ export function prepareCourtDribble(
       ],
     },
   );
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const palm = (lowered: number): IAutoMovieMotionHumanEffectorGoal => ({
     effector: { type: "hand", side: hand, surface: "palm" },
     target: {
@@ -153,7 +158,7 @@ export function prepareCourtDribble(
   const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [
     base,
   ]);
-  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(under, {
+  const arm: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> = readHumanValidation(under, () => AutoMovieMotionHumanReach.arm(under, {
     phases,
     side: hand,
     stages: [
@@ -165,28 +170,45 @@ export function prepareCourtDribble(
     ],
     shape: "flat",
     recourse: [],
-  });
-  const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [
-    arm,
-  ]);
-  const launches: IAutoMovieMotionHumanPreparedPart[] = pushes.map(
-    (i: number): IAutoMovieMotionHumanPreparedPart =>
-      AutoMovieMotionHumanCustody.launch(acted, {
+  }));
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [arm];
+  if (arm.success) {
+    const acted: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [arm.value]);
+    for (const i of pushes) {
+      const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(acted, {
         phases,
         prop: params.ball,
         sides: [hand],
         ...(i === 1 ? {} : { start: `push${i}` }),
         time: `release${i}`,
         aim: { type: "rebound", time: i === count ? "held" : `push${i + 1}` },
-      }),
-  );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+      });
+      parts.push(launch);
+      if (!launch.success) {
+        // The aggregate drops the requested clock on failure. Keep the cues
+        // before the refused push attached to its already admitted arm.
+        const refusedAt: number = phases.time(`push${i}`);
+        parts[0] = { ...arm, value: {
+          ...arm.value,
+          events: [...arm.value.events, ...phases.events().filter(
+            (event: IAutoMovieMotionEvent): boolean => event.time < refusedAt,
+          )],
+        } };
+        break;
+      }
+    }
+  }
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
-    parts: [arm, ...launches],
+    parts,
     decisive: "release1",
     family: "dribble",
     interrupts: DRIBBLE_INTERRUPTS,
     ...(context.carrier === undefined ? {} : { overlay: true }),
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

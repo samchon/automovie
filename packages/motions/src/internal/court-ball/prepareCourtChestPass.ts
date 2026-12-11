@@ -2,6 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePhysicalShapeSphere,
@@ -46,28 +49,48 @@ import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type { IChestPassGrip } from "./prepare-court-chest-pass/IChestPassGrip";
 import { chestPassGoal } from "./prepare-court-chest-pass/chestPassGoal";
 import { chestPassSphere } from "./prepare-court-chest-pass/chestPassSphere";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Prepare a planted chest push and release toward the requested world target. */
 export function prepareCourtChestPass(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCourt.IChestPass>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, at, flightDuration = 0.42, manner } = context.params;
   if (context.carrier !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
       reason: "the chest pass uses two planted feet throughout the delivery",
       fix: "place the pass on standing footing",
-    });
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  AutoMovieMotionHumanEntry.held(context, { prop, axis: "prop" });
-  const sphere: IAutoMoviePhysicalShapeSphere = chestPassSphere(context, prop);
+    }, context.entry.time, context.entry.posture.root);
+  const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!entry.success) return entry;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, { prop, axis: "prop" });
+  if (!held.success) return held;
+  const admitted: ReturnType<typeof chestPassSphere> = chestPassSphere(context, prop);
+  if (!admitted.success) return admitted;
+  const sphere: IAutoMoviePhysicalShapeSphere = admitted.value;
   const carrying: readonly AutoMovieHumanSide[] =
     AutoMovieMotionHumanEntry.holding(context, prop);
-  const lead: AutoMovieHumanSide = carrying[0]!;
+  for (const side of SIDES) {
+    if (carrying.includes(side)) continue;
+    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "prop" });
+    if (!free.success) return free;
+  }
+  const aiming: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("aim.seconds", flightDuration, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!aiming.success) return aiming;
+  const lead: AutoMovieHumanSide = carrying[0] ?? held.value;
   const heldGrip: IChestPassGrip = {
     prop,
     side: lead,
@@ -78,7 +101,7 @@ export function prepareCourtChestPass(
       lead,
     ),
   };
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"preparation" | "ready" | "strokeStart" | "stroke" | "strokeEnd" | "relax">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
       { name: "preparation", length: 0.37, event: false },
       { name: "ready", length: 0, still: true },
@@ -89,6 +112,8 @@ export function prepareCourtChestPass(
     ],
     manner,
   });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   const crouch: IAutoMovieMotionHumanPreparedPart =
@@ -103,13 +128,18 @@ export function prepareCourtChestPass(
     });
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-  const arms: IAutoMovieMotionHumanPreparedPart[] = SIDES.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => {
-      const held: boolean = carrying.includes(side);
-      if (!held)
-        AutoMovieMotionHumanEntry.free(context, { side, axis: "prop" });
-      const grip: IChestPassGrip | undefined = held ? heldGrip : undefined;
-      return AutoMovieMotionHumanReach.arm(crouched, {
+  const target: IAutoMovieMotionFrameTarget = {
+    type: "world",
+    transform: { position: at, rotation: IDENTITY },
+  };
+  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(crouched, {
+    phases, start: "start", end: "end", target, recruit: "head", track: "frozen",
+  });
+  const arms: IAutoMovieMotionHumanPreparedPart[] = [];
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = watch.success ? [crouch] : [crouch, watch];
+  if (watch.success) for (const side of SIDES) {
+      const grip: IChestPassGrip | undefined = carrying.includes(side) ? heldGrip : undefined;
+      const arm: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> = readHumanValidation(crouched, () => AutoMovieMotionHumanReach.arm(crouched, {
         phases,
         side,
         // Fit the bilateral chest-level push with each elbow outside its palm.
@@ -136,15 +166,22 @@ export function prepareCourtChestPass(
         ],
         back: "end",
         recourse: [],
-      });
-    },
-  );
-  const target: IAutoMovieMotionFrameTarget = {
-    type: "world",
-    transform: { position: at, rotation: IDENTITY },
-  };
-  const launch: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanCustody.launch(
+      }));
+      parts.push(arm);
+      if (!arm.success) break;
+      arms.push(arm.value);
+  }
+  if (arms.length === SIDES.length) {
+    parts.push(...SIDES.map(
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
+        AutoMovieMotionHumanHand.shape(context, {
+          phases,
+          side,
+          shape: "flat",
+          start: carrying.includes(side) ? "stroke" : "start",
+        }),
+    ));
+    parts.push(watch, AutoMovieMotionHumanCustody.prepareLaunch(
       AutoMovieMotionHumanAuthoring.over(crouched, arms),
       {
         phases,
@@ -158,33 +195,17 @@ export function prepareCourtChestPass(
           tolerance: 0,
         },
       },
-    );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ));
+  }
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
-    parts: [
-      crouch,
-      ...arms,
-      ...SIDES.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
-          AutoMovieMotionHumanHand.shape(context, {
-            phases,
-            side,
-            shape: "flat",
-            start: carrying.includes(side) ? "stroke" : "start",
-          }),
-      ),
-      AutoMovieMotionHumanLook.at(crouched, {
-        phases,
-        start: "start",
-        end: "end",
-        target,
-        recruit: "head",
-        track: "frozen",
-      }),
-      launch,
-    ],
+    parts,
     decisive: "stroke",
     interrupts: COURT_CONTEST_CUTS,
   });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
+  };
 }

@@ -1,20 +1,22 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IBallCourtSphere } from "./IBallCourtSphere";
 import { holdsCourtBall } from "./holdsCourtBall";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit the held sphere and preserve the collider centre when it is launched. */
 export function ballCourtSphere(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
   hands: readonly AutoMovieHumanSide[],
-): IBallCourtSphere {
+): IAutoMovieResult<IBallCourtSphere, IAutoMovieMotionError, null> {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   if (
     !hands.some(
@@ -22,40 +24,43 @@ export function ballCourtSphere(
         context.entry.holds[side] === subject,
     )
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: subject,
       reason: "a court release needs the ball already held by a releasing hand",
       fix: "pick up or catch the ball before releasing it, or choose its holding hand",
-    });
+    }, context.entry.time);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (
     !holdsCourtBall(context, subject) ||
     shape?.kind !== "sphere"
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: subject,
       reason: "a court release needs one portable spherical prop",
       fix: "give the held ball's subject with its spherical collider",
-    });
+    }, context.entry.time);
   const body: IAutoMovieMotionHumanPropReader["prop"]["body"] =
     reader.prop.body;
   const friction: number | null | undefined =
     body?.kineticFriction ?? body?.friction;
   return {
-    reader,
-    sphere: {
-      radius: shape.radius,
-      centre: shape.transform.position,
-      // An underside-height drop determines normal restitution only. Use
-      // no tangential loss in that provisional isolated court-ball fixture.
-      ...(body?.restitution !== undefined &&
-      (friction === null || friction === undefined)
-        ? { tangentialFriction: 0 }
-        : {}),
+    success: true,
+    value: {
+      reader,
+      sphere: {
+        radius: shape.radius,
+        centre: shape.transform.position,
+        // An underside-height drop determines normal restitution only. Use
+        // no tangential loss in that provisional isolated court-ball fixture.
+        ...(body?.restitution !== undefined &&
+        (friction === null || friction === undefined)
+          ? { tangentialFriction: 0 }
+          : {}),
+      },
     },
   };
 }

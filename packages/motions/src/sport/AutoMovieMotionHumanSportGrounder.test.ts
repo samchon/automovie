@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
  * @evidence contracts/development/testing.md#behavioral-verification The public baseball template delegates interception and capture on the fitted base.
  * @evidence contracts/development/testing.md#independent-expectations The capture belongs to the glove hand of the stated right-hand thrower and shares the ready cue.
  */
-test("fields an anchored ball with the opposite hand at the ready cue", async () => {
+test("fields an anchored ball with the opposite hand at the ready cue", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
   const params: IAutoMovieMotionHumanBaseball.IParams = {
     kind: "groundBall",
@@ -37,7 +37,7 @@ test("fields an anchored ball with the opposite hand at the ready cue", async ()
       variations: [],
     },
   }));
-  const take = vi.spyOn(AutoMovieMotionHumanIntercept, "take").mockReturnValue(prepareHumanPart({}));
+  const take = vi.spyOn(AutoMovieMotionHumanIntercept, "take").mockReturnValue({ success: true, value: prepareHumanPart({}) });
   const takeGloved = vi.spyOn(AutoMovieMotionHumanIntercept, "takeGloved").mockReturnValue({
     success: true,
     value: prepareHumanPart({}),

@@ -1,24 +1,28 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
 import { UPRIGHT } from "../kick-ball/UPRIGHT";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Plan a football header: the forehead is driven through the back of the
@@ -34,28 +38,19 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  */
 export function planHeader(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeader.IParams>,
-): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanHeader.IParams = context.params;
-  for (const axis of ["impact", "recovery"] as const)
-    HumanMotionBound.within(
-      axis,
-      p[axis],
-      0,
-      Number.POSITIVE_INFINITY,
-      "s",
-      "minimum",
-    );
-  if (p.speed !== undefined)
-    HumanMotionBound.within(
-      "speed",
-      p.speed,
-      0,
-      Number.POSITIVE_INFINITY,
-      "m/s",
-      "minimum",
-    );
+  for (const axis of ["impact", "recovery", "speed"] as const) {
+    const value: number | undefined = p[axis];
+    if (value === undefined) continue;
+    const bound: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum",
+      unit: axis === "speed" ? "m/s" : "s",
+    });
+    if (!bound.success) return bound;
+  }
   if (p.lift !== undefined && (!(p.lift >= 0) || p.speed === undefined))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "lift",
       value: p.lift,
@@ -67,21 +62,21 @@ export function planHeader(
         p.speed === undefined
           ? "give the launch speed with the lift, or omit the lift"
           : "give a lift of 0 or more",
-    });
+    }, context.entry.time);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.ball);
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (shape?.kind !== "sphere")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: p.ball,
       reason: "a headed ball needs a spherical collider",
       fix: "head a ball prop whose first shape is its sphere",
-    });
+    }, context.entry.time);
 
-  const phases: IAutoMovieMotionHumanPhases<
+  const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "lean" | "stroke" | "start" | "end" | "ready" | "relax"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "lean", length: p.impact, event: false },
@@ -89,6 +84,8 @@ export function planHeader(
     ],
     names: { start: "ready", end: "relax" },
   });
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const contactSecond: number = phases.time("stroke");
 
   // The ball's centre, read live, and the level line it is headed along,
@@ -104,18 +101,18 @@ export function planHeader(
   const ball: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: centre,
   })(contactSecond).position;
-  const line: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-    if (p.target === undefined) {
-      const heading: number =
-        (AutoMovieMotionHumanFrame.heading(
-          AutoMovieMotionHumanFrame.prepareAt(context, {
-            target: { type: "root" },
-          })(0).rotation,
-        ) *
-          Math.PI) /
-        180;
-      return { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
-    }
+  let line: IAutoMovieVector3;
+  if (p.target === undefined) {
+    const heading: number =
+      (AutoMovieMotionHumanFrame.heading(
+        AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: { type: "root" },
+        })(0).rotation,
+      ) *
+        Math.PI) /
+      180;
+    line = { x: Math.sin(heading), y: 0, z: Math.cos(heading) };
+  } else {
     const aim: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: AutoMovieMotionHumanFrame.of(context, {
         target: p.target,
@@ -128,15 +125,15 @@ export function planHeader(
       z: aim.z - ball.z,
     };
     if (AutoMovieEngineVector3.length(level) < shape.radius)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "target",
         value: p.target,
         reason: "the target stands over the ball, so the header has no direction",
         fix: "aim the header at a point away from the ball",
-      });
-    return AutoMovieEngineVector3.normalize(level);
-  })();
+      }, context.offset + contactSecond, ball);
+    line = AutoMovieEngineVector3.normalize(level);
+  }
   const behind = (distance: number): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
@@ -157,8 +154,8 @@ export function planHeader(
   const effector = { type: "head", point: "forehead" } as const;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [
-    AutoMovieMotionHumanWeapon.strike(context, {
+  const motion: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanWeapon.strike(context, {
       phases,
       effector,
       target: contact,
@@ -166,31 +163,35 @@ export function planHeader(
       start: "start",
       time: "stroke",
       end: "end",
-    }),
-    ...(p.speed === undefined
-      ? []
-      : [
-          AutoMovieMotionHumanCustody.strike(context, {
-            phases,
-            prop: p.ball,
-            effector,
-            time: "stroke",
-            aim: {
-              type: "velocity",
-              velocity: {
-                x: line.x * p.speed,
-                y: p.lift ?? 0,
-                z: line.z * p.speed,
-              },
-            },
-          }),
-        ]),
-  ];
-  return {
+    }), phases.time("stroke"));
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
+  if (motion.success && p.speed !== undefined)
+    parts.push(
+      AutoMovieMotionHumanCustody.strike(context, {
+        phases,
+        prop: p.ball,
+        effector,
+        time: "stroke",
+        aim: {
+          type: "velocity",
+          velocity: {
+            x: line.x * p.speed,
+            y: p.lift ?? 0,
+            z: line.z * p.speed,
+          },
+        },
+      }),
+    );
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts,
+    family: "header",
     decisive: "stroke",
     interrupts: {},
+  });
+  return clock.warnings === undefined ? prepared : {
+    ...prepared,
+    warnings: [...clock.warnings, ...(prepared.warnings ?? [])],
   };
 }

@@ -9,6 +9,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanChestTrap,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
@@ -23,7 +24,8 @@ import {
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The chest trap takes over the loose ball at the authored contact second.
@@ -32,7 +34,7 @@ import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-ref
  * @evidence contracts/development/testing.md#behavioral-verification The public template publishes the contact cue and one outgoing launch while preserving the feet's support.
  * @evidence contracts/development/testing.md#independent-expectations A launch starts at the authored trap instant and a ball at rest cannot be received as an incoming ball.
  */
-test("hands an incoming ball off at the chest trap cue while the feet stay planted", async () => {
+test("hands an incoming ball off at the chest trap cue while the feet stay planted", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {});
   const sternum: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
@@ -54,7 +56,7 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
   const ball = AutoMovieMotionHumanObject.prop(
     "ball",
     model,
-    { at: AutoMovieEngineVector3.subtract(target, shape.transform.position) },
+    { at: AutoMovieEngineVector3.subtract(target, shape.transform.position), yaw: 0 },
   );
   const p: IAutoMovieMotionHumanChestTrap = {
     ball: ball.subject,
@@ -85,7 +87,8 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
       }),
     }),
   };
-  const plan = AutoMovieMotionHumanSport.chestTrap(receiving);
+  const plan: IAutoMovieMotionHumanPrepared =
+    requireMotionValue(AutoMovieMotionHumanSport.chestTrap(receiving));
   assert.equal(plan.decisive, "trap");
   assert.equal(plan.events.find(({ name }) => name === "trap")?.time, 0.5);
   assert.equal(plan.events.find(({ name }) => name === "relax")?.time, 0.75);
@@ -94,9 +97,10 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
     assert.ok(plan.contacts.some(({ part, support, end }) =>
       part === foot && support.kind === "ground" && end === 1,
     ));
-  assert.throws(
-    () => AutoMovieMotionHumanSport.chestTrap(context),
-    (error: unknown) => isHumanMotionAbort(error) &&
-      error.kind === "reach" && error.axis === "time",
-  );
+  const refused: ReturnType<typeof AutoMovieMotionHumanSport.chestTrap> = AutoMovieMotionHumanSport.chestTrap(context);
+  const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(refused);
+  assert.deepEqual([finding.kind, finding.axis], ["reach", "time"]);
+  assert.ok(refused.value !== null, "the entered footing remains when the incoming ball is absent");
+  assert.equal(refused.value.decisive, undefined);
+  assert.deepEqual(refused.value.launches, []);
 });
