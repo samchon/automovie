@@ -11,16 +11,17 @@ export function locateHumanFrameFailure(
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return {
     ...failure,
-    errors: failure.errors.map(
-      (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+    errors: failure.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => {
+      const subject: string = error.location?.subject ?? (error.performer || performer);
+      return {
         ...error,
         performer: error.performer || performer,
         location: {
           ...error.location,
-          subject: error.location?.subject ?? (error.performer || performer),
+          ...(subject === "" ? {} : { subject }),
           filmTime: error.location?.filmTime ?? filmTime,
         },
-      }),
-    ),
+      };
+    }),
   };
 }

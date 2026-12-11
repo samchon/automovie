@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -108,8 +109,9 @@ test("refuses a lap with only a vertical thigh direction", async (): Promise<voi
   });
   const result: ReturnType<typeof read> = read(4);
   assert.equal(result.success, false);
-  const [error] = result.errors;
-  assert.equal(error?.kind, "base");
+  const error: IAutoMovieMotionError | undefined = result.errors[0];
+  assert(error);
+  assert.equal(error.kind, "base");
   assert.equal(error.axis, "target.entity");
   assert.equal(error.value, "partner");
   assert.equal(error.location?.filmTime, 4);

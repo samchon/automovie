@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTargetPerson,
   IAutoMovieMotionTargetPoint,
   IAutoMovieMotionTargetShadow,
@@ -45,12 +44,13 @@ export function prepareSurfacePatchAim(
     return {
       shape: { type: "world", transform: ORIGIN },
       at: (film, input): ReturnType<IEntityReader["at"]> => {
-        const aim: IAutoMovieMotionHumanTarget.IPlace = resolve()(
+        const aim: ReturnType<ReturnType<typeof prepareResolveHumanTarget>> = resolve()(
           film,
           read(film - offset, input),
         );
+        if (!aim.success) return aim;
         const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          aim.normal,
+          aim.value.normal,
         );
         const rise: IAutoMovieVector3 = squareHumanFrameVector(
           { x: 0, y: 1, z: 0 },
@@ -65,7 +65,7 @@ export function prepareSurfacePatchAim(
           success: true,
           value: {
             type: "world",
-            transform: frameHumanSurface(aim.point, normal, tangent),
+            transform: frameHumanSurface(aim.value.point, normal, tangent),
           },
         };
       },
