@@ -698,7 +698,7 @@ export namespace AutoMovieEngineConstruction {
   export function fairSolidMesh(
     mesh: IAutoMovieSolidMesh.IMesh,
     regions: IAutoMovieFairSolidMesh.IRegions,
-  ): number {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return fairSolidMeshImplementation(mesh, regions);
   }
 
@@ -917,10 +917,7 @@ export namespace AutoMovieEngineConstruction {
     indexed: boolean,
     occupied: ReadonlySet<string> | undefined,
     scale: number,
-    local?: (
-      ids: readonly number[],
-      charts: readonly [number, number][],
-    ) => [number, number],
+    local?: IAutoMovieSolidMeshPlan.LocalMetric,
   ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
     return legalizeSolidMeshImplementation(
       vertices,

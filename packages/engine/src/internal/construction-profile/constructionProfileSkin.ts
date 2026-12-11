@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieConstructionProfileBody,
   IAutoMovieSolidBody,
   IAutoMovieSolidMesh,
@@ -15,7 +16,7 @@ export function constructionProfileSkin(
   body: IAutoMovieSolidBody.IBody,
   ends: readonly IAutoMovieConstructionProfileBody.IEnd[],
   open: readonly (readonly IAutoMovieSolidMesh.IOpen[])[],
-  report: (node: string, contract: string, detail: string) => void,
+  report: (node: string, contract: string, detail: string, findings?: IAutoMovieConstructionDiagnostic["findings"]) => void,
 ): void {
   if (ends.length === 0) return;
   const pairs: Set<string>[] = open.map(
@@ -59,14 +60,19 @@ export function constructionProfileSkin(
       );
       continue;
     }
-    const kept: boolean[] = end.checks.map(
-      (arc: (typeof end.checks)[number]): boolean =>
-        AutoMovieEngineSolidBodyMerge.kept(
-          body.faces[arc.face]!,
-          end.station,
-          arc.phase,
-        ),
-    );
+    const kept: boolean[] = [];
+    for (const arc of end.checks) {
+      const result = AutoMovieEngineSolidBodyMerge.kept(
+        body.faces[arc.face]!, end.station, arc.phase,
+      );
+      if (!result.success) {
+        for (const error of result.errors)
+          report(end.surface.name, "profile pole", error.reason, [error]);
+        break;
+      }
+      kept.push(result.value);
+    }
+    if (kept.length !== end.checks.length) continue;
     if (kept.every((value: boolean): boolean => !value)) continue;
     if (
       !kept.every(Boolean) ||
@@ -91,7 +97,7 @@ export function constructionProfileSkin(
     }
     if (!point.success) {
       for (const error of point.errors)
-        report(end.surface.name, "profile pole", error.reason);
+        report(end.surface.name, "profile pole", error.reason, [error]);
       continue;
     }
     const owner: number = AutoMovieEngineSolidMeshWrite.owner(

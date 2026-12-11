@@ -1,5 +1,6 @@
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
   IAutoMovieResult,
   IAutoMovieGridSolidMeshGrid,
   IAutoMovieOpenSolidMeshResult,
@@ -10,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "../../geometry/AutoMovieEngineConstruction";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
-import { solidMeshRefuse } from "./solidMeshRefuse";
 import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
@@ -21,11 +22,12 @@ import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
 export function solidMeshFace(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
-): IAutoMovieSolidMesh.IOpen[] {
+): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
+  const path: string = `surfaces.${input.surface.name}`;
   const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =
     AutoMovieEngineConstruction.gridSolidMesh(mesh, input);
-  if (!grid.success) return solidMeshRefuse(input, readGeometryFailureReason(grid));
-  if (grid.value === null) return [];
+  if (!grid.success) return grid;
+  if (grid.value === null) return { success: true, value: [] };
   // Bound after the empty-face return, so the hoisted readers below see a
   // present grid.
   const prepared: IAutoMovieGridSolidMeshGrid = grid.value;
@@ -34,7 +36,7 @@ export function solidMeshFace(
     ...prepared.domain,
     ...prepared.boundary,
   ];
-  const active: Map<number, readonly [number, number]> = new Map();
+  const active: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map();
   for (const edge of constraints) {
     active.set(edge.a, prepared.chart.get(edge.a)!);
     active.set(edge.b, prepared.chart.get(edge.b)!);
@@ -59,13 +61,15 @@ export function solidMeshFace(
   // A triangle that left the kept partition names the probe the predicate
   // refused, so the refusal reports the source membership there.
   if (!planned.success)
-    return solidMeshRefuse(
-      input,
-      planned.errors.map((error) => error.type === "partition"
-        ? `${error.reason}; membership ${solidMeshMembership(input, prepared.source, error.probe[0], error.probe[1])}`
-        : error.reason,
-      ).join("\n"),
-    );
+    return {
+      ...planned,
+      errors: planned.errors.map((error: IAutoMovieSolidMeshPlan.IError): IAutoMovieSolidMeshPlan.IError => {
+        if (error.type !== "partition") return error;
+        const membership: IAutoMovieSolidMesh.IMembership =
+          solidMeshMembership(input, prepared.source, error.probe.u, error.probe.v);
+        return { ...error, membership, reason: `${error.reason}; membership ${JSON.stringify(membership)}` };
+      }),
+    };
   const plan: IAutoMovieSolidMeshPlan.IPlan = planned.value;
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = [
     ...prepared.full,
@@ -80,9 +84,10 @@ export function solidMeshFace(
           prepared.chart.get(id)![1] + triangle.lifts[k]! * period,
       );
       if (Math.max(...phases) - Math.min(...phases) >= period / 2)
-        return solidMeshRefuse(
-          input,
+        return refuseGeometry(
+          "mesh",
           "indexed triangle has no unique sub-half-period cover",
+          { path, value: triangle },
         );
     }
     for (let k: number = 0; k < 3; k++) {
@@ -94,9 +99,10 @@ export function solidMeshFace(
         (triangle.lifts[next]! - triangle.lifts[k]!) * (a < b ? 1 : -1);
       const known: number | undefined = projected.get(pair);
       if (known !== undefined && known !== turn)
-        return solidMeshRefuse(
-          input,
+        return refuseGeometry(
+          "mesh",
           "distinct cover edges project onto one straight global mesh edge",
+          { path, value: { a, b, turn } },
         );
       projected.set(pair, turn);
     }
@@ -112,17 +118,8 @@ export function solidMeshFace(
       input.stations[input.stations.length - 1]!,
       input.surface.period,
     );
-  if (!opening.success) return solidMeshRefuse(input, readGeometryFailureReason(opening));
+  if (!opening.success) return opening;
   const opened: IAutoMovieOpenSolidMeshResult = opening.value;
-  if (opened.partial) {
-    if (input.onFailure === undefined)
-      throw new Error(
-        `${input.surface.name}: partial periodic endpoint boundary cannot be capped or bridged`,
-      );
-    input.onFailure(
-      "partial periodic endpoint boundary cannot be capped or bridged; admitted face remains partial",
-    );
-  }
 
   // Stage every mapping and tuple before the first mutation of public buffers.
   const ids: Map<number, number> = new Map();
@@ -137,8 +134,8 @@ export function solidMeshFace(
     added.push(id);
     return assigned;
   }
-  const indices: [number, number, number][] = triangles.map(
-    (triangle: IAutoMovieSolidMeshPlan.ITriangle): [number, number, number] => [
+  const indices: AutoMovieVector3Tuple[] = triangles.map(
+    (triangle: IAutoMovieSolidMeshPlan.ITriangle): AutoMovieVector3Tuple => [
       resolve(triangle.vertices[0]),
       resolve(triangle.vertices[1]),
       resolve(triangle.vertices[2]),
@@ -148,7 +145,7 @@ export function solidMeshFace(
   // Publish one index order independently of commuting ear removals. Only fresh
   // global index triples rotate; native covers, vertex insertion and geometry stay fixed.
   for (const triangle of indices) {
-    const [a, b, c]: [number, number, number] = triangle;
+    const [a, b, c] = triangle;
     if (b < a && b < c) {
       triangle[0] = b;
       triangle[1] = c;
@@ -160,7 +157,7 @@ export function solidMeshFace(
     }
   }
   indices.sort(
-    (a: [number, number, number], b: [number, number, number]): number =>
+    (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
       a[0] - b[0] || a[1] - b[1] || a[2] - b[2],
   );
   const open: IAutoMovieSolidMesh.IOpen[] = opened.cycles.map(
@@ -177,34 +174,45 @@ export function solidMeshFace(
       const b: number = triangle[(corner + 1) % 3]!;
       const key: string = positive ? `${a}/${b}` : `${b}/${a}`;
       if ((directed.get(key) ?? 0) !== 0 || fresh.has(key))
-        return solidMeshRefuse(
-          input,
+        return refuseGeometry(
+          "mesh",
           "published global edge already has this directed incidence",
+          { path, value: { a, b } },
         );
       fresh.add(key);
     }
   for (const id of added)
     if (!prepared.samples.has(id))
-      return solidMeshRefuse(input, "planned vertex has no prepared source point");
-  if (indices.length === 0 && open.length === 0) return [];
+      return refuseGeometry("mesh", "planned vertex has no prepared source point", { path, value: id });
 
-  const owner: number = solidMeshWriteOwner(mesh, input.surface);
-  for (const id of added) {
-    const sample: NonNullable<ReturnType<typeof prepared.samples.get>> =
-      prepared.samples.get(id)!;
-    solidMeshWriteVertex(
+  if (indices.length !== 0 || open.length !== 0) {
+    const owner: number = solidMeshWriteOwner(mesh, input.surface);
+    for (const id of added) {
+      const sample: NonNullable<ReturnType<typeof prepared.samples.get>> =
+        prepared.samples.get(id)!;
+      solidMeshWriteVertex(
+        mesh,
+        sample.point,
+        owner,
+        sample.chart[0],
+        sample.chart[1],
+      );
+    }
+    solidMeshWriteEmit(
       mesh,
-      sample.point,
-      owner,
-      sample.chart[0],
-      sample.chart[1],
+      indices,
+      input.surface.orientation * (input.inverted === true ? -1 : 1),
+      true,
     );
   }
-  solidMeshWriteEmit(
-    mesh,
-    indices,
-    input.surface.orientation * (input.inverted === true ? -1 : 1),
-    true,
-  );
-  return open;
+  if (opened.partial)
+    return {
+      ...refuseGeometry(
+        "mesh",
+        "partial periodic endpoint boundary cannot be capped or bridged; admitted face remains partial",
+        { path, value: open },
+      ),
+      value: open,
+    };
+  return { success: true, value: open };
 }

@@ -13,17 +13,15 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidMeshAuthorities } from "../../geometry/AutoMovieEngineSolidMeshAuthorities";
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshLoop } from "../../geometry/AutoMovieEngineSolidMeshLoop";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
 import type { IGridSolidMeshSums } from "./IGridSolidMeshSums";
-import type { IGridSolidMeshTy } from "./IGridSolidMeshTy";
 import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshCopy } from "./gridSolidMeshCopy";
@@ -83,16 +81,10 @@ export function gridSolidMesh(
   for (const u of stations) {
     const row: IAutoMovieSolidSurface.IJet[] = [];
     for (const v of phases) {
-      let read: IAutoMovieSolidSurface.IJet;
-      try {
-        read = surface.jet(u, v);
-      } catch (error: unknown) {
-        if (error instanceof AutoMovieEngineLoftAdmissionError)
-          return refuseGeometry("mesh", `face grid has unavailable source physical2: ${error.message}`);
-        throw error;
-      }
+      const read = surface.jet(u, v);
+      if (!read.success) return read;
       const copied: IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> = gridSolidMeshCopy(
-        read,
+        read.value,
       );
       if (!copied.success) return copied;
       row.push(copied.value);
@@ -120,8 +112,7 @@ export function gridSolidMesh(
   function coordinateKey(u: number, v: number): string {
     return `${u}/${period === undefined ? v : v - period * Math.floor((v - phases[0]!) / period)}`;
   }
-  for (const entry of chart) {
-    const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
+  for (const [id, point] of chart) {
     const key: string = coordinateKey(point[0], point[1]);
     const known: number | undefined = authorities.get(key);
     if (known !== undefined && known !== id)
@@ -163,12 +154,12 @@ export function gridSolidMesh(
   function local(
     ids: readonly number[],
     charts: readonly Readonly<AutoMovieVector2Tuple>[],
-  ): [number, number] {
+  ): IAutoMovieSolidMeshPlan.IMetric {
     const skins: (readonly number[] | undefined)[] = ids.map(point);
     if (
       skins.some((x: readonly number[] | undefined): boolean => x === undefined)
     )
-      return [0, metric];
+      return { shear: 0, scale: metric };
     const n: number = charts.length;
     const cu: number =
       charts.reduce(
@@ -205,7 +196,7 @@ export function gridSolidMesh(
       }
     });
     const det: number = suu * svv - suv * suv;
-    if (det <= 0) return [0, metric];
+    if (det <= 0) return { shear: 0, scale: metric };
     const su: number[] = [0, 1, 2].map(
       (a: number): number => (xu[a]! * svv - xv[a]! * suv) / det,
     );
@@ -217,7 +208,7 @@ export function gridSolidMesh(
     const g: number = sv[0]! ** 2 + sv[1]! ** 2 + sv[2]! ** 2;
     const shear: number = f / e;
     const scale: number = Math.sqrt(g / e - shear * shear);
-    return scale > 0 ? [shear, scale] : [0, metric];
+    return scale > 0 ? { shear, scale } : { shear: 0, scale: metric };
   }
   const classify: IAutoMovieSolidMeshLoop.Classifier =
     AutoMovieEngineSolidMeshLoop.prepare(loops, period);
@@ -371,17 +362,17 @@ export function gridSolidMesh(
   // The face's undecided cells all take the diagonal family that is the shorter in sum over them (`DIAGONAL`). The sums are compared
   // relatively: on a face whose two families are equally long (a prism's or a cylinder's cells) they differ only by rounding, which
   // changes with the face's size, so an exact comparison cut the same face differently at two scales.
-  const ties: IGridSolidMeshTy[] = cuts.filter(
+  const ties: IGridSolidMeshCut[] = cuts.filter(
     (cut: (typeof cuts)[number]): boolean => cut.choice === "tie",
   );
   const sums: IGridSolidMeshSums = {
     first: ties.reduce(
-      (sum: number, cut: { first: number; other: number }): number =>
+      (sum: number, cut: IGridSolidMeshCut): number =>
         sum + cut.first,
       0,
     ),
     other: ties.reduce(
-      (sum: number, cut: { first: number; other: number }): number =>
+      (sum: number, cut: IGridSolidMeshCut): number =>
         sum + cut.other,
       0,
     ),
@@ -403,7 +394,7 @@ export function gridSolidMesh(
       );
   const readers: ((u: number, v: number) => boolean)[] = loops.map(
     (loop: IAutoMovieSolidMesh.ILoop): ((u: number, v: number) => boolean) =>
-      AutoMovieEngineSolidCycle.prepare(loop, period),
+      solidCyclePreparePolyline(loop, period),
   );
   function source(u: number, v: number): boolean {
     return (

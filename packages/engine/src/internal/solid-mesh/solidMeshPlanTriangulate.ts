@@ -24,10 +24,7 @@ export function solidMeshPlanTriangulate(
   indexed: boolean = false,
   occupied?: ReadonlySet<string>,
   scale: number = 1,
-  local?: (
-    ids: readonly number[],
-    charts: readonly [number, number][],
-  ) => [number, number],
+  local?: IAutoMovieSolidMeshPlan.LocalMetric,
 ): IAutoMovieSolidMeshPlan.IResult {
   const splitResult: IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> = solidMeshConstraintsSplit(vertices, constraints, period);
   if (!splitResult.success) return solidMeshPlanRefused(splitResult);
@@ -189,7 +186,7 @@ export function solidMeshPlanTriangulate(
         expected: "Every resulting triangle is inside the kept partition.",
         reason,
         fix: "Align the authored constraints with the boundary selected by the keep predicate.",
-        probe: [probe[0], probe[1]],
+        probe: { u: probe[0], v: probe[1] },
       }],
     };
   }

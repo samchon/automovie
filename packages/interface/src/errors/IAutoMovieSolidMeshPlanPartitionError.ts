@@ -1,4 +1,5 @@
-import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
+import type { IAutoMovieSolidCycle } from "../construction/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../construction/IAutoMovieSolidMesh";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 
 /**
@@ -10,5 +11,8 @@ export interface IAutoMovieSolidMeshPlanPartitionError extends IAutoMovieGeometr
   readonly type: "partition";
 
   /** The native-chart point the keep predicate refused. */
-  readonly probe: AutoMovieVector2Tuple;
+  readonly probe: IAutoMovieSolidCycle.IChartPoint;
+
+  /** Source membership read at this probe by a face's published grid. */
+  readonly membership?: IAutoMovieSolidMesh.IMembership;
 }

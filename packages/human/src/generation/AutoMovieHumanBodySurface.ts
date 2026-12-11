@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieGeometryError,
+  IAutoMovieSolidMesh,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBodySurface,
   IAutoMovieResult,
@@ -29,7 +29,7 @@ export namespace AutoMovieHumanBodySurface {
   export function generate(
     calibration: IAutoMovieHumanBodyCalibration,
     details: IAutoMovieHumanBodySurface.GenerateDetails | undefined = undefined,
-  ): IAutoMovieResult<IAutoMovieHumanBodySurface.IOutput, IAutoMovieGeometryError> {
+  ): IAutoMovieResult<IAutoMovieHumanBodySurface.IOutput, IAutoMovieSolidMesh.IError> {
     return humanBodySurfaceGenerate(calibration, details);
   }
 }

@@ -159,7 +159,7 @@ describe("AutoMovieEngineConstructionProfileGrid.create", (): void => {
     const alias = value(retained.point!(0, 1.25));
     check(
       "finite periodic alias remains readable",
-      valid.atlas.kept(0, 0, 1.25) &&
+      value(valid.atlas.kept(0, 0, 1.25)) &&
         close(alias[0]!, 3) &&
         alias[1] === 0 &&
         close(alias[2]!, 7),
@@ -368,7 +368,7 @@ describe("AutoMovieEngineConstructionProfileGrid.create", (): void => {
         { y: 20, coefficients: [10, 0, 0], slopes: [0, 0, 0] },
       ],
     };
-    const curves = AutoMovieEngineConstruction.sampleConstructionCurves(
+    const sampled = AutoMovieEngineConstruction.sampleConstructionCurves(
       {
         chains: [chain],
         surfaces: [
@@ -395,6 +395,8 @@ describe("AutoMovieEngineConstructionProfileGrid.create", (): void => {
       },
       { phases: 8, steps: 2 },
     );
+    assert.ok(sampled.success);
+    const curves = sampled.value;
     check(
       "inspection preserves seven curves and metre samples",
       curves.length === 7 &&
@@ -409,23 +411,19 @@ describe("AutoMovieEngineConstructionProfileGrid.create", (): void => {
         curves[6].points[7] === 0.02,
     );
     for (const options of [{ steps: 0 }, { phases: 4 }, { phases: 10 }]) {
-      let caught: unknown;
-      try {
-        AutoMovieEngineConstruction.sampleConstructionCurves(
-          { chains: [], surfaces: [], diagnostics: [] },
-          options,
-        );
-      } catch (error) {
-        caught = error;
-      }
+      const rejected = AutoMovieEngineConstruction.sampleConstructionCurves(
+        { chains: [], surfaces: [], diagnostics: [] },
+        options,
+      );
       const field = options.steps === undefined ? "phases" : "steps";
       check(
         "sampling rejects invalid " +
           field +
           ": " +
           (options.steps ?? options.phases),
-        caught instanceof Error &&
-          caught.message.includes("sampleAutoMovieConstructionCurves: " + field),
+        !rejected.success && rejected.value.length === 0 &&
+          rejected.errors.some((error: IAutoMovieGeometryError): boolean =>
+            error.reason.includes("sampleAutoMovieConstructionCurves: " + field)),
       );
     }
     assert.deepEqual(problems, [], "original profile numeric admission and finite controls");

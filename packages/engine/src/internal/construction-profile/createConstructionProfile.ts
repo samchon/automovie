@@ -193,14 +193,15 @@ export function createConstructionProfile(
     faces: records.map(
       (record: ICreateConstructionProfilePiece): IAutoMovieSolidSurface => record.surface,
     ),
-    kept: (face: number, u: number, v: number): boolean => {
+    kept: (face: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> => {
       const current: ICreateConstructionProfilePiece | undefined = records[face];
-      return (
-        current !== undefined &&
-        u >= current.surface.domain![0] &&
-        u <= current.surface.domain![1] &&
-        (current.surface.period !== undefined || (v >= 0 && v <= 1))
-      );
+      return {
+        success: true,
+        value: current !== undefined &&
+          u >= current.surface.domain![0] &&
+          u <= current.surface.domain![1] &&
+          (current.surface.period !== undefined || (v >= 0 && v <= 1)),
+      };
     },
     across: (
       face: number,
@@ -295,11 +296,12 @@ export function createConstructionProfile(
         coordinate < 0 ||
         coordinate > 1 ||
         !regionPieces.get(regionId)!.has(pieceId) ||
-        !atlas.kept(record.index, station, coordinate) ||
         station < 1000 * domain.start ||
         station > 1000 * domain.end
       )
         return { success: true, value: false };
+      const kept = atlas.kept(record.index, station, coordinate);
+      if (!kept.success || !kept.value) return kept;
       const original: number =
         (record.piece.direction === 1 ? record.piece.clock.start : record.piece.clock.end) +
         record.piece.direction *

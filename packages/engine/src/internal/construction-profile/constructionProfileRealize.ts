@@ -32,7 +32,7 @@ export function constructionProfileRealize(
   const prepared = createConstructionProfile(source);
   if (!prepared.success) {
     for (const error of prepared.errors)
-      state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason });
+      state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason, findings: [error] });
     return;
   }
   const snapshot: IAutoMovieConstructionState.ISnapshot =
@@ -42,7 +42,7 @@ export function constructionProfileRealize(
     if (!ends.success) {
       restoreConstructionState(body, state, snapshot);
       for (const error of ends.errors)
-        state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason });
+        state.diagnostics.push({ node: node.name, contract: "profile source", detail: error.reason, findings: [error] });
       return;
     }
     for (let index: number = snapshot.faces; index < body.faces.length; index++)

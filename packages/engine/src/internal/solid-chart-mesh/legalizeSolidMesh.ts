@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
+import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
 import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
@@ -20,10 +21,7 @@ export function legalizeSolidMesh(
   indexed: boolean,
   occupied: ReadonlySet<string> | undefined,
   scale: number,
-  local?: (
-    ids: readonly number[],
-    charts: readonly [number, number][],
-  ) => [number, number],
+  local?: IAutoMovieSolidMeshPlan.LocalMetric,
 ): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> {
   if (scale <= 0)
     return refuseGeometry("mesh", "legalization metric scale must be positive");
@@ -117,9 +115,7 @@ export function legalizeSolidMesh(
     queued.delete(name);
     const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
     if (owners === undefined || owners.length !== 2) continue;
-    const made:
-      | [IAutoMovieSolidMeshPlan.ITriangle, IAutoMovieSolidMeshPlan.ITriangle]
-      | null = legalizeSolidMeshFlip(
+    const made: ILegalizeSolidMeshFlip | null = legalizeSolidMeshFlip(
         vertices,
         result,
         owners[0]!,
@@ -131,8 +127,8 @@ export function legalizeSolidMesh(
       );
     if (made === null) continue;
     const apart: string = AutoMovieEngineSolidMeshConstraints.pairKey(
-      made[0].vertices[1],
-      made[0].vertices[2],
+      made.first.vertices[1],
+      made.first.vertices[2],
     );
     if (occupied?.has(apart) === true || (pairs.get(apart) ?? 0) !== 0)
       continue;
@@ -142,8 +138,8 @@ export function legalizeSolidMesh(
     const second: number = owners[1]!.triangle;
     detach(first);
     detach(second);
-    result[first] = made[0];
-    result[second] = made[1];
+    result[first] = made.first;
+    result[second] = made.second;
     for (const triangle of [first, second]) {
       const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(triangle);
       if (!attached.success) return attached;
@@ -154,7 +150,7 @@ export function legalizeSolidMesh(
           result[triangle]!,
           corner,
         );
-        if (side !== solidMeshTriangleEdgeKey(made[0], 1)) enqueue(side);
+        if (side !== solidMeshTriangleEdgeKey(made.first, 1)) enqueue(side);
       }
   }
   return { success: true, value: result };

@@ -147,10 +147,16 @@ export function realizeConstruction(
     overrides: new Map(),
   };
   /**
-   * Append a named premise without altering previously retained diagnostics.
+   * Append a named premise and its original findings.
    */
-  function report(node: string, contract: string, detail: string): void {
-    state.diagnostics.push({ node, contract, detail });
+  function report(
+    node: string, contract: string, detail: string,
+    findings?: IAutoMovieConstructionState.IState["diagnostics"][number]["findings"],
+  ): void {
+    state.diagnostics.push({
+      node, contract, detail,
+      ...(findings === undefined ? {} : { findings }),
+    });
   }
 
   /**
@@ -159,8 +165,14 @@ export function realizeConstruction(
   function absorb(
     node: string,
     list: readonly IAutoMovieLoftContract.IDiagnostic[],
+    findings?: IAutoMovieConstructionState.IState["diagnostics"][number]["findings"],
   ): void {
-    for (const d of list) report(node, d.contract, d.detail);
+    for (let i: number = 0; i < list.length; ++i) {
+      const d: IAutoMovieLoftContract.IDiagnostic = list[i]!;
+      report(node, d.contract, d.detail, i === 0 ? findings : undefined);
+    }
+    if (list.length === 0 && findings !== undefined)
+      report(node, "construction", findings.map((finding) => finding.reason).join("\n"), findings);
   }
 
   /**
@@ -196,10 +208,12 @@ export function realizeConstruction(
           override.applied = true;
         }
       }
-      const surface: IAutoMovieSolidSurface | null =
-        override?.applied === true
-          ? AutoMovieEngineSolidChain.surface(chain)
-          : loft.surface;
+      const resealed = override?.applied === true
+        ? AutoMovieEngineSolidChain.surface(chain)
+        : null;
+      if (resealed?.success === false)
+        return report(node.name, "surface", readGeometryFailureReason(resealed));
+      const surface: IAutoMovieSolidSurface | null = resealed?.value ?? loft.surface;
       if (surface === null)
         return report(
           node.name,
@@ -214,15 +228,13 @@ export function realizeConstruction(
         (pole: IAutoMovieLoftChain["pole"]): number[] =>
           pole?.source === undefined ? [] : [pole.source.station],
       );
+      const stations = AutoMovieEngineLoftStations.bisect(chain, first, last, chord);
+      if (!stations.success)
+        return report(node.name, "surface", readGeometryFailureReason(stations));
       const index: number =
         body.faces.push({
           surface,
-          stations: AutoMovieEngineLoftStations.bisect(
-            chain,
-            first,
-            last,
-            chord,
-          ).filter((station: number): boolean => !tips.includes(station)),
+          stations: stations.value.filter((station: number): boolean => !tips.includes(station)),
           // The chain's own ring phases: declared (`IAutoMovieLoftChain.phases`), or uniform.
           phases:
             chain.phases !== undefined
@@ -358,7 +370,7 @@ export function realizeConstruction(
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
-    const merged: IAutoMovieSolidBody.IMerged = AutoMovieEngineSolidBodyMerge.merge(body, {
+    const attempted = AutoMovieEngineSolidBodyMerge.merge(body, {
       name: node.name,
       kind: node.kind,
       part: partIndex,
@@ -369,6 +381,7 @@ export function realizeConstruction(
         ? {}
         : { interiorGuide: node.interiorGuide }),
     });
+    const merged: IAutoMovieSolidBody.IMerged = attempted.value;
     if (merged.blend === null || merged.join === null) {
       if (
         node.contactPort !== undefined &&
@@ -387,13 +400,17 @@ export function realizeConstruction(
               part.layers[0]!.y,
               node.contactPort * CONSTRUCTION_VIEWS_SCALE,
             );
-        if (port !== null) {
-          constructionPortRealize(port, body, state, walk, report, snapshot);
-          if (!state.faces.has(node.name)) absorb(node.name, merged.diagnostics);
+        if (port !== null && !port.success)
+          for (const error of port.errors)
+            report(node.name, "contact port", error.reason, [error]);
+        if (port?.success && port.value !== null) {
+          constructionPortRealize(port.value, body, state, walk, report, snapshot);
+          if (!state.faces.has(node.name))
+            absorb(node.name, merged.diagnostics, attempted.success ? undefined : attempted.errors);
           return;
         }
       }
-      absorb(node.name, merged.diagnostics);
+      absorb(node.name, merged.diagnostics, attempted.success ? undefined : attempted.errors);
       return restoreConstructionState(body, state, snapshot);
     }
     absorb(node.name, merged.diagnostics);
@@ -525,11 +542,11 @@ export function realizeConstruction(
 
   walk(construction.root);
   if (withSkin) {
-    const open: IAutoMovieSolidMesh.IOpen[][] = AutoMovieEngineSolidBody.draw(
-      body,
-      (face: string, detail: string): void =>
-        report(face, "face triangulation", detail),
-    );
+    const drawn = AutoMovieEngineSolidBody.draw(body);
+    if (!drawn.success)
+      for (const error of drawn.errors)
+        report(error.face, "face triangulation", error.reason, [error]);
+    const open: IAutoMovieSolidMesh.IOpen[][] = drawn.value;
     closeConstructionSkin(body, state, open);
     constructionProfileSkin(body, state.profileEnds ?? [], open, report);
 
@@ -618,7 +635,10 @@ export function realizeConstruction(
       }
       regions.push({ vertices: [nearest], radius });
     }
-    fairSolidMesh(body.mesh, regions);
+    const faired = fairSolidMesh(body.mesh, regions);
+    if (!faired.success)
+      for (const error of faired.errors)
+        report(construction.name, "fill", error.reason, [error]);
   }
   const published: IAutoMovieSolidBody.IPublished =
     AutoMovieEngineSolidBody.publish(body);
