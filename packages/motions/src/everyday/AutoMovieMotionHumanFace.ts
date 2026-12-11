@@ -1,7 +1,4 @@
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFanSelfHeld,
   IAutoMovieMotionHumanHandToFace,
@@ -12,7 +9,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { checkWatch as prepareCheckWatch } from "../internal/face-gestures/checkWatch";
-import { faceContactParams } from "../internal/face-gestures/faceContactParams";
 import { HABIT_ROWS } from "../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
 import { prepareRubEyes } from "../internal/face-gestures/prepareRubEyes";
 import { handToFace } from "../internal/held-prop/handToFace";
@@ -21,32 +17,6 @@ import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
-  /** A saved fingertip touch, palm cover or wipe with a free hand. */
-  export interface IHandContact {
-    /** The hand's action. */
-    type: "touch" | "cover" | "wipe";
-    /** The region it touches. */
-    region: AutoMovieHumanoidRegion;
-  }
-
-  /** A saved drink or phone call with a held or implied prop. */
-  export interface IPropContact {
-    /** The presentation. */
-    type: "drink" | "phone";
-    /** The prop already held, omitted for a mime. */
-    prop?: string;
-  }
-
-  /** Earlier face-contact occurrences and their dwell. */
-  export interface IHandToFace {
-    /** The saved contact selection. */
-    contact: IHandContact | IPropContact;
-    /** The acting hand, or the right hand for an unheld contact when absent. */
-    hand?: AutoMovieHumanSide;
-    /** Seconds at the target, or the selected contact's dwell when absent. */
-    hold?: number;
-  }
-
   /**
    * Bring up the left wrist to read a watch and return the arm after the hold.
    *
@@ -74,13 +44,12 @@ export namespace AutoMovieMotionHumanFace {
   /**
    * Bring a hand, an implied tool, or a held prop to the face for a daily task.
    *
-   * Each row fixes its face region and stroke, with a named arrival at
-   * `ready` and `taskEnd` at `strokeEnd`. Cuts to standing, walking,
-   * gesturing and setting the prop down open at `relax`.
+   * Each row fixes its face region and stroke. The named arrival and
+   * `contact` occur at `ready`, and `taskEnd` occurs at `strokeEnd`.
+   * `release` marks the return and the outgoing cuts open at `relax`.
    *
    * A free hand defaults to the performer's dominant side. A held prop
    * keeps its existing custody and presents its working site to the face.
-   * Saved contact selections retain their `contact` and `release` cues.
    *
    * @param context The occurrence and its authored task and hold.
    * @returns The prepared task, with the row's named contact as decisive.
@@ -89,32 +58,16 @@ export namespace AutoMovieMotionHumanFace {
    * @mechanics delegated
    */
   export function handToFace(
-    context: IAutoMovieMotionHumanActionContext<
-      IAutoMovieMotionHumanHandToFace.IParams | IHandToFace
-    >,
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const params: IAutoMovieMotionHumanHandToFace.IParams | IHandToFace = context.params;
-    const saved: boolean = "contact" in params;
-    const { end, decisive, part } = AutoMovieMotionHumanReach.prepareFaceTask({
-      ...context,
-      params: "contact" in params ? faceContactParams(context.body, params) : params,
-    });
-    const cues: IAutoMovieMotionEvent[] = saved
-      ? part.events.flatMap(
-          ({ name, time }: IAutoMovieMotionEvent): IAutoMovieMotionEvent[] =>
-            name === "ready"
-              ? [{ name: "contact", time }]
-              : name === "relax"
-                ? [{ name: "release", time }]
-                : [],
-        )
-      : [];
+    const { end, decisive, part } =
+      AutoMovieMotionHumanReach.prepareFaceTask(context);
     return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { end, events: () => cues },
+      phases: { end, events: () => [] },
       base: part,
       parts: [],
       family: handToFace.name,
-      decisive: saved ? "contact" : decisive,
+      decisive,
       interrupts: handToFace.interrupts,
       overlay: handToFace.overlay,
     });

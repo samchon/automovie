@@ -131,7 +131,19 @@ export function plan(
     task.type === "named" ? HAND_TO_FACE_ROWS[task.name] : task.row;
   const isPhone: boolean = task.type === "named" && task.name === "phone";
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const count: number = p.count ?? row.count;
+  const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+    "count",
+    p.count ?? row.count,
+  );
+  const authoredStroke: number | undefined =
+    p.strokeSeconds === undefined
+      ? undefined
+      : AutoMovieMotionHumanRefusal.Bound.least(
+          "strokeSeconds",
+          p.strokeSeconds,
+          0,
+          "s",
+        );
   const duration: IAutoMovieMotionHumanHandToFaceHold = admitHold(
     p.hold === undefined ? row.hold : p.hold,
   );
@@ -219,7 +231,7 @@ export function plan(
   const head: number =
     row.region === null && row.view !== "level"
       ? handToFaceSheetPrepareHead(context, first)(entry)
-      : row.upright === true && p.strokeSeconds === 0
+      : row.upright === true && authoredStroke === 0
         ? 0
         : row.head;
   const turn: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(0)(
@@ -407,12 +419,12 @@ export function plan(
   const drinking: boolean = task.type === "named" && task.name === "drink";
   const approach: number = drinking ? Math.max(1.15, transport) : transport;
   const retract: number = drinking ? Math.max(1.77, transport) : transport;
-  const strokeSeconds: number = p.strokeSeconds === undefined
-    ? count *
+  const strokeSeconds: number =
+    authoredStroke ??
+    count *
       prepareHumanTouchFormPeriod(body, row.kind)(
         humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[row.kind].period),
-      )
-    : AutoMovieMotionHumanRefusal.Bound.least("strokeSeconds", p.strokeSeconds, 0, "s");
+      );
   const support: boolean =
     kept !== null && p.prop !== undefined && p.other !== undefined;
   // Present the held tool before the support starts. The extra hold
@@ -426,13 +438,16 @@ export function plan(
       retract,
     }),
     modifiers,
-    p.strokeSeconds === undefined
+    authoredStroke === undefined
       ? {}
       : { fixed: ["strokeStart", "stroke", "strokeEnd"] },
   );
+  const arrival: number = timed.time("ready");
   const clock: IAutoMovieMotionClock = motionClock(timed.end, [
     ...timed.instants,
-    { name: row.at, time: timed.time("ready") },
+    { name: row.at, time: arrival },
+    ...(row.at === "contact" ? [] : [{ name: "contact", time: arrival }]),
+    ...(row.at === "release" ? [] : [{ name: "release", time: timed.time("relax") }]),
     { name: "taskEnd", time: timed.time("strokeEnd") },
   ]);
 

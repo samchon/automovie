@@ -42,6 +42,7 @@ describe("everyday hand to face", () => {
   interface IHandCase {
     contact: { type: "touch" | "cover" | "wipe"; region: AutoMovieHumanoidRegion };
     hand?: AutoMovieHumanSide;
+    shownRegion?: AutoMovieHumanoidRegion;
     hold?: number;
     seed?: string;
     dwell: number;
@@ -67,8 +68,9 @@ describe("everyday hand to face", () => {
         dwell: 1,
       },
       {
-        contact: { type: "cover", region: "cheekLeft" },
+        contact: { type: "cover", region: "cheekRight" },
         hand: "left",
+        shownRegion: "cheekLeft",
         dwell: 1.2,
       },
       {
@@ -89,7 +91,7 @@ describe("everyday hand to face", () => {
           plan: IAutoMovieMotionHumanPrepared;
         }
       | undefined;
-    for (const { contact, hand, hold, seed, dwell } of cases) {
+    for (const { contact, hand, shownRegion, hold, seed, dwell } of cases) {
       const context: IAutoMovieMotionHumanActionContext<
         IAutoMovieMotionHumanHandToFace.IParams
       > = motionActionContext(
@@ -114,7 +116,7 @@ describe("everyday hand to face", () => {
       const window: IAutoMovieMotionHumanPreparedContact = windows[0]!;
       assert.deepStrictEqual([window.part, window.support], [
           `${hand ?? "right"}Hand`,
-          { kind: "person", subject: context.subject, region: contact.region },
+          { kind: "person", subject: context.subject, region: shownRegion ?? contact.region },
         ], `${contact.type} at its anatomical site`);
       assert.ok(nclose(window.start * plan.end, ready) &&
           nclose(window.end * plan.end, relax), `${contact.type} advertises its whole contact window`);
@@ -257,6 +259,8 @@ describe("everyday hand to face", () => {
     assert.deepStrictEqual([wrongHand?.kind, wrongHand?.axis], ["affordance", "prop"], "the phone must be in the selected hand");
     const negative: AutoMovieMotionHumanRefusal | null = refuse({ kind: "wipeMouth", hold: -0.01 });
     assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "hold"], "authored dwell is nonnegative");
+    const stroke: AutoMovieMotionHumanRefusal | null = refuse({ kind: "wipeMouth", strokeSeconds: -0.01 });
+    assert.deepStrictEqual([stroke?.kind, stroke?.axis], ["parameter", "strokeSeconds"], "an authored stroke has nonnegative seconds");
     const zero = AutoMovieMotionHumanFace.handToFace(motionActionContext(body, { kind: "wipeMouth", hold: 0 }));
     assert.ok(instant(zero, "strokeEnd") > instant(zero, "strokeStart"));
   }
@@ -326,7 +330,9 @@ describe("everyday hand to face", () => {
     const strokeEnd: number = instant(plan, "strokeEnd");
     const relax: number = instant(plan, "relax");
     assert.equal(instant(plan, arrival), ready);
+    assert.equal(instant(plan, "contact"), ready);
     assert.equal(instant(plan, "taskEnd"), strokeEnd);
+    assert.equal(instant(plan, "release"), relax);
     assert.ok(nclose(relax - strokeEnd, dwell), `${name} keeps its ${dwell} s dwell`);
     assert.ok(ready > 0 && ready <= strokeEnd && relax < plan.end, `${name} has an approach and return`);
     for (const target of ["stand", "walk", "gesture", "putDown"] as const) {
@@ -412,20 +418,32 @@ describe("everyday hand to face", () => {
   test("Mimed cup and phone acts preserve the cues without creating prop custody", checkMimedActs);
 
   /**
-   * Saved contact occurrences retain their authored hand, dwell and cue names.
+   * A custom hold row can name the shared contact cue as decisive.
    *
-   * @evidence contracts/development/testing.md#behavioral-verification The earlier occurrence shape still enters the public face template.
-   * @evidence contracts/development/testing.md#independent-expectations The saved left palm and 0.8 s dwell constrain the contact aliases.
+   * @evidence contracts/development/testing.md#behavioral-verification The canonical task row and its zero stroke enter the public face template.
+   * @evidence contracts/development/testing.md#independent-expectations The authored left palm and 0.8 s dwell constrain the prepared contact and release.
    */
-  test("Existing face contact occurrences retain their contact and release cues", async () => {
+  test("An authored contact cue and dwell play through the canonical face task", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const saved: AutoMovieMotionHumanFace.IHandToFace = {
-      contact: { type: "cover", region: "cheekLeft" },
+    const params: IAutoMovieMotionHumanHandToFace.IParams = {
+      kind: {
+        type: "row",
+        row: {
+          region: "cheekRight",
+          effector: { surface: "palm", shape: "flat" },
+          kind: "hold",
+          count: 1,
+          hold: 0.8,
+          tangent: "across",
+          head: 0,
+          at: "contact",
+        },
+      },
       hand: "left",
-      hold: 0.8,
+      strokeSeconds: 0,
     };
     const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.handToFace(
-      motionActionContext(body, saved),
+      motionActionContext(body, params),
     );
     assert.equal(plan.decisive, "contact");
     assert.equal(instant(plan, "contact"), instant(plan, "ready"));
@@ -434,14 +452,6 @@ describe("everyday hand to face", () => {
     assert.ok(plan.contacts.some(({ part, support }) =>
       part === "leftHand" && support.kind === "person" && support.region === "cheekLeft",
     ));
-    assert.throws(
-      () => AutoMovieMotionHumanFace.handToFace(motionActionContext(body, {
-        contact: { type: "wipe", region: "mouth" },
-        hold: 0,
-      })),
-      (error: unknown): boolean =>
-        error instanceof AutoMovieMotionHumanRefusal && error.axis === "hold",
-    );
   });
 
   /**

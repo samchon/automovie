@@ -30,11 +30,11 @@ The existing self-contact owner prepares the fitted trajectories once, then play
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The task chooses the hand or grasp at entry. The selected row determines the contact, cue and return. Saved contact occurrences keep their cue names.
+The task chooses the hand or grasp at entry. The selected row supplies the decisive arrival. The shared `contact` and `release` cues mark arrival and return.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The reach command resolves the row, entry geometry and timed constraints. Both input forms use the same motion planner, keeping their decisive cue, custody and release cuts.
+The reach command resolves the row, entry geometry and timed constraints. The plan keeps the authored cue, custody and release cuts.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
