@@ -786,7 +786,7 @@ describe("tasks work craft plans", () => {
     await chestCompression();
   });
 
-  test("A wipe retains the completed contact and cues when its withdrawal is refused", async () => {
+  test("A wipe retains the completed contact and cues when its withdrawal is refused", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const params: IAutoMovieMotionHumanWipe.IParams = {
