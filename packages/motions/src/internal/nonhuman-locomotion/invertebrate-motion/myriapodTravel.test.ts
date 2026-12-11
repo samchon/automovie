@@ -29,7 +29,7 @@ describe("myriapodTravel", () => {
       ],
     ] as const) {
       const result = myriapodTravel(travel(() => 0.5, segments, gait));
-      assert.ok(result.success);
+      assert.ok(result.success && result.value !== null && result.value.stride !== null);
       const feet = result.value.stride.footfalls(3);
       assert.deepEqual(feet.map(({ effector, touchdown }) => [effector, touchdown]), expected);
       assert.ok(feet.every(({ duty }) => duty === 0.75));
@@ -49,7 +49,7 @@ describe("myriapodTravel", () => {
         { lag: 0.875 },
       ),
     );
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null && result.value.body !== null);
     assert.equal(reads, 0);
     const frames = result.value.body.at(3);
     assert.equal(frames.length, 3);
@@ -73,7 +73,8 @@ describe("myriapodTravel", () => {
     const duty = myriapodTravel({ ...base, stride: { ...base.stride, duty: 0 } });
     assert.ok(!duty.success);
     assert.deepEqual(duty.errors.map(({ cause, path }) => [cause, path]), [["duty", "$input.stride.duty"]]);
-    assert.ok(duty.value !== null && "body" in duty.value);
+    assert.ok(duty.value !== null && duty.value.body !== null);
+    assert.equal(duty.value.stride, null);
     assert.equal(duty.value.body.at(2).length, base.segments.length);
   });
 });
@@ -91,7 +92,7 @@ function travel(
     ],
     join: "straight",
   });
-  assert.ok(path.success);
+  assert.ok(path.success && path.value !== null);
   return {
     path: path.value,
     head,

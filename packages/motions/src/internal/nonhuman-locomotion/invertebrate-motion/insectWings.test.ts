@@ -34,7 +34,7 @@ describe("insectWings", () => {
       { mode: "glide", elevation: 0, sweep: 0, turns: 0 },
     ] as const) {
       const result = insectWings({ ...STROKE, mode });
-      assert.ok(result.success);
+      assert.ok(result.success && result.value !== null);
       const read = result.value;
       assert.equal(read.frequency, mode === "glide" ? 0 : 40);
       for (const time of [-1, 0]) {

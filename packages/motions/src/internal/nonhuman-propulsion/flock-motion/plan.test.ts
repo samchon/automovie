@@ -95,7 +95,9 @@ describe("entity flock variants", () => {
 
     for (const { name, actual, expected } of cases) {
       if (!actual.success) throw new Error(`${name}: ${actual.errors.map(({ path, reason }) => path + ": " + reason).join("\n")}`);
+      assert.ok(actual.value !== null);
       if (!expected.success) throw new Error(expected.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+      assert.ok(expected.value !== null);
       equals(`${name} member count`, actual.value.agents.length, 2);
       for (const [index, plan] of actual.value.agents.entries()) {
         const reference: IAutoMovieEngineMotionPlan = expected.value.agents[index]!;
@@ -168,6 +170,7 @@ describe("flock plan", () => {
     };
     const result = flockPlan(props);
     if (!result.success) throw new Error(result.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+    assert.ok(result.value !== null);
     predicate(
       "member and cue",
       result.value.agents.length === 1 &&

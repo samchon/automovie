@@ -109,11 +109,13 @@ export function prepareProjectedQuadrupedRestLimb(
       throw new RangeError(
         `${limb} support. ${result.errors.map((error) => error.reason).join(" ")}`,
       );
+    const pose = result.value;
+    if (pose === null) throw new Error("Successful planar support returned no limb pose");
     return {
-      foot: result.value.points[4],
-      chain: [...result.value.points],
+      foot: pose.points[4],
+      chain: [...pose.points],
       terminal: fourth.link.length,
-      directions: [result.value.directions[2], result.value.directions[3]],
+      directions: [pose.directions[2], pose.directions[3]],
     };
   }
 }

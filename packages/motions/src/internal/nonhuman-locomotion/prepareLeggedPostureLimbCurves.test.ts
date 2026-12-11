@@ -203,7 +203,7 @@ function referenceClosure(
     const curve = AutoMovieEngineMotionKeyCurve.prepareRotation(
       keys.map((key: ILimbKey) => ({ time: key.time, type: key.type, value: pick(key) })),
     );
-    assert.ok(curve.success);
+    assert.ok(curve.success && curve.value !== null);
     return curve.value.at;
   };
   const weight = AutoMovieEngineMotionKeyCurve.prepare(

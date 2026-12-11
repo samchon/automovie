@@ -56,8 +56,10 @@ test("the double scull moves both seats on its stroke while the footplates remai
     endSpeed: 1,
   });
   if (!course.success) assert.fail(course.errors[0]!.reason);
+  assert(course.value !== null);
   const result = AutoMovieMotionVehicle.drive({ entity, vehicle, trajectory: course.value });
   if (!result.success) assert.fail(result.errors[0]!.reason);
+  assert(result.value !== null);
   const plan = result.value;
   // At 30 strokes per minute Kleshnev's 0.84 r + 25.1 percent is 50.3% of 2 s.
   const extraction: number = 1.006;
@@ -130,6 +132,7 @@ test("the bird flight law flaps and bounds the stock bird archetype on its own h
     },
   });
   if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  assert(result.value !== null);
   const plan: IAutoMovieMotionEntityPlan<string> = result.value;
 
   // A 2 Hz stroke from 10 s bottoms a quarter second later, each shoulder
@@ -184,6 +187,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     endSpeed: speed,
   });
   if (!course.success) assert.fail(course.errors[0]!.reason);
+  assert(course.value !== null);
   const walk = AutoMovieMotionBird.walk({
     entity,
     trajectory: course.value,
@@ -201,6 +205,7 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
     assert.fail(
       walk.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"),
     );
+  assert(walk.value !== null);
   const { plan, footfalls } = walk.value;
   for (const side of ["left", "right"] as const) {
     const foot = `${side}Foot` as const;
@@ -248,6 +253,7 @@ test("the serpentine pose plays its wave on the stock snake archetype's own hing
   if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const laid = AutoMovieMotionSnake.serpentine(wave);
   if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  assert(laid.value !== null);
   const shown = AutoMovieEngineEntity.prepare(entity);
   const rest = chainRest(entity);
   const head = rest.segment1!.position;
@@ -292,6 +298,7 @@ test("the body-and-tail pose plays its wave on the stock fish archetype's own hi
   if (!posed.success) assert.fail(posed.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
   const laid = AutoMovieMotionFish.bodyTail(wave);
   if (!laid.success) assert.fail(laid.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  assert(laid.value !== null);
   const shown = AutoMovieEngineEntity.prepare(entity);
   for (const t of [1.1, 2.45, 3.7]) {
     const pose = posed.value.pose(t);
@@ -427,7 +434,8 @@ test("the autorotation law lands the stock helicopter archetype on its skids, tu
     },
   });
   if (!result.success) assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
-  const plan: IAutoMovieMotionEntityPlan<string> = result.value;
+  const plan = result.value;
+  assert(plan !== null);
   const touchdown: IAutoMovieMotionPose<string> = plan.pose(16);
   assert.ok(Math.abs(touchdown.root.position.y) <= 1e-10, `${touchdown.root.position.y}`);
   // Clockwise seen from above: the travel about +Y runs negative.
@@ -477,6 +485,7 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
       return [id, Math.hypot(at.x, at.y, at.z)];
     }),
   );
+  assert(result.value !== null);
   assert.equal(result.value.agents.length, 3);
   for (const plan of result.value.agents)
     for (const t of [2, 3, 4]) {
@@ -544,6 +553,7 @@ test("the vegetation pose bends the stock flower's stem on its own hinge", (): v
     wind,
   });
   if (!beam.success) assert.fail(beam.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
+  assert(posed.value !== null && beam.value !== null);
   const shown = AutoMovieEngineEntity.prepare(entity);
   for (const t of [2, 4, 6]) {
     const pose = posed.value.pose(t);
@@ -612,6 +622,7 @@ test("stock grass culms and shrub stems bend independently on their material hin
     });
     if (!result.success)
       assert.fail(`${model.id}: ${result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n")}`);
+    assert(result.value !== null);
     const { pose } = result.value;
     for (const time of [2, 4, 6]) {
       const frame = pose(time);
@@ -627,6 +638,7 @@ test("stock grass culms and shrub stems bend independently on their material hin
         });
         if (!beam.success)
           assert.fail(`${link}: ${beam.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n")}`);
+        assert(beam.value !== null);
         assert.ok(AutoMovieEngineVector3.distance(current.position, rest.position) <= 1e-9);
         assert.ok(frame.travels[link]! > 0 && frame.travels[link]! < 90);
         const leaned = AutoMovieEngineQuaternion.rotateVector(current.rotation, { x: 1, y: 0, z: 0 });

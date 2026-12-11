@@ -39,7 +39,7 @@ function car(id: string): IAutoMovieEntity<"body"> {
 /** A track through the points, failing the test when the path refuses. */
 function track(points: IAutoMovieVector3[], closed?: boolean): AutoMovieEngineMotionPath.IPrepared {
   const path = AutoMovieEngineMotionPath.prepare({ points, join: "straight", ...(closed ? { closed } : {}) });
-  assert.ok(path.success);
+  assert.ok(path.success && path.value !== null);
   return path.value;
 }
 
@@ -116,7 +116,7 @@ describe("train", () => {
       true,
     );
     const loop = train({ path: square, run: { ...RUN, from: 0.5, to: 16.5 }, cars: CARS });
-    assert.ok(loop.success);
+    assert.ok(loop.success && loop.value !== null);
     for (const t of [loop.value.end, 2]) assert.ok(near(loop.value.at(t)[1]!.root.position, { x: 2, y: 0, z: 0 }));
   });
 });
@@ -150,7 +150,7 @@ describe("cableCar", () => {
       run: { ...RUN, from: 0, to: 5 },
       mount: { position: { x: 0.5, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     });
-    assert.ok(cabin.success);
+    assert.ok(cabin.success && cabin.value !== null);
     assert.deepEqual(cabin.value.instants[1], { name: "arrive", time: cabin.value.end });
     assert.ok(near(cabin.value.pose(0).root.position, { x: 0.5, y: 0, z: 0 }));
     assert.ok(near(cabin.value.pose(cabin.value.end + 1).root.position, { x: 0.5, y: 3, z: 4 }));

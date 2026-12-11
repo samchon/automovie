@@ -59,7 +59,8 @@ export function playgroundEntityGroupLaw(
       if (!result.success)
         throw new PlaygroundConstraintRefusal(subject,
           course.success ? result.errors : [...course.errors, ...result.errors]);
-      const prepared = result.value.agents.map((plan) => fromFrame(plan));
+      const admitted = PlaygroundConstraintRefusal.read(result, subject);
+      const prepared = admitted.agents.map((plan) => fromFrame(plan));
       if (!course.success && prepared[0] !== undefined) {
         const errors = course.errors.map((error): IAutoMovieMotionError => ({
           ...error,

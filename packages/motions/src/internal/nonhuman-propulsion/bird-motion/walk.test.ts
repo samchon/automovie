@@ -58,6 +58,7 @@ describe("entity bird walk", () => {
     const walk: ReturnType<typeof birdWalk<Link>> =
       birdWalk(props);
     if (!walk.success) throw new Error(walk.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"));
+    assert.ok(walk.value !== null);
     const { plan, footfalls } = walk.value;
     const stanceAt = (t: number): Foot[] =>
       footfalls.stances
@@ -110,6 +111,7 @@ describe("entity bird walk", () => {
       endSpeed: speed,
     });
     if (!result.success) throw new Error(result.errors[0]!.reason);
+    assert.ok(result.value !== null);
     return result.value;
   }
 

@@ -38,7 +38,7 @@ const DRIVEN = (() => {
       time: 2,
     }),
   });
-  assert.ok(result.success);
+  assert.ok(result.success && result.value !== null);
   return result.value;
 })();
 
@@ -100,7 +100,7 @@ describe("prepareVehicleImprint", () => {
 
   test("presses each pair at its start and keeps each load's depth after release", () => {
     const result = prepareVehicleImprint(PROPS);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const { at, prints, sunk } = result.value;
     assert.deepEqual(
       prints.map(({ time }) => time),
@@ -125,7 +125,7 @@ describe("prepareVehicleImprint", () => {
 
   test("keeps a rigid road as it is and records no press", () => {
     const rigid = prepareVehicleImprint({ ...PROPS, material: { ...MATERIAL, compliance: 0 } });
-    assert.ok(rigid.success);
+    assert.ok(rigid.success && rigid.value !== null);
     assert.equal(rigid.value.at(5), ROAD);
     assert.equal(rigid.value.prints.length, 0);
   });
@@ -148,7 +148,7 @@ describe("prepareVehicleImprint", () => {
           time: 2,
         }),
       });
-      assert.ok(earlier.success);
+      assert.ok(earlier.success && earlier.value !== null);
       const reads = { pose: 0 };
       const props: AutoMovieMotionVehicle.IImprint<Link> = {
         ...PROPS,
@@ -175,9 +175,9 @@ describe("prepareVehicleImprint", () => {
         ],
       };
       const rut = prepareVehicleImprint(props);
-      assert.ok(rut.success);
+      assert.ok(rut.success && rut.value !== null);
       const rigid = prepareVehicleImprint({ ...props, material: { ...MATERIAL, compliance: 0 } });
-      assert.ok(rigid.success);
+      assert.ok(rigid.success && rigid.value !== null);
       return { reads, rut: rut.value, rigid: rigid.value };
     }
 

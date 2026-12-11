@@ -29,7 +29,7 @@ describe("prepareAlternatingStride", () => {
     ] as const) {
       const result = prepareAlternatingStride(props);
       const pairs: readonly AutoMovieMotionInvertebrate.ILegPair[] = props.pairs;
-      assert.ok(result.success);
+      assert.ok(result.success && result.value !== null);
       assert.deepEqual(
         result.value.footfalls(2),
         pairs

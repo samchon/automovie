@@ -185,6 +185,7 @@ describe("entity wave spray", () => {
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
     if (!result.success) throw new Error(JSON.stringify(result.errors));
+    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -252,6 +253,7 @@ describe("entity wave surface", () => {
     const result: ReturnType<typeof waveSpray> =
       waveSpray(props);
     if (!result.success) throw new Error(JSON.stringify(result.errors));
+    assert.ok(result.value !== null);
     const prepared: AutoMovieMotionWave.IPreparedSpray = result.value;
 
     const later: IAutoMovieFluidSurface = read(4.25);

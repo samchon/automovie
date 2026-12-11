@@ -30,6 +30,7 @@ test("reports each unavailable driving link on the public vehicle result", () =>
     { time: 1, x: 0, z: 1 },
   ]);
   if (!trajectory.success) assert.fail(trajectory.errors[0]!.reason);
+  assert(trajectory.value !== null);
   const result = AutoMovieMotionVehicle.drive({
     entity,
     trajectory: trajectory.value,
@@ -64,6 +65,7 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
       { time: 3, x: 1.35, z: 3 },
     ]);
   if (!planned.success) throw new Error(planned.errors[0]!.reason);
+  assert(planned.value !== null);
   const driven: IAutoMovieMotionVehicleDrive.IResult<string> =
     AutoMovieMotionVehicle.drive({
       entity: AutoMovieEngineEntity.fromModel(chair),
@@ -71,6 +73,7 @@ test("rolls a wheelchair's rear wheels apart by its track times the swept headin
       trajectory: planned.value,
     });
   if (!driven.success) throw new Error(driven.errors[0]!.reason);
+  assert(driven.value !== null);
   const heading = (pose: IAutoMovieMotionPose<string>): number => {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       pose.root.rotation,

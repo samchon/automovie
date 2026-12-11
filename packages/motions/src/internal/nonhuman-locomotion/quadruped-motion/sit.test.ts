@@ -252,6 +252,7 @@ describe("legged quadruped actions", () => {
       const result: IAutoMovieMotionLegged.IPoseResult<AutoMovieQuadrupedLink> =
         quadrupedAttend({ ...attention, seated });
       if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
+      assert.ok(result.value !== null);
       const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
       equals<readonly string[]>(
         "the authored response selects the posture cues",
@@ -304,6 +305,7 @@ describe("legged quadruped actions", () => {
     last: IAutoMovieMotionEntityPlan.IInstant,
   ): IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> {
     if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.reason}`);
+    assert.ok(result.value !== null);
     const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = result.value;
     equals(
       `${first.name} to ${last.name} instants`,

@@ -92,7 +92,9 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
             : goalFix;
     return refuseLeggedPosture("keys", limb.id, fix, fix, null, prepared.errors);
   }
-  const at = prepared.value.prepareRead([
+  const channelsAt = prepared.value;
+  if (channelsAt === null) throw new Error("Successful posture preparation returned no channels");
+  const at = channelsAt.prepareRead([
     { channel: 0, demand: "value" },
     { channel: 1, demand: "value" },
     ...links.map(
@@ -107,6 +109,8 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
   ]);
   if (!at.success)
     return refuseLeggedPosture("keys", limb.id, goalFix, goalFix, null, at.errors);
+  const read = at.value;
+  if (read === null) throw new Error("Successful posture preparation returned no channel reader");
   const guideEnd: number = 2 + links.length;
   return {
     parent,
@@ -115,7 +119,7 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
       carrier: IAutoMovieRigidTransform,
       pose: Partial<Record<Link, IAutoMovieQuaternion>>,
     ): void {
-      const values = at.value(t);
+      const values = read(t);
       const placed: readonly IAutoMovieQuaternion[] = close(
         carrier,
         values.slice(2, guideEnd) as readonly IAutoMovieQuaternion[],

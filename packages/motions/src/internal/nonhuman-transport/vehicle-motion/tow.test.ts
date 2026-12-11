@@ -111,7 +111,7 @@ function planned(radius: number, angle: number = 40): IAutoMovieMotionTrajectory
     startSpeed: 2,
     endSpeed: 2,
   });
-  assert.ok(result.success);
+  assert.ok(result.success && result.value !== null);
   return result.value;
 }
 
@@ -160,6 +160,7 @@ function towed<Link extends string>(
 ): IAutoMovieMotionEntityPlan<Link> {
   const result = tow({ ...model, leader, site: "", start: 0, end });
   assert.ok(result.success, result.success ? "" : result.errors[0]!.reason);
+  assert.ok(result.value !== null);
   return result.value;
 }
 

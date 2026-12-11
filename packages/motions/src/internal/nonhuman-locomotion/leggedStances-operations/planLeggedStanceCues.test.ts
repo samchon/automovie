@@ -21,7 +21,7 @@ function clock(length: number): IAutoMovieMotionCycle.IPlannedDistance {
     startSpeed: 1,
     endSpeed: 1,
   });
-  assert.ok(planned.success);
+  assert.ok(planned.success && planned.value !== null);
   return AutoMovieEngineMotionCycle.prepareFromDistance({
     name: "walk",
     profile: planned.value.profile!,

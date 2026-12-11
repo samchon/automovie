@@ -65,6 +65,7 @@ describe("audit entity verdicts", () => {
       endSpeed: 0.75,
     });
     if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
+    assert.ok(trajectory.value !== null);
     const moved = AutoMovieMotionLegged.move({
       table: AutoMovieArchetypeQuadruped.species(dog).table,
       body: {
@@ -77,6 +78,7 @@ describe("audit entity verdicts", () => {
     });
     if (!moved.success)
       assert.fail(moved.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n"));
+    assert.ok(moved.value !== null);
     const { plan, footfalls } = moved.value;
     const stances: IAutoMovieMotionEntityVerdicts.IStance[] =
       footfalls.stances.map(

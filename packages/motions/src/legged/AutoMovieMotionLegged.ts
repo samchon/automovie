@@ -160,6 +160,7 @@ export namespace AutoMovieMotionLegged {
    *   if (!construction.success)
    *     throw new Error(construction.errors.map((error) => error.reason).join("\n"));
    *   const horse = construction.value;
+   *   if (horse === null) throw new Error("No horse was built");
    *   const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
    *     start: { x: 0, z: 0, heading: 0 },
    *     legs: [{ kind: "straight", length: 30 }],
@@ -168,6 +169,7 @@ export namespace AutoMovieMotionLegged {
    *     deceleration: 1,
    *   });
    *   if (!trajectory.success) throw new Error(trajectory.errors[0]!.reason);
+   *   if (trajectory.value === null) throw new Error("No trajectory was prepared");
    *   const moved = AutoMovieMotionLegged.move({
    *     table: AutoMovieArchetypeQuadruped.species(horse).table,
    *     body: {
@@ -181,7 +183,7 @@ export namespace AutoMovieMotionLegged {
    *     neck: "neck",
    *     tail: "tail",
    *   });
-   *   if (moved.success) moved.value.plan.pose(4); // the horse 4 s into the trajectory
+   *   if (moved.success && moved.value !== null) moved.value.plan.pose(4); // the horse 4 s into the trajectory
    *
    * @param props The footfall plan's props, the entity, its neck and tail
    *   links, the ground and any turn lean.

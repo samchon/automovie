@@ -54,6 +54,7 @@ describe("entity sail", () => {
   function steady(): void {
     const drawing = sailSteady(BOAT);
     if (!drawing.success) throw new Error(drawing.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+    assert.ok(drawing.value !== null);
     predicate(
       "drawing sail drives forward with heel on the matching side",
       drawing.value.speed > 0 &&
@@ -113,6 +114,7 @@ describe("entity sail", () => {
         acceleration: 5,
       });
       if (!prepared.success) throw new Error(prepared.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+      assert.ok(prepared.value !== null);
       const plan = prepared.value;
       equals("crossing type", plan.type, turn.type);
       // Each ramp takes two seconds and covers 10°. The middle 80° takes eight.
@@ -192,7 +194,9 @@ describe("entity sail", () => {
       draft: 0.15,
     });
     if (!equilibrium.success) throw new Error(equilibrium.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+    assert.ok(equilibrium.value !== null);
     if (!measured.success) throw new Error(measured.errors.map(({ path, reason }) => path + ": " + reason).join("\n"));
+    assert.ok(measured.value !== null);
     predicate(
       "another static datum changes the reference for rise by 5 cm",
       nclose(measured.value.rise - equilibrium.value.rise, 0.05, 1e-12) &&

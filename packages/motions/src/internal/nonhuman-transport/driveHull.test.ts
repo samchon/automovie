@@ -126,7 +126,7 @@ describe("driveHull", () => {
         level: 2,
         waves: [{ amplitude: 0.4, length, steepness: 0, direction, phase }],
       });
-      assert.ok(water.success);
+      assert.ok(water.success && water.value !== null);
       return water.value.ground;
     }
 

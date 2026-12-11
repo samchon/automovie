@@ -16,7 +16,7 @@ const WAVE: AutoMovieMotionInvertebrate.IWormUndulation = {
 describe("wormUndulation", () => {
   test("bends the body sideways, reversing half a period later, its head fixed", () => {
     const result = wormUndulation(WAVE);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const first = result.value.at(0);
     const opposite = result.value.at(0.25);
     assert.deepEqual([first.length, opposite.length], [3, 3]);
@@ -31,7 +31,7 @@ describe("wormUndulation", () => {
 
   test("lies straight behind the head with no winding and refuses a negative one", () => {
     const flat = wormUndulation({ ...WAVE, winding: 0 });
-    assert.ok(flat.success);
+    assert.ok(flat.success && flat.value !== null);
     const tail = flat.value.at(0.125)[2]!.position;
     assert.ok(Math.hypot(tail.x, tail.y, tail.z + 0.0003) <= 1e-12);
     const refused = wormUndulation({ ...WAVE, winding: -0.001 });

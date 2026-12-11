@@ -43,6 +43,7 @@ describe("entity vehicle hull wave", () => {
       ],
     });
     if (!water.success) throw new Error(water.errors.map(({ reason }) => reason).join("\n"));
+    assert.ok(water.value !== null);
     const { entity, vehicle } = vehicleEntities.boat();
     let contactReads: number = 0;
     let heightReads: number = 0;
@@ -77,6 +78,7 @@ describe("entity vehicle hull wave", () => {
       },
     });
     if (!ride.success) throw new Error(ride.errors[0]!.reason);
+    assert.ok(ride.value !== null);
     equals(
       "one height read per hull support at admission",
       heightReads,
@@ -135,6 +137,7 @@ describe("entity wave", () => {
       ],
     });
     if (!ocean.success) throw new Error(ocean.errors.map(({ reason }) => reason).join("\n"));
+    assert.ok(ocean.value !== null);
     const ground: IAutoMovieMotionGround = ocean.value.ground(0);
 
     predicate(

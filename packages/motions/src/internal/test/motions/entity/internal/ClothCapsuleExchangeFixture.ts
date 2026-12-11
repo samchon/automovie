@@ -133,6 +133,7 @@ export namespace ClothCapsuleExchangeFixture {
       props,
     );
     if (!result.success) throw new Error(JSON.stringify(result.errors));
+    assert.ok(result.value !== null);
     return result.value;
   }
 

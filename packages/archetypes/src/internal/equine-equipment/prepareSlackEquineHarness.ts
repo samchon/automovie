@@ -58,7 +58,8 @@ export function prepareSlackEquineHarness(
         reason: prepared.errors.map(({ reason }) => reason).join(" "),
         fix: prepared.errors.map(({ fix }) => fix).join(" "),
       });
-    const curve: AutoMovieEngineMotionCatenary.ICurve = prepared.value;
+    const curve: AutoMovieEngineMotionCatenary.ICurve | null = prepared.value;
+    if (curve === null) throw new Error("Successful harness preparation returned no curve");
     const equal: IAutoMovieVector3[] = Array.from(
       { length: count },
       (_: unknown, k: number) => curve.point(length * (k / (count - 1))),

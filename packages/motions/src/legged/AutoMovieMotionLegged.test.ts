@@ -78,6 +78,7 @@ describe("legged postures sit", () => {
     if (!result.success)
       throw new Error(`Sit refused: ${result.errors[0]!.axis} ${String(result.errors[0]!.value)} ${result.errors[0]!.reason}`);
     const plan = result.value;
+    assert.ok(plan !== null);
     function frame(t: number): IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> {
       return prepared.pose(plan.pose(t));
     }
@@ -205,12 +206,13 @@ describe("AutoMovieMotionLegged.plan pair stances", () => {
       endSpeed: 3,
     });
     if (!route.success) throw new Error(route.errors[0]!.reason);
+    assert.ok(route.value !== null);
     return { body: { withers: 1, hip: 0.8 }, trajectory: route.value };
   }
 
   test("interpolates each pair's own stance and keeps the omitted pair's row stance", () => {
     const planned = AutoMovieMotionLegged.plan({ ...props(), table: table(walk) });
-    assert.ok(planned.success);
+    assert.ok(planned.success && planned.value !== null);
     const stride = planned.value.strides[1]!;
     assert.equal(stride.footfalls.length, 4);
     for (const footfall of stride.footfalls)

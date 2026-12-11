@@ -289,6 +289,8 @@ export function prepareLeggedPosture<
       ...(levelCurve.success ? [] : levelCurve.errors),
     ]);
   }
+  if (rotationCurve.value === null || levelCurve.value === null)
+    throw new Error("Successful posture preparation returned no root curve");
   const rotationAt: (t: number) => IAutoMovieQuaternion = rotationCurve.value.at;
   const levelAt: (t: number) => number = levelCurve.value.at;
 
@@ -330,6 +332,7 @@ export function prepareLeggedPosture<
       const fix = "Give turns that a rotation curve can read.";
       return refuseLeggedPosture("keys.turns", link, fix, fix, null, curve.errors);
     }
+    if (curve.value === null) throw new Error("Successful turn preparation returned no curve");
     linkReaders.push({ link, rotation: curve.value.at });
   }
   const start: number = keys[0]!.time;

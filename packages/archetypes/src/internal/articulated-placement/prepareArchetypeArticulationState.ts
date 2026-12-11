@@ -83,6 +83,8 @@ export function prepareArchetypeArticulationState(
               : "set its leader or use a travel in the reversible coupling's image",
         });
       }
+      if (resolved.value === null)
+        throw new Error(`Successful articulation preparation returned no coordinate for ${id}`);
       const { id: leader, travel } = resolved.value;
       if (inputs.has(leader))
         throw new AutoMovieArchetypeRefusal({

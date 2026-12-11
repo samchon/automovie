@@ -27,7 +27,7 @@ const FOLLOWER: AutoMovieEngineMotionTraffic.IVehicle = { ...LEADER, id: "follow
 
 /** The street, follower listed first, with a light at the leader's line that turns green at 9 s. */
 function props(): AutoMovieMotionTraffic.IStreet {
-  assert.ok(ROUTE.success);
+  assert.ok(ROUTE.success && ROUTE.value !== null);
   return {
     lanes: [{ id: "main", trajectory: ROUTE.value, width: 3.5, limit: 10 }],
     vehicles: [FOLLOWER, LEADER],
@@ -40,7 +40,7 @@ function props(): AutoMovieMotionTraffic.IStreet {
 
 describe("street", () => {
   const result: AutoMovieMotionTraffic.IResult = street(props());
-  assert.ok(result.success);
+  assert.ok(result.success && result.value !== null);
   const [following, leading] = result.value;
 
   test("keeps the vehicles in input order, whatever their entry", () => {

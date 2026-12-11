@@ -88,7 +88,9 @@ export function prepareVehicleSlides<Link extends string>(
         }
         continue;
       }
-      const steer = result.value.steer;
+      const slide = result.value;
+      if (slide === null) throw new Error("Successful slip preparation returned no slide response");
+      const steer = slide.steer;
       if (Math.abs(steer.mean * vehicle.ratio) > vehicle.lock) {
         if (!exceeded.has("lock")) {
           exceeded.add("lock");
@@ -111,7 +113,7 @@ export function prepareVehicleSlides<Link extends string>(
         rolling:
           state.speed === 0
             ? Math.cos((angle * Math.PI) / 180)
-            : Math.abs(result.value.wheel) / state.speed,
+            : Math.abs(slide.wheel) / state.speed,
       });
     }
     if (exceeded.size > 0) continue;
@@ -155,6 +157,7 @@ export function prepareVehicleSlides<Link extends string>(
   function steering(state: Parameters<typeof ideal>[0]): IAutoMovieMotionVehicle.ISteer {
     const baseline = ideal(state);
     if (!baseline.success) throw new RangeError(baseline.errors[0]!.reason);
+    if (baseline.value === null) throw new Error("Successful steering preparation returned no angles");
     return baseline.value;
   }
   return {
