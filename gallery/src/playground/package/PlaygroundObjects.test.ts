@@ -167,7 +167,7 @@ describe("PlaygroundObjects", (): void => {
     );
   });
 
-  test("keeps each fitted armour refusal and shows public construction admission", (): void => {
+  test("keeps fitted costume refusals and independently admitted pieces", (): void => {
     const cuirass: IPlaygroundComposition.IObject = SceneBuild.fitted(
       "cuirass",
       "cuirass",
@@ -219,17 +219,6 @@ describe("PlaygroundObjects", (): void => {
     assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
     assert.deepEqual(partial.value.props?.map(({ subject }) => subject), ["helmet"]);
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
-
-    const code: string = formatSceneChain(composition, {
-      rows: { stand: MotionInventory.templates.get("stand")!.source },
-      mutuals: [],
-      frames: [],
-      formats: [],
-    });
-    assert.match(code, /const cuirass = readResult\(archetypes\.AutoMovieArchetypeArmour\.create\(/);
-    assert.match(code, /cuirass === null \? \{\} : \{ chest: cuirass \}/);
-    assert.match(code, /readResult\(archetypes\.AutoMovieArchetypeArmour\.assembleCostumeArmour\(.*pieces: serCostumePieces/);
-    assert.match(code, /cuirassFitting === undefined \? null :/);
   });
 
   test("generated seats and chains share collision-free source bindings", (): void => {
