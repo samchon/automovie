@@ -134,14 +134,14 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    * prepared path slides between those keys before lifting clear along +Y.
    * Compose the returned geometry with a reach and `Trace.along`.
    *
-   * @throws {Error} For missing sites or nonpositive
+   * @returns The course, or findings for missing sites or nonpositive
    *   lengths, a share outside its material span, or unusable travel or clearance.
    * @see https://doi.org/10.3813/AAA.918314
    */
   export function bowHair(
     context: IAutoMovieMotionHumanActionContext,
     props: IBowHair,
-  ): IBowHairPlan {
+  ): ReturnType<typeof prepareHumanBowHair> {
     return prepareHumanBowHair(context, props);
   }
 

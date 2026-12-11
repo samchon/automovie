@@ -25,8 +25,8 @@ export namespace AutoMovieMotionHumanMusic {
    * Recovery returns the tip to entry. Cuts from `strokeEnd` keep the grip.
    *
    * @param context The held baton with its `tip` site, meter and music cues.
-   * @returns A prepared figure with the first ictus decisive.
-   * @throws {Error} For an unavailable grip or tip,
+   * @returns The figure, with the first ictus decisive, or its preparation
+   *   findings for an unavailable grip or tip,
    *   a nonpositive opening, an invalid clock, or an unreachable trace key.
    * @mechanics delegated
    */
