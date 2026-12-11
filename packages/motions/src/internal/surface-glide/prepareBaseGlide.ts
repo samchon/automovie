@@ -13,6 +13,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSite,
@@ -22,7 +23,9 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSpeedProfile,
   IAutoMovieVector3,
@@ -32,6 +35,8 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { FORWARD } from "../reference-frames/FORWARD";
@@ -62,7 +67,21 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareBaseGlide<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGlide<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): GlideResult {
+  const read = readHumanValidation(context, () => prepareGlide(context, props));
+  return read.success ? read.value : read;
+}
+
+type GlideResult = IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+>;
+
+function prepareGlide<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBase.IGlide<Instant>,
+): GlideResult {
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const { on, phases }: IAutoMovieMotionHumanBase.IGlide<Instant> = props;
   const crouch: number = HumanMotionBound.within(
@@ -106,7 +125,7 @@ export function prepareBaseGlide<Instant extends string>(
       fix: "enter the glide on its two bearing contacts",
     });
 
-  return on.type === "deck" ? deck(on) : runners(on);
+  return on.type === "deck" ? { success: true, value: deck(on) } : runners(on);
 
   function deck(deck: Extract<typeof on, { type: "deck" }>): IAutoMovieMotionHumanPreparedPart {
     const left = prepareExternalHumanFrame(context, deck.feet.left);
@@ -196,7 +215,7 @@ export function prepareBaseGlide<Instant extends string>(
     });
   }
 
-  function runners(route: Exclude<typeof on, { type: "deck" }>): IAutoMovieMotionHumanPreparedPart {
+  function runners(route: Exclude<typeof on, { type: "deck" }>): GlideResult {
     const from: number = phases.time(route.start);
     const to: number = phases.time(route.end);
     if (from < 0 || to <= from || to > phases.end)
@@ -263,7 +282,7 @@ export function prepareBaseGlide<Instant extends string>(
         )
       : 0;
     const cruise: number = path.length / (span - brake / 2);
-    const trajectory: IAutoMovieSpeedProfile.IProfile = AutoMovieEngineMotionTrajectory.speedProfile(
+    const planned = AutoMovieEngineMotionTrajectory.speedProfile(
       {
         start: from,
         speed: cruise,
@@ -274,6 +293,25 @@ export function prepareBaseGlide<Instant extends string>(
         ],
       },
     );
+    const locate = (source: IAutoMovieMotionTrajectory.IError): IAutoMovieMotionError =>
+      toHumanMotionError({
+        kind: "parameter",
+        axis: "on.speed",
+        value: source.value,
+        feasible: source.feasible,
+        reason: source.reason,
+        fix: source.fix,
+        source,
+      }, context.offset + from, root.position, source.severity);
+    const warnings = planned.warnings === undefined
+      ? {}
+      : { warnings: planned.warnings.map(locate) };
+    if (!planned.success && planned.value === null)
+      return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
+    const trajectory = planned.value;
+    const end = planned.success ? phases.end : trajectory.end;
+    if (!planned.success && end <= from)
+      return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
     const strokes: readonly IStroke[] = prepareStrokes(route, from, to, single);
     const support: Record<AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow["support"]> = {
       left: humanSupportFrameContact(context, "leftFoot"),
@@ -318,10 +356,15 @@ export function prepareBaseGlide<Instant extends string>(
       }),
     );
     const sample: AutoMovieEngineMotionPath.IPrepared["at"] = path.at;
-    return prepareHumanPlan({
-      end: phases.end,
-      events,
-      contacts: SIDES.flatMap(windows),
+    const contacts = SIDES.flatMap(windows);
+    const part = prepareHumanPlan({
+      end,
+      events: planned.success ? events : events.filter((event) => event.time < end),
+      contacts: planned.success ? contacts : contacts.flatMap((contact) => {
+        const start = (contact.start * phases.end) / end;
+        const stop = Math.min((contact.end * phases.end) / end, 1);
+        return stop > start ? [{ ...contact, start, end: stop }] : [];
+      }),
       base: { kind: "standing" },
       physicalWindow: null,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -366,6 +409,9 @@ export function prepareBaseGlide<Instant extends string>(
         }
       },
     });
+    return planned.success
+      ? { success: true, value: part, ...warnings }
+      : { success: false, value: { ...part, end }, errors: planned.errors.map(locate), ...warnings };
 
     function windows(side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] {
       const part = `${side}Foot` as const;

@@ -24,7 +24,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
   IAutoMovieResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
@@ -505,12 +504,10 @@ export class AutoMovieMotionHumanPerformance
    * and every frame rate reads the same state (`HumanPerformanceSoft`).
    *
    * @param subject The soft prop.
-   * @returns The reader of world metres, packed `[x, y, z, ...]` in lattice or
-   *   physical particle order, from film seconds.
-   * @throws {Error} When the prop is not soft or the
-   *   performance outlasts its domain's step budget.
+   * @returns The reader of packed world metres in particle order, or the
+   *   prop's material or step-budget findings and any prepared reader.
    */
-  public soft(subject: string): (t: number) => number[] {
+  public soft(subject: string): ReturnType<typeof prepareHumanSoftParticlePositions> {
     return prepareHumanSoftParticlePositions(this.resolved, subject);
   }
 
@@ -520,14 +517,12 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The soft prop.
    * @param name The rim's name on the prop's indexed domain.
    * @returns The reader of world positions in cyclic material order from its
-   *   marker, in metres at a film second.
-   * @throws {Error} When the prop has no prepared rim of
-   *   that name.
+   *   marker, or the original findings for an unavailable opening.
    */
   public softRim(
     subject: string,
     name: string,
-  ): (t: number) => IAutoMovieVector3[] {
+  ): ReturnType<typeof prepareHumanSoftRim> {
     return prepareHumanSoftRim(this.resolved, subject, name);
   }
 
@@ -547,7 +542,7 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     person: string,
     side: AutoMovieHumanSide,
-  ): (t: number) => IAutoMovieVector3 {
+  ): ReturnType<typeof prepareHumanSoftGripLoad> {
     return prepareHumanSoftGripLoad(this.resolved, subject, person, side);
   }
 

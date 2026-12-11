@@ -42,7 +42,6 @@ import { indexSharedCarry } from "../human-contact-windows/human-performance-hol
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
 import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
-import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
 import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
 import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
 import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
@@ -513,15 +512,6 @@ export class HumanPerformanceState implements IHumanPerformanceState {
       const settleWriters: () => void = prepareHumanObjectSettlement(this);
       settleWriters();
       admitHumanSharedCarry(this);
-      for (const { prop } of this.props)
-        if (prop.soft !== undefined) {
-          try {
-            HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
-          } catch (error) {
-            if (!(isHumanMotionAbort(error))) throw error;
-            recordHumanRefusal(this, error);
-          }
-        }
 
       // Everything is resolved: every record a read evaluates is solved once
       // here, so every later read is a pure function of its film second.

@@ -9,7 +9,7 @@ import type {
 import { HUMAN_MANOEUVRES } from "../../ensemble/HUMAN_MANOEUVRES";
 import type { IPrepared as IHumanFormationPrepared } from "../../ensemble/human-formation/IPrepared";
 import { local as humanFormationLocal } from "../../ensemble/human-formation/local";
-import { prepare as humanFormationPrepare } from "../../ensemble/human-formation/prepare";
+import { admitFormation } from "../../ensemble/human-formation/prepare";
 import { rear as humanFormationRear } from "../../ensemble/human-formation/rear";
 import { manoeuvreCrossings } from "../../ensemble/manoeuvreCrossings";
 import { manoeuvreSteered } from "../../ensemble/manoeuvreSteered";
@@ -83,8 +83,12 @@ export function plan(
     }, at);
 
   // Where each member stands, and the slot it takes.
-  const column: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.from);
-  const line: IHumanFormationPrepared = humanFormationPrepare(manoeuvre.to);
+  const source = admitFormation(manoeuvre.from);
+  if (!source.success) return { ...source, value: null };
+  const target = admitFormation(manoeuvre.to);
+  if (!target.success) return { ...target, value: null };
+  const column: IHumanFormationPrepared = source.value;
+  const line: IHumanFormationPrepared = target.value;
   const starts: IAutoMovieVector3[] = members.map(
     (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieVector3 =>
       column.slot(m.index)(at).at,
@@ -217,6 +221,9 @@ export function plan(
     const clearance = manoeuvreCrossings(ensemble, parts, speeds, at);
     if (!clearance.success) return clearance;
   }
-  const warnings = [...(wheeled?.warnings ?? []), ...(steered?.warnings ?? [])];
+  const warnings = [
+    ...(source.warnings ?? []), ...(target.warnings ?? []),
+    ...(wheeled?.warnings ?? []), ...(steered?.warnings ?? []),
+  ];
   return { success: true, value: parts, ...(warnings.length === 0 ? {} : { warnings }) };
 }

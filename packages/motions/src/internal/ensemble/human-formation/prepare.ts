@@ -1,7 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFormation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,6 +19,7 @@ import { count as humanFormationCount } from "./count";
 import { local as humanFormationLocal } from "./local";
 import { place as humanFormationPlace } from "./place";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 
 /*
  * Formations: validating one, and reading where each member's slot stands at a
@@ -44,15 +47,25 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function prepare(
   formation: IAutoMovieMotionHumanFormation,
 ): IHumanFormationPrepared {
+  return requireHumanValidation(admitFormation(formation));
+}
+
+/** Prepare the formation and retain any usable path-frame prefix. */
+export function admitFormation(
+  formation: IAutoMovieMotionHumanFormation,
+): IAutoMovieResult<IHumanFormationPrepared, IAutoMovieMotionError, IHumanFormationPrepared | null> {
   const f: IAutoMovieMotionHumanFormation.IFrame = formation.frame;
-  const laid: IHumanFormationPathLaid | null =
+  const pathResult =
     f.kind === "path"
       ? humanFormationPathLay(
           f,
           f.acceleration ?? HUMAN_FORMATION_ACCELERATION,
           f.turn ?? HUMAN_FORMATION_TURN,
         )
-      : null;
+      : undefined;
+  if (pathResult?.success === false && pathResult.value === null)
+    return { ...pathResult, value: null };
+  const laid: IHumanFormationPathLaid | null = pathResult?.value ?? null;
   // The frame by its kind, chosen once: a fixed, path or trajectory frame
   // reads no guide; a guide frame reads the guide's placed root.
   const frame: IHumanFormationPrepared["frame"] =
@@ -182,5 +195,6 @@ export function prepare(
       : f.kind === "trajectory"
         ? (f.samples[f.samples.length - 1]?.time ?? null)
         : null;
-  return { formation, end, frame, slot, path, assign };
+  const value: IHumanFormationPrepared = { formation, end, frame, slot, path, assign };
+  return pathResult === undefined ? { success: true, value } : { ...pathResult, value };
 }

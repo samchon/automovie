@@ -1,5 +1,6 @@
 import type {
   IAutoMovieInteractionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
 } from "@automovie/interface";
@@ -195,12 +196,18 @@ export function prepareHumanPerformance(
   }
   for (const state of self.props)
     if (state.prop.soft !== undefined) {
+      let solved: ReturnType<typeof solveHumanPerformanceSoft>;
       try {
-        state.soft = solveHumanPerformanceSoft(self, state);
+        solved = solveHumanPerformanceSoft(self, state);
       } catch (error) {
-        if (!(isHumanMotionAbort(error))) throw error;
-        recordHumanRefusal(self, error);
+        if (!isHumanMotionAbort(error) || error.structural === true) throw error;
+        const diagnostics: IAutoMovieMotionError[] = [];
+        recordHumanRefusal({ diagnostics }, error);
+        solved = { success: false, value: null, errors: diagnostics };
       }
+      state.soft = solved;
+      if (!solved.success) self.diagnostics?.push(...solved.errors);
+      if (solved.warnings !== undefined) self.diagnostics?.push(...solved.warnings);
     }
   return hits;
 }

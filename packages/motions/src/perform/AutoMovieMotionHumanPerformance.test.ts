@@ -136,6 +136,7 @@ import {
 } from "../internal/test/motions/authoring/proximityDisplayFixture";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -1898,12 +1899,12 @@ describe("perform displayed performer", () => {
         ],
       );
     }
-    const unknown = await performance.simulate(
+    const missing = await performance.simulate(
       { start: 0, end: 0.25, subjects: ["ghost"] },
       { kind: "kinematic" },
     );
-    assert.ok(!unknown.success && unknown.value === performance);
-    const rejected = unknown.errors[0];
+    assert.ok(!missing.success && missing.value === performance);
+    const rejected = missing.errors[0];
     assert.deepEqual(
       [rejected?.kind, rejected?.axis, rejected?.value, rejected?.location?.filmTime],
       ["parameter", "window.subjects", "ghost", 0],
@@ -3720,20 +3721,20 @@ describe("perform indexed soft prop", () => {
     };
     const named: AutoMovieMotionHumanPerformance = place(cloth, 1);
     const nearest: AutoMovieMotionHumanPerformance = place(cloth);
-    const read: (t: number) => number[] = named.soft(cloth.subject);
-    const closest: (t: number) => number[] = nearest.soft(cloth.subject);
+    const read: (t: number) => number[] = requireMotionValue(named.soft(cloth.subject));
+    const closest: (t: number) => number[] = requireMotionValue(nearest.soft(cloth.subject));
     assert.ok(vclose(vertex(read(dt), 1), socket, 1e-9));
     assert.ok(vclose(vertex(closest(dt), 0), socket, 1e-9));
     assert.ok(!vclose(vertex(closest(dt), 1), socket, 1e-4));
 
     const load: (t: number) => IAutoMovieVector3 =
-      named.softLoad(cloth.subject, actor.subject, "left");
+      requireMotionValue(named.softLoad(cloth.subject, actor.subject, "left"));
     assert.ok(AutoMovieEngineVector3.length(load(dt)) > 0);
     assert.ok(vclose(load(3 * dt), zero, 1e-12));
-    const rim: (t: number) => IAutoMovieVector3[] = named.softRim(
+    const rim: (t: number) => IAutoMovieVector3[] = requireMotionValue(named.softRim(
       cloth.subject,
       "waist",
-    );
+    ));
     for (const time of [4 * dt, dt / 2, 2 * dt, 0, dt, 2 * dt]) {
       const points: IAutoMovieVector3[] = rim(time);
       const expected: number[] = read(time);
@@ -3744,13 +3745,9 @@ describe("perform indexed soft prop", () => {
     rim(dt)[0]!.x += 1;
     assert.ok(vclose(rim(dt)[0]!, socket, 1e-9));
 
-    assert.throws(
-      () => named.softRim(cloth.subject, "cuff"),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" &&
-        error.axis === "rim",
-    );
+    const missingRim = named.softRim(cloth.subject, "cuff");
+    assert.ok(!missingRim.success && missingRim.value === null);
+    assert.deepEqual([missingRim.errors[0]?.kind, missingRim.errors[0]?.axis], ["affordance", "rim"]);
     const unavailable: AutoMovieMotionHumanPerformance = place(cloth, 99);
     const unreachable: AutoMovieMotionHumanPerformance = place(cloth, 2);
     const wrongSpan: AutoMovieMotionHumanPerformance =
@@ -3762,10 +3759,13 @@ describe("perform indexed soft prop", () => {
       [[["parameter", "particle"]], [["reach", "particle"]], [["parameter", "softSpan"]]],
     );
     for (const take of [unavailable, unreachable]) {
-      assert.ok(take.soft(cloth.subject)(2 * dt).every(Number.isFinite));
-      assert.ok(vclose(take.softLoad(cloth.subject, actor.subject, "left")(2 * dt), zero, 1e-12));
+      const retained = take.soft(cloth.subject).value;
+      const retainedLoad = take.softLoad(cloth.subject, actor.subject, "left").value;
+      assert.ok(retained !== null && retained(2 * dt).every(Number.isFinite));
+      assert.ok(retainedLoad !== null && vclose(retainedLoad(2 * dt), zero, 1e-12));
     }
-    assert.ok(wrongSpan.soft(cloth.subject)(2 * dt).every(Number.isFinite));
+    const retained = wrongSpan.soft(cloth.subject).value;
+    assert.ok(retained !== null && retained(2 * dt).every(Number.isFinite));
   });
 });
 
