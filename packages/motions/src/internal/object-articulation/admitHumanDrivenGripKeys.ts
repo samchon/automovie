@@ -6,11 +6,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +21,8 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.
@@ -29,7 +32,11 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * Compare the displayed point and attitude at every key before publishing the
  * track, using the same prepared reader that evaluates it.
  */
-export function admitHumanDrivenGripKeys(props: {
+export function admitHumanDrivenGripKeys(props: IDrivenGripKeys): void {
+  requireHumanValidation(verifyHumanDrivenGripKeys(props));
+}
+
+interface IDrivenGripKeys {
   body: IAutoMovieMotionHumanBody;
   track: IAutoMovieMotionHumanPreparedLimb;
   hand: "leftHand" | "rightHand";
@@ -41,7 +48,13 @@ export function admitHumanDrivenGripKeys(props: {
   contact: IAutoMovieVector3;
   /** The wrist attitude in the prop frame. */
   rotation: IAutoMovieQuaternion;
-}): void {
+}
+
+/** Return every independent point and rotation finding at the displayed keys. */
+export function verifyHumanDrivenGripKeys(
+  props: IDrivenGripKeys,
+  offset?: number,
+): IAutoMovieResult<true, IAutoMovieMotionError, null> {
   const { body, track, hand, keys, point, contact, rotation } = props;
   const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
     body,
@@ -49,6 +62,7 @@ export function admitHumanDrivenGripKeys(props: {
   );
   const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
     prepareHumanPostureLinkFrame(body, hand);
+  const errors: IAutoMovieMotionError[] = [];
   for (const [index, { time, frame, posture }] of keys.entries()) {
     const input: IAutoMovieMotionFrameSample = {
       transform: frame,
@@ -77,7 +91,7 @@ export function admitHumanDrivenGripKeys(props: {
       AutoMovieEngineVector3.subtract(shown, target),
     );
     if (gap > AutoMovieEngineFilmTolerance.SITE)
-      throw createHumanMotionAbort({
+      errors.push(toHumanMotionError({
         kind: "reach",
         axis: `keys[${index}].contact`,
         value: gap,
@@ -89,7 +103,7 @@ export function admitHumanDrivenGripKeys(props: {
         },
         reason: `the displayed grip misses its site by ${(gap * 1000).toFixed(1)} mm at ${time} s`,
         fix: "move the base or the path so the fitted wrist can meet the site",
-      });
+      }, offset === undefined ? undefined : offset + time, shown));
     const expected: IAutoMovieQuaternion = freedom === undefined
       ? asked
       : AutoMovieMotionHumanContactFreedom.prepareRotation(freedom)(
@@ -100,7 +114,7 @@ export function admitHumanDrivenGripKeys(props: {
       (AutoMovieEngineQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
     if (degrees > AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
-      throw createHumanMotionAbort({
+      errors.push(toHumanMotionError({
         kind: "reach",
         axis: `keys[${index}].rotation`,
         value: degrees,
@@ -112,6 +126,9 @@ export function admitHumanDrivenGripKeys(props: {
         },
         reason: `the fitted wrist turns ${degrees.toFixed(1)} degrees away from its grip at ${time} s`,
         fix: "turn the base, the prop key, or the grip site within the wrist's range",
-      });
+      }, offset === undefined ? undefined : offset + time, shown));
   }
+  return errors.length === 0
+    ? { success: true, value: true }
+    : { success: false, value: null, errors };
 }

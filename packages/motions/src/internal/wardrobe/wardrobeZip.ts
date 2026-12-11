@@ -78,21 +78,22 @@ export function wardrobeZip(
       ],
       names: { end: "relax" },
     });
+  const driven = AutoMovieMotionHumanGrip.prepareDrive(context, {
+    phases,
+    target,
+    effector: { type: "hand", side, surface: "grip" },
+    mechanism: { type: "slide", travel },
+    time: "zipHeld",
+    holdEnd: "strokeEnd",
+    end: "end",
+  });
+  const warnings = [...(free.warnings ?? []), ...(found.warnings ?? []), ...(driven.warnings ?? [])];
+  if (!driven.success) return { ...driven, warnings };
   const value: IAutoMovieMotionHumanAuthoring.IPrepare = {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanGrip.drive(context, {
-        phases,
-        target,
-        effector: { type: "hand", side, surface: "grip" },
-        mechanism: { type: "slide", travel },
-        time: "zipHeld",
-        holdEnd: "strokeEnd",
-        end: "end",
-      }),
-    ],
+    parts: [driven.value],
     decisive: "strokeEnd",
   };
-  return { success: true, value };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

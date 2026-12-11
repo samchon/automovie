@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanFingerActs {
    */
   export function turnPage(
     context: IAutoMovieMotionHumanActionContext<ITurnPage>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof fingerActsTurnPage> {
     return fingerActsTurnPage(context);
   }
 

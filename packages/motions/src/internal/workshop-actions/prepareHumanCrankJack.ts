@@ -1,27 +1,27 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { prepareWheelStrokePhases } from "./prepareWheelStrokePhases";
 
 /** Grip the crank handle and move the jack on its declared articulation. */
 export function prepareHumanCrankJack(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IJackCrank>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { handle, side, angle } = context.params;
-  AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
+  const free = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  if (!free.success) return free;
   const phases: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const prepared = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [AutoMovieMotionHumanGrip.drive(context, {
+    parts: [AutoMovieMotionHumanGrip.prepareDrive(context, {
       phases,
       target: handle,
       effector: { type: "hand", surface: "grip", side },
@@ -33,4 +33,6 @@ export function prepareHumanCrankJack(
     decisive: "turned",
     family: "crankJack",
   });
+  return free.warnings === undefined ? prepared
+    : { ...prepared, warnings: [...free.warnings, ...(prepared.warnings ?? [])] };
 }

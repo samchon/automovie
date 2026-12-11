@@ -91,13 +91,13 @@ export function planHumanHeldSupport(
   const leadBone: AutoMovieHumanoidBone = `${props.side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [leadBone];
   const readLead: IHumanPoseBones = preparePoseBones(body, requested);
-  const holding = readMotionHumanHeld(
+  const carriedGrip = readMotionHumanHeld(
     context,
     props.side,
     props.prop,
   );
-  if (!holding.success) return holding;
-  const held: IAutoMovieMotionHumanHeld.IHeld = holding.value;
+  if (!carriedGrip.success) return carriedGrip;
+  const held: IAutoMovieMotionHumanHeld.IHeld = carriedGrip.value;
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     props.side,

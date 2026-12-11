@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { gripDrive } from "../internal/grip/gripDrive";
+import { gripDrive, prepareGripDrive } from "../internal/grip/gripDrive";
 import { gripDriveTool } from "../internal/grip/gripDriveTool";
 import { gripDuration } from "../internal/grip/gripDuration";
 import { gripFreedom } from "../internal/grip/gripFreedom";
@@ -572,6 +572,20 @@ export namespace AutoMovieMotionHumanGrip {
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
     return gripDrive<Instant>(context, props);
+  }
+
+  /**
+   * Prepare a grip's mechanism drive and retain the authored findings.
+   *
+   * @param context The occurrence and its displayed mechanism.
+   * @param props The target, grip, mechanism and the instants of the stroke.
+   * @returns The admitted grip, drive and cues, or findings that prevented them.
+   */
+  export function prepareDrive<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
+  ): ReturnType<typeof prepareGripDrive<Instant>> {
+    return prepareGripDrive(context, props);
   }
 
   /**

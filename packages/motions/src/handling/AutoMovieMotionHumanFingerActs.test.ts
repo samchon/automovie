@@ -42,6 +42,7 @@ import {
   AutoMovieMotionHumanPosture,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -246,15 +247,13 @@ describe("handling finger acts plan", () => {
       const { page, hinge } = state(time);
       assert.ok(nclose(page ?? 0, angle, 1e-9) && nclose(hinge ?? 0, 180, 1e-9), `only the leaf turns at ${time} s`);
     }
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanFingerActs.turnPage({
+    const refusal = readMotionFinding(
+      AutoMovieMotionHumanFingerActs.turnPage({
           ...context,
           params: { ...params, angle: 181 },
         }),
     );
-    assert.deepStrictEqual(refusal?.axis, "mechanism", "a swing beyond the book hinge refuses");
+    assert.deepStrictEqual(refusal.axis, "mechanism", "a swing beyond the book hinge refuses");
   }
 
   /** A hover point independently placed at the thumb's entry frame. */

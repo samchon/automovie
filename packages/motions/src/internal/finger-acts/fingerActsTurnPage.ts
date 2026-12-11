@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,7 +15,7 @@ import { recoveredCuts } from "./recoveredCuts";
  */
 export function fingerActsTurnPage(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.ITurnPage>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { book, side, angle, approach, turn, recover } = context.params;
   const phases: IAutoMovieMotionHumanPhases<
     "approach" | "pageHeld" | "pageTurned" | "start" | "end"
@@ -27,11 +26,11 @@ export function fingerActsTurnPage(
       { name: "pageTurned", length: recover, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanGrip.drive(context, {
+      AutoMovieMotionHumanGrip.prepareDrive(context, {
         phases,
         target: { type: "site", entity: book, site: "page-edge" },
         effector: { type: "hand", side, surface: "grip" },

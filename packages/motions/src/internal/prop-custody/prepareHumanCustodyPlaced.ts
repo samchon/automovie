@@ -78,8 +78,7 @@ export function prepareHumanCustodyPlaced(
  * names its bone, a site names a touch region, whose bone the wearer's body
  * surfaces give.
  *
- * Throws an `affordance` refusal on `target.on` when the region is not one
- * of the wearer's body regions.
+ * Return `affordance` on `target.on` when the wearer lacks the region.
  */
 function humanCustodyWorn(
   context: IAutoMovieMotionHumanActionContext,
@@ -113,7 +112,7 @@ function humanCustodyWorn(
  * wearer's bone (a link target), to a prop's site (a chair's back rail) or
  * to a world point.
  *
- * Throws a `parameter` refusal on `bond.to` for any other frame.
+ * Return `parameter` on `bond.to` for an incompatible frame.
  */
 function humanCustodyLink(
   bond: IAutoMovieMotionHumanCustody.IBond,
