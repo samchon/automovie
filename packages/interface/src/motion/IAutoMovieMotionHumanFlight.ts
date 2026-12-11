@@ -692,6 +692,13 @@ export namespace IAutoMovieMotionHumanFlight {
     landing?: "feet" | "body";
 
     /**
+     * Use the landing frame's height with the ballistic horizontal travel.
+     * A following support law can then admit the extent of a named surface.
+     * The default `frame` also checks horizontal arrival at the frame origin.
+     */
+    landingPlacement?: "frame" | "height";
+
+    /**
      * When the feet leave, seconds from the action's start: the flight leaves
      * from the displayed posture of the parts beneath at that second, as
      * `rotate` reads it at its `start`, such as a take-off's release. Action

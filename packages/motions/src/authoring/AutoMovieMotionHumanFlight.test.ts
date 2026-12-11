@@ -2750,6 +2750,16 @@ describe("flight transitions", () => {
     assert.ok(nclose(measured.duration, (2 * velocity.y) / g, 1e-12) &&
         nclose(measured.apex, velocity.y ** 2 / (2 * g), 1e-12) &&
         measured.momentum > 0, "level flight has the analytical duration and apex");
+    const land = world({ x: 20, y: 0, z: 0 });
+    const surface = AutoMovieMotionHumanFlight.measureRotate(context, {
+      ...props,
+      land,
+      landing: "body",
+      landingPlacement: "height",
+    });
+    assert.ok(surface.success && surface.data.duration > 0, "the surface height admits an exterior landing");
+    const frame = AutoMovieMotionHumanFlight.measureRotate(context, { ...props, land, landing: "body" });
+    assert.ok(!frame.success && frame.errors[0]?.axis === "land", "the exact frame rejects the same horizontal miss");
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "air", length: measured.duration, fixed: true, event: false },

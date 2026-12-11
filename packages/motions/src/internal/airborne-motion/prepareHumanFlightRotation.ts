@@ -185,15 +185,10 @@ export function prepareHumanFlightRotation(
   if (target !== undefined) {
     const arrived: IAutoMovieVector3 = projectile(duration).position;
     const orientation: IAutoMovieQuaternion = solved.flight.orientation(end);
-    const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      arrived,
-      AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre),
-    );
-    const miss: number = Math.hypot(
-      terminal.x - target.x,
-      arrived.y + lower(orientation) - target.y,
-      terminal.z - target.z,
-    );
+    const height: number = arrived.y + lower(orientation) - target.y;
+    const miss: number = props.landingPlacement === "height"
+      ? Math.abs(height)
+      : frameMiss(arrived, orientation, target, height);
     if (miss > AutoMovieEngineFilmTolerance.SITE) refuseLanding(miss);
   }
   const centre: (time: number) => IAutoMovieVector3 =
@@ -231,6 +226,19 @@ export function prepareHumanFlightRotation(
       };
     },
   };
+
+  function frameMiss(
+    arrived: IAutoMovieVector3,
+    orientation: IAutoMovieQuaternion,
+    destination: IAutoMovieVector3,
+    height: number,
+  ): number {
+    const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      arrived,
+      AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre),
+    );
+    return Math.hypot(terminal.x - destination.x, height, terminal.z - destination.z);
+  }
 
   function requested(): IAutoMovieQuaternion {
     const multiply: typeof AutoMovieEngineQuaternion.multiply =
