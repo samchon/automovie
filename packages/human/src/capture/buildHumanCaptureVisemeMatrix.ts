@@ -116,7 +116,9 @@ export function buildHumanCaptureVisemeMatrix(
       instance.applyPose(sample.pose);
       AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, weights);
       root.updateMatrixWorld(true);
-      const view: IHumanCaptureBodyView = still?.view ?? views[Math.max(0, shown - opening)]!;
+      const view: IHumanCaptureBodyView = still === undefined
+        ? views[Math.max(0, shown - opening)]!
+        : still.view;
       const [x, y, z]: IHumanCaptureBodyView["direction"] = view.direction;
       camera.up.set(...view.up);
       camera.position.set(centre.x + distance * x, centre.y + distance * y, centre.z + distance * z);
