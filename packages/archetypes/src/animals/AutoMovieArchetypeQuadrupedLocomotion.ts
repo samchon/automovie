@@ -1,9 +1,8 @@
 import { admitQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/admitQuadrupedLocomotionArchetype";
 import { camelQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/camelQuadrupedLocomotionArchetype";
 import { deerQuadrupedLocomotionArchetype } from "../internal/quadruped-gait/deerQuadrupedLocomotionArchetype";
-import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * Builds camel and sika speed tables from authored periods and contact times
@@ -81,7 +80,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   export function camel(
     params: ICamel,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
-    return prepareArchetypeOperation(() => camelQuadrupedLocomotionArchetype(params));
+    return camelQuadrupedLocomotionArchetype(params);
   }
 
   /**
@@ -99,7 +98,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    *   or the admitted clock or gait order is invalid.
    */
   export function deer(params: IDeer): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
-    return prepareArchetypeOperation(() => deerQuadrupedLocomotionArchetype(params));
+    return deerQuadrupedLocomotionArchetype(params);
   }
 
   /**
@@ -122,6 +121,6 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
   export function admit(
     table: AutoMovieArchetypeQuadrupedGait.ITable,
   ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
-    return prepareArchetypeOperation(() => admitQuadrupedLocomotionArchetype(table));
+    return admitQuadrupedLocomotionArchetype(table);
   }
 }

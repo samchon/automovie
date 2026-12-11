@@ -262,13 +262,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   const record = admitQuadrupedRecord(animal);
   if (!record.success) return record;
   const source: AutoMovieArchetypeQuadruped.ISpecies = record.value.species;
+  const locomotion: ReturnType<typeof admitQuadrupedLocomotionArchetype> | undefined =
+    table === undefined ? undefined : admitQuadrupedLocomotionArchetype(table);
+  if (locomotion?.success === false) return locomotion;
   const species: AutoMovieArchetypeQuadruped.ISpecies =
-    table === undefined
-      ? source
-      : {
-          ...source,
-          table: admitQuadrupedLocomotionArchetype(table),
-        };
+    locomotion === undefined ? source : { ...source, table: locomotion.value };
   const dimensions: Readonly<
     Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
   > = animal.dimensions;
@@ -297,7 +295,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     dimensions,
   );
   const warnings: IAutoMovieArchetypeError[] = [
-    ...(routed.warnings ?? []), ...(departed.warnings ?? []), ...(admission.warnings ?? []),
+    ...(locomotion?.warnings ?? []), ...(routed.warnings ?? []), ...(departed.warnings ?? []), ...(admission.warnings ?? []),
   ];
   if (!departed.success || !admission.success)
     return {
