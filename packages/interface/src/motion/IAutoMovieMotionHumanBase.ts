@@ -1664,18 +1664,21 @@ export namespace IAutoMovieMotionHumanBase {
   export interface ISlide<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
-    /** The part that bears the body. */
-    part: "seat" | "back" | "front" | "leftHip" | "rightHip";
+    /** The body bearing. The two side options need a prepared approach. */
+    part: "seat" | "back" | "front" | "leftHip" | "rightHip" | "leftSide" | "rightSide";
 
     /** The body lands on the part. */
     start: Instant;
+
+    /** Start of the prepared airborne approach that lands at `start`. */
+    approach?: Instant;
 
     /** The body has stopped, at or after the friction stop. */
     end: Instant;
 
     /**
-     * The velocity at `from`, world metres per second; the entering motion's
-     * when absent.
+     * World metres per second for an entered bearing. The entering motion's
+     * velocity when absent. A prepared approach supplies its own tangent.
      */
     velocity?: IAutoMovieVector3;
 

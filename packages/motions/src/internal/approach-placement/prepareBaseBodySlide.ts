@@ -2,6 +2,7 @@ import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -9,10 +10,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareSlideGroundArrival } from "./prepareSlideGroundArrival";
 
 /** Keep an existing ground bearing as the Engine's Coulomb slide comes to rest. */
 export function prepareBaseBodySlide<Instant extends string>(
@@ -36,7 +39,7 @@ export function prepareBaseBodySlide<Instant extends string>(
       reason: "the slide needs a nonempty interval inside the action",
       fix: "order start and end within the phases",
     });
-  const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+  const entered: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     entry.supports.find((support): boolean =>
       support.support.kind === "ground" &&
       (part === "leftHip"
@@ -45,11 +48,14 @@ export function prepareBaseBodySlide<Instant extends string>(
           ? support.region === "hipRight"
           : support.part === (part === "front" ? "chest" : part)),
     );
-  if (
-    bearing === undefined ||
+  const arrival = props.approach === undefined
+    ? undefined
+    : prepareSlideGroundArrival(context, part, phases.time(props.approach), start);
+  if (arrival === undefined && (
+    entered === undefined ||
     entry.base.kind !== (part === "seat" ? "seated" : "lying") ||
     (context.beneath?.length ?? 0) !== 0
-  )
+  ))
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "part",
@@ -57,13 +63,15 @@ export function prepareBaseBodySlide<Instant extends string>(
       reason: "the fixed-shape slide needs the named part already bearing on level ground",
       fix: "start the base slide from the displayed bearing posture",
     });
-  const pose: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(0);
-  const velocity: IAutoMovieVector3 = props.velocity ?? entry.velocity.linear;
+  const bearing: Pick<IAutoMovieMotionHumanContactWindow, "part" | "support" | "region" | "material"> =
+    arrival?.contact ?? entered!;
+  const pose: IAutoMovieMotionHumanPosture = arrival?.posture ?? prepareHumanBeneath(context)(0);
+  const velocity: IAutoMovieVector3 = arrival?.velocity ?? props.velocity ?? entry.velocity.linear;
   const prepared: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
     AutoMovieEnginePhysicalProp.slide({
       from: {
         position: pose.root,
-        rotation: entry.pose.root?.rotation ?? humanPostureHeading(pose),
+        rotation: (arrival === undefined ? entry.pose.root?.rotation : undefined) ?? humanPostureHeading(pose),
       },
       surface: {
         point: {
@@ -113,8 +121,9 @@ export function prepareBaseBodySlide<Instant extends string>(
         part: bearing.part,
         support: bearing.support,
         ...(bearing.region === undefined ? {} : { region: bearing.region }),
-        start: 0,
+        start: arrival === undefined ? 0 : start / phases.end,
         end: 1,
+        ...(arrival?.contact.material === undefined ? {} : { material: arrival.contact.material }),
       },
     ],
     base: part === "seat" ? { kind: "seated" } : { kind: "lying" },
@@ -124,5 +133,10 @@ export function prepareBaseBodySlide<Instant extends string>(
       if (t >= slide.rest) return terminal;
       return { ...pose, root: slide.at(t).transform.position };
     },
+  }, arrival === undefined ? undefined : {
+    name: "base.slide.arrival",
+    channels: HUMAN_CHANNEL_ORDER,
+    start,
+    end: phases.end,
   });
 }

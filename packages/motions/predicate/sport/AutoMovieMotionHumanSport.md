@@ -138,6 +138,34 @@ The support command fits the timed keys and sets the raised foot back on its ent
 
 The template supplies authored clocks and poses. The base, frame and custody commands supply all fitting and ball motion.
 
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.goalkeeperDive
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The keeper pushes toward the selected side, lays out in the air and slides to a stop on the actual bearing side.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The measured rotating flight and supported takeoff use the same velocity. The base slide checks arrival of the displayed shape and preserves the incoming ground tangent in a Coulomb slide.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The flight determines the touchdown clock and the ground command prepares placement once for the whole response.
+
+# src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.slidingTackle
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The tackle carries the forward launch into ground travel on the named hip, with `touchdown` at first bearing.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The turning flight applies the authored hip lean. The ground command admits the displayed hip and continues the measured horizontal motion until friction stops the body.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The tackle delegates the same solved approach and ground response as the keeper dive and selects its own turn and hip bearing.
+
 # src/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.chestTrap
 
 ## @evidence contracts/development/common.md#meaningful-documentation

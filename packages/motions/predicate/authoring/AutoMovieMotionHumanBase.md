@@ -77,3 +77,17 @@ The mounted seating law checks the two tread bearings independently before fitti
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The coupled body fit runs only once both tread bearings are available. The fitted seated key and stirrup travels come from the same material observation and supply the mount track.
+
+# src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.slide
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The command continues the motion of a grounded body or receives a prepared incoming body as it reaches the floor.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The prepared arrival checks the lowest displayed geometry against the ground and reads the horizontal component of the incoming root motion at the splice. The engine's Coulomb slide gives placement up to the friction stop.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The landing prepares the rigid response once. Sampling the response only evaluates the closed form and keeps the landing posture through rest.

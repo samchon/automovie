@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanChestTrap,
   IAutoMovieMotionHumanCrossingVault,
+  IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanForehand,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanInterruptRow,
@@ -41,6 +42,7 @@ import { planBallSport } from "../internal/ball-sport/planBallSport";
 import { planForehand } from "../internal/ball-sport/forehand/planForehand";
 import { planHeader } from "../internal/ball-sport/header/planHeader";
 import { planKickBall } from "../internal/ball-sport/kick-ball/planKickBall";
+import { prepareGroundDefense } from "../internal/ball-sport/prepareGroundDefense";
 import { prepareThighTrap } from "../internal/ball-sport/prepareThighTrap";
 import { prepareFosburyFlop } from "../internal/field-athletics/prepareFosburyFlop";
 import { courtStroke } from "../internal/racket-stroke/courtStroke";
@@ -466,6 +468,38 @@ export namespace AutoMovieMotionHumanSport {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareThighTrap(context);
+  }
+
+  /**
+   * Push off the ground toward the selected side, fly into the lateral
+   * layout, and absorb the remaining horizontal motion on that side.
+   *
+   * @param context The keeper's push, launch, bearing side and ground friction.
+   * @returns The prepared dive with `touchdown` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} For an incompatible launch, a
+   *   missed side landing or a slide that cannot stop during the authored span.
+   * @mechanics delegated
+   */
+  export function goalkeeperDive(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IGoalkeeperDive>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareGroundDefense(context);
+  }
+
+  /**
+   * Leave the last plant moving forward, lower the named hip and carry the
+   * incoming horizontal motion into a grounded friction slide.
+   *
+   * @param context The launch, hip, authored lean and ground friction.
+   * @returns The prepared tackle with `touchdown` decisive.
+   * @throws {AutoMovieMotionHumanRefusal} For an unavailable push, an invalid
+   *   lean, the wrong first bearing, or a slide that runs past its span.
+   * @mechanics delegated
+   */
+  export function slidingTackle(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.ISlidingTackle>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareGroundDefense(context);
   }
 
   /**

@@ -31,3 +31,17 @@ The placement stage only needs clock and support-ending choices. Grip geometry, 
 ## @evidence contracts/development/design.md#principled-representation
 
 Hanging swing, climb and swim measurements use the same validation result. Duration, cycle or reach measurements live in its success payload. Refusals carry the measured parameter and its location in the error list.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISlide
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The request names the slide's body bearing, friction and window. A prepared approach names its start, with touchdown at the start of the slide.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The selected part must first bear on the ground at the splice. The incoming displayed track gives the touchdown posture and velocity. The ground slide carries that velocity tangentially.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The caller specifies the contact and friction. Collider geometry and speed are read from the same prepared movement.

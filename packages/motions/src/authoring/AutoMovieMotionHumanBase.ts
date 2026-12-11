@@ -1762,8 +1762,10 @@ export namespace AutoMovieMotionHumanBase {
    * Cases: a feet-first base slide (`seat`); a head-first slide (`front`); a
    * slide tackle (a hip).
    *
-   * The displayed entry already bears on the selected part on level ground.
-   * The bearing remains on that part through the slide and subsequent rest.
+   * The displayed entry bears on the selected part on level ground. With an
+   * `approach`, the prepared body first meets that part at `start`, and the
+   * slide carries the incoming horizontal velocity. The bearing remains
+   * through the slide and subsequent rest.
    * The events are `slide` and `stopped`. The seated or lying base is retained.
    * It reports no defaults. Skill and seed change nothing.
    *
@@ -1776,6 +1778,8 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `base` when the entry lacks the
    *   requested ground bearing; `parameter` for nonpositive friction,
    *   out-of-plane velocity, or a window shorter than the friction stop.
+   *   A prepared approach must reach the declared part without passing through
+   *   the ground earlier.
    */
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
