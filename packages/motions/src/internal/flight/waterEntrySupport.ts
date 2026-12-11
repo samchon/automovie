@@ -3,20 +3,22 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** The horizontal launch surface, frozen at action origin. */
 export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
   support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
-): number {
-  if (support.kind === "ground") return support.height ?? 0;
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  if (support.kind === "ground") return { success: true, value: support.height ?? 0 };
   let surface: IAutoMovieMotionHumanPerformanceAim.IResult;
   try {
     if (support.point === undefined) {
@@ -38,24 +40,24 @@ export function waterEntrySupport(
         point: support.point,
       })(context.offset);
   } catch {
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "support",
       value: support.point ?? support.subject,
       reason: "the named launch support has no frame at the action's start",
       fix: "declare a launch prop and its level bearing frame",
-    });
+    }, context.offset);
   }
   if (
     surface.normal.y <
     Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "support",
       value: surface.normal.y,
       reason: "a supported dive requires a level launch surface",
       fix: "use an upward-facing horizontal bearing frame",
-    });
-  return surface.point.y;
+    }, context.offset, surface.point);
+  return { success: true, value: surface.point.y };
 }

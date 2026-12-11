@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -10,26 +12,35 @@ import { AutoMovieMotionHumanCrossing } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanSport } from "../../sport/AutoMovieMotionHumanSport";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Place a one-foot launch, back-first turning flight and mat reception. */
 export function prepareFosburyFlop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.IFosburyFlop>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: AutoMovieMotionHumanSport.IFosburyFlop = context.params;
-  const push: number = HumanMotionBound.above("push", p.push, 0, "s");
-  const absorb: number = HumanMotionBound.above("absorb", p.absorb, 0, "s");
+  const pushTime = admitHumanNumericRange("push", p.push, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!pushTime.success) return pushTime;
+  const absorption = admitHumanNumericRange("absorb", p.absorb, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!absorption.success) return absorption;
+  const push = pushTime.value;
+  const absorb = absorption.value;
   const launch = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "push", length: push, fixed: true, event: false }],
   });
-  const takeoff: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(context, {
+  const departure = AutoMovieMotionHumanFlight.takeoff(context, {
     phases: launch,
     start: "start",
     time: "end",
     feet: p.takeoffFoot,
     velocity: p.velocity,
   });
+  if (!departure.success) return departure;
+  const takeoff: IAutoMovieMotionHumanPreparedPart = departure.value;
   const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
   const turn: Omit<IAutoMovieMotionHumanFlight.IMeasureRotate, "release"> = {
     // A half yaw reverses the pitch axis in the rotation owner's order.
@@ -41,25 +52,41 @@ export function prepareFosburyFlop(
     landing: "body",
     ...(p.to === undefined ? { landingPlacement: "height" } : {}),
   };
-  const measured = requireHumanValidation(AutoMovieMotionHumanFlight.measureRotate(under, {
+  const measured = AutoMovieMotionHumanFlight.measureRotate(under, {
     ...turn,
     release: push,
-  }));
+  });
+  if (!measured.success) return {
+    ...measured,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: launch, base: takeoff, parts: [], family: "fosburyFlop",
+    }),
+  };
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "push", length: push, fixed: true, event: false },
-      { name: "flight", length: measured.duration, fixed: true },
+      { name: "flight", length: measured.value.duration, fixed: true },
       { name: "landing", length: absorb, fixed: true, event: false },
     ],
   });
-  const { ends: _airborne, ...rotating } = AutoMovieMotionHumanFlight.rotate(under, {
+  const rotation = AutoMovieMotionHumanFlight.rotate(under, {
     ...turn,
     phases,
     start: "flight",
     end: "landing",
   });
+  if (!rotation.success) return {
+    ...rotation,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: takeoff,
+      parts: rotation.value === null ? [] : [rotation.value],
+      family: "fosburyFlop",
+    }),
+  };
+  const { ends: _airborne, ...rotating } = rotation.value;
   const flying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [takeoff, rotating]);
-  const reception: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.landOnMat(flying, {
+  const reception = AutoMovieMotionHumanFlight.landOnMat(flying, {
     phases,
     start: "flight",
     through: "landing",
@@ -69,10 +96,11 @@ export function prepareFosburyFlop(
     frequency: p.frequency,
     travel: p.travel,
   });
-  AutoMovieMotionHumanCrossing.clear(flying, { obstacles: [p.bar], end: phases.time("landing") });
+  if (reception.success)
+    AutoMovieMotionHumanCrossing.clear(flying, { obstacles: [p.bar], end: phases.time("landing") });
   const share: number = launch.end / phases.end;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: reception.success ? phases : { ...phases, events: () => [] },
     family: "fosburyFlop",
     base: {
       ...takeoff,
@@ -82,7 +110,8 @@ export function prepareFosburyFlop(
         end: contact.end * share,
       })),
     },
-    parts: [rotating, reception],
-    decisive: "touchdown",
+    parts: reception.success ? [rotating, reception.value] : [rotation.value],
+    ...(reception.success ? { decisive: "touchdown" } : {}),
   });
+  return { ...reception, value };
 }

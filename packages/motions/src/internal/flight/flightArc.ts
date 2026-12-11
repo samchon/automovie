@@ -1,10 +1,12 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +18,7 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { LAND_TOLERANCE } from "./LAND_TOLERANCE";
 import { prepareArcRotation } from "./prepareArcRotation";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The body's ballistic arc from `start` to `end`: the root moves as the
@@ -31,26 +33,26 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function flightArc<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IArc<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   if (end <= start)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: end,
       reason: `the arc ends at ${end.toFixed(3)} s, not after its take-off at ${start.toFixed(3)} s`,
       fix: "end the arc at an instant after its take-off",
-    });
+    }, context.offset + end);
   const g: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
   if (g < 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "gravity",
       value: g,
       reason: "gravity's acceleration must not be negative",
       fix: "give standard gravity, or 0 for a coast",
-    });
+    }, context.offset + start);
   // The root at take-off and the take-off velocity, fixed once from the
   // body beneath: the velocity as given, or the projectile's from the root
   // there to where that body holds it at the arc's end.
@@ -69,6 +71,7 @@ export function flightArc<Instant extends string>(
       z: (last.z - origin.z) / span,
     };
   }
+  let landing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
   if (props.land !== undefined) {
     const flying: IAutoMovieVector3 = prepareHumanFrame(
       context,
@@ -79,7 +82,7 @@ export function flightArc<Instant extends string>(
     })(end).position.y;
     const reached: number = flying.y + (v.y - halfGravity * span) * span;
     if (Math.abs(reached - height) > LAND_TOLERANCE)
-      throw createHumanMotionAbort({
+      landing = refuseHumanMotion({
         kind: "reach",
         axis: "land",
         value: reached,
@@ -91,7 +94,7 @@ export function flightArc<Instant extends string>(
         },
         reason: `the flying point comes down at ${reached.toFixed(3)} m when the arc ends, not on the landing at ${height.toFixed(3)} m`,
         fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's duration",
-      });
+      }, context.offset + end, { x: flying.x + v.x * span, y: reached, z: flying.z + v.z * span });
   }
   const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
@@ -102,14 +105,21 @@ export function flightArc<Instant extends string>(
     g > 0 &&
     props.velocity !== undefined &&
     props.land === undefined;
-  return prepareHumanPart({
+  const rotation = parts.length !== 0 ? prepareArcRotation(start, end, heading, beneath, parts) : {
+    success: true as const,
+    value: prepareHumanCurve({ type: "rotation", keys: [{ type: "stop", time: start, value: heading }] }),
+  };
+  const refused = landing ?? (!rotation.success ? rotation : undefined);
+  if (rotation.value === null) return { ...(refused ?? rotation), value: null };
+  const through: number = rotation.success ? end : rotation.value.times.at(-1)!;
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       {
         type: "root",
         start,
-        end,
+        end: through,
         position: {
-          times: [start, end],
+          times: [start, through],
           width: 3,
           degree: 3,
           // OpenStax University Physics, section 4.3, equations 4.19 and 4.22.
@@ -129,19 +139,14 @@ export function flightArc<Instant extends string>(
             0,
           ],
         },
-        rotation:
-          parts.length !== 0
-            ? prepareArcRotation(start, end, heading, beneath, parts)
-            : prepareHumanCurve({
-                type: "rotation",
-                keys: [{ type: "stop", time: start, value: heading }],
-              }),
+        rotation: rotation.value,
       },
     ],
     events:
-      props.land === undefined
+      props.land === undefined || refused !== undefined
         ? []
         : [{ name: "land", time: end }],
-    ...(airborne ? { ends: { kind: "airborne" as const } } : {}),
+    ...(airborne && refused === undefined ? { ends: { kind: "airborne" as const } } : {}),
   });
+  return refused === undefined ? { success: true, value } : { ...refused, value };
 }

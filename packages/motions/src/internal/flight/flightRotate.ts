@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
@@ -14,11 +16,10 @@ import { prepareHumanFlightRotation } from "../airborne-motion/prepareHumanFligh
 export function flightRotate<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const turn: ReturnType<typeof prepareHumanFlightRotation> =
-    prepareHumanFlightRotation(context, props, {
+  const rotation = prepareHumanFlightRotation(context, props, {
       start,
       end,
       ...(props.closed === undefined
@@ -27,25 +28,28 @@ export function flightRotate<Instant extends string>(
       ...(props.open === undefined
         ? {}
         : { open: props.phases.time(props.open) }),
-    });
-  return prepareHumanPart({
+  });
+  if (!rotation.success && rotation.value === null) return { ...rotation, value: null };
+  const turn = rotation.value!;
+  const value = prepareHumanPart({
     tracks: [{
       type: "posture",
       name: `flightRotate:${start}:${end}`,
       slot: 0,
       start,
-      end,
+      end: turn.end,
       over: true,
       channels: HUMAN_CHANNEL_ORDER,
       driven: HUMAN_CHANNEL_ORDER,
       read: turn.read,
     }],
-    events: [
+    events: rotation.success ? [
       { name: "closed", time: turn.closed },
       { name: "apex", time: turn.apex },
       { name: "opened", time: turn.open },
-    ].sort((a, b): number => a.time - b.time),
-    ends: { kind: "airborne" },
+    ].sort((a, b): number => a.time - b.time) : [],
+    ...(rotation.success ? { ends: { kind: "airborne" as const } } : {}),
     flights: 1,
   });
+  return { ...rotation, value };
 }

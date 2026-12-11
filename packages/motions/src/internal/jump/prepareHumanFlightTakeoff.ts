@@ -5,6 +5,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
@@ -19,6 +21,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -43,28 +47,44 @@ import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareJumpPath } from "./prepareJumpPath";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Adapt the fixed-foot rocker and quintic push from AutoMovie eb9a001c, compose/airborne. */
 export function prepareHumanFlightTakeoff<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, feet, velocity, depth = 70, arms = true }: IAutoMovieMotionHumanFlight.ITakeoff<Instant> = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.time);
-  const { above, one, within } = HumanMotionBound;
-  within("start", start, 0, phases.end, "s");
-  within("time", end, start, phases.end, "s", "minimum");
-  within("depth", depth, 0, 130, "deg");
-  one("feet", feet, ["both", "left", "right"]);
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(
+  for (const [axis, value, minimum, maximum, unit, open] of [
+    ["start", start, 0, phases.end, "s", undefined],
+    ["time", end, start, phases.end, "s", "minimum"],
+    ["depth", depth, 0, 130, "deg", undefined],
+  ] as const) {
+    const admitted = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum, maximum, unit, ...(open === undefined ? {} : { open }),
+    });
+    if (!admitted.success) return admitted;
+  }
+  if (feet !== "both" && feet !== "left" && feet !== "right") return refuseHumanMotion({
+    kind: "parameter", axis: "feet", value: feet,
+    feasible: { kind: "alternatives", values: ["both", "left", "right"] },
+    reason: "the prepared push needs one named foot or both feet",
+    fix: "name the side of the bearing foot or use both feet",
+  });
+  const entryBase = admitHumanEntryBase(context, ["standing"]);
+  if (!entryBase.success) return entryBase;
+  const planted = admitHumanEntryPlanted(
     context,
     feet === "both" ? undefined : [feet],
   );
-  above("velocity.y", velocity.y, 0, "m/s");
+  if (!planted.success) return planted;
+  const upward = admitHumanNumericRange("velocity.y", velocity.y, {
+    kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
+  });
+  if (!upward.success) return upward;
   // The two-foot quintic lowers from rest. The one-foot course carries the
   // entry's linear velocity into its compression, as a running take-off does
   // over its last step, but neither push turns the body. Each push poses the
@@ -75,7 +95,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const pushKind: string = feet === "both" ? "two-foot" : "one-foot";
   const beneath: number = context.beneath?.length ?? 0;
   if (beneath !== 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "beneath",
       value: beneath,
@@ -86,7 +106,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const linear: number = AutoMovieEngineVector3.length(context.entry.velocity.linear);
   const drift: number = AutoMovieEngineFilmTolerance.REFINEMENT / (end - start);
   if (feet === "both" && linear > drift)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.linear",
       value: linear,
@@ -98,7 +118,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const turn: number =
     (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180 / (end - start);
   if (angular > turn)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.angular",
       value: angular,
@@ -115,9 +135,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       `${feet}Foot`,
     );
     if (context.entry.feet[other].planted)
-      throw flightTakeoffRefusal("feet", feet, "the opposite foot must already be free");
+      return flightTakeoffRefusal("feet", feet, "the opposite foot must already be free", context.offset + start);
     if (support?.support.kind !== "ground")
-      throw flightTakeoffRefusal("base", support?.support.kind, "the bearing foot needs a level ground support");
+      return flightTakeoffRefusal("base", support?.support.kind, "the bearing foot needs a level ground support", context.offset + start);
     return prepareHumanFlightOneFootSupport(context, {
       type: "takeoff",
       start,
@@ -141,8 +161,12 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );
-  const left: IFlightTakeoffPushFoot = prepareFoot("left");
-  const right: IFlightTakeoffPushFoot = prepareFoot("right");
+  const leftReading = prepareFoot("left");
+  if (!leftReading.success) return leftReading;
+  const rightReading = prepareFoot("right");
+  if (!rightReading.success) return rightReading;
+  const left = leftReading.value;
+  const right = rightReading.value;
   const shorten: ReturnType<typeof prepareHumanPostureShort> =
     prepareHumanPostureShort(body);
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(body)(
@@ -156,7 +180,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     preferred(hips.right, right.flat.ankle),
   );
   if (drop <= 0)
-    throw flightTakeoffRefusal("depth", depth, "the depth must lower the hip over both fixed feet");
+    return flightTakeoffRefusal("depth", depth, "the depth must lower the hip over both fixed feet", context.offset + start, entry.root);
   // Raising the ankle with the heel keeps the take-off hip-to-ankle span.
   const gain: number = Math.min(left.lift, right.lift);
   // The derivative's quadratic Bernstein coefficients stay nonnegative up to
@@ -171,7 +195,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     hips.right.y - right.flat.ankle.y,
   );
   const level: number = Math.hypot(velocity.x, velocity.z);
-  within("velocity", level, 0, (JUMP_PUSH_SPEED_LIMIT * span) / propulsion, "m/s");
+  const horizontal = admitHumanNumericRange("velocity", level, {
+    kind: "range", minimum: 0, maximum: (JUMP_PUSH_SPEED_LIMIT * span) / propulsion, unit: "m/s",
+  });
+  if (!horizontal.success) return horizontal;
   const ahead: number = (level * propulsion) / JUMP_PUSH_SPEED_LIMIT;
   const raised: number = gain - (span - Math.sqrt(span * span - ahead * ahead));
   const required: number = (velocity.y * propulsion) / JUMP_PUSH_SPEED_LIMIT - raised;
@@ -182,10 +209,14 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     const capacity: number = deepest === undefined
       ? drop
       : Math.min(deepest(hips.left, left.flat.ankle), deepest(hips.right, right.flat.ankle));
-    within(
-      "velocity.y", velocity.y, 0,
-      (JUMP_PUSH_SPEED_LIMIT * Math.max(0, capacity + raised)) / propulsion, "m/s", "minimum",
+    const feasible = admitHumanNumericRange(
+      "velocity.y", velocity.y,
+      {
+        kind: "range", minimum: 0, maximum: (JUMP_PUSH_SPEED_LIMIT * Math.max(0, capacity + raised)) / propulsion,
+        unit: "m/s", open: "minimum",
+      },
     );
+    if (!feasible.success) return feasible;
     // The unauthored crouch may accommodate the push's necessary travel.
     if (deepest !== undefined) lowered = required;
   }
@@ -234,7 +265,8 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       },
     };
   }
-  admitFlightLegKeys(context, read, [start, bottom, end]);
+  const fitted = admitFlightLegKeys(context, read, [start, bottom, end]);
+  if (!fitted.success) return fitted;
   const name: string = `flightTakeoff:${start}:${end}`;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = arms
     ? ["root", "leftLeg", "rightLeg", "leftArm", "rightArm"]
@@ -267,7 +299,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       read: (): IAutoMovieMotionHumanPosture => lifted,
     });
   }
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: [
       {
         type: "posture",
@@ -303,8 +335,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     events: [{ name: "takeoff", time: end }],
     ends: { kind: "airborne" },
   });
+  return { success: true, value };
 
-  function prepareFoot(side: AutoMovieHumanSide): IFlightTakeoffPushFoot {
+  function prepareFoot(side: AutoMovieHumanSide): IAutoMovieResult<IFlightTakeoffPushFoot, IAutoMovieMotionError, null> {
     const support: ReturnType<typeof AutoMovieMotionHumanEntry.support> = AutoMovieMotionHumanEntry.support(
       context,
       `${side}Foot`,
@@ -319,11 +352,11 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     // the floor: its stated height, or its level frame, under the ball.
     const bearing: IAutoMovieMotionHumanContactWindow.ISupport | undefined = support?.support;
     if (bearing?.kind !== "ground")
-      throw flightTakeoffRefusal("base", bearing?.kind, "both feet must start flat on a level ground support");
+      return flightTakeoffRefusal("base", bearing?.kind, "both feet must start flat on a level ground support", context.offset + start, contact);
     const plane: IAutoMovieRigidTransform = prepareHumanGroundFrame(bearing);
     if (!isLevelFlightSupport(plane) || !isLevelFlightSupport({ position: contact, rotation: flat.rotation }) ||
         Math.abs(prepareHumanGroundClearance(plane)(contact)) > AutoMovieEngineFilmTolerance.SITE)
-      throw flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level ground support they bear on");
+      return flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level ground support they bear on", context.offset + start, contact);
     const heading: number = humanFootHeading(flat.rotation);
     const turn: ReturnType<ReturnType<typeof prepareHumanFootPivot>> = prepareHumanFootPivot(body, side, "ball")(
       contact,
@@ -335,7 +368,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       flat.rotation,
       true,
     );
-    return {
+    return { success: true, value: {
       support: bearing,
       flat,
       lift: turn(-JUMP_PUSH_HEEL).ankle.y - flat.ankle.y,
@@ -349,6 +382,6 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
           reach: "exact",
         };
       },
-    };
+    } };
   }
 }

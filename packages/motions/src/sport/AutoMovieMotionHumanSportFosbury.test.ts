@@ -7,7 +7,8 @@ import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPar
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * The high jump owns the one-foot departure, bar and back-first mat reception.
@@ -30,21 +31,21 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     absorb: 0.25,
   };
   const context = motionActionContext(body, params);
-  const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue(prepareHumanPart({}));
+  const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue({ success: true, value: prepareHumanPart({}) });
   const measure = vi.spyOn(AutoMovieMotionHumanFlight, "measureRotate").mockReturnValue({
     success: true,
     value: { duration: 0.5, momentum: 4, apex: 0.5 },
   });
-  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({ ends: { kind: "airborne" } }));
+  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue({ success: true, value: prepareHumanPart({ ends: { kind: "airborne" } }) });
   const landing = vi.spyOn(AutoMovieMotionHumanFlight, "landOnMat").mockImplementation(
-    (_, props) => prepareHumanPart({
+    (_, props) => ({ success: true, value: prepareHumanPart({
       events: [{ name: "touchdown", time: props.phases.time(props.through) }],
       ends: { kind: "lying" },
-    }),
+    }) }),
   );
   const clear = vi.spyOn(AutoMovieMotionHumanCrossing, "clear").mockImplementation(() => {});
   try {
-    const plan = AutoMovieMotionHumanSport.fosburyFlop(context);
+    const plan = requireMotionValue(AutoMovieMotionHumanSport.fosburyFlop(context));
     assert.equal(takeoff.mock.lastCall?.[1].feet, "right");
     assert.equal(measure.mock.lastCall?.[1].release, 0.25);
     assert.equal(rotate.mock.lastCall?.[1].landing, "body");
@@ -57,10 +58,10 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async () 
     assert.equal(plan.decisive, "touchdown");
     assert.equal(plan.ends?.kind, "lying");
     assert.equal(plan.end, 1);
-    assert.throws(
-      () => AutoMovieMotionHumanSport.fosburyFlop({ ...context, params: { ...params, push: 0 } }),
-      (error: unknown) => isHumanMotionAbort(error) && error.axis === "push",
-    );
+    const finding = readMotionFinding(AutoMovieMotionHumanSport.fosburyFlop({
+      ...context, params: { ...params, push: 0 },
+    }));
+    assert.equal(finding.path, "push");
   } finally {
     takeoff.mockRestore();
     measure.mockRestore();

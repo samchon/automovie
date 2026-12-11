@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IOneFootRootCourse } from "./IOneFootRootCourse";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Apply the existing cubic absorption profile along the incoming tangent. */
 export function prepareOneFootLandingCourse(
@@ -12,17 +12,20 @@ export function prepareOneFootLandingCourse(
   end: number,
   depth: number,
   share: (ratio: number) => number,
-): IOneFootRootCourse {
+): IAutoMovieResult<IOneFootRootCourse, IAutoMovieMotionError, null> {
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     incoming,
     depth / -incoming.y,
   );
   const seconds: number = (3 * depth) / -incoming.y;
   const bottom: number = start + seconds;
-  HumanMotionBound.above("end", end, bottom, "s");
+  const recovery = admitHumanNumericRange("end", end, {
+    kind: "range", minimum: bottom, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!recovery.success) return recovery;
   const lowest: IAutoMovieVector3 = AutoMovieEngineVector3.add(root, travel);
   const rise: number = end - bottom;
-  return {
+  return { success: true, value: {
     bottom,
     position: (t: number): IAutoMovieVector3 =>
       t < bottom
@@ -33,5 +36,5 @@ export function prepareOneFootLandingCourse(
           )
         : { ...lowest, y: lowest.y + depth * share((t - bottom) / rise) },
     rock: (): number => 0,
-  };
+  } };
 }

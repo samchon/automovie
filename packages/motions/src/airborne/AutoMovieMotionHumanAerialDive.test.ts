@@ -10,7 +10,8 @@ import type {
 import { AutoMovieMotionHumanAerial } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanAerial dive", () => {
   /**
@@ -53,7 +54,7 @@ describe("AutoMovieMotionHumanAerial dive", () => {
     };
     const dive = (
       more: Partial<IAutoMovieMotionHumanPlatformDive.IParams>,
-    ): IAutoMovieMotionHumanPrepared =>
+    ): ReturnType<typeof AutoMovieMotionHumanAerial.dive> =>
       AutoMovieMotionHumanAerial.dive(
         motionActionContext<IAutoMovieMotionHumanPlatformDive.IParams>(
           body,
@@ -67,7 +68,7 @@ describe("AutoMovieMotionHumanAerial dive", () => {
           },
         ),
       );
-    const prepared: IAutoMovieMotionHumanPrepared = dive({});
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(dive({}));
     const at = (name: string): number =>
       prepared.events.find((event) => event.name === name)!.time;
     assert.ok(
@@ -80,15 +81,10 @@ describe("AutoMovieMotionHumanAerial dive", () => {
     const refused = (
       more: Partial<IAutoMovieMotionHumanPlatformDive.IParams>,
       axis: string,
-    ): void =>
-      assert.throws(
-        () => dive(more),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-        `parameter on ${axis}`,
-      );
+    ): void => {
+      const finding = readMotionFinding(dive(more));
+      assert.deepEqual([finding.kind, finding.path], ["parameter", axis], `parameter on ${axis}`);
+    };
     refused({ lineup: 0 }, "lineup");
     refused({ lineup: at("waterEntry") }, "lineup");
     refused({ stop: 0 }, "stop");

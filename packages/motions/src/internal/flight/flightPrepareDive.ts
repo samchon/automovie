@@ -1,7 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFlightDiveLineupPrepare } from "../airborne-motion/prepare-human-flight-dive-lineup/prepare";
@@ -13,18 +14,19 @@ import { flightPrepareWaterEntry } from "./flightPrepareWaterEntry";
 export function flightPrepareDive(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IDive,
-): IAutoMovieMotionHumanFlight.IPreparedDive {
-  const prepared: ReturnType<typeof prepareHumanFlightDiveLineupPrepare> =
-    prepareHumanFlightDiveLineupPrepare(context, props, (entry) =>
+): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedDive, IAutoMovieMotionError, null> {
+  const prepared = prepareHumanFlightDiveLineupPrepare(context, props, (entry) =>
       flightPrepareWaterEntry(context, entry),
     );
-  return {
-    entry: prepared.entry,
+  if (!prepared.success) return prepared;
+  const { entry, prepareLineup } = prepared.value;
+  return { ...prepared, value: {
+    entry,
     prepareLineup<Instant extends string>(
       lineup: IAutoMovieMotionHumanFlight.IDiveLineup<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart {
+    ): ReturnType<IAutoMovieMotionHumanFlight.IPreparedDive["prepareLineup"]> {
       const { phases, end, keys }: IAutoMovieMotionHumanFlight.IDiveLineup<Instant> = lineup;
-      return prepared.prepareLineup(phases.time(end), keys?.map(({ time, posture }) => ({ time: phases.time(time), posture })));
+      return prepareLineup(phases.time(end), keys?.map(({ time, posture }) => ({ time: phases.time(time), posture })));
     },
-  };
+  } };
 }

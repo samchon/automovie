@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { prepareHumanFlightMatArrival } from "../airborne-motion/prepareHumanFlightMatArrival";
@@ -12,7 +11,7 @@ import { prepareHumanFlightMatArrival } from "../airborne-motion/prepareHumanFli
 export function flightLandOnMat<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMatArrival<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof prepareHumanFlightMatArrival> {
   const { phases, mat, land, frequency, travel } = props;
   return prepareHumanFlightMatArrival(context, {
     start: phases.time(props.start),

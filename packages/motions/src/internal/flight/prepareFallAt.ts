@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFallPrepare } from "../human-reaction/fall/prepare-human-fall/prepare";
@@ -13,12 +15,11 @@ export function prepareFallAt(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
-): IPreparedFallAt {
+): IAutoMovieResult<IPreparedFallAt, IAutoMovieMotionError, IPreparedFallAt | null> {
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );
-  return {
-    entry,
-    path: prepareHumanFallPrepare(context, props, entry.root, start),
-  };
+  const fall = prepareHumanFallPrepare(context, props, entry.root, start);
+  if (!fall.success && fall.value === null) return { ...fall, value: null };
+  return { ...fall, value: { entry, path: fall.value! } };
 }

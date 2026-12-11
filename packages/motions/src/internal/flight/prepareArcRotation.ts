@@ -5,10 +5,12 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -23,7 +25,7 @@ export function prepareArcRotation(
   heading: IAutoMovieQuaternion,
   beneath: (t: number) => IAutoMovieMotionHumanPosture,
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
-): IAutoMovieMotionHumanPreparedCurve {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedCurve | null> {
   function at(t: number): IAutoMovieQuaternion {
     return humanPostureHeading(beneath(t));
   }
@@ -59,7 +61,7 @@ export function prepareArcRotation(
     }
   instants.sort((a: number, b: number): number => a - b);
   let rotation!: IAutoMovieMotionHumanPreparedCurve;
-  placeHumanKeys({
+  const fitted = placeHumanKeys({
     times: instants.filter(
       (time: number, i: number): boolean => time !== instants[i - 1],
     ),
@@ -71,7 +73,7 @@ export function prepareArcRotation(
             i === 0
               ? { type: "stop", time, value: heading }
               : i === times.length - 1
-                ? { type: "stop", time, value: arrival }
+                ? { type: "stop", time, value: time === end ? arrival : at(time) }
                 : { type: "pass", time, value: at(time) },
         ),
       });
@@ -84,5 +86,6 @@ export function prepareArcRotation(
         ) / bound;
     },
   });
-  return rotation;
+  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  return { ...fitted, value: rotation };
 }

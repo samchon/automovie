@@ -1,17 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlatformDive,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Prepare a hands-first dive from a platform (`IAutoMovieMotionHumanPlatformDive`).
@@ -30,17 +30,13 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function aerialPlatformDive(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanPlatformDive.IParams = context.params;
-  const stop: number = HumanMotionBound.within(
-    "stop",
-    p.stop,
-    0,
-    Number.POSITIVE_INFINITY,
-    "s",
-    "minimum",
-  );
-  const flight: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(
+  const stopping = admitHumanNumericRange("stop", p.stop, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!stopping.success) return stopping;
+  const solved = AutoMovieMotionHumanFlight.solve(
     context,
     {
       start: { type: "surface", under: context.entry.posture.root },
@@ -48,6 +44,8 @@ export function aerialPlatformDive(
       apex: p.apex,
     },
   );
+  if (!solved.success) return solved;
+  const flight = solved.value;
   const launch: IAutoMovieMotionHumanPhases<"start" | "push" | "flight" | "end"> =
     AutoMovieMotionHumanPhases.sequence<"push" | "flight">(context, {
       phases: [
@@ -55,7 +53,7 @@ export function aerialPlatformDive(
         { name: "flight", length: flight.duration, fixed: true, event: false },
       ],
     });
-  const takeoff: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.takeoff(
+  const departure = AutoMovieMotionHumanFlight.takeoff(
     context,
     {
       phases: launch,
@@ -66,6 +64,8 @@ export function aerialPlatformDive(
       ...(p.depth === undefined ? {} : { depth: p.depth }),
     },
   );
+  if (!departure.success) return departure;
+  const takeoff = departure.value;
   const release: number = launch.time("flight");
   const shape: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
@@ -73,7 +73,7 @@ export function aerialPlatformDive(
     joints: p.shape.joints,
     limbs: {},
   };
-  const dive: IAutoMovieMotionHumanFlight.IPreparedDive = AutoMovieMotionHumanFlight.prepareDive(
+  const measured = AutoMovieMotionHumanFlight.prepareDive(
     AutoMovieMotionHumanAuthoring.over(context, [takeoff]),
     {
       support: p.support,
@@ -82,14 +82,13 @@ export function aerialPlatformDive(
       release,
     },
   );
-  const lineup: number = HumanMotionBound.within(
-    "lineup",
-    p.lineup,
-    0,
-    dive.entry.time - release,
-    "s",
-    "both",
-  );
+  if (!measured.success) return { ...measured, value: takeoffOnly() };
+  const dive = measured.value;
+  const opening = admitHumanNumericRange("lineup", p.lineup, {
+    kind: "range", minimum: 0, maximum: dive.entry.time - release, unit: "s", open: "both",
+  });
+  if (!opening.success) return { ...opening, value: takeoffOnly() };
+  const lineup = opening.value;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "launch" | "gather" | "lined" | "waterEntry" | "end"
   > = AutoMovieMotionHumanPhases.sequence<
@@ -104,16 +103,30 @@ export function aerialPlatformDive(
         event: false,
       },
       { name: "lined", length: lineup, fixed: true },
-      { name: "waterEntry", length: stop, fixed: true },
+      { name: "waterEntry", length: stopping.value, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
+  const dry = dive.prepareLineup({ phases, end: "lined" });
+  if (!dry.success) return {
+    ...dry,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: takeoff,
+      parts: dry.value === null ? [] : [dry.value],
+    }),
+  };
+  const immersed = dive.entry.prepareImmersion({ phases, start: "lined", stop: "end" });
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: immersed.success ? phases : { ...phases, events: () => [] },
     base: takeoff,
-    parts: [
-      dive.prepareLineup({ phases, end: "lined" }),
-      dive.entry.prepareImmersion({ phases, start: "lined", stop: "end" }),
-    ],
-    decisive: "waterEntry",
+    parts: immersed.value === null ? [dry.value] : [dry.value, immersed.value],
+    ...(immersed.success ? { decisive: "waterEntry" } : {}),
   });
+  return { ...immersed, value };
+
+  function takeoffOnly(): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...launch, events: () => [] }, base: takeoff, parts: [],
+    });
+  }
 }

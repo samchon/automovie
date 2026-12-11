@@ -1,15 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionInterval,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
 import type { IPreparedFallAt } from "./IPreparedFallAt";
 import { prepareFallAt } from "./prepareFallAt";
 import { readFallClock } from "./readFallClock";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Prepare a fall before timing its opening and touchdown cues.
@@ -18,20 +20,36 @@ export function flightPrepareFall(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   start: number,
-): IAutoMovieMotionHumanFlight.IPreparedFall {
-  HumanMotionBound.least("start", start, 0, "s");
+): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedFall, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const admitted = admitHumanNumericRange("start", start, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!admitted.success) return admitted;
   const stature: number = context.body.measure.stature;
-  const { entry, path }: IPreparedFallAt = prepareFallAt(context, props, start);
-  return {
+  const fall = prepareFallAt(context, props, start);
+  if (!fall.success) {
+    if (fall.value === null) return { ...fall, value: null };
+    const { entry, path }: IPreparedFallAt = fall.value;
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "descent", length: start + path.measure.land, fixed: true, event: false }],
+    });
+    const prefix = prepareHumanFallPart(stature, { phases, end: "end" }, {
+      start, end: start + path.measure.land,
+    }, entry, path);
+    return { ...fall, value: prefix.value };
+  }
+  const { entry, path }: IPreparedFallAt = fall.value;
+  const value: IAutoMovieMotionHumanFlight.IPreparedFall = {
     measure: { ...path.measure },
     inflatedDuration: props.canopy === undefined
       ? 0
       : path.measure.land - path.measure.open - props.canopy.inflation,
     place<Instant extends string>(
       window: IAutoMovieMotionHumanFlight.IFallWindow<Instant>,
-    ): IAutoMovieMotionHumanPreparedPart {
-      const clock: IAutoMovieMotionInterval = readFallClock(window, start);
-      return prepareHumanFallPart(stature, window, clock, entry, path);
+    ): ReturnType<typeof prepareHumanFallPart<Instant>> {
+      const clock = readFallClock(window, start);
+      return clock.success ? prepareHumanFallPart(stature, window, clock.value, entry, path) : clock;
     },
   };
+  return { ...fall, value };
 }

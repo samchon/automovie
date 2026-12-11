@@ -3,8 +3,10 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,13 +14,13 @@ import { UP } from "../reference-frames/UP";
 import { feetFirstImmersionUnreachable } from "./feetFirstImmersionUnreachable";
 import { prepareFeetFirstImmersionPath } from "./prepareFeetFirstImmersionPath";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the marker measurement to one constant-gravity path on the action clock. */
 export function measureHumanFlightFeetFirstImmersion(
   context: IAutoMovieMotionHumanActionContext,
   props: Parameters<typeof prepareHumanFlightFeetFirstWaterEntry>[1],
-  resolveSupportHeight: () => number,
+  resolveSupportHeight: () => IAutoMovieResult<number, IAutoMovieMotionError, null>,
 ): ReturnType<typeof prepareHumanFlightFeetFirstWaterEntry> {
   const { support } = props;
   const frame: IAutoMovieRigidTransform | undefined =
@@ -29,23 +31,29 @@ export function measureHumanFlightFeetFirstImmersion(
       UP,
     );
     if (normal.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "base",
         axis: "support",
         value: normal.y,
         reason: "a feet-first flight requires a level launch surface",
         fix: "use an upward-facing horizontal bearing frame",
-      });
+      }, context.offset, frame.position);
   }
+  const height = frame === undefined
+    ? resolveSupportHeight()
+    : { success: true as const, value: frame.position.y };
+  if (!height.success) return height;
   const measured: ReturnType<typeof prepareHumanFlightFeetFirstWaterEntry> =
     prepareHumanFlightFeetFirstWaterEntry(
       context,
       props,
-      frame?.position.y ?? resolveSupportHeight(),
+      height.value,
       prepareFeetFirstImmersionPath,
     );
-  const gap: number = measured.entry.point.y - props.water.height;
+  if (!measured.success) return measured;
+  const { entry } = measured.value;
+  const gap: number = entry.point.y - props.water.height;
   if (Math.abs(gap) > AutoMovieEngineFilmTolerance.REFINEMENT)
-    throw feetFirstImmersionUnreachable(gap);
+    return feetFirstImmersionUnreachable(gap, context.offset + entry.time, entry.point);
   return measured;
 }

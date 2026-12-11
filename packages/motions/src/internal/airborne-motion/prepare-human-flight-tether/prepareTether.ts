@@ -5,9 +5,11 @@ import {
   AutoMovieEngineMotionOscillator,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,8 +20,8 @@ import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import { prepareFree as prepareHumanFlightTetherPrepareFree } from "./prepareFree";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Combine a slack ballistic leg and the existing exact oscillator at tension switches. */
 export function prepareTether(
@@ -27,13 +29,18 @@ export function prepareTether(
   props: IAutoMovieMotionHumanFlight.IMeasureTether,
   start: number,
   velocity: IAutoMovieVector3 = ZERO,
-): IPrepareHumanFlightTetherTether {
-  const { above, within } = HumanMotionBound;
+): IAutoMovieResult<IPrepareHumanFlightTetherTether, IAutoMovieMotionError, IPrepareHumanFlightTetherTether | null> {
   const { length, stiffness } = props;
   const damping: number = props.damping ?? 0.1;
-  above("length", length, 0, "m");
-  above("stiffness", stiffness, 0, "N/m");
-  within("damping", damping, 0, 1, "");
+  for (const [axis, value, maximum, unit, open] of [
+    ["length", length, null, "m", "minimum"], ["stiffness", stiffness, null, "N/m", "minimum"],
+    ["damping", damping, 1, "", undefined],
+  ] as const) {
+    const admitted = admitHumanNumericRange(axis, value, { kind: "range", minimum: 0, maximum, unit,
+      ...(open === undefined ? {} : { open }),
+    });
+    if (!admitted.success) return admitted;
+  }
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );
@@ -44,23 +51,23 @@ export function prepareTether(
   const initial: number = level - entry.root.y;
   if (Math.hypot(anchor.x - entry.root.x, anchor.z - entry.root.z) > AutoMovieEngineFilmTolerance.REFINEMENT ||
       anchor.y < entry.root.y || initial > 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the root must start directly beneath the fixed anchor within the slack length",
       fix: "place the virtual anchor over the starting root and leave the cord slack",
-    });
+    }, context.offset + start, anchor);
   if (velocity.x !== 0 || velocity.z !== 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter", axis: "velocity", value: velocity,
       reason: "the prepared cord accepts vertical motion only",
       fix: "use a vertical root velocity",
-    });
+    }, context.offset + start, entry.root);
   if (velocity.y > 0 && velocity.y ** 2 / (2 * AutoMovieEngineGravity.STANDARD) > anchor.y - entry.root.y)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach", axis: "anchor", value: props.anchor,
       reason: "the rising virtual root crosses above the anchor",
       fix: "start lower or reduce the upward animation rate",
-    });
+    }, context.offset + start, anchor);
   const omegaSquared: number = stiffness / context.body.massModel.mass;
   const omega: number = Math.sqrt(omegaSquared);
   const equilibrium: number = AutoMovieEngineGravity.STANDARD / omegaSquared;
@@ -87,13 +94,7 @@ export function prepareTether(
   const deepest: number = first.lowest === Infinity
     ? equilibrium
     : first.read(first.lowest).extension;
-  if (deepest > level)
-    throw createHumanMotionAbort({
-      kind: "reach", axis: "anchor", value: level - deepest,
-      reason: "the virtual root's lowest point passes the scene floor",
-      fix: "raise the staged root and anchor or revise the virtual cord",
-    });
-  return {
+  const prepared: IPrepareHumanFlightTetherTether = {
     measure: { taut, lowest, drop: length + deepest },
     entry,
     level,
@@ -103,6 +104,25 @@ export function prepareTether(
     recapture,
     undamped: damping === 0,
   };
+  if (deepest > level) {
+    const height = (time: number): number => level - (time <= taut
+      ? prepared.free(time).extension : first.read(time - taut).extension);
+    let through = lowest === Infinity ? taut + 1 / omega : lowest;
+    while (Number.isFinite(through) && height(through) > 0) {
+      const next = taut + 2 * (through - taut);
+      through = next > through ? next : Infinity;
+    }
+    const limit = entry.root.y <= 0 || !Number.isFinite(through) ? 0 : AutoMovieEngineMath.bracketedRoot(
+      height, 0, through, AutoMovieEngineFilmTolerance.REFINEMENT / Math.max(1, caught.speed),
+    );
+    const rejected = refuseHumanMotion({
+      kind: "reach", axis: "anchor", value: level - deepest,
+      reason: "the virtual root's lowest point passes the scene floor",
+      fix: "raise the staged root and anchor or revise the virtual cord",
+    }, context.offset + start + (Number.isFinite(lowest) ? lowest : limit), { ...entry.root, y: level - deepest });
+    return { ...rejected, value: limit > 0 ? { ...prepared, limit } : null };
+  }
+  return { success: true, value: prepared };
 
   function elastic(state: IPrepareHumanFlightTetherState): IPrepareHumanFlightTetherElastic {
     const advance: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareAdvance> =

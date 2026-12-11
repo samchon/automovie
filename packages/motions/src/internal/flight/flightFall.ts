@@ -1,8 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionInterval,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanFallPart } from "../prepared-tracks/prepareHumanFallPart";
@@ -16,21 +17,19 @@ import { readFallClock } from "./readFallClock";
 export function flightFall<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IFall<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const clock: IAutoMovieMotionInterval = readFallClock(
-    props,
-    props.phases.time(props.start),
-  );
-  const { entry, path }: IPreparedFallAt = prepareFallAt(
-    context,
-    props,
-    clock.start,
-  );
-  return prepareHumanFallPart(
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
+  const start: number = props.phases.time(props.start);
+  const clock = readFallClock(props, start);
+  if (!clock.success) return clock;
+  const fall = prepareFallAt(context, props, start);
+  if (!fall.success && fall.value === null) return { ...fall, value: null };
+  const { entry, path }: IPreparedFallAt = fall.value!;
+  const placed = prepareHumanFallPart(
     context.body.measure.stature,
     props,
-    clock,
+    fall.success ? clock.value : { start, end: start + path.measure.land },
     entry,
     path,
   );
+  return fall.success ? placed : { ...fall, value: placed.value };
 }

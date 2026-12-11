@@ -1,11 +1,17 @@
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-export function feetFirstImmersionUnreachable(value: unknown): HumanMotionAbort {
-  return createHumanMotionAbort({
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+
+export function feetFirstImmersionUnreachable(
+  value: unknown,
+  filmTime?: number,
+  point?: IAutoMovieVector3,
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "reach",
     axis: "water",
     value,
     reason: "the leading foot needs a representable descending water crossing",
     fix: "place the launch and water so the foot crosses on the descending path",
-  });
+  }, filmTime, point);
 }

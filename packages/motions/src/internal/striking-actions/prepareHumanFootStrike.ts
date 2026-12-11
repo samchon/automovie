@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -42,15 +44,15 @@ import {
 } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { FOOT_TURN } from "./prepare-human-foot-strike/FOOT_TURN";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepares the chosen staged foot action with its contact phase. */
 export function prepareHumanFootStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFootStrike.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p: IAutoMovieMotionHumanFootStrike.IParams = context.params;
   if (p.at.kind === "none")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "at",
       value: p.at.kind,
@@ -118,7 +120,17 @@ export function prepareHumanFootStrike(
     kicking,
     p.spin === true ? 1 : 0,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const travelled = flight === undefined ? undefined : AutoMovieMotionHumanFlight.arc(context, {
+    phases, start: "hop", end: "land", velocity: flight.velocity,
+  });
+  if (travelled?.success === false) return {
+    ...travelled,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] }, base, parts: travelled.value === null ? [] : [travelled.value],
+    }),
+  };
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "footStrike", window: { start: "impact", end: 1 }, blend: 0.12 },
@@ -127,7 +139,7 @@ export function prepareHumanFootStrike(
     }),
     family: "footStrike",
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base,
     parts: [
       AutoMovieMotionHumanGuard.hold(context, {
         phases,
@@ -191,17 +203,9 @@ export function prepareHumanFootStrike(
               end: "impact",
             }),
           ]),
-      ...(flight === undefined
-        ? []
-        : [
-            AutoMovieMotionHumanFlight.arc(context, {
-              phases,
-              start: "hop",
-              end: "land",
-              velocity: flight.velocity,
-            }),
-          ]),
+      ...(travelled === undefined ? [] : [travelled.value]),
     ],
     decisive: "impact",
   });
+  return { success: true, value };
 }

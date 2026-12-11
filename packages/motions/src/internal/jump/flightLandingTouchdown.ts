@@ -1,9 +1,11 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -15,7 +17,10 @@ import type { IFlightLandingTouchdown } from "./IFlightLandingTouchdown";
 import { refuseFlightLanding } from "./refuseFlightLanding";
 
 /** Recover a keyed arc's incoming root and vertical tangent at its last key. */
-export function flightLandingTouchdown(context: IAutoMovieMotionHumanActionContext, time: number): IFlightLandingTouchdown {
+export function flightLandingTouchdown(
+  context: IAutoMovieMotionHumanActionContext,
+  time: number,
+): IAutoMovieResult<IFlightLandingTouchdown, IAutoMovieMotionError, null> {
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
   const beneath: (t: number) => IAutoMovieMotionHumanPosture = prepareHumanBeneath(
     context,
@@ -26,7 +31,7 @@ export function flightLandingTouchdown(context: IAutoMovieMotionHumanActionConte
       const track: IAutoMovieMotionHumanPreparedTrack = part.tracks[k]!;
       if (track.start >= time || track.end < time) continue;
       if (track.type === "posture" && track.channels.includes("root"))
-        throw refuseFlightLanding("time", time, "the incoming posture has no keyed root tangent");
+        return refuseFlightLanding("time", time, "the incoming posture has no keyed root tangent", context.offset + time);
       if (track.type !== "root") continue;
       const { position, rotation } = track;
       const arc: boolean = part.ends === undefined && position.times.length === 2 && position.degree === 3 &&
@@ -34,7 +39,7 @@ export function flightLandingTouchdown(context: IAutoMovieMotionHumanActionConte
         position.coefficients[6] === -AutoMovieEngineGravity.STANDARD / 2 && position.coefficients[7] === 0 &&
         position.coefficients[10] === 0 && position.coefficients[11] === 0;
       if (part.ends?.kind !== "airborne" && !arc)
-        throw refuseFlightLanding("base", part.ends?.kind, "the incoming root track must belong to an airborne part");
+        return refuseFlightLanding("base", part.ends?.kind, "the incoming root track must belong to an airborne part", context.offset + time);
       const segment: number = prepareFindPreparedSegment(position)(time);
       // At an interior key, the preceding polynomial supplies the incoming rate.
       const incoming: number = position.times[segment] === time && segment > 0
@@ -48,21 +53,22 @@ export function flightLandingTouchdown(context: IAutoMovieMotionHumanActionConte
       let rate: number = 0;
       for (let degree: number = position.degree; degree > 0; --degree)
         rate = rate * elapsed + degree * position.coefficients[first + degree]!;
-      return {
+      return { success: true, value: {
         posture: {
           ...beneath(track.end === time ? Math.max(track.start, time - 2 * Number.EPSILON * Math.abs(time)) : time),
           ...humanPostureHeadingAngles(prepareReadPreparedRotation(rotation)(time)),
           root: prepareReadPreparedVector(position)(time),
         },
         speed: -rate,
-      };
+      } };
     }
   }
   if (context.entry.base.kind === "airborne" && time === context.entry.time - context.offset)
-    return { posture: beneath(time), speed: -context.entry.velocity.linear.y };
-  throw refuseFlightLanding(
+    return { success: true, value: { posture: beneath(time), speed: -context.entry.velocity.linear.y } };
+  return refuseFlightLanding(
     "base",
     context.entry.base.kind,
     "touchdown needs an airborne entry or an incoming keyed flight",
+    context.offset + time,
   );
 }

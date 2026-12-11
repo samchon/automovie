@@ -19,10 +19,9 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPerformance,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** Play a standing take-off template, then the landing, on one performer. */
 function perform<P extends AutoMovieMotionHumanAerial.IJump>(
@@ -190,12 +189,9 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       `stands ${floor(end).z - floor(0).z} m ahead, ${floor(end).x - floor(0).x} m aside`,
     );
 
-    assert.ok(
-      captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanAerial.jump(
-          motionActionContext(body, { apex: 0, push: 0.5 }),
-        ),
-      ) !== null,
-    );
+    const finding = readMotionFinding(AutoMovieMotionHumanAerial.jump(
+      motionActionContext(body, { apex: 0, push: 0.5 }),
+    ));
+    assert.deepEqual([finding.kind, finding.path], ["parameter", "apex"]);
   });
 });

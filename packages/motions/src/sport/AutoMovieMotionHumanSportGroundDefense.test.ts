@@ -9,7 +9,8 @@ import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPar
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * Keeper dives and tackles hand measured flights to a grounded slide.
@@ -28,21 +29,21 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
     ...dive, side: "left", feet: "right", lean: 0.125,
     velocity: { x: 0, y: 1, z: 2 },
   };
-  const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue(prepareHumanPart({}));
+  const takeoff = vi.spyOn(AutoMovieMotionHumanFlight, "takeoff").mockReturnValue({ success: true, value: prepareHumanPart({}) });
   const measure = vi.spyOn(AutoMovieMotionHumanFlight, "measureRotate").mockReturnValue({
     success: true, value: { duration: 0.5, momentum: 4, apex: 0.5 },
   });
-  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue(prepareHumanPart({ ends: { kind: "airborne" } }));
-  const slide = vi.spyOn(AutoMovieMotionHumanBase, "slide").mockReturnValue(prepareHumanPart({ ends: { kind: "lying" } }));
+  const rotate = vi.spyOn(AutoMovieMotionHumanFlight, "rotate").mockReturnValue({ success: true, value: prepareHumanPart({ ends: { kind: "airborne" } }) });
+  const slide = vi.spyOn(AutoMovieMotionHumanBase, "slide").mockReturnValue({ success: true, value: prepareHumanPart({ ends: { kind: "lying" } }) });
   try {
-    const dives = AutoMovieMotionHumanSport.goalkeeperDive(motionActionContext(body, dive));
+    const dives = requireMotionValue(AutoMovieMotionHumanSport.goalkeeperDive(motionActionContext(body, dive)));
     assert.equal(takeoff.mock.lastCall?.[1].feet, "left");
     assert.equal(rotate.mock.lastCall?.[1].axis, "sagittal");
     assert.equal(rotate.mock.lastCall?.[1].somersaults, -0.25);
     assert.equal(slide.mock.lastCall?.[1].part, "rightSide");
     assert.equal(slide.mock.lastCall?.[1].approach, "flight");
     assert.equal(slide.mock.lastCall?.[1].velocity, undefined);
-    const tackles = AutoMovieMotionHumanSport.slidingTackle(motionActionContext(body, tackle));
+    const tackles = requireMotionValue(AutoMovieMotionHumanSport.slidingTackle(motionActionContext(body, tackle)));
     assert.equal(rotate.mock.lastCall?.[1].axis, "transverse");
     assert.equal(rotate.mock.lastCall?.[1].twists, 0.125);
     assert.equal(slide.mock.lastCall?.[1].part, "leftHip");
@@ -51,10 +52,10 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
       assert.equal(plan.decisive, "touchdown");
       assert.equal(plan.ends?.kind, "lying");
     }
-    assert.throws(
-      () => AutoMovieMotionHumanSport.goalkeeperDive(motionActionContext(body, { ...dive, side: "left" })),
-      (error: unknown) => isHumanMotionAbort(error) && error.axis === "velocity",
-    );
+    const finding = readMotionFinding(AutoMovieMotionHumanSport.goalkeeperDive(
+      motionActionContext(body, { ...dive, side: "left" }),
+    ));
+    assert.equal(finding.path, "velocity");
   } finally {
     takeoff.mockRestore();
     measure.mockRestore();

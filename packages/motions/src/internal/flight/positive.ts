@@ -1,11 +1,13 @@
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
+
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Refuse a value that is not positive.
  */
-export function positive(axis: string, value: number, unit: string): void {
-  if (value <= 0)
-    throw createHumanMotionAbort({
+export function positive(axis: string, value: number, unit: string): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  if (!(value > 0) || !Number.isFinite(value))
+    return refuseHumanMotion({
       kind: "parameter",
       axis,
       value,
@@ -19,4 +21,5 @@ export function positive(axis: string, value: number, unit: string): void {
       reason: `the flight's ${axis} must be positive`,
       fix: `give a positive ${axis}`,
     });
+  return { success: true, value };
 }

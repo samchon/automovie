@@ -1,9 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -12,16 +14,15 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare a keeper's sideways arrival or a forward slide from a real push. */
 export function prepareGroundDefense(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanDive.IGoalkeeperDive | IAutoMovieMotionHumanDive.ISlidingTackle
   >,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const p = context.params;
   const tackle = "lean" in p;
   const mirror = p.side === "left" ? 1 : -1;
@@ -29,20 +30,27 @@ export function prepareGroundDefense(
   const local = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(heading), p.velocity);
   const along = tackle ? local.z : mirror * local.x;
   if (!(along > 0))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter", axis: "velocity", value: p.velocity,
       reason: tackle ? "the tackle has to travel forward" : "the dive has to travel toward its selected side",
       fix: "aim the supported launch where the action carries the actor",
     });
-  const bound = HumanMotionBound;
-  const push = bound.above("push", p.push, 0, "s");
-  const settle = bound.above("settle", p.settle, 0, "s");
-  const friction = bound.above("friction", p.friction, 0);
-  const twists = tackle ? mirror * bound.within("lean", p.lean, 0, 0.25, "turns", "both") : 0;
+  const { push, settle, friction } = p;
+  for (const [axis, value, unit] of [["push", push, "s"], ["settle", settle, "s"], ["friction", friction, ""]] as const) {
+    const bound = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit,
+    });
+    if (!bound.success) return bound;
+  }
+  const lean = tackle ? admitHumanNumericRange("lean", p.lean, {
+    kind: "range", minimum: 0, maximum: 0.25, open: "both", unit: "turns",
+  }) : { success: true as const, value: 0 };
+  if (!lean.success) return lean;
+  const twists = mirror * lean.value;
   const launch = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "push", length: push, fixed: true }],
   });
-  const takeoff = AutoMovieMotionHumanFlight.takeoff(context, {
+  const departure = AutoMovieMotionHumanFlight.takeoff(context, {
     phases: launch,
     start: "start",
     time: "end",
@@ -50,6 +58,8 @@ export function prepareGroundDefense(
     velocity: p.velocity,
     arms: !tackle,
   });
+  if (!departure.success) return departure;
+  const takeoff = departure.value;
   const pushed = AutoMovieMotionHumanAuthoring.over(context, [takeoff]);
   const turn: Omit<IAutoMovieMotionHumanFlight.IMeasureRotate, "release"> = {
     axis: tackle ? "transverse" : "sagittal",
@@ -61,23 +71,35 @@ export function prepareGroundDefense(
     landing: "body",
     landingPlacement: "height",
   };
-  const measured = requireHumanValidation(AutoMovieMotionHumanFlight.measureRotate(pushed, {
+  const measured = AutoMovieMotionHumanFlight.measureRotate(pushed, {
     ...turn,
     release: push,
-  }));
+  });
+  if (!measured.success) return { ...measured, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: { ...launch, events: () => [] }, base: takeoff, parts: [],
+  }) };
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "push", length: push, fixed: true, event: false },
-      { name: "flight", length: measured.duration, fixed: true },
+      { name: "flight", length: measured.value.duration, fixed: true },
       { name: "touchdown", length: settle, fixed: true },
     ],
   });
-  const { ends: _airborne, ...flight } = AutoMovieMotionHumanFlight.rotate(pushed, {
+  const turning = AutoMovieMotionHumanFlight.rotate(pushed, {
     ...turn,
     phases,
     start: "flight",
     end: "touchdown",
   });
+  if (!turning.success) return {
+    ...turning,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: takeoff,
+      parts: turning.value === null ? [] : [turning.value],
+    }),
+  };
+  const { ends: _airborne, ...flight } = turning.value;
   const slide = AutoMovieMotionHumanBase.slide(
     AutoMovieMotionHumanAuthoring.over(context, [takeoff, flight]),
     {
@@ -90,8 +112,8 @@ export function prepareGroundDefense(
     },
   );
   const share = launch.end / phases.end;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: slide.success ? phases : { ...phases, events: () => [] },
     family: tackle ? "slidingTackle" : "goalkeeperDive",
     base: {
       ...takeoff,
@@ -101,7 +123,8 @@ export function prepareGroundDefense(
         end: contact.end * share,
       })),
     },
-    parts: [flight, slide],
-    decisive: "touchdown",
+    parts: slide.value === null ? [flight] : [flight, slide.value],
+    ...(slide.success ? { decisive: "touchdown" } : {}),
   });
+  return { ...slide, value };
 }

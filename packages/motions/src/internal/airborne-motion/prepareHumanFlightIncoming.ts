@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,7 +17,7 @@ import { flightIncomingUnsupported } from "./flightIncomingUnsupported";
 export function prepareHumanFlightIncoming(
   context: IAutoMovieMotionHumanActionContext,
   time: number,
-): IFlightIncoming {
+): IAutoMovieResult<IFlightIncoming, IAutoMovieMotionError, null> {
   let latest: number = 0;
   let active: boolean = false;
   const opened: number = time + Number.EPSILON * Math.max(1, Math.abs(time));
@@ -37,14 +39,16 @@ export function prepareHumanFlightIncoming(
   );
   const posture: IAutoMovieMotionHumanPosture = read(time);
   if (!active) {
-    if (time !== context.entry.time - context.offset) throw flightIncomingUnsupported(time);
-    return { posture, motion: undefined };
+    if (time !== context.entry.time - context.offset)
+      return flightIncomingUnsupported(time, context.offset + time, posture.root);
+    return { success: true, value: { posture, motion: undefined } };
   }
   // The quadratic one-sided difference used by readHumanEntry keeps the
   // exact tangent of a ballistic root. Stay inside the incoming display.
   const step: number = Math.min(0.0001, (time - latest) / 3);
-  if (time - step === time || time - 2 * step === time - step) throw flightIncomingUnsupported(time);
-  return {
+  if (time - step === time || time - 2 * step === time - step)
+    return flightIncomingUnsupported(time, context.offset + time, posture.root);
+  return { success: true, value: {
     posture,
     motion: (point: FlightIncomingPoint): IAutoMovieVector3 => {
       const end: IAutoMovieVector3 = point(posture);
@@ -56,5 +60,5 @@ export function prepareHumanFlightIncoming(
       }
       return { x: rate("x"), y: rate("y"), z: rate("z") };
     },
-  };
+  } };
 }

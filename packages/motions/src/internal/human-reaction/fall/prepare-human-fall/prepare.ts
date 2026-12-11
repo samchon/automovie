@@ -2,11 +2,14 @@ import {
   AutoMovieEngineAir,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,8 +22,8 @@ import { crossingLimit } from "./crossingLimit";
 import { prepareDescent } from "./prepareDescent";
 import { prepareDragInterval } from "./prepareDragInterval";
 import { prepareVertical } from "./prepareVertical";
-import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bind the air, exit and landing geometry, then prepare each drag interval. */
 export function prepare(
@@ -28,15 +31,21 @@ export function prepare(
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   origin: IAutoMovieVector3,
   start: number,
-): IHumanFallPath {
+): IAutoMovieResult<IHumanFallPath, IAutoMovieMotionError, IHumanFallPath | null> {
   const { canopy, drag, land } = props;
-  const positive: typeof HumanMotionBound.above =
-    HumanMotionBound.above;
-  positive("drag", drag, 0, "m²");
-  if (canopy !== undefined) {
-    positive("canopy.height", canopy.height, 0, "m");
-    positive("canopy.drag", canopy.drag, 0, "m²");
-    positive("canopy.inflation", canopy.inflation, 0, "s");
+  const values: ReadonlyArray<readonly [string, number, string]> = [
+    ["drag", drag, "m²"],
+    ...(canopy === undefined ? [] : [
+      ["canopy.height", canopy.height, "m"],
+      ["canopy.drag", canopy.drag, "m²"],
+      ["canopy.inflation", canopy.inflation, "s"],
+    ] as const),
+  ];
+  for (const [axis, value, unit] of values) {
+    const bound = admitHumanNumericRange(axis, value, {
+      kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
+    });
+    if (!bound.success) return bound;
   }
   const target: IAutoMovieVector3 | undefined =
     land === undefined
@@ -46,22 +55,22 @@ export function prepare(
   const ground: number = target?.y ?? 0;
   const drop: number = origin.y - ground;
   if (drop <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "land",
       value: ground,
       reason: `the landing height ${ground} m is at or above the exit at ${origin.y} m`,
       fix: "place the exit above the landing",
-    });
+    }, context.offset + start, target ?? origin);
   if (canopy !== undefined && canopy.height >= drop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "canopy.height",
       value: canopy.height,
       feasible: { kind: "range", minimum: 0, maximum: drop, open: "both", unit: "m" },
       reason: `the canopy opens at ${canopy.height} m above the landing, but the exit is only ${drop} m above it`,
       fix: "open the canopy below the exit",
-    });
+    }, context.offset + start, origin);
 
   const factor: number =
     AutoMovieEngineAir.DENSITY / (2 * context.body.massModel.mass);
@@ -106,14 +115,32 @@ export function prepare(
             (t: number): number => k + (openK - k) * (t / canopy.inflation),
           );
     const full: IState = fill(fillEnd);
-    if (fillEnd < canopy.inflation || full.position.y <= ground)
-      throw createHumanMotionAbort({
+    if (fillEnd < canopy.inflation || full.position.y <= ground) {
+      const last = full.position.y < ground
+        ? AutoMovieEngineMath.bracketedRoot(
+            (time) => fill(time).position.y - ground, 0, fillEnd,
+            AutoMovieEngineFilmTolerance.REFINEMENT / (10 * Math.max(1, -full.velocity.y)),
+          )
+        : fillEnd;
+      const until = open + last;
+      const witness = last === fillEnd ? full : fill(last);
+      const refused = refuseHumanMotion({
         kind: "parameter",
         axis: "canopy.height",
         value: canopy.height,
         reason: `the drop from ${canopy.height} m reaches the landing before the canopy finishes inflating in ${canopy.inflation} s`,
         fix: "open higher or shorten the inflation time",
-      });
+      }, context.offset + start + until, witness.position);
+      return {
+        ...refused,
+        value: {
+          measure: { open, land: until, terminal, speed: AutoMovieEngineVector3.length(witness.velocity) },
+          opened: open,
+          landed: false,
+          at: (t: number): IState => t < open ? descent.at(t) : fill(t - open),
+        },
+      };
+    }
     const until: number = open + fillEnd;
     const under: IDescent = prepareDescent(
       full,
@@ -129,28 +156,26 @@ export function prepare(
   }
 
   const arrived: IState = at(end);
+  const value: IHumanFallPath = {
+    measure: { open, land: end, terminal, speed: AutoMovieEngineVector3.length(arrived.velocity) },
+    ...(inflated === undefined ? {} : { inflated }),
+    at,
+  };
   if (target !== undefined) {
     const miss: number = AutoMovieEngineVector3.distance(
       arrived.position,
       target,
     );
-    if (miss > AutoMovieEngineFilmTolerance.SITE)
-      throw createHumanMotionAbort({
+    if (miss > AutoMovieEngineFilmTolerance.SITE) {
+      const refused = refuseHumanMotion({
         kind: "reach",
         axis: "land",
         value: miss,
         reason: `the descent misses the landing target by ${miss.toFixed(3)} m`,
         fix: "put the landing on the descent path or change the exit velocity",
-      });
+      }, context.offset + start + end, arrived.position);
+      return { ...refused, value: { ...value, landed: false } };
+    }
   }
-  return {
-    measure: {
-      open,
-      land: end,
-      terminal,
-      speed: AutoMovieEngineVector3.length(arrived.velocity),
-    },
-    ...(inflated === undefined ? {} : { inflated }),
-    at,
-  };
+  return { success: true, value };
 }
