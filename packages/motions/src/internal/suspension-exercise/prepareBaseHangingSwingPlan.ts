@@ -151,7 +151,6 @@ export function prepareBaseHangingSwingPlan(
   const radius: number = AutoMovieEngineVector3.length(perpendicular(hips));
   return {
     measure: {
-      success: true,
       period: profile.period,
       speed: radius * Math.abs(profile.at(profile.period / 4).rate) * AutoMovieEngineQuaternion.DEG2RAD,
     },

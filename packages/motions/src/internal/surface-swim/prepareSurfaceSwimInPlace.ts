@@ -9,8 +9,8 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 import { measureBaseSwim } from "./measureBaseSwim";
 import { prepareBaseSwim } from "./prepareBaseSwim";
@@ -32,7 +32,7 @@ export function prepareSurfaceSwimInPlace(
     ...(cycles === undefined ? {} : { cycles }),
   };
   const measured: IAutoMovieMotionHumanBaseSwum =
-    AutoMovieMotionHumanRefusal.unwrap(measureBaseSwim(context, request));
+    requireHumanValidation(measureBaseSwim(context, request));
   const phases: IAutoMovieMotionHumanPhases<"start" | "surface" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

@@ -3,6 +3,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegion";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type {
@@ -52,7 +54,6 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGetUp } from "./IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
@@ -1862,9 +1863,10 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwing`'s result. */
-  export type ISwingMeasure =
-    | IAutoMovieMotionHumanBaseSwung
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type ISwingMeasure = IAutoMovieValidation<
+    IAutoMovieMotionHumanBaseSwung,
+    IAutoMovieMotionError
+  >;
 
   /**
    * A swing from a bar, rings or a trapeze (`AutoMovieMotionHumanBase.swing`).
@@ -1925,9 +1927,10 @@ export namespace IAutoMovieMotionHumanBase {
     | IAutoMovieMotionHumanBaseClimbRope;
 
   /** `measureClimb`'s result. */
-  export type IClimbMeasure =
-    | IAutoMovieMotionHumanBaseClimbed
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type IClimbMeasure = IAutoMovieValidation<
+    IAutoMovieMotionHumanBaseClimbed,
+    IAutoMovieMotionError
+  >;
 
   /**
    * A climb along a route (`AutoMovieMotionHumanBase.climb`).
@@ -1964,9 +1967,10 @@ export namespace IAutoMovieMotionHumanBase {
   }
 
   /** `measureSwim`'s result. */
-  export type ISwimMeasure =
-    | IAutoMovieMotionHumanBaseSwum
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type ISwimMeasure = IAutoMovieValidation<
+    IAutoMovieMotionHumanBaseSwum,
+    IAutoMovieMotionError
+  >;
 
   /**
    * A swim (`AutoMovieMotionHumanBase.swim`).

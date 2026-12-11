@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { motionManner } from "../phase-clock/motionManner";
 import { admitSurfaceSwim } from "./admitSurfaceSwim";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
@@ -18,7 +18,7 @@ export function measureBaseSwim(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureSwim,
 ): IAutoMovieMotionHumanBase.ISwimMeasure {
-  try {
+  return readHumanValidation(context, () => {
     if (props.path !== undefined)
       return prepareBaseSwimPath(context, props, props.path).measure;
     const { cycles } = admitSurfaceSwim(props);
@@ -35,10 +35,6 @@ export function measureBaseSwim(
           : kind === "falter"
             ? PLAN_SWIM_SURFACE_PADDLE_CYCLE.falter * tempo
             : swimStrokePeriod(kind, tempo);
-    return { success: true, cycles, duration: cycles * period };
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    const { kind, axis, value, feasible, reason, fix } = error;
-    return { success: false, kind, axis, value, feasible, reason, fix };
-  }
+    return { cycles, duration: cycles * period };
+  });
 }

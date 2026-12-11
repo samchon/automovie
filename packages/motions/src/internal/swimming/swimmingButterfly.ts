@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
-import { AutoMovieMotionHumanRefusal } from "../../law/index";
 import type { AutoMovieMotionHumanSwimming } from "../../sport/AutoMovieMotionHumanSwimming";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 
 /**
@@ -33,7 +33,7 @@ export function swimmingButterfly(
     stroke: "butterfly",
   };
   const { duration }: IAutoMovieMotionHumanBaseSwum =
-    AutoMovieMotionHumanRefusal.unwrap(
+    requireHumanValidation(
       AutoMovieMotionHumanBase.measureSwim(context, request),
     );
   const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =

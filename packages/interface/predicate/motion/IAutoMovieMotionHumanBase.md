@@ -25,3 +25,9 @@ The two instants refer to one action clock. Placement requires a positive finite
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The placement stage only needs clock and support-ending choices. Grip geometry, mass and period remain bound by the earlier stage.
+
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISwingMeasure
+
+## @evidence contracts/development/design.md#principled-representation
+
+Hanging swing, climb and swim measurements use the same validation result. Duration, cycle or reach measurements live in its success payload. Refusals carry the measured parameter and its location in the error list.

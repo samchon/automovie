@@ -98,7 +98,7 @@ export function prepareBaseSwimPath(
       refuse(point, `waypoint ${index + 1} falls off the straight surface stroke`);
     preceding = time;
   }
-  return { motion, measure: { success: true, cycles, duration: motion.end } };
+  return { motion, measure: { cycles, duration: motion.end } };
 
   function at(time: number): IAutoMovieVector3 {
     return bones(
