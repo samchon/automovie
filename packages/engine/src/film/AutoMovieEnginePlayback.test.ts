@@ -323,7 +323,7 @@ describe("AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary", (): void =
     before?: readonly [number, string, number],
     after?: readonly [number, string, number],
   ): boolean {
-    if ((result.success ? result.value.boundary : "unavailable") !== boundary)
+    if ((result.value?.boundary ?? "unavailable") !== boundary)
       return false;
     if (!result.success) return result.value === null && result.errors.length > 0;
     function same(
@@ -337,7 +337,8 @@ describe("AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary", (): void =
           nclose(end.seconds, expected[2]))
       );
     }
-    return same(result.value.before, before) && same(result.value.after, after);
+    return result.value !== null &&
+      same(result.value.before, before) && same(result.value.after, after);
   }
 
   /**

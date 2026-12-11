@@ -21,6 +21,8 @@ export function applyInteriorAcousticResponse(
       `cannot mix ${props.response.value.type} room response: ${props.response.errors.map(({ reason }) => reason).join("; ")}`,
     );
   const response = props.response.value;
+  if (response.type !== "available")
+    throw new Error("A successful acoustic response needs consumable room parameters");
   if (response.path === "outdoor")
     return Float32Array.from(props.samples);
   if (response.path === "different-room") {

@@ -82,7 +82,9 @@ describe("deriveInteriorAcousticResponse", (): void => {
     function failureType(response: ReturnType<typeof derive>): "unsupported" | "not-run" | undefined {
       if (response.success) return undefined;
       assert.ok(response.errors.length > 0);
-      return response.value.type;
+      const type = response.value.type;
+      assert.ok(type !== "available");
+      return type;
     }
 
     assert.deepEqual({
@@ -169,13 +171,13 @@ describe("deriveInteriorAcousticResponse", (): void => {
     assert.deepEqual({
         sameStatus: same.success ? "available" : same.value.type,
         samePath: same.success ? same.value.path : null,
-        reverberation: same.success
+        reverberation: same.value.type === "available"
           ? nclose(same.value.reverberationTimeSeconds!, 0.322)
           : false,
-        ratio: same.success && same.value.directToDiffuseRatio! > 0,
+        ratio: same.value.type === "available" && same.value.directToDiffuseRatio! > 0,
         acrossStatus: across.success ? "available" : across.value.type,
         acrossPath: across.success ? across.value.path : null,
-        transmission: across.success
+        transmission: across.value.type === "available"
           ? nclose(across.value.transmissionGain!, 0.1)
           : false,
       }, {

@@ -69,6 +69,8 @@ export namespace AutoMovieEngineSparseQuadratic {
 
   /** A solved program. */
   export interface ISolved {
+    /** Discriminant of a solved program. */
+    type: "solved";
     /** The minimiser. */
     x: number[];
 
@@ -86,9 +88,7 @@ export namespace AutoMovieEngineSparseQuadratic {
   }
 
   /** A minimizer or the solver's retained termination status. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<ISolved, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<IRefused, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<ISolved | IRefused, IAutoMovieConstraintError>;
 
   /** A sparsity pattern and its most recent conic and numeric bindings. */
   export interface IPrepared {

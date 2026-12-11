@@ -76,6 +76,6 @@ export function measureSupport(
   );
   return {
     success: true,
-    value: { kind: "support", local, gap, slip, violations: collector.items },
+    value: { type: "measured", kind: "support", local, gap, slip, violations: collector.items },
   };
 }

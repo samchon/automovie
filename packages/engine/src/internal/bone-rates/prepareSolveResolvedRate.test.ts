@@ -14,7 +14,7 @@ describe("prepareSolveResolvedRate", () => {
     const scale: number[] = [1, 1, 1];
     const solve = prepareSolveResolvedRate(scale);
     const first = solve(rows, rhs);
-    assert.ok(first.success, JSON.stringify(first));
+    assert.ok(first.success && first.value.type === "solved", JSON.stringify(first));
     assert.deepEqual(first.value.velocity, [3, -2, 1]);
     assert.deepEqual(first.value.residual, [0, 0, 0]);
     assert.deepEqual(first.value.scaledResidual, [0, 0, 0]);
@@ -24,7 +24,7 @@ describe("prepareSolveResolvedRate", () => {
     first.value.residual[0] = 99;
     first.value.scaledResidual[0] = 99;
     const second = solve(rows, rhs);
-    assert.ok(second.success);
+    assert.ok(second.success && second.value.type === "solved");
     assert.deepEqual(second.value.velocity, [3, -2, 1]);
     assert.deepEqual(second.value.residual, [0, 0, 0]);
     assert.deepEqual(second.value.scaledResidual, [0, 0, 0]);
@@ -47,7 +47,7 @@ describe("prepareSolveResolvedRate", () => {
         ],
         [-unit, 11 * unit],
       );
-      assert.ok(result.success);
+      assert.ok(result.success && result.value.type === "solved");
       for (const [index, want] of [3, -2].entries())
         assert.ok(Math.abs(result.value.velocity[index]! - want) <= 1e-12);
       assert.ok(Math.abs(result.value.conditionEstimate - 4) <= 1e-12);
@@ -60,7 +60,7 @@ describe("prepareSolveResolvedRate", () => {
 
   test("reports the binary64 residual of one third", () => {
     const result = prepareSolveResolvedRate([1])([[3]], [1]);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value.type === "solved");
     assert.deepEqual(result.value.velocity, [1 / 3]);
     assert.deepEqual(result.value.residual, [-(2 ** -54)]);
     assert.deepEqual(result.value.scaledResidual, [-(2 ** -54)]);

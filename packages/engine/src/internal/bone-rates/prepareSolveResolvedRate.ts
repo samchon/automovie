@@ -161,6 +161,7 @@ export function prepareSolveResolvedRate(
     return {
       success: true,
       value: {
+        type: "solved",
         velocity,
         residual,
         scaledResidual,

@@ -64,9 +64,7 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    * `discontinuity` holds inside a continuous relation crossed by a declared
    * break. A false result reports an unavailable relation and its cause.
    */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IAvailable, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IAvailable | null, IAutoMovieConstraintError>;
 
   /** Both instants lie on the timeline, with their edit relation. */
   export interface IAvailable extends IEndpoints {

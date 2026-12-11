@@ -84,6 +84,6 @@ export function measureGrip(
   collector.range(`${path}.angle`, angle, 0, maxAngle, "grip angle in radians");
   return {
     success: true,
-    value: { kind: "grip", distance, angle, violations: collector.items },
+    value: { type: "measured", kind: "grip", distance, angle, violations: collector.items },
   };
 }

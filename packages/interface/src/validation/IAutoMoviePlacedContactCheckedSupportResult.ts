@@ -3,6 +3,9 @@ import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolat
 
 /** A measured support contact. */
 export interface IAutoMoviePlacedContactCheckedSupportResult {
+  /** The contact was measured. */
+  readonly type: "measured";
+
   /** A support contact. */
   readonly kind: "support";
 

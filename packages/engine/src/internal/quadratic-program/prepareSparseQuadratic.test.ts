@@ -59,6 +59,7 @@ describe("sparse quadratic program", () => {
       const got = reused(problem);
       const fresh = prepareSparseQuadratic(pattern).solve(problem);
       assert.ok(got.success && fresh.success, JSON.stringify([got, fresh]));
+      assert.ok(fresh.value.type === "solved");
       solved(got, fresh.value.x, fresh.value.cost);
     }
   });
@@ -148,6 +149,7 @@ describe("sparse quadratic program", () => {
       const fresh = prepareSparseQuadratic(pattern).solve(problem);
       assert.equal(got.success, fresh.success);
       if (got.success && fresh.success) {
+        assert.ok(got.value.type === "solved" && fresh.value.type === "solved");
         assert.ok(Object.is(got.value.cost, fresh.value.cost), `cost mismatch: ${got.value.cost} vs ${fresh.value.cost}`);
         assert.equal(got.value.x.length, fresh.value.x.length);
         for (let i: number = 0; i < got.value.x.length; ++i)
@@ -166,6 +168,7 @@ function solved(
 ): void {
   assert.ok(result.success, JSON.stringify(result));
   const value = result.value;
+  assert.ok(value.type === "solved");
   assert.equal(value.x.length, expected.length);
   expected.forEach((entry, i) => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
   assert.ok(Math.abs(value.cost - cost) < 1e-7);

@@ -26,6 +26,7 @@ export function deriveInteriorAcousticResponse(
     return {
       success: true,
       value: {
+        type: "available",
         path: "outdoor",
         profile: props.profile.id,
         inputRevision: props.inputRevision,
@@ -111,6 +112,7 @@ export function deriveInteriorAcousticResponse(
     return {
       success: true,
       value: {
+        type: "available",
         path,
         profile: props.profile.id,
         inputRevision: props.inputRevision,
@@ -134,6 +136,7 @@ export function deriveInteriorAcousticResponse(
   return {
     success: true,
     value: {
+      type: "available",
       path,
       profile: props.profile.id,
       inputRevision: props.inputRevision,

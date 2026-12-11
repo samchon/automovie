@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
+import type { IAutoMovieCollisionError } from "../errors/IAutoMovieCollisionError";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A continuous query over two capsules with explicitly supplied motion. */
 export namespace IAutoMovieSweptCapsuleCollision {
@@ -71,21 +71,18 @@ export namespace IAutoMovieSweptCapsuleCollision {
   }
 
   /** The supplied motion or search cannot establish coverage. */
-  export type Deferral = "unsupported-motion" | "budget" | "precision";
+  export type Deferral = IAutoMovieCollisionError["kind"];
 
   /** Search progress when no clearance proof or violation could be established. */
   export interface IDeferred {
+    /** The query could not establish coverage. */
+    type: "deferred";
     /** Why the remaining coverage could not be established. */
     reason: Deferral;
     /** Intervals examined before deferral. */
     compared: number;
   }
 
-  /** The condition that prevented the sweep from establishing coverage. */
-  export type IError = IAutoMovieErrorBase<"collision", Deferral>;
-
   /** A deterministic result for the supplied geometry and work budget. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IClear | ISampled, IError>
-    | IAutoMovieResult.IFailure<IDeferred, IError>;
+  export type IResult = IAutoMovieResult<IClear | ISampled | IDeferred, IAutoMovieCollisionError>;
 }

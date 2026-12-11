@@ -2,9 +2,10 @@ import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
 
 /** Bounded room-path result consumed by the production mix. */
-export type IAutoMovieProductionAcousticResponse =
-  | IAutoMovieResult.ISuccess<IAutoMovieProductionAcousticResponse.IAvailable, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<IAutoMovieProductionAcousticResponse.IUnavailable, IAutoMovieConstraintError>;
+export type IAutoMovieProductionAcousticResponse = IAutoMovieResult<
+  IAutoMovieProductionAcousticResponse.IAvailable | IAutoMovieProductionAcousticResponse.IUnavailable,
+  IAutoMovieConstraintError
+>;
 
 /** Response and room-path status retained when no response could be derived. */
 export namespace IAutoMovieProductionAcousticResponse {
@@ -13,6 +14,8 @@ export namespace IAutoMovieProductionAcousticResponse {
 
   /** A bounded room-path response the mix can consume. */
   export interface IAvailable {
+    /** The bounded response can be consumed. */
+    type: "available";
     /** Outdoor direct path, room response or cross-room transmission. */
     path: Path;
     /** Selected production acoustic profile id. */

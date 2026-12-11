@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCollisionError,
   IAutoMovieResult,
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
@@ -10,11 +11,11 @@ export function deferSweptCapsulePrecision(
   endSeconds: number,
 ): IAutoMovieResult.IFailure<
   IAutoMovieSweptCapsuleCollision.IDeferred,
-  IAutoMovieSweptCapsuleCollision.IError
+  IAutoMovieCollisionError
 > {
   return {
     success: false,
-    value: { reason: "precision", compared },
+    value: { type: "deferred", reason: "precision", compared },
     errors: [
       {
         domain: "collision",

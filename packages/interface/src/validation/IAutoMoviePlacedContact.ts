@@ -65,13 +65,11 @@ export namespace IAutoMoviePlacedContact {
   }
 
   /** Measured contact values and findings or coverage for unavailable evidence. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<
-        IAutoMoviePlacedContactCheckedSupportResult | IAutoMoviePlacedContactCheckedGripResult,
-        IAutoMovieConstraintError
-      >
-    | IAutoMovieResult.IFailure<
-        IAutoMoviePlacedContactInvalidResult | IAutoMoviePlacedContactUnsupportedResult,
-        IAutoMovieConstraintError
-      >;
+  export type IResult = IAutoMovieResult<
+    | IAutoMoviePlacedContactCheckedSupportResult
+    | IAutoMoviePlacedContactCheckedGripResult
+    | IAutoMoviePlacedContactInvalidResult
+    | IAutoMoviePlacedContactUnsupportedResult,
+    IAutoMovieConstraintError
+  >;
 }

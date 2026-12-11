@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCollisionError,
   IAutoMovieClosestSegmentPoints,
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
@@ -40,10 +41,10 @@ export function measureSweptCapsuleCollision(
   if (first === null || second === null)
     return {
       success: false,
-      value: { reason: "unsupported-motion", compared: 0 },
+      value: { type: "deferred", reason: "unsupported-motion", compared: 0 },
       errors: (["first", "second"] as const)
         .filter((span): boolean => props[span] === null)
-        .map((span): IAutoMovieSweptCapsuleCollision.IError => ({
+        .map((span): IAutoMovieCollisionError => ({
           domain: "collision",
           kind: "unsupported-motion",
           severity: "error",
@@ -81,7 +82,7 @@ export function measureSweptCapsuleCollision(
     if (compared === props.maxIntervals)
       return {
         success: false,
-        value: { reason: "budget", compared },
+        value: { type: "deferred", reason: "budget", compared },
         errors: [
           {
             domain: "collision",

@@ -250,9 +250,10 @@ export namespace AutoMovieEngineKinematicsTypes {
    * Actual solved relation and diagnostics, or the precise numerical refusal
    * category.
    */
-  export type IAutoMovieEngineKinematicsSolveResolvedRateResult =
-    | IAutoMovieResult.ISuccess<IAutoMovieEngineKinematicsSolveResolvedRateSolved, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<IAutoMovieEngineKinematicsSolveResolvedRateRefusal, IAutoMovieConstraintError>;
+  export type IAutoMovieEngineKinematicsSolveResolvedRateResult = IAutoMovieResult<
+    IAutoMovieEngineKinematicsSolveResolvedRateSolved | IAutoMovieEngineKinematicsSolveResolvedRateRefusal,
+    IAutoMovieConstraintError
+  >;
 
   /** A named tagged refusal for invalid, singular, or unrepresentable systems. */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateRefusal {
@@ -268,6 +269,8 @@ export namespace AutoMovieEngineKinematicsTypes {
    * bound.
    */
   export interface IAutoMovieEngineKinematicsSolveResolvedRateSolved {
+    /** Discriminant of a solved system. */
+    type: "solved";
     /** Coordinate units/second, in the supplied Jacobian's column order. */
     velocity: number[];
     /** J*velocity-goalRate, in each original task row's units/second. */

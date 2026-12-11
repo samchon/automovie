@@ -51,10 +51,8 @@ export namespace IAutoMoviePlacedContinuity {
    * Located failures and any measured continuous edge values, or explicit
    * coverage.
    */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<
-        IAutoMoviePlacedContinuityResultChecked | IAutoMoviePlacedContinuityResultExcluded,
-        IAutoMovieConstraintError
-      >
-    | IAutoMovieResult.IFailure<IAutoMoviePlacedContinuityResultUnsupported, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<
+    IAutoMoviePlacedContinuityResultChecked | IAutoMoviePlacedContinuityResultExcluded | IAutoMoviePlacedContinuityResultUnsupported,
+    IAutoMovieConstraintError
+  >;
 }

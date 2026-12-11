@@ -195,7 +195,7 @@ export function prepareSparseQuadratic(
         numeric.initialize,
       );
       if (result.status === 1)
-        return { success: true, value: { x: result.primal, cost: result.objective } };
+        return { success: true, value: { type: "solved", x: result.primal, cost: result.objective } };
       return refuseSparseQuadratic(
         result.status === 2 ? "infeasible" : result.status === 3 ? "unbounded" : "stalled",
       );

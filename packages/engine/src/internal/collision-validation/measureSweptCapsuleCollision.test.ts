@@ -115,7 +115,7 @@ describe("measureSweptCapsuleCollision", (): void => {
     assert.ok(!limited.success);
     assert.deepEqual(
       limited.value,
-      { reason: "budget", compared: 3 },
+      { type: "deferred", reason: "budget", compared: 3 },
       "inseparable axis bounds without a penetration witness defer",
     );
     assert.deepEqual(
@@ -130,7 +130,7 @@ describe("measureSweptCapsuleCollision", (): void => {
     assert.ok(!unsupported.success);
     assert.deepEqual(
       unsupported.value,
-      { reason: "unsupported-motion", compared: 0 },
+      { type: "deferred", reason: "unsupported-motion", compared: 0 },
       "unknown temporal motion cannot count as checked",
     );
     assert.deepEqual(
@@ -144,7 +144,7 @@ describe("measureSweptCapsuleCollision", (): void => {
     assert.ok(!noWork.success);
     assert.deepEqual(
       noWork.value,
-      { reason: "budget", compared: 0 },
+      { type: "deferred", reason: "budget", compared: 0 },
       "zero work remains deferred",
     );
     const clockLimit: Sweep.IResult = measureSweptCapsuleCollision({
@@ -153,7 +153,7 @@ describe("measureSweptCapsuleCollision", (): void => {
       endSeconds: 1 + Number.EPSILON,
     });
     assert.ok(!clockLimit.success);
-    assert.deepEqual(clockLimit.value, { reason: "precision", compared: 1 });
+    assert.deepEqual(clockLimit.value, { type: "deferred", reason: "precision", compared: 1 });
     assert.deepEqual(
       clockLimit.errors.map(({ kind, value }) => ({ kind, value })),
       [{ kind: "precision", value: { startSeconds: 1, endSeconds: 1 + Number.EPSILON } }],

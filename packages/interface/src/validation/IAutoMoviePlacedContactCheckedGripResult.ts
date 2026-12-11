@@ -2,6 +2,9 @@ import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolat
 
 /** A measured grip contact. */
 export interface IAutoMoviePlacedContactCheckedGripResult {
+  /** The contact was measured. */
+  readonly type: "measured";
+
   /** A grip contact. */
   readonly kind: "grip";
 

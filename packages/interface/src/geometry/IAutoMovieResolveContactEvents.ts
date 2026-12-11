@@ -124,9 +124,10 @@ export namespace IAutoMovieResolveContactEvents {
   }
 
   /** The outcome of a continuous contact proof. */
-  export type IContinuousResult =
-    | IAutoMovieResult.ISuccess<IContinuousClear | IContinuousHits, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<IContinuousUnresolved | IContinuousInvalidTime, IAutoMovieConstraintError>;
+  export type IContinuousResult = IAutoMovieResult<
+    IContinuousClear | IContinuousHits | IContinuousUnresolved | IContinuousInvalidTime,
+    IAutoMovieConstraintError
+  >;
 
   /** Planning queries over an already bound geometry and path pair. */
   export interface IContinuousRead {

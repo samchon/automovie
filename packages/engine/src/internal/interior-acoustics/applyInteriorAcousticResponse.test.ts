@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
 import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
-import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 
 describe("applyInteriorAcousticResponse", (): void => {
@@ -36,7 +35,7 @@ describe("applyInteriorAcousticResponse", (): void => {
       profile,
     });
 
-    if (!reflective.success || !absorptive.success)
+    if (reflective.value.type !== "available" || absorptive.value.type !== "available")
       throw new Error("positive material twins unexpectedly lacked responses");
 
     const reflectivePcm: ReturnType<
@@ -118,18 +117,10 @@ describe("applyInteriorAcousticResponse", (): void => {
         across.success ? "available" : across.value.type,
       ], ["available", "available"], "both arranged room-response bases are available before invalidating facts");
 
-    const availableSame: Extract<
-      IAutoMovieProductionAcousticResponse,
-      { success: true }
-    > = same as Extract<IAutoMovieProductionAcousticResponse, { success: true }>;
-
-    const availableAcross: Extract<
-      IAutoMovieProductionAcousticResponse,
-      { success: true }
-    > = across as Extract<
-      IAutoMovieProductionAcousticResponse,
-      { success: true }
-    >;
+    assert.ok(same.success && same.value.type === "available");
+    assert.ok(across.success && across.value.type === "available");
+    const availableSame = { ...same, value: same.value };
+    const availableAcross = { ...across, value: across.value };
 
     assert.deepEqual({
         zeroChannels: throwsError(

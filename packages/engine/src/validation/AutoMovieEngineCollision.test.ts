@@ -73,7 +73,7 @@ describe("AutoMovieEngineCollision", (): void => {
         [resting, carried, rolling].every(
           (result) =>
             result.success &&
-            result.value.kind === "support" &&
+            result.value.type === "measured" && result.value.kind === "support" &&
             nclose(result.value.gap, 0) &&
             nclose(result.value.slip, 0) &&
             result.value.violations.length === 0,
@@ -89,7 +89,7 @@ describe("AutoMovieEngineCollision", (): void => {
     assert.equal(
       (() =>
         drifting.success &&
-        drifting.value.kind === "support" &&
+        drifting.value.type === "measured" && drifting.value.kind === "support" &&
         nclose(drifting.value.gap, 0.125) &&
         nclose(drifting.value.slip, 0.25) &&
         drifting.value.violations.length === 2 &&
@@ -110,7 +110,7 @@ describe("AutoMovieEngineCollision", (): void => {
     assert.equal(
       (() =>
         penetrating.success &&
-        penetrating.value.kind === "support" &&
+        penetrating.value.type === "measured" && penetrating.value.kind === "support" &&
         nclose(penetrating.value.gap, -0.125) &&
         nclose(penetrating.value.slip, 0) &&
         penetrating.value.violations.length === 1 &&
@@ -150,7 +150,7 @@ describe("AutoMovieEngineCollision", (): void => {
         [firm, intentionalTurn].every(
           (result) =>
             result.success &&
-            result.value.kind === "grip" &&
+            result.value.type === "measured" && result.value.kind === "grip" &&
             nclose(result.value.distance, 0) &&
             nclose(result.value.angle, 0) &&
             result.value.violations.length === 0,
@@ -169,7 +169,7 @@ describe("AutoMovieEngineCollision", (): void => {
     assert.equal(
       (() =>
         loose.success &&
-        loose.value.kind === "grip" &&
+        loose.value.type === "measured" && loose.value.kind === "grip" &&
         nclose(loose.value.distance, 0.25) &&
         nclose(loose.value.angle, Math.PI / 2) &&
         loose.value.violations.length === 2 &&
