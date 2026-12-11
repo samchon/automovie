@@ -9,7 +9,8 @@ import type {
 import { testAffordance } from "../../test/motions/testAffordance";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { fastenSite } from "./fastenSite";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 const THUMB: IAutoMovieAffordance = testAffordance("thumb", "surface", {
   x: 0,
@@ -33,8 +34,8 @@ const READER: IAutoMovieMotionHumanPropReader = {
 
 describe("fastenSite", () => {
   test("reads the affordance named by the id among the prop's others", () => {
-    assert.equal(fastenSite(READER, "thumb", "fastener.pull"), THUMB);
-    assert.equal(fastenSite(READER, "index", "fastener.pull"), INDEX);
+    assert.equal(requireMotionValue(fastenSite(READER, "thumb", "fastener.pull")), THUMB);
+    assert.equal(requireMotionValue(fastenSite(READER, "index", "fastener.pull")), INDEX);
   });
 
   test("refuses an undeclared id on the asked axis", () => {
@@ -42,13 +43,11 @@ describe("fastenSite", () => {
       READER,
       { ...READER, prop: { ...READER.prop, affordances: undefined } },
     ])
-      assert.throws(
-        (): unknown => fastenSite(reader, "opening", "fastener.opening"),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
+      assert.ok(((error: ReturnType<typeof readMotionFinding>): boolean =>
           error.kind === "affordance" &&
           error.axis === "fastener.opening" &&
-          error.value === "opening",
-      );
+          error.value === "opening")(readMotionFinding(
+        fastenSite(reader, "opening", "fastener.opening"),
+      )));
   });
 });

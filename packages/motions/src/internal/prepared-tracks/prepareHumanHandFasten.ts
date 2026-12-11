@@ -33,7 +33,6 @@ import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepa
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 import { prepare as prepareHumanHandTurningButtonPrepare } from "../fastening/prepare-human-hand-turning-button/prepare";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { ZERO } from "../reference-frames/ZERO";
@@ -116,7 +115,7 @@ export function prepareHumanHandFasten<Instant extends string>(
   const direction: "close" | "open" = props.direction ?? "close";
   const fastener: IAutoMovieMotionHumanHand.IFastener = props.fastener;
   const rotated: IAutoMovieResult<IPrepareHumanHandTurningButtonHumanTurningButton | undefined, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => fastener.type === "button" && fastener.turn !== undefined
+    fastener.type === "button" && fastener.turn !== undefined
       ? prepareHumanHandTurningButtonPrepare(
           context,
           fastener,
@@ -126,11 +125,11 @@ export function prepareHumanHandFasten<Instant extends string>(
           wrist.position,
           touch.value as number,
         )
-      : undefined, at);
+      : { success: true, value: undefined };
   if (!rotated.success) return rotated;
   const turning: typeof rotated.value = rotated.value;
   const bound: IAutoMovieResult<IPrepareHumanFastenGeometryHumanFastenGeometry, IAutoMovieMotionError, null> =
-    readHumanValidation(context, () => turning === undefined
+    turning === undefined
       ? prepareHumanFastenGeometryPrepare(
           context,
           fastener,
@@ -139,7 +138,7 @@ export function prepareHumanHandFasten<Instant extends string>(
           wrist.position,
           touch.value as number,
         )
-      : turningStroke(turning), at);
+      : { success: true, value: turningStroke(turning) };
   if (!bound.success) return bound;
   const geometry: IPrepareHumanFastenGeometryHumanFastenGeometry = bound.value;
   const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

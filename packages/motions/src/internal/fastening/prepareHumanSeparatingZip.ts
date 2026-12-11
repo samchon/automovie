@@ -51,24 +51,31 @@ export function prepareHumanSeparatingZip<Instant extends string>(
       kind: "affordance", axis: "pull", value: subject,
       reason: "the pin and pull must belong to one fixture", fix: "name the same fixed prop on all four faces",
     }, context.offset + contact);
-  const prepared: ReturnType<typeof readHumanValidation<IZipGeometry>> = readHumanValidation(context, (): IZipGeometry => {
-    const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(context, subject, "pull");
-    const insert: IZipSlider = slider(reader, pin.articulation);
-    const draw: IZipSlider = slider(reader, pull.articulation);
-    if (insert.site.id === draw.site.id)
-      fastenAffordance("pin", insert.site.id, "the pin and pull must travel independently", "give the retainer pin its own slider");
-    admitGuide(reader, props, insert, draw);
-    return { reader, insert, draw };
-  }, contact);
-  if (!prepared.success) return prepared;
-  const { reader, insert, draw }: IZipGeometry = prepared.value;
+  const film: number = context.offset + contact;
+  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(context, subject, "pull", contact);
+  if (!bound.success) return bound;
+  const reader: IAutoMovieMotionHumanPropReader = bound.value;
+  const pinSlider: ReturnType<typeof slider> = slider(reader, pin.articulation, film);
+  if (!pinSlider.success) return pinSlider;
+  const pullSlider: ReturnType<typeof slider> = slider(reader, pull.articulation, film);
+  if (!pullSlider.success) return pullSlider;
+  const insert: IZipSlider = pinSlider.value;
+  const draw: IZipSlider = pullSlider.value;
+  if (insert.site.id === draw.site.id)
+    return fastenAffordance("pin", insert.site.id, "the pin and pull must travel independently", "give the retainer pin its own slider", film);
+  const guide: ReturnType<typeof admitGuide> = admitGuide(reader, props, insert, draw, film);
+  if (!guide.success) return guide;
   const closing: boolean = props.direction === "close";
-  const state: Readonly<Record<string, number>> =
-    reader.state?.(context.offset + contact) ?? {};
+  const displayed: ReturnType<typeof readHumanValidation<Readonly<Record<string, number>>>> =
+    readHumanValidation(context, () => reader.state?.(film) ?? {}, contact);
+  if (!displayed.success) return displayed;
+  const state: Readonly<Record<string, number>> = displayed.value;
   const pinAt: number = state[insert.site.id] ?? 0;
   const pullAt: number = state[draw.site.id] ?? 0;
   const deferred: string = closing ? draw.site.id : insert.site.id;
-  const atTransfer: number = reader.state?.(context.offset + change)?.[deferred] ?? 0;
+  const retained: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, () => reader.state?.(context.offset + change)?.[deferred] ?? 0, change);
+  if (!retained.success) return retained;
+  const atTransfer: number = retained.value;
   if (
     (closing
       ? pinAt !== 0 || pullAt !== 0
@@ -115,7 +122,10 @@ export function prepareHumanSeparatingZip<Instant extends string>(
     { name: closing ? "zipClosed" : "pinRemoved", time: done },
   ];
   const kept: IAutoMovieMotionHumanPreparedPart[] = [];
-  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [
+    ...(bound.warnings ?? []), ...(pinSlider.warnings ?? []), ...(pullSlider.warnings ?? []),
+    ...(guide.warnings ?? []), ...(displayed.warnings ?? []), ...(retained.warnings ?? []),
+  ];
   for (const { fastener, hand, time, stop, travel } of ends) {
     const stroke: ReturnType<typeof prepareHumanHandFasten> = prepareHumanHandFasten(context, {
       phases,
@@ -135,10 +145,4 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   }
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...kept, prepareHumanPart({ events: cues })]);
   return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
-}
-
-interface IZipGeometry {
-  reader: IAutoMovieMotionHumanPropReader;
-  insert: IZipSlider;
-  draw: IZipSlider;
 }

@@ -34,20 +34,24 @@ export function steady<Instant extends string>(
       kind: "affordance", axis: "steady", value: site,
       reason: "the brace needs a prop site", fix: "name the prop holding the brace",
     }, context.offset + at);
-  const bound: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () => {
-    const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(context, subject, "steady");
-    const affordance: IAutoMovieAffordance = prepareHumanFastenGeometryFastenSite(reader, site.site, "steady");
-    if (affordance.rides !== undefined ||
-        ["slider", "hinge", "knob", "wheel", "button", "pedal", "trigger", "crank"].includes(affordance.kind))
-      fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace");
-    return AutoMovieEngineRigidTransform.prepareCompose(reader.frame(context.offset + at))({
+  const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(context, subject, "steady", at);
+  if (!bound.success) return bound;
+  const reader: IAutoMovieMotionHumanPropReader = bound.value;
+  const film: number = context.offset + at;
+  const located: ReturnType<typeof prepareHumanFastenGeometryFastenSite> = prepareHumanFastenGeometryFastenSite(reader, site.site, "steady", film);
+  if (!located.success) return located;
+  const affordance: IAutoMovieAffordance = located.value;
+  if (affordance.rides !== undefined ||
+      ["slider", "hinge", "knob", "wheel", "button", "pedal", "trigger", "crank"].includes(affordance.kind))
+    return fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace", film);
+  const placed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> = readHumanValidation(context, () =>
+    AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film))({
       position: affordance.frame.translation,
       rotation: affordance.frame.rotation,
-    });
-  }, at);
-  if (!bound.success) return bound;
+    }), at);
+  if (!placed.success) return placed;
   const side: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
-  const frame: IAutoMovieRigidTransform = bound.value;
+  const frame: IAutoMovieRigidTransform = placed.value;
   const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = reachable(AutoMovieMotionHumanReach.arm(context, {
       phases: props.phases,
       side,
@@ -68,7 +72,7 @@ export function steady<Instant extends string>(
         },
       ],
     }));
-  const warnings: readonly IAutoMovieMotionError[] = [...(bound.warnings ?? []), ...(fitted.warnings ?? [])];
+  const warnings: readonly IAutoMovieMotionError[] = [...(bound.warnings ?? []), ...(located.warnings ?? []), ...(placed.warnings ?? []), ...(fitted.warnings ?? [])];
   const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const arm: IAutoMovieMotionHumanPreparedPart = fitted.value;
