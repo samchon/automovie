@@ -47,6 +47,7 @@ import {
   prepareHumanFootOffset,
 } from "../internal/jump/prepareHumanFootOffset";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -1116,7 +1117,7 @@ describe("foot bounce slide", () => {
       depth: 0.45,
     };
     const seated: IAutoMovieMotionHumanBase.IPreparedSeating =
-      AutoMovieMotionHumanBase.prepareSeating(standing, { seat });
+      requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(standing, { seat }));
     return motionActionContext(
       body,
       {},

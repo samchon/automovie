@@ -26,6 +26,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A standing swordsman at the origin facing +Z, an arming sword in the right hand. */
@@ -55,7 +56,7 @@ function staged(
 ): IAutoMovieMotionHumanPrepared {
   return AutoMovieMotionHumanAuthoring.prepare(
     context,
-    AutoMovieMotionHumanWeapon.stageBlade(context, staging),
+    requireMotionValue(AutoMovieMotionHumanWeapon.stageBlade(context, staging)),
   );
 }
 

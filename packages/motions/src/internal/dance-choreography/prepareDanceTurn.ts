@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGesture,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,7 +23,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A full turn on the spot in pivot steps, one a beat (`IDanceTurn`).
@@ -60,7 +62,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function prepareDanceTurn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IDanceTurn>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { kind, count, bpm = 120 }: AutoMovieMotionHumanWorkout.IDanceTurn =
@@ -68,21 +70,21 @@ export function prepareDanceTurn(
   // A pivot step of half a turn or more has no side to swing around, so a
   // full turn takes at least three of them.
   if (!Number.isInteger(count) || count < 3)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "count",
       value: count,
       reason: "a full turn steps around the pivot in at least three whole steps, each under half a turn",
       fix: "give a whole number of beats of at least 3",
-    });
+    }, context.offset);
   if (!(bpm > 0) || !Number.isFinite(bpm))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "bpm",
       value: bpm,
       reason: "the beat is 60 / bpm seconds, so the tempo must be positive",
       fix: "give a positive number of beats per minute",
-    });
+    }, context.offset);
   const pivot: AutoMovieHumanSide = AutoMovieMotionHumanDominance.foot(
     context,
     context.params.side,
@@ -133,7 +135,7 @@ export function prepareDanceTurn(
           { name: "turned", length: beat, still: true, fixed: true },
         ],
       });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanStep.shuffle<SpinInstant>(context, {
         phases,
@@ -169,6 +171,7 @@ export function prepareDanceTurn(
         rows: [{ target: "any", window: { start: "turned", end: 1 }, blend: "smooth" }],
       }),
     });
+    return { success: true, value };
   }
   // The hand stays raised for the whole turn: the gesture's hold is the
   // turn's beats, which the pivot steps fill from the stroke's end.
@@ -207,7 +210,7 @@ export function prepareDanceTurn(
       turn,
       pivot,
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     // The bound stroke publishes the phase events, which `prepare` would
     // otherwise list a second time.
     phases: { ...phases, events: () => [] },
@@ -237,6 +240,7 @@ export function prepareDanceTurn(
       rows: [{ target: "any", window: { start: "retract", end: 1 }, blend: "smooth" }],
     }),
   });
+  return { success: true, value };
 }
 
 /** The spin's instants. */

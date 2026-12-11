@@ -24,7 +24,6 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPhases,
-  HumanMotionAbort,
 } from "../../index";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { planHumanAction } from "../action-preparation/planHumanAction";
@@ -43,10 +42,11 @@ import { wardrobeFootPassage } from "./wardrobeFootPassage";
 import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { wardrobeTemplatePlanFixtures } from "../test/motions/authoring/wardrobeTemplatePlanFixtures";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Read a material point in the displayed skeleton. */
 function socketPoint(
@@ -89,7 +89,7 @@ describe("prepareWardrobeFootSupport", () => {
     });
     const sit = AutoMovieMotionHumanAuthoring.prepare(standing, {
       phases: down,
-      base: AutoMovieMotionHumanBase.sitDown(standing, {
+      base: requireMotionValue(AutoMovieMotionHumanBase.sitDown(standing, {
         phases: down,
         times: { contact: "touch", seated: "settle" },
         seat: {
@@ -101,7 +101,7 @@ describe("prepareWardrobeFootSupport", () => {
           yaw: 0,
           depth: 0.45,
         },
-      }),
+      })),
       parts: [],
     });
     assert.ok(sit.ends);
@@ -130,15 +130,15 @@ describe("prepareWardrobeFootSupport", () => {
       const { position, rotation } = frame(shoe);
       return wrist(position, rotation);
     };
-    const pull = readWardrobeAffordance(shoe, "hold", "handle");
+    const pull = requireMotionValue(readWardrobeAffordance(shoe, "hold", "handle"));
     const envelope = prepareWardrobeFootHandEnvelope(
       body,
       "left",
       context.entry.pose,
     );
     const passage = wardrobeFootPassage(context, "right", "left", false, {
-      opening: readWardrobeAffordance(shoe, "opening", "aperture"),
-      wear: readWardrobeAffordance(shoe, "wear", "socket"),
+      opening: requireMotionValue(readWardrobeAffordance(shoe, "opening", "aperture")),
+      wear: requireMotionValue(readWardrobeAffordance(shoe, "wear", "socket")),
       pull,
       fingerHeight: (shoe, wrist) =>
         envelope.height(shoe, { position: wrist.point, rotation: wrist.rotation }),
@@ -149,16 +149,15 @@ describe("prepareWardrobeFootSupport", () => {
     let deepest: IWardrobeFootPassage | undefined;
     let pitch: number = -Infinity;
     for (const option of wardrobeFootPresentations("right", "left")) {
-      try {
-        const trial: IWardrobeFootPassage = passage.at(option);
-        const next: number = trial.plan.posture(at).pitch;
-        if (next <= pitch) continue;
-        deepest = trial;
-        pitch = next;
-      } catch (error: unknown) {
-        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
-          throw error;
+      const trial = passage.at(option);
+      if (!trial.success) {
+        assert.equal(readMotionFinding(trial).kind, "reach");
+        continue;
       }
+      const next: number = trial.value.plan.posture(at).pitch;
+      if (next <= pitch) continue;
+      deepest = trial.value;
+      pitch = next;
     }
     assert.ok(deepest, "expected an admitted support and wrist geometry");
     const natural: IAutoMovieMotionHumanActionPlan = deepest.plan;

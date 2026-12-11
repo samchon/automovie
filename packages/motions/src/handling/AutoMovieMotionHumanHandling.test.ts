@@ -71,6 +71,7 @@ import { motionHumanChannel } from "../internal/action-channels/motionHumanChann
 import { humanMotionDrives } from "../internal/held-stroke/humanMotionDrives";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -271,7 +272,7 @@ describe("handling instrument performance plan", () => {
       yaw: 0,
       depth: 0.45,
     };
-    const seating = AutoMovieMotionHumanBase.prepareSeating(standing, { seat });
+    const seating = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(standing, { seat }));
     const atSeat: IAutoMovieMotionHumanPosture = seating.read(
       seating.times.seated,
     );

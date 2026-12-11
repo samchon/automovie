@@ -448,7 +448,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["duck"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanEveryday.crouch> {
     return AutoMovieMotionHumanEveryday.crouch({
       ...context,
       params: { ...context.params, depth: "partial", hold: 0.3 },

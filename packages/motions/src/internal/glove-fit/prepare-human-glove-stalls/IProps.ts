@@ -11,6 +11,7 @@ import type { IHumanGloveMaterialKey } from "../IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "../IHumanGloveProbe";
 
 export interface IProps {
+  readonly offset: number;
   stalls: IAutoMovieMotionHumanReach.IThreadGloveStalls;
   side: AutoMovieHumanSide;
   body: IAutoMovieMotionHumanBody;

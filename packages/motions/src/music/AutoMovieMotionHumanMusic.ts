@@ -33,7 +33,7 @@ export namespace AutoMovieMotionHumanMusic {
    */
   export function conduct(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanConduct> {
     return prepareHumanConduct(context);
   }
 

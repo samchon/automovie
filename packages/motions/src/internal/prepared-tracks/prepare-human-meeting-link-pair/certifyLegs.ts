@@ -4,12 +4,14 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,7 +27,7 @@ import {
   prepareBernsteinHumanSegment,
 } from "../prepareBernsteinHumanSegment";
 import { unsupported } from "./unsupported";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Bound hip-to-ankle distance on each world leg path after moving its root. */
 export function certifyLegs(
@@ -33,7 +35,7 @@ export function certifyLegs(
   base: IAutoMovieMotionHumanPreparedPart,
   offset: IAutoMovieMotionHumanPreparedRoot,
   end: number,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   let root: IAutoMovieMotionHumanPreparedRoot | undefined;
   const legs: Partial<Record<"leftLeg" | "rightLeg", IAutoMovieMotionHumanPreparedLimb>> = {};
   for (let i: number = base.tracks.length - 1; i >= 0; --i) {
@@ -115,7 +117,7 @@ export function certifyLegs(
       const excursion: number = bound(0, 1);
       if (excursion <= admitted || Math.max(bound(0, 0.5), bound(0.5, 1)) <= admitted)
         continue;
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "restOffset",
         value: excursion,
@@ -125,4 +127,5 @@ export function certifyLegs(
       });
     }
   }
+  return { success: true, value: undefined };
 }

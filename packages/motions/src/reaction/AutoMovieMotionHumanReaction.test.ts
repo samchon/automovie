@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import type {
@@ -436,12 +437,12 @@ describe("AutoMovieMotionHumanReaction rows", () => {
 
     const still = await facing({});
     assert.deepEqual(
-      shape(AutoMovieMotionHumanReaction.duck(still)),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.duck(still))),
       shape(
-        AutoMovieMotionHumanEveryday.crouch({
+        requireMotionValue(AutoMovieMotionHumanEveryday.crouch({
           ...still,
           params: { depth: "partial", hold: 0.3 },
-        }),
+        })),
       ),
       "duck",
     );

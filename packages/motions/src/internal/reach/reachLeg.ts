@@ -10,7 +10,6 @@ import type {
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanReachAnkleCross } from "../reach-placement/prepareHumanReachAnkleCross";
 import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import type { ITrajectory } from "./ITrajectory";
@@ -26,9 +25,8 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function reachLeg<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
+  props: IAutoMovieMotionHumanReach.ILeg<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  if ("type" in props) return prepareHumanReachAnkleCross(context, props);
   const left: boolean = props.side === "left";
   const foot: string = left ? "leftFoot" : "rightFoot";
   if (

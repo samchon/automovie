@@ -37,7 +37,7 @@ export namespace AutoMovieMotionHumanPropActs {
    */
   export function release(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof throwingRelease> {
     return throwingRelease(context);
   }
 

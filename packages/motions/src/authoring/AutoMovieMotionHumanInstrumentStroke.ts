@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
   export function beatFigure(
     context: IAutoMovieMotionHumanActionContext,
     props: IBeatFigure,
-  ): IBeatFigurePlan {
+  ): ReturnType<typeof prepareHumanBeatFigure> {
     return prepareHumanBeatFigure(context, props);
   }
 

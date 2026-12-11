@@ -1,14 +1,14 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordParry,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,7 +17,8 @@ import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeld
 import { humanSwordHeld } from "./humanSwordHeld";
 import { humanSwordSetup } from "./humanSwordSetup";
 import { motionClockPhrase } from "./motionClockPhrase";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it
@@ -39,41 +40,42 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
  * aside, then held there until `until` ends. A parry that wields no blade is
  * refused on `against`; an action that ends before this starts on `until`.
  */
-export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSwordParry.ITaken> =
+export const humanSwordTakenTaken: IStagedBladeLaw<IAutoMovieMotionHumanSwordParry.ITaken> =
   {
     name: "swordTaken",
     interrupts: readStrikingHeldInterrupts("stroke"),
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.ITaken>,
-    ): IAutoMovieMotionHumanActionPlan => {
+    ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> => {
       const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
       const p: IAutoMovieMotionHumanSwordParry.ITaken = context.params;
 
       // The parry and its blade, and the action whose end this holds to.
-      const parry: IAutoMovieMotionHumanPlacedAction = context.action(
-        p.against,
-      );
+      const placed = context.action(p.against);
+      if (!placed.success) return placed;
+      const parry = placed.value;
       const theirs: string | undefined = parry.motion.wields?.prop;
       if (theirs === undefined)
-        throw createHumanMotionAbort({
+        return { success: false, value: null, errors: [toHumanMotionError({
           kind: "participant",
           axis: "against",
           value: p.against,
           reason: `${p.against} wields no blade to keep the taken blade on`,
           fix: "name the anchor of the parry that took the blade",
-        });
-      const until: IAutoMovieMotionHumanPlacedAction =
-        p.until === undefined ? parry : context.action(p.until);
+        })] };
+      const ending = p.until === undefined ? placed : context.action(p.until);
+      if (!ending.success) return ending;
+      const until = ending.value;
       const end: number =
         until.offset + until.motion.end - context.offset;
       if (end <= 0)
-        throw createHumanMotionAbort({
+        return { success: false, value: null, errors: [toHumanMotionError({
           kind: "participant",
           axis: "until",
           value: p.until ?? p.against,
           reason: `${p.until ?? p.against} ends before the taken blade is held`,
           fix: "hold the taken blade until an action that ends after the attack",
-        });
+        }, until.offset + until.motion.end)] };
 
       // The parrying blade's translation since this action's start, read no
       // later than the parry's relax, where it leaves the blade.
@@ -113,7 +115,7 @@ export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
 
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         humanSwordHeld(context, s.tool.side);
-      return planStrikingBlade(
+      const value = planStrikingBlade(
         context,
         {
           tool: s.tool,
@@ -137,5 +139,6 @@ export const humanSwordTakenTaken: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
         undefined,
         prepareFollow,
       );
+      return { success: true, value };
     },
   };

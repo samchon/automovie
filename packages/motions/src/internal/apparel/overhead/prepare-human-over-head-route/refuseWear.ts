@@ -1,8 +1,8 @@
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refusal for a worn shell the over-head route cannot carry. */
-export function refuseWear(value: string, reason: string): HumanMotionAbort {
-  return createHumanMotionAbort({
+export function refuseWear(value: string, reason: string): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "affordance",
     axis: "wear",
     value,

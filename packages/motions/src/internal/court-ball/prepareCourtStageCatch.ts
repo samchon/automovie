@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -22,28 +24,33 @@ import {
 /** Prepare the launch reception with the requested hand or both palms. */
 export function prepareCourtStageCatch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCourt.IStageCatch>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   if (context.params.hands !== undefined) {
-    const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedPaired =
-      AutoMovieMotionHumanIntercept.preparePaired(context, context.params);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    const prepared = AutoMovieMotionHumanIntercept.preparePaired(context, context.params);
+    if (prepared.value === null) return { ...prepared, value: null };
+    const { phases, base } = prepared.value;
+    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
-      parts: [part],
-      decisive: "contact",
+      parts: prepared.success ? [prepared.value.part] : [],
       family: "catchObject",
-      interrupts: PAIRED_CATCH_INTERRUPTS,
-      accepts: CATCH_ACCEPTS,
+      ...(prepared.success ? {
+        decisive: "contact",
+        interrupts: PAIRED_CATCH_INTERRUPTS,
+        accepts: CATCH_ACCEPTS,
+      } : {}),
       ...(context.carrier === undefined ? {} : { overlay: true }),
     });
+    return { ...prepared, value };
   }
-  const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedSingle =
-    AutoMovieMotionHumanIntercept.prepareSingle(context, {
+  const prepared = AutoMovieMotionHumanIntercept.prepareSingle(context, {
       ...context.params,
       anticipation: 0.1,
       recovery: 1.15,
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!prepared.success) return prepared;
+  const { phases, base, part }: IAutoMovieMotionHumanIntercept.IPreparedSingle = prepared.value;
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts: [part],
@@ -53,4 +60,5 @@ export function prepareCourtStageCatch(
     accepts: CATCH_ACCEPTS,
     ...(context.carrier === undefined ? {} : { overlay: true }),
   });
+  return { ...prepared, value };
 }

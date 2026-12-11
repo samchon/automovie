@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -13,27 +15,28 @@ import { prepareWardrobeOverheadPhases } from "./prepareWardrobeOverheadPhases";
 /** Guide the neck loop above the stationary recipient before releasing it. */
 export function prepareWardrobePlaceOverHead(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IPlaceOverHead>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { prop, partner, side }: AutoMovieMotionHumanWardrobe.IPlaceOverHead = context.params;
   const phases: ReturnType<typeof prepareWardrobeOverheadPhases> = prepareWardrobeOverheadPhases(
     context,
     context.params,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const part = AutoMovieMotionHumanReach.overHead(context, {
+    type: "neckLoop",
+    phases,
+    prop,
+    partner,
+    ...(side === undefined ? {} : { side }),
+    times: { lifted: "lifted", placed: "placed", release: "release" },
+  });
+  if (!part.success) return part;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanReach.overHead(context, {
-        type: "neckLoop",
-        phases,
-        prop,
-        partner,
-        ...(side === undefined ? {} : { side }),
-        times: { lifted: "lifted", placed: "placed", release: "release" },
-      }),
-    ],
+    parts: [part.value],
     family: "dress",
     decisive: "release",
     interrupts: WARDROBE_RECOVERY_CUTS,
   });
+  return { ...part, value };
 }

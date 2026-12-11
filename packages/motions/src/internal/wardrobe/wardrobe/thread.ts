@@ -5,7 +5,8 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
-  IAutoMovieAffordance,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
@@ -15,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { WARDROBE_GRIP_MISS } from "../../apparel/hands/WARDROBE_GRIP_MISS";
-import { createWardrobeRefusal } from "../../apparel/hands/createWardrobeRefusal";
+import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareVerifyWardrobeGrip } from "../../apparel/hands/prepareVerifyWardrobeGrip";
 import { prepareWardrobeArmGrip } from "../../apparel/hands/prepareWardrobeArmGrip";
 import { prepareWardrobeGrip } from "../../apparel/hands/prepareWardrobeGrip";
@@ -27,7 +29,6 @@ import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDu
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
-import type { IWardrobeSleeve } from "../IWardrobeSleeve";
 import { wardrobeCollar } from "../wardrobeCollar";
 import { wardrobeSleeve } from "../wardrobeSleeve";
 import type { Path } from "./Path";
@@ -42,24 +43,25 @@ export function thread(
   side: AutoMovieHumanSide,
   reverse: boolean,
   held: boolean,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, params }: typeof context = context;
   if (heldIn(entry, side) !== undefined)
-    throw createWardrobeRefusal(
+    return refuseHumanMotion(wardrobeFinding(
       "side",
       side,
       "clear the selected hand before threading the sleeve",
-    );
+    ));
   const reader: IAutoMovieMotionHumanPropReader = context.prop(params.prop);
-  const wear: IAutoMovieAffordance = readWardrobeAffordance(
+  const wear = readWardrobeAffordance(
     reader.prop,
     "wear",
     "socket",
   );
+  if (!wear.success) return wear;
   // A jacket another performer holds open at this performer's collar is
   // where that hold puts it, its wear socket on the collar, so the wearer
   // threads without reading the holder, who reads the wearer (`coatPartner`).
-  const socket: IAutoMovieRigidTransform = wardrobeAffordanceFrame(wear);
+  const socket: IAutoMovieRigidTransform = wardrobeAffordanceFrame(wear.value);
   const model: IAutoMovieRigidTransform = held
     ? AutoMovieEngineRigidTransform.prepareParent(socket)(
         wardrobeCollar(context),
@@ -67,20 +69,24 @@ export function thread(
     : reader.frame(context.offset - 1e-6);
   const mounted: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(model)(socket);
-  if (!held)
-    requireWardrobeSleeveMount(
+  if (!held) {
+    const mountedSleeve = requireWardrobeSleeveMount(
       params.prop,
       AutoMovieEngineVector3.distance(
         mounted.position,
         wardrobeCollar(context).position,
       ),
     );
-  const { before, after, passage }: IWardrobeSleeve = wardrobeSleeve(
+    if (!mountedSleeve.success) return mountedSleeve;
+  }
+  const fitted = wardrobeSleeve(
     context,
     reader,
     model,
     side,
   );
+  if (!fitted.success) return fitted;
+  const { before, after, passage } = fitted.value;
   const first: IAutoMovieRigidTransform = reverse ? after : before;
   const last: IAutoMovieRigidTransform = reverse ? before : after;
   const home: IAutoMovieRigidTransform = prepareWardrobeGrip(
@@ -125,14 +131,15 @@ export function thread(
   const posture: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
   const verify: ReturnType<typeof prepareVerifyWardrobeGrip> =
     prepareVerifyWardrobeGrip(context, side, WARDROBE_GRIP_MISS);
-  verify(posture(prepare), first);
-  verify(posture(finish), last);
+  const failure = verify(posture(prepare), first, context.offset + prepare) ??
+    verify(posture(finish), last, context.offset + finish);
+  if (failure !== undefined) return failure;
   // The threading arm is laid as one trajectory over the hand's goal
   // (`trajectoryArmGoal`): the planner's reach to the sleeve's near end, then
   // the passage read at every second with branch and swivel continuity, in
   // place of a fresh fit at each second, where two nearly tied solutions
   // let one frame turn the hand over. The checks above read the goal.
-  return trajectoryArmGoal({
+  const value = trajectoryArmGoal({
     context,
     side,
     rest: prepareHumanArmAnglesAngles(side)(entry.pose),
@@ -153,4 +160,5 @@ export function thread(
       preparePosture,
     },
   });
+  return { ...fitted, value };
 }

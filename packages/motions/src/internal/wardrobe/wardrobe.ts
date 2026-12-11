@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanWardrobe,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -35,18 +37,18 @@ import { wardrobeZip } from "./wardrobeZip";
  */
 export function wardrobe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanWardrobe = context.params;
   const side: AutoMovieHumanSide =
     params.kind === "jacketOn" ? (params.hand ?? "right") : params.side;
-  let plan: IAutoMovieMotionHumanActionPlan;
+  let planned: IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null>;
   switch (params.kind) {
     case "jacketOn":
-      plan = jacket(context, side);
+      planned = jacket(context, side);
       break;
     case "sleeveIn":
     case "sleeveOut":
-      plan = thread(
+      planned = thread(
         context,
         side,
         params.kind === "sleeveOut",
@@ -54,20 +56,26 @@ export function wardrobe(
       );
       break;
     case "closeZip":
-    case "openZip":
-      return AutoMovieMotionHumanAuthoring.prepare(context, {
-        ...wardrobeZip(context, side, params.kind === "openZip"),
+    case "openZip": {
+      const zipped = wardrobeZip(context, side, params.kind === "openZip");
+      if (!zipped.success) return zipped;
+      const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+        ...zipped.value,
         ...METADATA,
       });
+      return { ...zipped, value };
+    }
     case "footwearOn":
     case "footwearOff": {
       const hand: AutoMovieHumanSide = params.hand ?? opposite(side);
-      plan = wardrobeFoot(context, side, hand, params.kind === "footwearOff");
+      planned = wardrobeFoot(context, side, hand, params.kind === "footwearOff");
       break;
     }
   }
+  if (!planned.success) return planned;
+  const plan = planned.value;
   const motion = planHumanAction(plan, context);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     ...METADATA,
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -78,4 +86,5 @@ export function wardrobe(
     parts: [],
     ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
   });
+  return { ...planned, value };
 }

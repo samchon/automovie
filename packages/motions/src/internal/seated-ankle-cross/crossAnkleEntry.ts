@@ -1,11 +1,13 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMountGrounded";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Admit a chair entry with two grounded feet for an ankle cross.
@@ -18,7 +20,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function crossAnkleEntry(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "carrier" | "prop">,
   side: AutoMovieHumanSide,
-): readonly IAutoMovieMotionHumanEntryState.ISupport[] {
+): IAutoMovieResult<readonly IAutoMovieMotionHumanEntryState.ISupport[], IAutoMovieMotionError, null> {
   const { body, entry }: typeof context = context;
   const seat: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find(
     (item: IAutoMovieMotionHumanEntryState.ISupport): boolean => item.part === "seat" && item.kind === "seat",
@@ -40,7 +42,7 @@ export function crossAnkleEntry(
     !humanMountGrounded(body, entry.feet[side]) ||
     !humanMountGrounded(body, entry.feet[side === "left" ? "right" : "left"])
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: entry.base.kind,
@@ -48,5 +50,5 @@ export function crossAnkleEntry(
       reason: "crossing an ankle over a knee needs a stationary chair and two grounded feet at entry",
       fix: "finish sitting with both feet on the ground before crossing",
     });
-  return feet;
+  return { success: true, value: feet };
 }

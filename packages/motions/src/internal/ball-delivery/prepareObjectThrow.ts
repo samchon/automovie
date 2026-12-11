@@ -2,7 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,7 +18,7 @@ import {
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import { prepareHeldThrow } from "./prepareHeldThrow";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** The prop's own origin, the point of it that passes the target. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -28,12 +30,12 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  */
 export function prepareObjectThrow(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanThrowObjectParams = context.params;
   const style: NonNullable<IAutoMovieMotionHumanThrowObjectParams["style"]> =
     p.style ?? "overarm";
   if (!isPlanted(style))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "style",
       value: style,
@@ -42,7 +44,7 @@ export function prepareObjectThrow(
       fix: "throw overarm, underarm or as a toss",
     });
   if (p.implement !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "implement",
       value: p.implement.prop,
@@ -50,7 +52,7 @@ export function prepareObjectThrow(
       fix: "throw from the hand",
     });
   if (p.attitude !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "attitude",
       value: p.attitude,
@@ -69,7 +71,7 @@ export function prepareObjectThrow(
         });
   const prop: string | undefined = p.prop ?? context.entry.holds[side];
   if (prop === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: side,

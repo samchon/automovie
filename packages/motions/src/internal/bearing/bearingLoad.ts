@@ -4,47 +4,47 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Measure the share of body weight assigned to the bearing contact. */
 export function bearingLoad(
   context: IAutoMovieMotionHumanActionContext,
   load: IAutoMovieMotionHumanBearing.ILoad,
   time: number,
-): number {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const model: IAutoMovieResolveCenterOfMass.IModel = context.body.massModel;
   if (load.type === "segments") {
-    const share: number = HumanMotionBound.within(
-      "load.share",
-      load.share,
-      0,
-      1,
-    );
+    const share = admitHumanNumericRange("load.share", load.share, {
+      kind: "range", minimum: 0, maximum: 1, unit: "",
+    });
+    if (!share.success) return share;
     const mass: number = model.segments.reduce(
       (sum: number, segment: IAutoMovieResolveCenterOfMass.ISegment): number =>
         load.segments.includes(segment.bone) ? sum + segment.mass : sum,
       0,
     );
     if (mass === 0)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "load.segments",
         value: load.segments,
         reason: "none of the named segments has mass in this body model",
         fix: "name one or more mass-bearing segments",
-      });
-    return (mass / model.mass) * share;
+      }, context.offset + time);
+    return { ...share, value: (mass / model.mass) * share.value };
   }
   const { body }: IAutoMovieMotionHumanActionContext = context;
   // VRM 1.0 allows either chest bone to be absent and requires the spine.
@@ -76,5 +76,7 @@ export function bearingLoad(
     trunk.y > 0
       ? ((upperMass / model.mass) * Math.hypot(trunk.x, trunk.z)) / trunk.y
       : Infinity;
-  return HumanMotionBound.within("load", share, 0, 1);
+  return admitHumanNumericRange("load", share, {
+    kind: "range", minimum: 0, maximum: 1, unit: "",
+  });
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, describe } from "vitest";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSeated, IAutoMovieQuaternion, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionHumanSegment, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanObject, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSeated, IAutoMovieQuaternion, IAutoMovieResult, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
@@ -18,7 +18,6 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  HumanMotionAbort,
   AutoMovieMotionHumanSecondary,
 } from "../../index";
 import {
@@ -30,8 +29,7 @@ import {
 import type { IHumanActionEventPlacement } from "./IHumanActionEventPlacement";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { nclose, qclose, vclose } from "@automovie/config";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 async function segment(): Promise<IAutoMovieMotionHumanSegment> {
   const { state } = await standingPerformanceState();
   const template: IAutoMovieMotionHumanSegment = state.people[0]!.segments[0]!;
@@ -193,20 +191,13 @@ describe("readPlayedHumanActionEvents seat contact", () => {
       .worldRotation;
   }
 
-  function unplayed(read: () => unknown, name: string): boolean {
-    try {
-      read();
-      return false;
-    } catch (error: unknown) {
-      return (
-        isHumanMotionAbort(error) &&
-        abandoned(error, name)
-      );
-    }
+  function unplayed(result: IAutoMovieResult<number, IAutoMovieMotionError, null>, name: string): boolean {
+    return !result.success && result.value === null &&
+      result.errors.some((error) => abandoned(error, name));
   }
 
   function abandoned(
-    error: Pick<HumanMotionAbort, "axis" | "value" | "reason" | "feasible">,
+    error: IAutoMovieMotionError,
     name: string,
   ): boolean {
     return error.axis === "event" &&
@@ -387,19 +378,19 @@ describe("readPlayedHumanActionEvents seat contact", () => {
         actual: number,
         expected: number,
       ])[] = [
-        ["sit.start", requireHumanValidation(take.time({ of: "sit", event: "start" })), scene.lead],
-        ["sit.end", requireHumanValidation(take.time({ of: "sit", event: "end" })), end],
+        ["sit.start", requireMotionValue(take.time({ of: "sit", event: "start" })), scene.lead],
+        ["sit.end", requireMotionValue(take.time({ of: "sit", event: "end" })), end],
         [
           "response.start",
-          requireHumanValidation(take.time({ of: "response", event: "start" })),
+          requireMotionValue(take.time({ of: "response", event: "start" })),
           response,
         ],
         [
           "head-layer.onset",
-          requireHumanValidation(take.time({ of: "head-layer", event: "onset" })),
+          requireMotionValue(take.time({ of: "head-layer", event: "onset" })),
           response,
         ],
-        ["recorded-cue.seatContact", take.time(TAPE), tapeSecond],
+        ["recorded-cue.seatContact", requireMotionValue(take.time(TAPE)), tapeSecond],
       ];
       assert.ok(clocks.every(([, actual, expected]) => nclose(actual, expected, CLOCK)), `${scene.label} placed action, response, layer, and authored cue seconds ` +
           `(pace ${scene.pace}, tempo ${tempo}, ` +
@@ -444,8 +435,8 @@ describe("readPlayedHumanActionEvents seat contact", () => {
       assert.ok(vclose(chairPoint, seat.at), scene.label + " fixed named chair surface");
       if (scene.cut === "early") {
         assert.ok(seatPoint(body, take, end - 0.000017).y > chairPoint.y + 0.045 &&
-            nclose(requireHumanValidation(take.time({ of: "sit" })), scene.lead, CLOCK) &&
-            unplayed((): number => take.time(SEAT), "seatContact"), "the early cut reaches neither the chair nor its contact cue");
+            nclose(requireMotionValue(take.time({ of: "sit" })), scene.lead, CLOCK) &&
+            unplayed(take.time(SEAT), "seatContact"), "the early cut reaches neither the chair nor its contact cue");
       } else {
         const window: IAutoMovieMotionHumanContactWindow | undefined =
           sit.motion.contacts.find(
@@ -463,12 +454,12 @@ describe("readPlayedHumanActionEvents seat contact", () => {
             Math.abs(window.material.clearance) <= 0.01 &&
             nclose(sit.offset + window.start * sit.motion.end, contact, CLOCK), scene.label +
             " displayed lowering and fitted bearing on the actual chair");
-        assert.ok(nclose(take.time(SEAT), contact, CLOCK) &&
-            nclose(requireHumanValidation(take.time({ of: "sit" })), contact, CLOCK) &&
+        assert.ok(nclose(requireMotionValue(take.time(SEAT)), contact, CLOCK) &&
+            nclose(requireMotionValue(take.time({ of: "sit" })), contact, CLOCK) &&
             nclose(actualEvents[1]!.time, contact, CLOCK), scene.label + " named, default, and layer contact seconds agree");
         if (scene.cut === "contact")
           assert.ok(unplayed(
-              (): number => requireHumanValidation(take.time({ of: "sit", event: "seated" })),
+              take.time({ of: "sit", event: "seated" }),
               "seated",
             ), scene.label + " later seated cue is abandoned");
       }
@@ -494,10 +485,10 @@ describe("readPlayedHumanActionEvents seat contact", () => {
         const offset: number = sample.second - response;
         assert.ok(vclose(seatPoint(body, take, sample.second), sample.seat) &&
             qclose(headRotation(take, sample.second), sample.head) &&
-            nclose(take.time({ ...TAPE, offset }), tapeSecond + offset, CLOCK) &&
+            nclose(requireMotionValue(take.time({ ...TAPE, offset })), tapeSecond + offset, CLOCK) &&
             (scene.cut === "early"
-              ? unplayed((): number => take.time({ ...SEAT, offset }), SEAT.event)
-              : nclose(take.time({ ...SEAT, offset }), contact + offset, CLOCK)), scene.label + " reverse pose and cue at " + sample.second);
+              ? unplayed(take.time({ ...SEAT, offset }), SEAT.event)
+              : nclose(requireMotionValue(take.time({ ...SEAT, offset })), contact + offset, CLOCK)), scene.label + " reverse pose and cue at " + sample.second);
       }
     }
 

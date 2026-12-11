@@ -90,6 +90,7 @@ import {
   typingWitness,
 } from "../internal/test/motions/authoring/typingWitness";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -4099,7 +4100,7 @@ describe("instrument pedal timing", () => {
       yaw: 0,
       depth: 0.45,
     };
-    const placed = AutoMovieMotionHumanBase.prepareSeating(initial, { seat });
+    const placed = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(initial, { seat }));
     const options = {
       posture: placed.read(placed.times.seated),
       base: { kind: "seated", seat } as const,

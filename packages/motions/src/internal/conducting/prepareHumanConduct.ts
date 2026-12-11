@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConduct,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -17,14 +19,15 @@ import { HUMAN_CONDUCTING_FIGURES } from "./HUMAN_CONDUCTING_FIGURES";
 /** Stage a metered baton action around the prepared beat figure. */
 export function prepareHumanConduct(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { baton, meter }: IAutoMovieMotionHumanConduct.IParams = context.params;
-  const { phases, side, path, ratios }: AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan =
-    AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
+  const figure = AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
       ...context.params,
       ictuses: HUMAN_CONDUCTING_FIGURES[meter],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (figure.value === null) return { ...figure, value: null };
+  const { phases, side, path, ratios } = figure.value;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -46,7 +49,7 @@ export function prepareHumanConduct(
       }),
     ],
     family: "conduct",
-    decisive: "strokeStart",
+    ...(figure.success ? { decisive: "strokeStart",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {
@@ -56,6 +59,7 @@ export function prepareHumanConduct(
           keep: ["grip"],
         },
       ],
-    }),
+    }) } : {}),
   });
+  return { ...figure, value };
 }

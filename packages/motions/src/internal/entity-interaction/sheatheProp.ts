@@ -4,8 +4,10 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -16,7 +18,7 @@ import { SLIDE } from "./sheatheProp-operations/SLIDE";
 import { SLIDER } from "./sheatheProp-operations/SLIDER";
 import { find } from "./sheatheProp-operations/find";
 import { prepareSockets } from "./sheatheProp-operations/prepareSockets";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Seat a blade in a carrier and derive, on the carrier's mouth axis, the seat
@@ -28,12 +30,17 @@ export function sheatheProp(
   carrier: IAutoMovieMotionHumanProp,
   blade: IAutoMovieMotionHumanProp,
   params: IAutoMovieMotionHumanSheath.IParams,
-): IAutoMovieMotionHumanSheath.IStaging {
-  const mouth: IAutoMovieAffordance = find(carrier, params.mouth, "mouth");
-  const tip: IAutoMovieAffordance = find(blade, params.tip, "tip");
-  find(blade, params.handle, "handle");
+): IAutoMovieResult<IAutoMovieMotionHumanSheath.IStaging, IAutoMovieMotionError, null> {
+  const mouthFound = find(carrier, params.mouth, "mouth");
+  if (!mouthFound.success) return mouthFound;
+  const tipFound = find(blade, params.tip, "tip");
+  if (!tipFound.success) return tipFound;
+  const handleFound = find(blade, params.handle, "handle");
+  if (!handleFound.success) return handleFound;
+  const mouth: IAutoMovieAffordance = mouthFound.value;
+  const tip: IAutoMovieAffordance = tipFound.value;
   if (params.clearance <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "clearance",
       value: params.clearance,
@@ -42,6 +49,7 @@ export function sheatheProp(
         unit: "m",
         minimum: 0,
         maximum: null,
+        open: "minimum",
       },
       reason: "the drawn tip must clear the mouth by a positive distance",
       fix: "give a positive clearance in metres",
@@ -52,7 +60,7 @@ export function sheatheProp(
     blade.motion !== undefined ||
     blade.fixed === true
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "blade",
       value: blade.subject,
@@ -68,7 +76,7 @@ export function sheatheProp(
     1 / reach,
   );
   if (reach <= 0 || Math.acos(Math.min(1, along.y)) > AXIS)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "tip",
       value: params.tip,
@@ -130,7 +138,7 @@ export function sheatheProp(
       point: affordance.frame.translation,
       normal: down,
     };
-  return {
+  const value: IAutoMovieMotionHumanSheath.IStaging = {
     carrier: {
       ...carrier,
       points,
@@ -159,4 +167,5 @@ export function sheatheProp(
       slide: SLIDE,
     },
   };
+  return { success: true, value };
 }

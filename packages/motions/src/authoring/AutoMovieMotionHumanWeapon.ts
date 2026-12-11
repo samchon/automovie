@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPhases,
@@ -41,7 +40,7 @@ export namespace AutoMovieMotionHumanWeapon {
   export function stageBlade(
     context: IAutoMovieMotionHumanActionContext,
     staging: StagedBlade,
-  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+  ): ReturnType<typeof weaponStageBlade> {
     return weaponStageBlade(context, staging);
   }
 

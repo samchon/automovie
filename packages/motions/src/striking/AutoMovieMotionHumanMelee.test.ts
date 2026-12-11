@@ -17,11 +17,11 @@ import {
   AutoMovieMotionHumanMelee,
   AutoMovieMotionHumanObject,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /** A point at shoulder height 1.2 m ahead, within a step's reach. */
 const SHOULDER: IAutoMovieMotionTarget = {
@@ -64,10 +64,10 @@ function held(
  * A plan's projection the row must share with its base command: the end, the
  * decisive instant and every event's name and second.
  */
-function shape(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
+function shape(prepare: () => ReturnType<typeof AutoMovieMotionHumanFencing.cut>): Pick<
   IAutoMovieMotionHumanPrepared, "end" | "decisive" | "events"
 > {
-  const plan: IAutoMovieMotionHumanPrepared = prepare();
+  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare());
   return {
     end: plan.end,
     decisive: plan.decisive,
@@ -163,16 +163,14 @@ describe("AutoMovieMotionHumanMelee", () => {
       ),
       "above",
     );
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanMelee.stabOverhand({
-          ...context,
-          entry: { ...context.entry, holdSites: { right: { site: "grip" } } },
-        }),
-    );
-    assert.equal(refusal?.axis, "blade", "a knife held by its grip is refused on the blade");
-    assert.equal(refusal?.value, "grip");
+    const declined = AutoMovieMotionHumanMelee.stabOverhand({
+      ...context,
+      entry: { ...context.entry, holdSites: { right: { site: "grip" } } },
+    });
+    assert.equal(declined.value, null);
+    const refusal = readMotionFinding(declined);
+    assert.equal(refusal.path, "blade", "a knife held by its grip is refused on the blade");
+    assert.equal(refusal.value, "grip");
   });
 
   test("a bare-hand swing mimes the same cut", async () => {

@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -36,7 +38,7 @@ import { planSprintStart } from "./planSprintStart";
  */
 export function prepareSprintStart(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
   const planned: ISprintStartPlan = planSprintStart(context);
   const start: ReturnType<typeof planHumanAction> = planHumanAction(
     planned.plan,
@@ -71,8 +73,8 @@ export function prepareSprintStart(
   // own bridge (`sprintStartSetHands`) at the frame the set's fit stood it,
   // from `set` through the gun, and with a drive until `release`; without
   // one it bears past the act, so the next act enters on four supports.
-  const arms: IAutoMovieMotionHumanPreparedPart[] = SIDES.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => {
+  const arms = SIDES.map(
+    (side: AutoMovieHumanSide) => {
       const palm: ISprintSetPalm = planned.palms[side];
       return AutoMovieMotionHumanBearing.bear(crouched, {
         phases,
@@ -96,12 +98,16 @@ export function prepareSprintStart(
       });
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const errors = arms.flatMap((part) => part.success ? [] : part.errors);
+  const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: { ...phases, events: () => [] },
     base,
-    parts: arms,
+    parts: arms.flatMap((part) => part.success ? [part.value] : []),
     family: ATHLETICS_ACTION_NAME,
     interrupts: SPRINT_START_INTERRUPTS,
     ...(start.decisive === undefined ? {} : { decisive: start.decisive }),
   });
+  return errors.length === 0
+    ? { success: true, value: prepared }
+    : { success: false, value: prepared, errors };
 }

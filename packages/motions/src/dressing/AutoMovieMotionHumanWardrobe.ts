@@ -97,7 +97,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function bindPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
     return prepareBindPartner(context);
   }
 
@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function coatPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
     return prepareCoatPartner(context);
   }
 
@@ -121,7 +121,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
     return prepareDressPartner(context);
   }
 
@@ -230,7 +230,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressHelmet(
     context: IAutoMovieMotionHumanActionContext<IHelmet>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobeDressHelmet> {
     return prepareWardrobeDressHelmet(context);
   }
 
@@ -253,7 +253,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function placeOverHead(
     context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobePlaceOverHead> {
     return prepareWardrobePlaceOverHead(context);
   }
 
@@ -310,7 +310,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function thread(
     context: IAutoMovieMotionHumanActionContext<IThread>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobeThread> {
     return prepareWardrobeThread(context);
   }
 
@@ -370,7 +370,7 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function wardrobe(
     context: IAutoMovieMotionHumanActionContext<IZip>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareWardrobeZip> {
     return prepareWardrobeZip(context);
   }
 }

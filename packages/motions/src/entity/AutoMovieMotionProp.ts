@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBowling,
   IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
@@ -678,7 +679,7 @@ export namespace AutoMovieMotionProp {
    * @param params The affordance ids and the drawn clearance, metres.
    * @returns The carrier with the seat, entry, slider and guide, the blade
    *   mounted on the seat, and the staged ids.
-   * @throws {Error} `affordance` on `mouth`, `tip` or
+   * Refuse `affordance` on `mouth`, `tip` or
    *   `handle` a prop lacks, or a tip off the blade's +Y: name one it has.
    *   `parameter` on `clearance` that is not positive, and on `blade` for one
    *   already worn, mounted, moving or fixed: give a free blade.
@@ -687,7 +688,7 @@ export namespace AutoMovieMotionProp {
     carrier: IAutoMovieMotionHumanProp,
     blade: IAutoMovieMotionHumanProp,
     params: IAutoMovieMotionHumanSheath.IParams,
-  ): IAutoMovieMotionHumanSheath.IStaging {
+  ): IAutoMovieResult<IAutoMovieMotionHumanSheath.IStaging, IAutoMovieMotionError, null> {
     return sheatheImplementation(carrier, blade, params);
   }
 

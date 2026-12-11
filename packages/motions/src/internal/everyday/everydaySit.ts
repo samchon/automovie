@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSit,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,19 +18,23 @@ import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts"
  */
 export function everydaySit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
-    AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const admitted = AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+  if (admitted.value === null) return { ...admitted, value: null };
+  const seating = admitted.value;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: { ...phases, events: () => [] },
     base: seating.part,
     parts: [],
-    interrupts: sitInterrupts,
     yields: UPPER_BODY_YIELDS,
-    ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),
+    ...(admitted.success ? {
+      interrupts: sitInterrupts,
+      ...(admitted.value.decisive === undefined ? {} : { decisive: admitted.value.decisive }),
+    } : {}),
   });
+  return { ...admitted, value };
 }

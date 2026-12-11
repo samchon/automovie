@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -14,20 +16,27 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** Drive the zip from its displayed start to the requested physical stop. */
 export function prepareWardrobeZip(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { kind, prop, side } = context.params;
-  AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-  const { travel, distance }: IAutoMovieMotionHumanGrip.ISlideMeasurement =
-    AutoMovieMotionHumanGrip.measureSlide(context, {
+  let slide: IAutoMovieMotionHumanGrip.ISlideMeasurement;
+  try {
+    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
+    slide = AutoMovieMotionHumanGrip.measureSlide(context, {
       prop,
       site: "zip",
       to: kind === "closeZip" ? "forwardStop" : "rest",
       axis: "opening",
     });
+  } catch (error: unknown) {
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
+    return { success: false, value: null, errors: [error] };
+  }
+  const { travel, distance } = slide;
   const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: prop,
@@ -57,7 +66,7 @@ export function prepareWardrobeZip(
       ],
       names: { end: "relax" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "wardrobe",
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: "fromRelax" }],
@@ -87,4 +96,5 @@ export function prepareWardrobeZip(
     ],
     decisive: "strokeEnd",
   });
+  return { success: true, value };
 }

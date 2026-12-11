@@ -2,9 +2,11 @@ import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetRoot,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,7 +20,8 @@ import { requireHumanObjectCheck } from "../object-affordances/requireHumanObjec
 import { AutoMovieMotionHumanObject } from "../../perform";
 import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
 import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind the baton, meter and cues to the root-local beat figure.
@@ -28,28 +31,32 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareHumanBeatFigure(
   context: IAutoMovieMotionHumanActionContext,
   { baton, ictuses, hand, bars = 2, bpm = 120, lock }: AutoMovieMotionHumanInstrumentStroke.IBeatFigure,
-): AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan {
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-    prop: baton,
-    axis: "baton",
-    ...(hand === undefined ? {} : { side: hand }),
+): IAutoMovieResult<AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan, IAutoMovieMotionError, AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan | null> {
+  let side: AutoMovieHumanSide;
+  try {
+    side = AutoMovieMotionHumanEntry.held(context, {
+      prop: baton,
+      axis: "baton",
+      ...(hand === undefined ? {} : { side: hand }),
+    });
+  } catch (error) {
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
+    return { success: false, value: null, errors: [error] };
+  }
+  const holders = admitHumanNumericRange("baton holders", AutoMovieMotionHumanEntry.holding(context, baton).length, {
+    kind: "range", minimum: 1, maximum: 1, unit: "hands",
   });
-  HumanMotionBound.within(
-    "baton holders",
-    AutoMovieMotionHumanEntry.holding(context, baton).length,
-    1,
-    1,
-    "hands",
-  );
+  if (!holders.success) return holders;
   requireHumanObjectCheck(
     AutoMovieMotionHumanObject.check(context, { prop: baton, sites: ["tip"] }),
     "baton",
   );
   const meter: number = ictuses.length;
-  const count: number =
-    HumanMotionBound.integer("bars", bars) * meter;
-  const { beats, spans }: IAutoMovieMotionHumanPhasesBeats =
-    AutoMovieMotionHumanPhases.beats(context, {
+  const barCount = admitHumanNumericRange("bars", bars, {
+    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+  });
+  if (!barCount.success) return barCount;
+  const clock = AutoMovieMotionHumanPhases.beats(context, {
       source:
         lock === undefined
           ? { type: "tempo", bpm, offset: 60 / bpm }
@@ -59,16 +66,19 @@ export function prepareHumanBeatFigure(
               mode: lock.mode ?? "regularized",
               ...(lock.event === undefined ? {} : { event: lock.event }),
             },
-      count,
+      count: barCount.value * meter,
       meter,
     });
-  const first: number = HumanMotionBound.above(
-    "first beat",
-    beats[0]!,
-    0,
-    "s",
-  );
-  const period: number = spans.at(-1)!;
+  if (clock.value === null) return { ...clock, value: null };
+  const { beats, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
+  const opening = admitHumanNumericRange("first beat", beats[0]!, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!opening.success) return clock.success
+    ? opening
+    : { ...clock, value: null, errors: [...clock.errors, ...opening.errors] };
+  const first = opening.value;
+  const period: number = spans.at(-1) ?? first;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -135,5 +145,5 @@ export function prepareHumanBeatFigure(
   }
   points.push(tip);
   ratios.push(1);
-  return { phases, side, path: { type: "polyline", points }, ratios };
+  return { ...clock, value: { phases, side, path: { type: "polyline", points }, ratios } };
 }

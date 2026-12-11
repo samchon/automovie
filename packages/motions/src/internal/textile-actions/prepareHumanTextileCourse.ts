@@ -1,10 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -16,8 +19,8 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** One arrival in a two-hand material course. */
 interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
@@ -30,32 +33,33 @@ export function prepareHumanTextileCourse(
   material: "panel" | "cord" | "anchored-cord",
   course: readonly ICourseKey[],
   decisive?: string,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { prop, grasp, approach, hold, withdraw } = context.params;
   const final: ICourseKey | undefined = course.at(-1);
   if (final === undefined) throw new Error("A textile course must contain its final material key.");
-  const domain = context.prop(prop).prop.soft;
+  const reader = context.prop(prop);
+  const domain = reader.prop.soft;
   if (
     domain === undefined || !("lattice" in domain) ||
     (material === "panel" ? domain.lattice.columns < 2 : domain.lattice.columns !== 1) ||
     (material === "anchored-cord" && !domain.anchors.some(({ particle }) =>
       particle > 0 && particle < domain.lattice.rows - 1))
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: prop,
       reason: `the action needs a ${material} soft textile domain`,
       fix: "place a matching textile, with an interior anchor for a lace",
-    });
+    }, context.offset);
   if (grasp.left.particle === grasp.right.particle)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "grasp",
       value: grasp.left.particle,
       reason: "the hands cannot each drive the same textile particle",
       fix: "give each hand a separate material particle",
-    });
+    }, context.offset);
 
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
   for (const side of sides) {
@@ -63,25 +67,44 @@ export function prepareHumanTextileCourse(
     const { particle } = grasp[side];
     if (!Number.isInteger(particle) || particle < 0 || particle >= domain.rest.length / 3 ||
         domain.anchors.some((anchor) => anchor.particle === particle))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `grasp.${side}.particle`,
         value: particle,
         reason: "each hand needs a free particle of the authored textile",
         fix: "name a particle within that domain which has no static or moving anchor",
-      });
+      }, context.offset);
   }
-  const strokes = course.map((key, index) => ({
-    name: index === 0 ? "grasped" : course[index - 1]!.name,
-    length: positive(key.name, key.seconds),
-    fixed: true as const,
-  }));
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const strokes: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
+  for (const [index, key] of course.entries()) {
+    const length = admitHumanNumericRange(key.name, key.seconds, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    });
+    if (!length.success) return length;
+    strokes.push({
+      name: index === 0 ? "grasped" : course[index - 1]!.name,
+      length: length.value,
+      fixed: true,
+    });
+  }
+  const entered = admitHumanNumericRange("approach", approach, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!entered.success) return entered;
+  const held = admitHumanNumericRange("hold", hold, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!held.success) return held;
+  const withdrawn = admitHumanNumericRange("withdraw", withdraw, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!withdrawn.success) return withdrawn;
+  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
-      { name: "approach", length: positive("approach", approach), fixed: true, event: false },
+      { name: "approach", length: entered.value, fixed: true, event: false },
       ...strokes,
-      { name: final.name, length: positive("hold", hold), fixed: true },
-      { name: "released", length: positive("withdraw", withdraw), fixed: true },
+      { name: final.name, length: held.value, fixed: true },
+      { name: "released", length: withdrawn.value, fixed: true },
     ],
   });
   const base = AutoMovieMotionHumanBase.entered(context, { phases });
@@ -99,7 +122,7 @@ export function prepareHumanTextileCourse(
     AutoMovieMotionHumanGrip.soft(context, { phases, side, prop,
       particle: grasp[side].particle, time: "grasped", end: "released" }),
   ]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts, decisive });
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts, decisive }) };
 }
 
 /** Meet the material with the exact same socket the soft-boundary reader uses. */
@@ -116,9 +139,4 @@ function stage(
     touch: true,
     goal: { effector: { type: "hand", side, surface: "grip" }, target },
   };
-}
-
-/** Retain the authored duration and refuse an empty interval. */
-function positive(axis: string, value: number): number {
-  return HumanMotionBound.above(axis, value, 0, "s");
 }

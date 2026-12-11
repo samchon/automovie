@@ -1,7 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
@@ -12,7 +14,7 @@ import {
 } from "../../authoring";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { prepareHeldThrow } from "./prepareHeldThrow";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Compose a planted sport-ball delivery from a style and an aim point: the
@@ -21,7 +23,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function prepareStyledSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IStyledSportBallThrow>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { ball, style, target }: IStyledSportBallThrow = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
@@ -31,7 +33,7 @@ export function prepareStyledSportBallThrow(
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     AutoMovieMotionHumanCustody.rigidSphere(prop.prop);
   if (sphere === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: ball,

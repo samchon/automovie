@@ -54,7 +54,7 @@ function context(cadence: IAutoMovieMotionHumanWalkCadence.ICadence | undefined)
     offset: 10.1,
     skill: humanSkillResolve({ type: "level", level: "elite" }, "pace"),
     random: (): IAutoMovieRandom => centered,
-    cue: (): readonly IAutoMovieScheduleCue[] => BEATS,
+    cue: () => ({ success: true, value: BEATS }),
   } as unknown as Context;
 }
 

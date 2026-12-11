@@ -1,13 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanPlacedAction,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropHold,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,31 +19,31 @@ import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlac
 import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
+import type { IStagedCatchRead } from "./IStagedCatchRead";
+import type { IStagedCatchTime } from "./IStagedCatchTime";
 import { planCatchObject } from "./catch-object/planCatchObject";
 import { stageCatchHands } from "./stageCatchHands";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** The staged plan and the source prop and launch it admitted. */
 export function prepareStageCatch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
-  staged?: { time: number; posture: (time: number) => IAutoMovieMotionHumanPosture },
-): {
-  plan: IAutoMovieMotionHumanCatchObject.IPlan;
-  launch: IAutoMovieMotionPropLaunch;
-  reader: IAutoMovieMotionHumanPropReader;
-} {
+  staged?: IStagedCatchTime,
+): IAutoMovieResult<IStagedCatchRead, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const {
     ball,
     partner: from,
   }: IAutoMovieMotionHumanCatchObject.IStageParams = context.params;
-  const source: IAutoMovieMotionHumanPlacedAction = context.action(from);
+  const anchor = context.action(from);
+  if (!anchor.success) return anchor;
+  const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launches: readonly IAutoMovieMotionPropLaunch[] =
     source.motion.launches.filter(
       (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
     );
   const launch: IAutoMovieMotionPropLaunch | undefined = launches[0];
   if (launches.length !== 1 || launch === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: from,
@@ -56,7 +58,7 @@ export function prepareStageCatch(
     reader.prop.worn !== undefined ||
     reader.prop.body?.drag !== undefined
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: ball,
@@ -85,7 +87,7 @@ export function prepareStageCatch(
   if (specified !== undefined) {
     const at: number = staged === undefined ? released + specified : context.offset + staged.time;
     if (specified <= 0 || at <= context.offset)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "intercept",
         value: specified,
@@ -103,7 +105,7 @@ export function prepareStageCatch(
       | undefined = reader.flightApproach?.(at, previous);
     approach = reading;
     if (reading === undefined || reading.launch !== launch)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "partner",
         value: from,
@@ -121,7 +123,7 @@ export function prepareStageCatch(
       geometry.read(reading.before).centre,
     );
     if (AutoMovieEngineVector3.length(movement) <= 0)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "intercept",
         value: specified,
@@ -143,17 +145,19 @@ export function prepareStageCatch(
           : expected,
     };
   }
-  const plan: IAutoMovieMotionHumanCatchObject.IPlan = planCatchObject(
+  const planned = planCatchObject(
     context,
     interception,
   );
+  if (!planned.success) return planned;
+  const plan: IAutoMovieMotionHumanCatchObject.IPlan = planned.value;
   const contact: number | undefined = humanContactSeconds(plan);
   if (
     contact === undefined ||
     released < source.entryTime ||
     context.offset + contact <= released
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "partner",
       value: from,
@@ -171,7 +175,7 @@ export function prepareStageCatch(
       ? reader.launchAt?.(placedAt)
       : approached.launch) !== launch
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "partner",
       value: from,
@@ -212,7 +216,7 @@ export function prepareStageCatch(
       ) <= flightParity,
   };
   if (!capture.matches(approached?.frame ?? reader.frame(placedAt)))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "ball",
       value: ball,
@@ -224,7 +228,8 @@ export function prepareStageCatch(
   // The catching hands are this plan's own: name them, so over a
   // carrier the overlay keeps posing a hand that holds the ball instead
   // of handing it to the carrier's carry fit.
-  return {
+  const warnings: readonly IAutoMovieMotionError[] = [...(anchor.warnings ?? []), ...(planned.warnings ?? [])];
+  const value: IStagedCatchRead = {
     launch,
     reader,
     plan: {
@@ -243,4 +248,5 @@ export function prepareStageCatch(
       ],
     },
   };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

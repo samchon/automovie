@@ -1,10 +1,12 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -18,7 +20,7 @@ import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** The beat-locked figures: the stepping ones and the planted ones. */
 type Figure =
@@ -28,7 +30,7 @@ type Figure =
 /** Prepare the beat clock and the feet's and hips' figure for a standing dance. */
 export function prepareWorkoutDance(
   context: IAutoMovieMotionHumanActionContext<Figure>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: Figure = context.params;
   const { bpm = 120, count = 8, lock }: Figure = params;
   // The figure starts on the named foot, else the dancer's dominant foot.
@@ -36,8 +38,7 @@ export function prepareWorkoutDance(
     context,
     params.side,
   );
-  const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence =
-    AutoMovieMotionHumanPhases.beatSequence(context, {
+  const clock = AutoMovieMotionHumanPhases.beatSequence(context, {
       ...(lock === undefined
         ? {}
         : {
@@ -53,11 +54,13 @@ export function prepareWorkoutDance(
       lead: WORKOUT_DANCE_SWING_SHARE,
       finish: "relax",
     });
+  if (clock.value === null) return { ...clock, value: null };
+  const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence = clock.value;
   // The figure's feet over the whole act.
   function base(
     feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink" | "weight">,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
+    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.footwork(context, {
         phases,
@@ -70,22 +73,23 @@ export function prepareWorkoutDance(
       interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
       decisive: "beat1",
     });
+    return { ...clock, value };
   }
   // The planted figures move the hips alone, by the authored excursion.
   function planted(
     figure: AutoMovieMotionHumanWorkout.IDancePlanted,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const excursion: number = figure.excursion;
     // An absent or non-finite excursion refuses with a nonpositive one.
     if (!(excursion > 0) || !Number.isFinite(excursion))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "excursion",
         value: excursion,
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
         reason: `a ${figure.kind} moves the hips by a positive distance on each beat`,
         fix: "give the metres the hips travel on each beat",
-      });
+      }, context.offset);
     if (figure.kind === "bounce")
       return base({
         steps: [],
@@ -106,14 +110,14 @@ export function prepareWorkoutDance(
     const reach: number =
       Math.hypot(right.ankle.x - left.ankle.x, right.ankle.z - left.ankle.z) / 2;
     if (excursion > reach)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: "excursion",
         value: excursion,
         feasible: { kind: "range", minimum: 0, maximum: reach, unit: "m" },
         reason: "a sway carries the hips no further than over one ankle, half the stance's width",
         fix: `give at most ${reach.toFixed(3)} m, or stand with the feet wider`,
-      });
+      }, context.offset);
     const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
     return base({
       steps: [],

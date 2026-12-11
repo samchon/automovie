@@ -1,4 +1,4 @@
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refuse a trouser passage the staged foot, waistband or cuff cannot admit. */
 export function refuse(
@@ -6,8 +6,8 @@ export function refuse(
   axis: string,
   value: unknown,
   reason: string,
-): never {
-  throw createHumanMotionAbort({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind,
     axis,
     value,

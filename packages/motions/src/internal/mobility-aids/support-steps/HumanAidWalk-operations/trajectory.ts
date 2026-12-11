@@ -3,18 +3,20 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { UP } from "../../../reference-frames/UP";
 import type { IAdvance } from "./IAdvance";
 import type { ITrajectory } from "./ITrajectory";
 import { prepareBracedAdvance } from "./prepareBracedAdvance";
 import { refuse } from "./refuse";
-import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Resolve the same lift, touchdown and stationary windows for prop and body.
@@ -22,7 +24,7 @@ import { HumanMotionBound } from "../../../human-refusal-diagnostics/HumanMotion
 export function trajectory(
   start: IAutoMovieRigidTransform,
   props: IAutoMovieMotionHumanAidWalk,
-): ITrajectory {
+): IAutoMovieResult<ITrajectory, IAutoMovieMotionError, ITrajectory | null> {
   const first: IAutoMovieMotionHumanAidWalk.IStation | undefined =
     props.stations[0];
   if (first === undefined)
@@ -37,7 +39,7 @@ export function trajectory(
   for (const [index, station] of props.stations.entries()) {
     const heading: number = station.turn ?? 0;
     if (station.duration <= 0)
-      return refuse("stations", index, "the station time must be positive");
+      return partial(refuse(`stations[${index}].duration`, station.duration, "the station time must be positive"));
     const duration: number = station.duration / (walker ? 3 : 2);
     // The aid moves rigidly with the walker: displaced by the station and
     // turned about the entry station (`origin`), or about its own staged
@@ -59,34 +61,43 @@ export function trajectory(
       rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
     };
     const parked: number = t + station.duration;
-    const pause: number = HumanMotionBound.within(
-      "pause",
-      station.pause ?? 0,
-      0,
-      Number.MAX_VALUE,
-      "s",
-    );
+    const pause: number = station.pause ?? 0;
+    const admittedPause = admitHumanNumericRange(`stations[${index}].pause`, pause, {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
+    });
+    if (!admittedPause.success) return partial(admittedPause);
     const next: number = parked + pause;
     if (pause > 0 && next <= parked)
-      return refuse("pause", pause, "the hold must advance the route clock");
+      return partial(refuse(`stations[${index}].pause`, pause, "the hold must advance the route clock"));
     const axis: string = `stations[${index}].brace`;
-    const advance: number = station.brace === undefined
-      ? duration * (walker ? 1 : 2 / 3)
-      : HumanMotionBound.within(
-          `${axis}.advance`, station.brace.advance, 0, station.duration, "s", "both",
-        );
+    const timing = station.brace === undefined
+      ? undefined
+      : admitHumanNumericRange(`${axis}.advance`, station.brace.advance, {
+        kind: "range", minimum: 0, maximum: station.duration, unit: "s", open: "both",
+      });
+    if (timing?.success === false) return partial(timing);
+    const advance: number = timing?.value ?? duration * (walker ? 1 : 2 / 3);
     const planted: number = t + advance;
+    const brace = station.brace === undefined
+      ? undefined
+      : prepareBracedAdvance(station.brace, axis, planted, parked);
+    if (brace?.success === false) return partial(brace);
     moves.push({
       start: t,
       end: planted,
-      floor: [old, pose],
-      ...(station.brace === undefined ? {} : {
-        brace: prepareBracedAdvance(station.brace, axis, planted, parked),
-      }),
+      from: old,
+      to: pose,
+      ...(brace === undefined ? {} : { brace: brace.value }),
       pause: pause === 0 ? undefined : { start: parked, end: next },
     });
     old = pose;
     t = next;
   }
-  return { ready, moves };
+  return { success: true, value: { ready, moves } };
+
+  function partial(
+    refused: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<ITrajectory | null, IAutoMovieMotionError> {
+    return { ...refused, value: moves.length === 0 ? null : { ready, moves } };
+  }
 }

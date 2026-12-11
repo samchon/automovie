@@ -4,12 +4,14 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,14 +22,14 @@ import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
 import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
 import { readSeatedAnkleCrossChair } from "../seated-ankle-cross/readSeatedAnkleCrossChair";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, side, target } = props;
   const start: number = props.start === undefined
     ? 0
@@ -36,7 +38,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const release: number = phases.time(props.release);
   const back: number = phases.time(props.back);
   if (start < 0 || contact <= start || release < contact || back <= release || phases.end < back)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
       value: { start, contact, release, back },
@@ -46,21 +48,23 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const other: "left" | "right" = side === "left" ? "right" : "left";
   const upper: AutoMovieHumanoidBone = `${other}UpperLeg`;
   if (target.link !== upper || (target.entity !== undefined && target.entity !== context.subject))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "target.link",
       value: target,
       reason: "the crossed ankle bears on the performer's other thigh",
       fix: `name ${upper} on the performer as the segment`,
     });
-  HumanMotionBound.within("target.share", target.share, 0, 1);
-  const ground: readonly IAutoMovieMotionHumanEntryState.ISupport[] =
-    crossAnkleEntry(context, side);
+  const ratio = admitHumanNumericRange("target.share", target.share, { kind: "range", minimum: 0, maximum: 1, unit: "" });
+  if (!ratio.success) return ratio;
+  const ground = crossAnkleEntry(context, side);
+  if (!ground.success) return ground;
   const lifted: "leftFoot" | "rightFoot" = `${side}Foot`;
-  const plant: IAutoMovieMotionHumanEntryState.ISupport = ground.find(
+  const plant: IAutoMovieMotionHumanEntryState.ISupport = ground.value.find(
     ({ part }): boolean => part === lifted,
   )!;
   const chair = readSeatedAnkleCrossChair(context, back);
+  if (!chair.success) return { ...chair, value: null };
   const station: IAutoMovieRigidTransform = prepareHumanFrame(context, target)().at(
     contact,
   );
@@ -68,13 +72,13 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     target.face !== undefined &&
     AutoMovieEngineQuaternion.rotateVector(station.rotation, { x: 0, y: 1, z: 0 }).y <= 0
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "target.face",
       value: target.face,
       reason: "the bearing surface needs an upward-facing normal",
       fix: "name the exposed face of the other thigh or omit the face",
-    });
+    }, context.offset + contact, station.position);
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       context.entry.posture.yaw,
@@ -90,18 +94,18 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     {
       station: station.position,
       floor: plant.support.kind === "ground" ? plant.support : { kind: "ground" },
-      ...(chair === undefined ? {} : { chair }),
+      ...(chair.value === null ? {} : { chair: chair.value }),
       report: (detail) => { failure = detail; },
     },
   );
   if (path === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "target",
       value: target,
       reason: `the raised leg has no fitted path to that thigh segment at ${contact} s (${failure})`,
       fix: "choose another station along the other thigh or a different seated stance",
-    });
+    }, context.offset + contact, station.position);
 
   const channel: "leftLeg" | "rightLeg" = `${side}Leg`;
   const duration: number = phases.end;
@@ -135,7 +139,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
       prepareSeatedAnkleCrossInterpolation(from, path[i + 1]!),
   );
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks: [
       {
         type: "posture",
@@ -180,4 +184,5 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     contacts,
     ends: context.entry.base,
   });
+  return { success: true, value };
 }

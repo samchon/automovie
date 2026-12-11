@@ -12,6 +12,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -61,7 +63,7 @@ import { prepareReadFootBones } from "./wardrobe-foot-passage/prepareReadFootBon
 import { prepareWardrobeFootLegFeasible } from "./wardrobe-foot-passage/prepareWardrobeFootLegFeasible";
 import { without } from "./wardrobe-foot-passage/without";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -595,7 +597,7 @@ export function wardrobeFootPassage(
   function passageAt(
     presentation: IWardrobeFootPresentation,
     yaw: number = 0,
-  ): IWardrobeFootPassage {
+  ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
     let hips: Map<number, IFooting> | undefined = footings.get(
       presentation.knee,
     );
@@ -607,7 +609,7 @@ export function wardrobeFootPassage(
       yaw === 0 ? hips.get(presentation.abduction) : undefined;
     if (at === undefined) {
       at = footing(presentation.knee, presentation.abduction, yaw, 0);
-      if (at === undefined) throw legRefusal();
+      if (at === undefined) return legRefusal();
       if (yaw === 0) hips.set(presentation.abduction, at);
     }
     let exchangeHeight: number = 0;
@@ -652,7 +654,7 @@ export function wardrobeFootPassage(
               }).high
             : nearest.at;
         const raised = readHeight(exchangeHeight);
-        if (raised === undefined) throw legRefusal();
+        if (raised === undefined) return legRefusal();
         at = raised;
       }
     }
@@ -680,7 +682,7 @@ export function wardrobeFootPassage(
         ? common.nearest.value
         : Math.max(separate.seated.nearest.value, separate.beside.nearest.value);
     if (closest > reach)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "prop",
         value: 1000 * (closest - reach),
@@ -793,13 +795,15 @@ export function wardrobeFootPassage(
         .sort((a, b) => a - b);
       for (let i = 0; i < keys.length; ++i) {
         const time = keys[i]!;
-        if (!legFeasible(posture(time)) ||
-            (i > 0 && !legFeasible(posture((keys[i - 1]! + time) / 2))))
-          throw legRefusal();
+        if (!legFeasible(posture(time))) return legRefusal(time);
+        if (i > 0) {
+          const middle = (keys[i - 1]! + time) / 2;
+          if (!legFeasible(posture(middle))) return legRefusal(middle);
+        }
       }
     }
 
-    return {
+    const value: IWardrobeFootPassage = {
       plan: {
         base: entry.base,
         end: total,
@@ -831,16 +835,17 @@ export function wardrobeFootPassage(
           w: 1,
         }),
     };
+    return { success: true, value };
   }
 
-  function legRefusal(): HumanMotionAbort {
-    return createHumanMotionAbort({
+  function legRefusal(time?: number): ReturnType<typeof refuseHumanMotion> {
+    return refuseHumanMotion({
       kind: "reach",
       axis: "prop",
       value: undefined,
       feasible: null,
       reason: `the ${side} foot cannot reach this presentation with both legs clear of their supports`,
       fix: "bring the working foot nearer the seat without crossing the supporting leg",
-    });
+    }, time === undefined ? undefined : context.offset + time);
   }
 }

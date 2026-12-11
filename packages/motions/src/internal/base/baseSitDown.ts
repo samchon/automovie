@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -13,7 +15,7 @@ import { expectHumanBase } from "../entry-support/expectHumanBase";
 export function baseSitDown<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   expectHumanBase(context, "standing");
   const { commit, contact } = props.times;
   const timing: IAutoMovieMotionHumanBase.ISeatClock = {
@@ -22,7 +24,7 @@ export function baseSitDown<Instant extends string>(
     seated: props.phases.time(props.times.seated),
     end: props.phases.end,
   };
-  return AutoMovieMotionHumanBase.prepareSeating(
+  const seating = AutoMovieMotionHumanBase.prepareSeating(
     context,
     {
       seat: props.seat,
@@ -30,5 +32,8 @@ export function baseSitDown<Instant extends string>(
       ...(props.legs === undefined ? {} : { legs: props.legs }),
     },
     timing,
-  ).part;
+  );
+  return seating.success
+    ? { ...seating, value: seating.value.part }
+    : { ...seating, value: seating.value?.part ?? null };
 }

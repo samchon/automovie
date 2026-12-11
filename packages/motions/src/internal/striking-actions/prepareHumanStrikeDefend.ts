@@ -2,6 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/eng
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefenceOutcome,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
@@ -44,7 +46,7 @@ import {
 import { DEFEND_FORM } from "./DEFEND_FORM";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { readStrikeParams } from "./readStrikeParams";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** The instants of a defence, in the order its timing puts them. */
 type Instant = "wait" | "read" | "set" | "contact" | "release";
@@ -91,23 +93,25 @@ const HEAD: ReadonlySet<AutoMovieHumanoidRegion> = new Set<AutoMovieHumanoidRegi
  */
 export function prepareHumanStrikeDefend(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanDefend.IParams = context.params;
-  const strike: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
+  const placed = context.action(p.against);
+  if (!placed.success) return placed;
+  const strike = placed.value;
   const at: IAutoMovieMotionTarget | undefined = (
     strike.params as { at?: IAutoMovieMotionTarget }
   ).at;
   if (at?.kind !== "person" || at.subject !== context.subject)
-    throw createHumanMotionAbort({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "parameter",
       axis: "against",
       value: p.against,
       reason: "a defence answers a strike aimed at a region of the defender's own body",
       fix: "name the anchor of a strike whose target is this performer",
-    });
+    })] };
   const telegraph: number | undefined = telegraphOf(strike);
   if (telegraph === undefined)
-    throw createHumanMotionAbort({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "parameter",
       axis: "against",
       value: strike.name,
@@ -117,7 +121,7 @@ export function prepareHumanStrikeDefend(
       },
       reason: `a ${strike.name} is not a strike a defence reads`,
       fix: "name the anchor of a punch, kick, knee or close strike",
-    });
+    })] };
   // The strike's contact on its own clock: the event its decisive instant
   // names, a feint's shown point, or its contact.
   const local: number | undefined = (
@@ -130,13 +134,13 @@ export function prepareHumanStrikeDefend(
     strike.motion.events.find((event) => event.name === strike.motion.decisive)
   )?.time;
   if (local === undefined)
-    throw createHumanMotionAbort({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "parameter",
       axis: "against",
       value: p.against,
       reason: "the strike names no contact to defend against",
       fix: "name the anchor of a strike that lands, misses or is shown",
-    });
+    })] };
   const movement: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, {
       range: STRIKING_RANGES.defendMovement,
@@ -161,7 +165,7 @@ export function prepareHumanStrikeDefend(
   const set: number = read + movement.value;
   const contact: number = decision.hit - context.offset;
   if (contact < 0)
-    throw createHumanMotionAbort({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "parameter",
       axis: "against",
       value: context.offset,
@@ -173,7 +177,7 @@ export function prepareHumanStrikeDefend(
       },
       reason: `the strike's contact at ${decision.hit.toFixed(3)} s comes before the defence opens at ${context.offset.toFixed(3)} s`,
       fix: "open the defence before the strike's contact, at its launch",
-    });
+    }, decision.hit)] };
   const release: number = Math.max(set, contact) + movement.value;
   const marks: [Instant, number][] = (
     [
@@ -391,7 +395,7 @@ export function prepareHumanStrikeDefend(
       end: "release",
     }),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     // Once the strike's contact has passed, the next defence of a combination
     // or a counter takes over from the hold or the return to the guard.
     interrupts: AutoMovieMotionHumanCut.table({
@@ -407,6 +411,7 @@ export function prepareHumanStrikeDefend(
     parts: [...parts, ...offers],
     decisive: "set",
   });
+  return { success: true, value };
 }
 
 /** A region's own side; none for a central region. */

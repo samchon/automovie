@@ -106,6 +106,8 @@ import { ZERO } from "../internal/reference-frames/ZERO";
 import { humanFrameTurn } from "../internal/reference-frames/humanFrameTurn";
 import { ropeFixture } from "../internal/test/motions/authoring/ropeFixture";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -6044,7 +6046,7 @@ describe("base seat transitions", () => {
       yaw: 0,
       depth: 0.45,
     };
-    const measured = AutoMovieMotionHumanBase.prepareSeating(entry, { seat });
+    const measured = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(entry, { seat }));
     const down = AutoMovieMotionHumanPhases.sequence(entry, {
       phases: [
         {
@@ -6067,21 +6069,22 @@ describe("base seat transitions", () => {
         },
       ],
     });
-    refuses("parameter", "seated", () =>
-      AutoMovieMotionHumanBase.sitDown(entry, {
-        phases: down,
-        times: { seated: "lower" },
-        seat,
-      }),
-    );
+    const declined = AutoMovieMotionHumanBase.sitDown(entry, {
+      phases: down,
+      times: { seated: "lower" },
+      seat,
+    });
+    assert.equal(declined.value, null);
+    const finding = readMotionFinding(declined);
+    assert.deepEqual([finding.kind, finding.path], ["parameter", "seated"]);
     const sitting: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(entry, {
         phases: down,
-        base: AutoMovieMotionHumanBase.sitDown(entry, {
+        base: requireMotionValue(AutoMovieMotionHumanBase.sitDown(entry, {
           phases: down,
           times: { contact: "touch", seated: "settled" },
           seat,
-        }),
+        })),
         parts: [],
       });
     const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, sitting);
@@ -6124,10 +6127,10 @@ describe("base seat transitions", () => {
     const standing: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(seated, {
         phases: up,
-        base: AutoMovieMotionHumanBase.standUp(seated, {
+        base: requireMotionValue(AutoMovieMotionHumanBase.standUp(seated, {
           phases: up,
           times: upTimes,
-        }),
+        })),
         parts: [],
       });
     assert.equal(standing.ends?.kind, "standing");
@@ -6168,16 +6171,16 @@ describe("base seat transitions", () => {
         },
       },
     };
-    refuses("base", "base", () =>
-      AutoMovieMotionHumanBase.standUp(perched, { phases: up, times: upTimes }),
-    );
-    refuses("affordance", "push", () =>
+    const perchedFinding = readMotionFinding(AutoMovieMotionHumanBase.standUp(perched, { phases: up, times: upTimes }));
+    assert.deepEqual([perchedFinding.kind, perchedFinding.path], ["base", "base"]);
+    const missingArmrests = readMotionFinding(
       AutoMovieMotionHumanBase.standUp(seated, {
         phases: up,
         times: upTimes,
         push: "armrests",
       }),
     );
+    assert.deepEqual([missingArmrests.kind, missingArmrests.path], ["affordance", "push"]);
 
     const across = AutoMovieMotionHumanPhases.sequence(seated, {
       phases: [
@@ -6190,11 +6193,11 @@ describe("base seat transitions", () => {
     const shifting: IAutoMovieMotionHumanPrepared =
       AutoMovieMotionHumanAuthoring.prepare(seated, {
         phases: across,
-        base: AutoMovieMotionHumanBase.scoot(seated, {
+        base: requireMotionValue(AutoMovieMotionHumanBase.scoot(seated, {
           phases: across,
           times: acrossTimes,
           by: 0.05,
-        }),
+        })),
         parts: [],
       });
     assert.equal(shifting.ends, seated.entry.base);
@@ -6212,20 +6215,22 @@ describe("base seat transitions", () => {
       nclose(final.x, initial.x - 0.05, AutoMovieEngineFilmTolerance.SITE),
     );
     assert.ok(nclose(final.y, initial.y, AutoMovieEngineFilmTolerance.SITE));
-    refuses("parameter", "at", () =>
+    const ordering = readMotionFinding(
       AutoMovieMotionHumanBase.scoot(seated, {
         phases: across,
         times: { seatOff: "load", seatContact: "move" },
         by: 0.05,
       }),
     );
-    refuses("parameter", "by", () =>
+    assert.deepEqual([ordering.kind, ordering.path], ["parameter", "at"]);
+    const beyond = readMotionFinding(
       AutoMovieMotionHumanBase.scoot(seated, {
         phases: across,
         times: acrossTimes,
         by: body.measure.thigh,
       }),
     );
+    assert.deepEqual([beyond.kind, beyond.path], ["parameter", "by"]);
 
     const correction: number = 0.015;
     const moved: IAutoMovieMotionHumanSeated.ISeat = {
@@ -6286,9 +6291,9 @@ describe("base seat transitions", () => {
           name: "seat",
           params: {},
           template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
-            const prepared = AutoMovieMotionHumanBase.prepareSeating(context, {
+            const prepared = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(context, {
               seat: context.settled === true ? moved : provisional,
-            });
+            }));
             return AutoMovieMotionHumanAuthoring.prepare(context, {
               phases: AutoMovieMotionHumanPhases.sequence(context, {
                 phases: [{ name: "sit", length: prepared.end, fixed: true, event: false }],
@@ -6348,11 +6353,11 @@ describe("base seated carrier", () => {
         (stood.entry.feet.left.ankle.z + stood.entry.feet.right.ankle.z - thigh) /
         2,
     };
-    const seating = AutoMovieMotionHumanBase.prepareSeating(
+    const seating = requireMotionValue(AutoMovieMotionHumanBase.prepareSeating(
       stood,
       { seat: { at: frontEdge, yaw: 0, depth } },
       { contact: 3.2, seated: 5.7, end: 6.7 },
-    );
+    ));
     const base = seating.part.ends;
     assert.equal(base?.kind, "seated");
     assert.ok(base);
@@ -7019,7 +7024,7 @@ describe("base travel", () => {
       ...context,
       cue: (track: string) => {
         tracks.push(track);
-        return [];
+        return { success: true, value: [] };
       },
     };
     const emptyBeat = AutoMovieMotionHumanBase.route(listening, {
@@ -7657,14 +7662,16 @@ describe("exercise beat footwork plan", () => {
     ];
     const context: IAutoMovieMotionHumanActionContext = {
       ...motionActionContext(body, {}, { offset: 10 }),
-      cue: (): readonly IAutoMovieScheduleCue[] => cues,
+      cue: () => ({ success: true, value: cues }),
     };
 
     for (const row of ROWS) {
-      const score: readonly number[] = AutoMovieMotionHumanPhases.beats(context, {
+      const clock = AutoMovieMotionHumanPhases.beats(context, {
         source: row.source,
         count: 2,
-      }).beats;
+      });
+      assert.ok(clock.success);
+      const score: readonly number[] = clock.value.beats;
       const first: number = score[0]!;
       const second: number = score[1]!;
       const phases = AutoMovieMotionHumanPhases.sequence(context, {

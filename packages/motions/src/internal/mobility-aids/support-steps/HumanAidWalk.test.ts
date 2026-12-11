@@ -10,11 +10,11 @@ import type {
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanLocomotion } from "../../../locomotion/AutoMovieMotionHumanLocomotion";
 import { HumanAidWalk } from "./HumanAidWalk";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 describe("HumanAidWalk", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -44,7 +44,7 @@ describe("HumanAidWalk", () => {
       hand: "right",
       stations: [{ x: 0, z: 0.22, duration: 1.6, pause: 0.3 }],
     };
-    const track = HumanAidWalk.track(start, params, 0);
+    const track = requireMotionValue(HumanAidWalk.track(start, params, 0));
     assert.ok(vclose(track(0).position, start.position, 1e-12));
     assert.ok(
       vclose(
@@ -87,9 +87,9 @@ describe("HumanAidWalk", () => {
       ],
     };
 
-    const plan = HumanAidWalk.plan(
+    const plan = requireMotionValue(HumanAidWalk.plan(
       motionActionContext(body, params, { props: [cane] }),
-    );
+    ));
     assert.deepEqual(plan.yields, ["head"]);
     assert.ok(plan.events.some((e) => e.name === "aidPlant1"));
     assert.ok(plan.events.some((e) => e.name === "aidPause1"));
@@ -113,10 +113,10 @@ describe("HumanAidWalk", () => {
       }],
     };
     const offset: number = 7;
-    const course = AutoMovieMotionHumanLocomotion.prepareAidTrack(start, braced, offset);
-    const staged: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanLocomotion.aidWalk(
+    const course = requireMotionValue(AutoMovieMotionHumanLocomotion.prepareAidTrack(start, braced, offset));
+    const staged: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanLocomotion.aidWalk(
       motionActionContext(body, braced, { props: [{ ...cane, motion: course }], offset }),
-    );
+    ));
     assert.ok(nclose(staged.events.find(({ name }) => name === "aidPlant1")!.time, 0.78));
     assert.ok(nclose(staged.events.find(({ name }) => name === "aidLoad1")!.time, 0.96));
     assert.ok(nclose(staged.events.find(({ name }) => name === "aidUnload1")!.time, 2));
@@ -145,14 +145,24 @@ describe("HumanAidWalk", () => {
       frame: floatingStart,
       motion: () => floatingStart,
     };
-    assert.throws(
-      () =>
-        HumanAidWalk.plan(
-          motionActionContext(body, params, { props: [floatingCane] }),
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "prop",
-    );
+    const floating = HumanAidWalk.plan(motionActionContext(body, params, { props: [floatingCane] }));
+    assert.ok(!floating.success);
+    assert.equal(floating.value, null);
+    assert.equal(floating.errors[0]?.path, "prop");
+    assert.equal(floating.errors[0]?.kind, "affordance");
+
+    const partial = AutoMovieMotionHumanLocomotion.aidWalk(motionActionContext(body, {
+      ...braced,
+      stations: [
+        braced.stations[0]!,
+        { x: 0, z: 0.4, duration: 1, pause: -0.1 },
+      ],
+    }, { props: [{ ...cane, motion: course }], offset }));
+    assert.ok(!partial.success);
+    assert.equal(partial.errors[0]?.path, "stations[1].pause");
+    assert.ok(partial.value !== null);
+    assert.deepEqual(partial.value.events, staged.events);
+    assert.deepEqual(partial.value.contacts, staged.contacts);
   });
 
   /**
@@ -168,19 +178,28 @@ describe("HumanAidWalk", () => {
         x: 0, z: 0.3, duration: 2,
         brace: { advance: 0.4, settle: 0.2, lead: 0.7, load: 0.3 },
       };
-      const track = AutoMovieMotionHumanLocomotion.prepareAidTrack(frame, {
+      const track = requireMotionValue(AutoMovieMotionHumanLocomotion.prepareAidTrack(frame, {
         prop: kind, kind, stations: [station],
-      });
+      }));
       for (const time of [0.9, 1.2, 2.5])
         assert.ok(vclose(track(time).position, { x: 0, y: 0, z: 0.3 }, 1e-9), kind);
-      assert.throws(
-        () => AutoMovieMotionHumanLocomotion.prepareAidTrack(frame, {
-          prop: kind, kind, stations: [{ ...station, brace: { ...station.brace!, lead: 1.5 } }],
-        }),
-        (error: unknown): boolean =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" && error.axis === "stations[0].brace.lead",
-      );
+      const badStation: IAutoMovieMotionHumanAidWalk.IStation = {
+        ...station, z: 0.6, brace: { ...station.brace!, lead: 1.5 },
+      };
+      const refused = AutoMovieMotionHumanLocomotion.prepareAidTrack(frame, {
+        prop: kind, kind, stations: [badStation],
+      });
+      assert.ok(!refused.success);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "parameter");
+      assert.equal(refused.errors[0]?.path, "stations[0].brace.lead");
+      const partial = AutoMovieMotionHumanLocomotion.prepareAidTrack(frame, {
+        prop: kind, kind, stations: [station, badStation],
+      });
+      assert.ok(!partial.success);
+      assert.equal(partial.errors[0]?.path, "stations[1].brace.lead");
+      assert.ok(partial.value !== null);
+      assert.ok(vclose(partial.value(5).position, { x: 0, y: 0, z: 0.3 }, 1e-9), kind);
     }
   });
 });

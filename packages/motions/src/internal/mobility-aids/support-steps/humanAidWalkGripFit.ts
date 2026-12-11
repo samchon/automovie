@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,6 +24,7 @@ import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transf
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
+import { refuse } from "./HumanAidWalk-operations/refuse";
 import { GRIP_GAP } from "./humanAidWalkGripFit-operations/GRIP_GAP";
 import type { IChoice } from "./humanAidWalkGripFit-operations/IChoice";
 import type { IWalk } from "./humanAidWalkGripFit-operations/IWalk";
@@ -42,10 +45,10 @@ export function humanAidWalkGripFit(
   kind: IAutoMovieMotionHumanAidWalk["kind"],
   sides: readonly AutoMovieHumanSide[],
   stations: readonly IHumanAidWalkGripStation[],
-  refuse: (axis: string, value: unknown, reason: string) => never,
-): readonly IHumanAidWalkGripHand[] {
+): IAutoMovieResult<readonly IHumanAidWalkGripHand[], IAutoMovieMotionError, null> {
   const walker: boolean = kind === "walker";
-  return sides.map((side: AutoMovieHumanSide): IHumanAidWalkGripHand => {
+  const hands: IHumanAidWalkGripHand[] = [];
+  for (const side of sides) {
     const id: string = walker ? `${side}Grip` : "grip";
     const affordance: IAutoMovieAffordance | undefined = affordances.find(
       (value: IAutoMovieAffordance): boolean =>
@@ -141,7 +144,7 @@ export function humanAidWalkGripFit(
         miss,
         `the modeled grips miss by at least ${(miss * 1000).toFixed(1)} mm`,
       );
-    return {
+    hands.push({
       side,
       affordance,
       offset: best.offset,
@@ -156,6 +159,7 @@ export function humanAidWalkGripFit(
         prepareHumanAidWalkGripTarget(affordance, best.offset, best.angle, measured)(start),
         start,
       ),
-    };
-  });
+    });
+  }
+  return { success: true, value: hands };
 }

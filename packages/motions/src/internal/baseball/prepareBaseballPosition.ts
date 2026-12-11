@@ -1,6 +1,7 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanCrouch,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -22,8 +24,8 @@ import { CROUCH_DESCENT } from "../everyday/CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "../everyday/CROUCH_INCLINE";
 import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The glove palm's attitude along the root frame: the palm's outward normal
@@ -50,11 +52,11 @@ const BALL = (9.125 * 0.0254) / Math.PI;
  */
 export function prepareBaseballPosition(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
   const catcher: boolean = params.kind === "catcherCrouch";
   if (catcher && params.glove === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "glove",
       value: params.glove,
@@ -75,6 +77,10 @@ export function prepareBaseballPosition(
     by: "hipHeight",
     reference: WALK_ROOT_REFERENCE_HIP,
   };
+  const hold = admitHumanNumericRange("hold", params.hold, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!hold.success) return hold;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "set" | "ready" | "relax" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -83,12 +89,7 @@ export function prepareBaseballPosition(
       { name: "set", length: down },
       {
         name: "ready",
-        length: HumanMotionBound.least(
-          "hold",
-          params.hold,
-          0,
-          "s",
-        ),
+        length: hold.value,
         still: true,
       },
       { name: "relax", length: down },
@@ -119,14 +120,18 @@ export function prepareBaseballPosition(
       : AutoMovieMotionHumanIntercept.takeGloved(lowered, {
           phases, time: "ready", ball, partner, glove, side: gloved,
         });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
+    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: taking.success ? phases : {
+        ...phases,
+        events: () => phases.events().filter(({ name }) => name !== "ready"),
+      },
       base,
-      parts: [crouched, taking],
+      parts: taking.value === null ? [crouched] : [crouched, taking.value],
       family: "baseball",
-      decisive: "ready",
+      ...(taking.success ? { decisive: "ready" } : {}),
       yields: ["head"],
     });
+    return { ...taking, value };
   }
   // The catcher's target stays where it is set as the action begins: from
   // the standing pelvis along the root frame (the rig origin's frame, its
@@ -201,7 +206,7 @@ export function prepareBaseballPosition(
       shape: catcher ? "fist" : "flat",
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "baseball",
     yields: ["head"],
     balance: { by: "trunk", from: { event: "ready" }, to: { event: "relax" } },
@@ -210,15 +215,20 @@ export function prepareBaseballPosition(
     decisive: "ready",
     parts: [crouched, gloveArm, bareArm],
   });
+  return { success: true, value };
 
-  function bareGrounder(ball: string, partner: string): IAutoMovieMotionHumanPreparedPart {
+  function bareGrounder(
+    ball: string,
+    partner: string,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const ready = phases.time("ready");
     const meeting = AutoMovieMotionHumanIntercept.solve(lowered, {
       prop: ball, sides: [gloved], anchor: partner,
       start: 0, end: ready, time: ready, reachAxis: "partner",
     });
-    return AutoMovieMotionHumanIntercept.take(lowered, {
-      phases, prop: ball, sides: [gloved], meeting, start: "start", time: "ready",
-    });
+    if (!meeting.success) return meeting;
+    return { ...meeting, value: AutoMovieMotionHumanIntercept.take(lowered, {
+      phases, prop: ball, sides: [gloved], meeting: meeting.value, start: "start", time: "ready",
+    }) };
   }
 }

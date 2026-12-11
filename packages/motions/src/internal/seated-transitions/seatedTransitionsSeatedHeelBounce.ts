@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSeatedHeelBounce,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -19,7 +21,7 @@ import { HEEL_BOUNCE_CUTS } from "./HEEL_BOUNCE_CUTS";
  */
 export function seatedTransitionsSeatedHeelBounce(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSeatedHeelBounce>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { side, count, cadence, amplitude }: IAutoMovieMotionHumanSeatedHeelBounce =
     context.params;
   const duration: number = AutoMovieMotionHumanFoot.bounceDuration({
@@ -31,15 +33,16 @@ export function seatedTransitionsSeatedHeelBounce(
     ["seated"],
   );
   AutoMovieMotionHumanEntry.planted(context);
-  AutoMovieMotionHumanBase.requireStationarySeatAndFeet(context, {
+  const stationary = AutoMovieMotionHumanBase.requireStationarySeatAndFeet(context, {
     duration,
     reason: "the heel bounce needs a stationary chair and two stationary foot supports",
     fix: "finish sitting with both feet flat before bouncing a heel",
   });
+  if (!stationary.success) return stationary;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "bounce", length: duration, fixed: true, event: false }],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: {
       ...AutoMovieMotionHumanBase.entered(context, { phases }),
@@ -59,4 +62,5 @@ export function seatedTransitionsSeatedHeelBounce(
     decisive: "heelDown",
     interrupts: HEEL_BOUNCE_CUTS,
   });
+  return { success: true, value };
 }

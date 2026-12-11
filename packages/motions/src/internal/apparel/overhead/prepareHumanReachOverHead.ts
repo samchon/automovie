@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
@@ -11,31 +13,32 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
-import type { IOverHeadRoute } from "./IOverHeadRoute";
 import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IOverHead<Instant> | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if ("type" in props) return prepareHumanReachNeckLoop(context, props);
   if (props.direction === "off") return removeHelmet(context, props);
   const lifted: number = props.phases.time(props.times.lifted);
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
   if (lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
       value: [lifted, placed, release],
       reason: "the shell must lift, descend, then release within the action",
       fix: "order lifted, placed and release, with time for the lift and descent",
     });
-  const route: IOverHeadRoute = prepareRoute(context, props);
+  const prepared = prepareRoute(context, props);
+  if (!prepared.success) return prepared;
+  const route = prepared.value;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lift", length: lifted, fixed: true, event: false },
@@ -71,7 +74,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     },
   );
-  return joinHumanParts([
+  const value = joinHumanParts([
     ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing)]),
     bearing,
     prepareHumanPart({
@@ -90,4 +93,5 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     }),
   ]);
+  return { success: true, value };
 }

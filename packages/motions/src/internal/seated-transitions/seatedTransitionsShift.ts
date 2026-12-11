@@ -1,9 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -25,14 +25,16 @@ import { seatPhases } from "./seatPhases";
  */
 export function seatedTransitionsShift(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSeatedTransitions.IShift>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { side, by }: AutoMovieMotionHumanSeatedTransitions.IShift = context.params;
-  const measure: IAutoMovieMotionHumanBase.IScootMeasure | undefined =
+  const measured =
     context.params.seatOff === undefined ||
     context.params.seatContact === undefined ||
     context.params.seconds === undefined
       ? AutoMovieMotionHumanBase.measureScoot(context, { by })
       : undefined;
+  if (measured !== undefined && !measured.success) return measured;
+  const measure = measured?.value;
   const seatOff: number =
     context.params.seatOff ?? measure!.slide * measure!.seatOff;
   const seatContact: number =
@@ -43,20 +45,21 @@ export function seatedTransitionsShift(
     seatContact + measure!.slide * (1 - measure!.seatContact);
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"seatContact">> =
     seatPhases(context, seatOff, "seatContact", seatContact, seconds);
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.scoot(context, {
+  const shifted = AutoMovieMotionHumanBase.scoot(context, {
       phases,
       times: { seatOff: "seatOff", seatContact: "seatContact" },
       by,
       ...(side === undefined ? {} : { side }),
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  });
+  if (!shifted.success) return shifted;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base,
+    base: shifted.value,
     yields: UPPER_BODY_YIELDS,
     parts: [],
     family: "shift",
     decisive: "seatContact",
     interrupts: SHIFT_CUTS,
   });
+  return { ...shifted, value };
 }

@@ -2,7 +2,9 @@ import type {
   AutoMovieMotionHumanTimingPause,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPhasesBeats,
+  IAutoMovieResult,
   IAutoMovieMotionPhases,
 } from "@automovie/interface";
 
@@ -266,7 +268,7 @@ export namespace AutoMovieMotionHumanPhases {
   export function beats(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.IBeats,
-  ): IAutoMovieMotionHumanPhasesBeats {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhasesBeats, IAutoMovieMotionError, IAutoMovieMotionHumanPhasesBeats | null> {
     return prepareHumanBeatClock(context, props);
   }
 
@@ -281,7 +283,7 @@ export namespace AutoMovieMotionHumanPhases {
   export function beatSequence(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-  ): IAutoMovieMotionHumanPhases.IBeatSequence {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhases.IBeatSequence, IAutoMovieMotionError, IAutoMovieMotionHumanPhases.IBeatSequence | null> {
     return prepareHumanBeatSequence(context, props);
   }
 }

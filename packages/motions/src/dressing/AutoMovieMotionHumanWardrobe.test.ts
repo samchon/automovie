@@ -54,7 +54,6 @@ import {
 import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { wardrobeFastenFixture } from "../internal/test/motions/authoring/wardrobeFastenFixture";
@@ -67,7 +66,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 import {
   syntheticHumanPlan,
 } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Buttoning and zipping place the pinch, drive and release on one clock.
@@ -421,7 +419,7 @@ describe("dressing wardrobe template plan helmet", () => {
       holds: { left: helmet.subject, right: helmet.subject },
     });
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWardrobe.dressHelmet(context);
+      requireMotionValue(AutoMovieMotionHumanWardrobe.dressHelmet(context));
     assert.equal(motion.decisive, "release");
     for (const [event, time] of [["lifted", 2], ["placed", 3], ["release", 3.5], ["relax", 4]] as const)
       assert.ok(nclose(eventTime(motion, event), time, CLOCK_ERROR), event);
@@ -431,11 +429,11 @@ describe("dressing wardrobe template plan helmet", () => {
     assert.equal(motion.contacts.filter(({ kind }) => kind === "grip").length, 2);
     assert.equal(motion.holds.length, 0);
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanWardrobe.dressHelmet({
           ...context, params: { ...params, lower: 0 },
         }),
-      )?.axis,
+      ).path,
       "times",
     );
   });
@@ -531,7 +529,7 @@ describe("dressing wardrobe template plan neck loop", () => {
         ],
       });
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWardrobe.placeOverHead(context);
+      requireMotionValue(AutoMovieMotionHumanWardrobe.placeOverHead(context));
     assert.equal(motion.family, "dress");
     assert.equal(motion.decisive, "release");
     assert.equal(motion.end, 2.75);
@@ -545,12 +543,12 @@ describe("dressing wardrobe template plan neck loop", () => {
     assert.equal(wear?.start, 2.25 / 2.75);
     assert.equal(motion.holds.length, 0);
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanWardrobe.placeOverHead({
           ...context,
           params: { ...params, lower: 0 },
         }),
-      )?.axis,
+      ).path,
       "times",
     );
   });
@@ -685,9 +683,9 @@ describe("dressing wardrobe template plan thread", () => {
         recover: 0.5,
       };
       const context = motionActionContext(body, params, { props: [jacket] });
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWardrobe.thread(
         context,
-      );
+      ));
       assert.equal(motion.decisive, "sleeveClear");
       assert.ok(nclose(eventTime(motion, "sleeveOpening"), 1, CLOCK_ERROR));
       assert.ok(nclose(eventTime(motion, "sleeveClear"), 1.125, CLOCK_ERROR));
@@ -696,11 +694,11 @@ describe("dressing wardrobe template plan thread", () => {
       assert.equal(motion.wears.length, 0);
       assert.equal(motion.holds.length, 0);
       assert.equal(
-        captureRefusal(isHumanMotionAbort, () =>
+        readMotionFinding(
           AutoMovieMotionHumanWardrobe.thread({
             ...context, params: { ...params, passage: 0 },
           }),
-        )?.axis,
+        ).path,
         "times",
       );
     }
@@ -711,14 +709,14 @@ describe("dressing wardrobe template plan thread", () => {
       side: "left",
     };
     const context = motionActionContext(body, params, { props: [jacket] });
-    const measured = AutoMovieMotionHumanReach.measureThread(context, {
+    const measured = requireMotionValue(AutoMovieMotionHumanReach.measureThread(context, {
       garment: jacket.subject,
       limb: "leftArm",
       opening: "leftSleeveOpening",
       direction: "on",
-    });
+    }));
     const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWardrobe.thread(context);
+      requireMotionValue(AutoMovieMotionHumanWardrobe.thread(context));
     assert.ok(nclose(eventTime(motion, "sleeveOpening"), measured.opening, CLOCK_ERROR));
     assert.ok(nclose(eventTime(motion, "sleeveClear"), measured.clear, CLOCK_ERROR));
     assert.ok(nclose(eventTime(motion, "relax"), measured.end, CLOCK_ERROR));
@@ -737,9 +735,7 @@ describe("dressing wardrobe template plan thread", () => {
       };
       const context = motionActionContext(body, params, { props: [shoe] });
       assert.equal(
-        captureRefusal(isHumanMotionAbort, () =>
-          AutoMovieMotionHumanWardrobe.thread(context),
-        )?.kind,
+        readMotionFinding(AutoMovieMotionHumanWardrobe.thread(context)).kind,
         "base",
       );
     }
@@ -762,9 +758,9 @@ describe("dressing wardrobe template plan thread", () => {
     const clear: number = approach + passage;
     const seated: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread> =
       { ...entry, params };
-    const fitted: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWardrobe.thread(
+    const fitted: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWardrobe.thread(
       seated,
-    );
+    ));
     assert.equal(fitted.decisive, "footwearWorn");
     assert.ok(
       nclose(eventTime(fitted, "footwearOpening"), approach, CLOCK_ERROR),
@@ -900,7 +896,7 @@ describe("dressing wardrobe template plan zip", () => {
       const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IZip> =
         zipContext(body, kind, side);
       const motion: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanWardrobe.wardrobe(context);
+        requireMotionValue(AutoMovieMotionHumanWardrobe.wardrobe(context));
       assert.equal(motion.family, "wardrobe");
       assert.equal(motion.decisive, "strokeEnd");
       const grip: number = eventTime(motion, "zipHeld");
@@ -936,20 +932,13 @@ describe("dressing wardrobe template plan zip", () => {
       assert.equal(claim.role, "grip");
       assert.ok(nclose(claim.start, grip, CLOCK_ERROR));
       assert.ok(nclose(claim.end, release, CLOCK_ERROR));
-      const occupied: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanWardrobe.wardrobe({
-            ...context,
-            entry: { ...context.entry, holds: { [side]: "other" } },
-          }),
-      );
-      assert.equal(occupied?.kind, "affordance");
-      assert.equal(occupied?.axis, "side");
-      const supporting: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanWardrobe.wardrobe({
+      const occupied = readMotionFinding(AutoMovieMotionHumanWardrobe.wardrobe({
+        ...context,
+        entry: { ...context.entry, holds: { [side]: "other" } },
+      }));
+      assert.equal(occupied.kind, "affordance");
+      assert.equal(occupied.path, "side");
+      const supporting = readMotionFinding(AutoMovieMotionHumanWardrobe.wardrobe({
             ...context,
             entry: {
               ...context.entry,
@@ -962,14 +951,10 @@ describe("dressing wardrobe template plan zip", () => {
                 },
               ],
             },
-          }),
-      );
-      assert.equal(supporting?.kind, "affordance");
-      assert.equal(supporting?.axis, "side");
-      const missing: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanWardrobe.wardrobe({
+      }));
+      assert.equal(supporting.kind, "affordance");
+      assert.equal(supporting.path, "side");
+      const missing = readMotionFinding(AutoMovieMotionHumanWardrobe.wardrobe({
             ...context,
             prop: (subject: string): IAutoMovieMotionHumanPropReader => {
               const reader: IAutoMovieMotionHumanPropReader = context.prop(
@@ -977,10 +962,9 @@ describe("dressing wardrobe template plan zip", () => {
               );
               return { ...reader, prop: { ...reader.prop, affordances: [] } };
             },
-          }),
-      );
-      assert.equal(missing?.kind, "affordance");
-      assert.equal(missing?.axis, "opening");
+      }));
+      assert.equal(missing.kind, "affordance");
+      assert.equal(missing.path, "opening");
     }
   });
 });

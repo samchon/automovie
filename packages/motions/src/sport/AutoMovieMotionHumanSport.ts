@@ -267,7 +267,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function athletics(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAthletics.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareSprintStart> {
     return prepareSprintStart(context);
   }
 
@@ -711,17 +711,17 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function baseball(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareBaseballPosition> {
     const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
     if (params.kind === "battingStance")
-      return prepareImplementAddress(context, {
+      return { success: true, value: prepareImplementAddress(context, {
         family: "baseball",
         address: params.address,
         prop: params.bat,
         hand: undefined,
         hold: params.hold,
         manner: params.manner,
-      });
+      }) };
     return prepareBaseballPosition(context);
   }
 

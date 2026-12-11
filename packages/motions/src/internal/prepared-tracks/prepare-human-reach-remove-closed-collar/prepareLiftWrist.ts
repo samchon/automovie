@@ -5,13 +5,16 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { createWardrobeRefusal } from "../../apparel/hands/createWardrobeRefusal";
+import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../../apparel/overhead/IHumanClosedCollarRemovalCourse";
@@ -34,7 +37,7 @@ export function prepareLiftWrist(
   route: IRemovalCourse,
   times: IHumanThreadMeasure,
   radius: number,
-): IAutoMovieMotionHumanPreparedLimb {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const { opening, clear }: IHumanThreadMeasure = times;
   const side = track.limb === "rightArm" ? "right" : "left";
@@ -157,7 +160,7 @@ export function prepareLiftWrist(
   const measured: (time: number) => number = error(fitted);
   const missed: number | undefined = keys.find((time) => measured(time) > 1);
   if (missed !== undefined)
-    throw createWardrobeRefusal("reach", { second: missed, limb: track.limb },
-      "the wrist cannot retain the collar's fixed attitude on its lift");
-  return fitted;
+    return refuseHumanMotion(wardrobeFinding("reach", { second: missed, limb: track.limb },
+      "the wrist cannot retain the collar's fixed attitude on its lift"), context.offset + missed);
+  return { success: true, value: fitted };
 }

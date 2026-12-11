@@ -274,7 +274,7 @@ export namespace AutoMovieMotionHumanBase {
   export function requireStationarySeatAndFeet(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStationarySeatAndFeet,
-  ): void {
+  ): ReturnType<typeof baseRequireStationarySeatAndFeet> {
     return baseRequireStationarySeatAndFeet(context, props);
   }
 
@@ -301,7 +301,7 @@ export namespace AutoMovieMotionHumanBase {
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseSitDown<Instant>> {
     return baseSitDown<Instant>(context, props);
   }
 
@@ -322,7 +322,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSit.IParams,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
-  ): IAutoMovieMotionHumanBase.IPreparedSeating {
+  ): ReturnType<typeof basePrepareSeating> {
     return basePrepareSeating(context, props, timing);
   }
 
@@ -369,7 +369,7 @@ export namespace AutoMovieMotionHumanBase {
   export function standUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseStandUp<Instant>> {
     return baseStandUp<Instant>(context, props);
   }
 
@@ -489,7 +489,7 @@ export namespace AutoMovieMotionHumanBase {
   export function scoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof baseScoot<Instant>> {
     return baseScoot<Instant>(context, props);
   }
 
@@ -514,7 +514,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureScoot(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureScoot,
-  ): IAutoMovieMotionHumanBase.IScootMeasure {
+  ): ReturnType<typeof baseMeasureScoot> {
     return baseMeasureScoot(context, props);
   }
 

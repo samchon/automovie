@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import {
   AutoMovieArchetypeFrame,
@@ -622,14 +624,17 @@ describe("sport court stage catch template plan", () => {
       action: (anchor: string) => {
         assert.deepEqual(anchor, params.partner, "named release");
         return {
-          subject: "passer",
-          name: "throwObject",
-          family: "throwObject",
-          params: {},
-          motion: source,
-          offset: 4,
-          entryTime: 4,
-          end: 4.3,
+          success: true,
+          value: {
+            subject: "passer",
+            name: "throwObject",
+            family: "throwObject",
+            params: {},
+            motion: source,
+            offset: 4,
+            entryTime: 4,
+            end: 4.3,
+          },
         };
       },
       prop: (subject: string) => {
@@ -637,7 +642,7 @@ describe("sport court stage catch template plan", () => {
         return reader;
       },
     };
-    const plan: IAutoMovieMotionHumanPrepared = Court.stageCatch(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(Court.stageCatch(context));
     assert.deepEqual(plan.decisive, "contact", "contact is decisive");
     for (const [name, at] of [
       ["prepare", 0.7],
@@ -657,10 +662,10 @@ describe("sport court stage catch template plan", () => {
     const hold = plan.holds[0]!;
     assert.ok(nclose(hold.start * plan.end + receiverOffset, filmContact, 1e-9) && hold.caught?.launch === launch && hold.caught.matches(frame(filmContact)), "custody starts at the original launch's interception");
 
-    const late = captureRefusal(isHumanMotionAbort, () =>
-      Court.stageCatch({ ...context, offset: 4.51 }),
-    );
-    assert.deepEqual([late?.kind, late?.axis], ["parameter", "intercept"], "insufficient lead before contact");
+    const late = Court.stageCatch({ ...context, offset: 4.51 });
+    assert.equal(late.value, null);
+    const finding = readMotionFinding(late);
+    assert.deepEqual([finding.kind, finding.path], ["parameter", "intercept"], "insufficient lead before contact");
   });
 });
 
@@ -1230,17 +1235,16 @@ describe("sport stock court deflection", () => {
         .segments("receiver")
         .find((item) => item.id === "target")!.context;
       const source = context.action(catchParams.partner);
+      assert.ok(source.success);
       const flight = take.flights("ball")[0]!;
-      assert.ok(source.motion.launches.some((launch) => launch === flight.published), "the settled action and the displayed flight retain the same launch");
-      assert.throws(
-        () => Court.stageCatch({ ...context, params: catchParams }),
-        (error) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "reach" &&
-          error.axis === "partner" &&
-          error.value === catchParams.partner &&
-          error.reason.includes("beyond the arms"),
-      );
+      assert.ok(source.value.motion.launches.some((launch) => launch === flight.published), "the settled action and the displayed flight retain the same launch");
+      const declined = Court.stageCatch({ ...context, params: catchParams });
+      assert.equal(declined.value, null);
+      const finding = readMotionFinding(declined);
+      assert.equal(finding.kind, "reach");
+      assert.equal(finding.path, "partner");
+      assert.equal(finding.value, catchParams.partner);
+      assert.ok(finding.reason.includes("beyond the arms"));
     }
   });
 });

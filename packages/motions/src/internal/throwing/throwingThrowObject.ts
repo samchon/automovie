@@ -5,7 +5,9 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -20,7 +22,7 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
 import { THROW_CUTS } from "./THROW_CUTS";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Deliver a sports ball one-handed from planted feet, with the parts of a
@@ -30,11 +32,11 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function throwingThrowObject(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanThrowing.IThrow>,
   extra: readonly IAutoMovieMotionHumanPreparedPart[] = [],
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { side, ball, release, velocity, deliver, recover, follow } =
     context.params;
   if (context.carrier !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
@@ -52,7 +54,7 @@ export function throwingThrowObject(
       axis: "ball",
     });
     if (AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: "ball",
         value: ball,
@@ -113,7 +115,7 @@ export function throwingThrowObject(
             followDisplayedHand: true,
           },
         );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts: [
@@ -129,5 +131,5 @@ export function throwingThrowObject(
     ],
     decisive: "release",
     interrupts: THROW_CUTS,
-  });
+  }) };
 }

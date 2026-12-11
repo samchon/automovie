@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -31,10 +33,12 @@ import { planDressPartner } from "./planDressPartner";
  */
 export function dressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    ...planDressPartner(context),
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  const planned = planDressPartner(context);
+  if (!planned.success) return planned;
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...planned.value,
     family: "dressPartner",
     interrupts: {},
-  });
+  }) };
 }

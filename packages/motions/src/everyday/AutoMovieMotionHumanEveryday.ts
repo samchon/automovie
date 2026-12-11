@@ -183,7 +183,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydaySit> {
     return everydaySit(context);
   }
 
@@ -416,7 +416,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function crouch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayCrouch> {
     return everydayCrouch(context);
   }
 }

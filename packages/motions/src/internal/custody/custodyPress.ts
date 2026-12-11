@@ -116,7 +116,7 @@ export function custodyPress(
     return joinHumanParts([
       ...trunk,
       ...palms.map(({ side, face }) =>
-        AutoMovieMotionHumanBearing.bear(leaning, {
+        requireHumanValidation(AutoMovieMotionHumanBearing.bear(leaning, {
           phases,
           effector: { type: "hand", side, surface: "palm" },
           target: face.target,
@@ -125,7 +125,7 @@ export function custodyPress(
           shape: "flat",
           exact: true,
           recourse: [],
-        }),
+        })),
       ),
     ]);
   }

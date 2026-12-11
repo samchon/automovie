@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IArm } from "./IArm";
@@ -9,7 +11,7 @@ import type { IFlight } from "./IFlight";
 import { meeting } from "./meeting";
 import { meets } from "./meets";
 import { span } from "./span";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function pinned(
   t: number,
@@ -17,9 +19,10 @@ export function pinned(
   arms: readonly IArm[],
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
   partner: string | undefined,
-): IAutoMovieMotionHumanIntercept.IIntercept {
+  offset: number,
+): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IIntercept, IAutoMovieMotionError, null> {
   if (t < flight.start || t > flight.end)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "at",
       value: t,
@@ -31,7 +34,7 @@ export function pinned(
       },
       reason: `the prop is not on this flight at ${t.toFixed(3)} s`,
       fix: "pin the meeting to a second while the prop is in flight",
-    });
+    }, offset + t);
   const candidates: ICandidate[] = arms.map(
     (hand: IArm): ICandidate => ({
       arm: hand,
@@ -56,7 +59,7 @@ export function pinned(
     );
     const short: number = -nearest.reading.slack;
     const anchoredMiss: boolean = short > 0 && partner !== undefined;
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: anchoredMiss ? "partner" : "at",
       value: anchoredMiss ? partner : t,
@@ -67,7 +70,7 @@ export function pinned(
           ? `at ${t.toFixed(3)} s the prop passes ${short.toFixed(3)} m beyond the ${nearest.arm.side} hand's reach`
           : `at ${t.toFixed(3)} s a reach to the prop needs ${nearest.reading.needed.toFixed(3)} s from the entry pose`,
       fix: "pin the meeting to a second the reach can make, or stand closer to the prop's path",
-    });
+    }, offset + t, flight.point(t));
   }
-  return meeting(flight, chosen, defaults);
+  return { success: true, value: meeting(flight, chosen, defaults) };
 }

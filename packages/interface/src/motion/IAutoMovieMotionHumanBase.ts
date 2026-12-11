@@ -1,4 +1,4 @@
-import type { IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
@@ -937,19 +937,22 @@ export namespace IAutoMovieMotionHumanBase {
     clearance: number;
   }
 
-  /** One prepared descent and its complete clock. */
-  export interface IPreparedSeating {
-    /** Seconds through the end of the seated hold. */
+  /** The motion and clock available from a fitted seat transition. */
+  export interface ISeatingPrefix {
+    /** Seconds through the end of the prepared motion. */
     end: number;
-
-    /** The committed, bearing and seated instants the prepared motion meets. */
-    times: ISeatTimes;
 
     /** The approach, descent or mount, and supporting posture. */
     part: IAutoMovieMotionHumanPreparedPart;
 
     /** Read the supporting posture at a second on the prepared clock. */
     read: IAutoMovieMotionHumanPreparedPosture["read"];
+  }
+
+  /** One prepared descent and its complete clock. */
+  export interface IPreparedSeating extends ISeatingPrefix {
+    /** The committed, bearing and seated instants the prepared motion meets. */
+    times: ISeatTimes;
 
     /** The event where the seat first bears the body. */
     decisive?: string;

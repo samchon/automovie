@@ -1,18 +1,20 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { readHumanBeatTimes } from "./readHumanBeatTimes";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Prepare beat, bar and accent times from a tempo or cue track.
  *
  * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`.
  *
- * @throws {Error} `parameter` for a nonpositive tempo,
+ * Reports `parameter` for a nonpositive tempo,
  *   an invalid count, meter or accent, or a nonpositive beat interval.
  *   A cue source refuses with `participant` for a missing track or no
  *   matching cues from the start, and `parameter` for too few matches.
@@ -20,15 +22,15 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareHumanBeatClock(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IBeats,
-): IAutoMovieMotionHumanPhasesBeats {
+): IAutoMovieResult<IAutoMovieMotionHumanPhasesBeats, IAutoMovieMotionError, IAutoMovieMotionHumanPhasesBeats | null> {
   const meter: number = props.meter ?? 4;
   const accents: readonly number[] = props.accents ?? [1];
-  for (const [axis, value] of [
-    ["count", props.count],
-    ["meter", meter],
+  for (const { axis, value } of [
+    { axis: "count", value: props.count },
+    { axis: "meter", value: meter },
   ] as const)
     if (!(Number.isInteger(value) && value >= 1))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis,
         value,
@@ -42,9 +44,9 @@ export function prepareHumanBeatClock(
         reason: `the clock reads ${value} as its ${axis}, which is no whole number of beats`,
         fix: `give a whole ${axis} of at least 1`,
       });
-  accents.forEach((accent: number, i: number): void => {
+  for (const [i, accent] of accents.entries()) {
     if (!(Number.isInteger(accent) && accent >= 1 && accent <= meter))
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `accents[${i}]`,
         value: accent,
@@ -52,21 +54,20 @@ export function prepareHumanBeatClock(
         reason: `beat ${accent} is no beat of a ${meter}-beat bar`,
         fix: "accent a beat of the bar, counted from 1",
       });
-  });
+  }
   const { source, count } = props;
-  const beats: readonly number[] = readHumanBeatTimes(context, source, count);
+  const found = readHumanBeatTimes(context, source, count);
+  if (found.value === null) return { ...found, value: null };
+  const beats: readonly number[] = found.value;
   const bars: number[] = [];
   const accented: number[] = [];
   const spans: number[] = [];
   for (const [k, time] of beats.entries()) {
-    const position: number = k % meter;
-    if (position === 0) bars.push(time);
-    if (accents.includes(position + 1)) accented.push(time);
-    if (k === 0) continue;
-    const previous: number = beats[k - 1]!;
-    const span: number = time - previous;
-    if (span <= 0)
-      throw createHumanMotionAbort({
+    if (k !== 0) {
+      const previous: number = beats[k - 1]!;
+      const span: number = time - previous;
+      if (span <= 0) {
+        const refused = refuseHumanMotion({
         kind: "parameter",
         axis: "beat interval",
         value: span,
@@ -82,8 +83,19 @@ export function prepareHumanBeatClock(
           source.type === "tempo"
             ? "choose a tempo and offset that put each beat at a later second"
             : "give the cue track a later instant for each successive beat",
-      });
-    spans.push(span);
+        }, context.offset + time);
+        return {
+          ...refused,
+          value: { beats: beats.slice(0, k), bars, accents: accented, spans },
+          errors: found.success ? refused.errors : [...found.errors, ...refused.errors],
+          ...(found.warnings === undefined ? {} : { warnings: found.warnings }),
+        };
+      }
+      spans.push(span);
+    }
+    const position: number = k % meter;
+    if (position === 0) bars.push(time);
+    if (accents.includes(position + 1)) accented.push(time);
   }
-  return { beats, bars, accents: accented, spans };
+  return { ...found, value: { beats, bars, accents: accented, spans } };
 }

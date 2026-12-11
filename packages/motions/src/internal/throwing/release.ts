@@ -2,7 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
@@ -13,7 +15,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Letting go: a hand opens on what it holds, and the held prop leaves it.
@@ -36,7 +38,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function release(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
     context.params.hand,
@@ -46,7 +48,7 @@ export function release(
   const launch: IAutoMovieMotionHumanRelease.IParams["launch"] =
     context.params.launch;
   if (held === undefined && launch === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "hand",
       value: side,
@@ -89,7 +91,7 @@ export function release(
         speed: launch.speed,
       }),
     );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     overlay: true,
     interrupts: {
       any: [
@@ -104,7 +106,7 @@ export function release(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
-  });
+  }) };
 }
 
 /**

@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanIntercept,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IArm } from "./IArm";
@@ -9,14 +11,14 @@ import type { IFlight } from "./IFlight";
 import { first } from "./first";
 import { meeting } from "./meeting";
 import { span } from "./span";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 export function earliest(
   props: IAutoMovieMotionHumanIntercept.ISolve,
   flight: IFlight,
   arms: readonly IArm[],
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
-): IAutoMovieMotionHumanIntercept.IIntercept {
+): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IIntercept, IAutoMovieMotionError, null> {
   const lo: number = Math.max(props.start, flight.start);
   const hi: number = Math.min(props.end, flight.end);
   const candidates: readonly (ICandidate | undefined)[] =
@@ -39,7 +41,7 @@ export function earliest(
     undefined,
   );
   if (chosen === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "from",
       value: props.start,
@@ -47,5 +49,5 @@ export function earliest(
       reason: `${props.prop}'s path never comes within reach of ${arms.map((hand: IArm): string => `the ${hand.side} hand`).join(" or ")} in time between ${props.start.toFixed(3)} and ${props.end.toFixed(3)} s`,
       fix: "widen the window to the seconds a reach could meet it, or stand on the prop's path",
     });
-  return meeting(flight, chosen, defaults);
+  return { success: true, value: meeting(flight, chosen, defaults) };
 }

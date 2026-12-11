@@ -18,10 +18,11 @@ export interface IAdvance {
    */
   end: number;
 
-  /**
-   * Start and finish floor poses.
-   */
-  floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
+  /** Floor pose at lift. */
+  from: IAutoMovieRigidTransform;
+
+  /** Floor pose at touchdown. */
+  to: IAutoMovieRigidTransform;
 
   /** The stationary aid's braced support window, when authored. */
   brace?: IBracedAdvance;

@@ -292,7 +292,7 @@ export namespace AutoMovieMotionHumanTasks {
    */
   export function cprChestResponse(
     context: IAutoMovieMotionHumanActionContext<ICprChestResponse>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCprChestResponse> {
     return prepareHumanCprChestResponse(context);
   }
 

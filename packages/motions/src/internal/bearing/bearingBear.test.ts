@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 const SEAT = { type: "site", entity: "chair", site: "seat" } as const;
@@ -32,7 +34,7 @@ async function scene() {
 
 test("holds an open-ended seat window from its start to the action's end", async () => {
   const { context, phases } = await scene();
-  const part = bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact" });
+  const part = requireMotionValue(bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact" }));
   // The bearing writes no channel of its own.
   assert.deepEqual(part.tracks, []);
   const start: number = phases.time("contact");
@@ -59,14 +61,14 @@ test("holds an open-ended seat window from its start to the action's end", async
 
 test("closes a bounded window and its claim at the end instant, with a load", async () => {
   const { context, phases } = await scene();
-  const part = bearingBear(context, {
+  const part = requireMotionValue(bearingBear(context, {
     effector: { type: "back" },
     target: { type: "site", entity: "wall", site: "face" },
     phases,
     start: "contact",
     end: "release",
     load: { type: "segments", segments: ["spine"], share: 0 },
-  });
+  }));
   const [contact] = part.contacts;
   assert.equal(contact!.end, phases.time("release") / phases.end);
   assert.equal(contact!.load, 0);
@@ -76,7 +78,7 @@ test("closes a bounded window and its claim at the end instant, with a load", as
 
 test("claims nothing on a target without a site", async () => {
   const { context, phases } = await scene();
-  const part = bearingBear(context, { effector: { type: "back" }, target: { type: "root", entity: "wall" }, phases, start: "contact" });
+  const part = requireMotionValue(bearingBear(context, { effector: { type: "back" }, target: { type: "root", entity: "wall" }, phases, start: "contact" }));
   assert.deepEqual(part.claims, []);
   assert.deepEqual(part.contacts[0]!.support, { kind: "prop", subject: "wall", carries: false });
 });
@@ -87,29 +89,31 @@ test("refuses a bounded bearing that replaces every support", async () => {
     { type: "foot", side: "left" },
     { type: "foot", side: "right" },
   ] as const;
-  assert.throws(
-    () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: feet }),
-    (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "base" && error.axis === "replaces",
-  );
+  const declined = bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: feet });
+  assert.equal(declined.value, null);
+  const finding = readMotionFinding(declined);
+  assert.equal(finding.kind, "base");
+  assert.equal(finding.path, "replaces");
   // Kept past the action, the bearing becomes the base.
-  assert.doesNotThrow(() => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", replaces: feet }));
+  assert.ok(bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", replaces: feet }).success);
   // A support it does not replace still holds the body.
-  assert.doesNotThrow(() =>
-    bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: [feet[0]] }),
+  assert.ok(
+    bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: [feet[0]] }).success,
   );
 });
 
 test("refuses a hand shape or a hand alignment on a part that is not a hand", async () => {
   const { context, phases } = await scene();
-  for (const [axis, more] of [
-    ["shape", { shape: "bridge" }],
-    ["align", { align: "frame" }],
-  ] as const)
-    assert.throws(
-      () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", ...more }),
-      (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis,
-      `a pelvis given ${axis} is refused on it`,
-    );
+  for (const { axis, more } of [
+    { axis: "shape", more: { shape: "bridge" } },
+    { axis: "align", more: { align: "frame" } },
+  ] as const) {
+    const declined = bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", ...more });
+    assert.equal(declined.value, null);
+    const finding = readMotionFinding(declined);
+    assert.equal(finding.kind, "parameter");
+    assert.equal(finding.path, axis, `a pelvis given ${axis} is refused on it`);
+  }
 });
 
 test("carries a hand's reach margin and recourse into its arm and refuses them where no arm bears", async () => {
@@ -145,18 +149,19 @@ test("carries a hand's reach margin and recourse into its arm and refuses them w
   // With no recourse the default margin refuses the surface, and the whole arm reaches it.
   const refusal: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, bear({ recourse: [] }));
   assert.equal(refusal?.kind, "reach");
-  assert.doesNotThrow(bear({ recourse: [], margin: WHOLE }));
+  assert.ok(bear({ recourse: [], margin: WHOLE })().success);
   // A lean closes what the margin leaves.
-  assert.doesNotThrow(bear({ recourse: ["lean"] }));
+  assert.ok(bear({ recourse: ["lean"] })().success);
   for (const effector of [{ type: "pelvis" }, { type: "foot", side: "left" }] as const)
-    for (const [axis, more] of [
-      ["margin", { margin: WHOLE }],
-      ["elbow", { elbow: { type: "preset", preset: "front" } }],
-      ["recourse", { recourse: [] }],
-    ] as const)
-      assert.throws(
-        () => bearingBear(context, { effector, target: SEAT, phases, start: "contact", ...more }),
-        (error: unknown): boolean => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === axis,
-        `a ${effector.type} given ${axis} is refused on it`,
-      );
+    for (const { axis, more } of [
+      { axis: "margin", more: { margin: WHOLE } },
+      { axis: "elbow", more: { elbow: { type: "preset", preset: "front" } } },
+      { axis: "recourse", more: { recourse: [] } },
+    ] as const) {
+      const declined = bearingBear(context, { effector, target: SEAT, phases, start: "contact", ...more });
+      assert.equal(declined.value, null);
+      const finding = readMotionFinding(declined);
+      assert.equal(finding.kind, "parameter");
+      assert.equal(finding.path, axis, `a ${effector.type} given ${axis} is refused on it`);
+    }
 });

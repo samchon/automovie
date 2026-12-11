@@ -11,15 +11,13 @@ export function readHumanWalkPath(
     ? { success: true as const, value: props.mesh, warnings: undefined }
     : AutoMovieEngineNavigationMesh.prepare(props.mesh);
   if (!prepared.success)
-    return { ...prepared, value: { type: "unavailable", origin: props.from } };
+    return { ...prepared, value: null };
   if (prepared.value === null)
     throw new Error("An admitted navigation mesh must provide its route reader.");
   const routed = prepared.value.route(props.from, props.to);
   const warnings = [...(prepared.warnings ?? []), ...(routed.warnings ?? [])];
   const notices = warnings.length === 0 ? {} : { warnings };
-  if (routed.value.type === "unavailable") {
-    if (routed.success)
-      throw new Error("An admitted route must provide a traversable path.");
+  if (!routed.success && (routed.value === null || routed.value.type === "unavailable")) {
     return { success: false, value: routed.value, errors: routed.errors, ...notices };
   }
   const route: AutoMovieEngineNavigationMesh.IRoute = routed.value.route;
@@ -34,7 +32,7 @@ export function readHumanWalkPath(
       throw new Error("A prepared navigation crossing has no complete waypoint segment");
     errors.push({
       domain: "route",
-      kind: "unavailable",
+      kind: "crossing",
       severity: "error",
       path: "$input.links",
       value: crossing.link,
@@ -52,7 +50,7 @@ export function readHumanWalkPath(
     if (errors.length === 0)
       errors.push({
         domain: "route",
-        kind: "unavailable",
+        kind: "stationary",
         severity: "error",
         path: "$input.path",
         value: route.length,

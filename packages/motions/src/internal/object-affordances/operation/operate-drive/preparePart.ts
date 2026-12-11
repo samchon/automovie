@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanObject } from "../../../../perform/AutoMovieMotionHumanObject";
 import { prepareHumanObjectAffordance } from "../../../object-articulation/prepareHumanObjectAffordance";
+import { readHumanObjectArticulation } from "../../../object-articulation/readHumanObjectArticulation";
 import type { IContext as IOperateDriveContext } from "./IContext";
 import type { IPart as IOperateDrivePart } from "./IPart";
 import { KINDS as OPERATE_DRIVE_KINDS } from "./KINDS";
@@ -18,6 +19,7 @@ import { contactFrame as operateDriveContactFrame } from "./contactFrame";
 import { place as operateDrivePlace } from "./place";
 import { surface as operateDriveSurface } from "./surface";
 import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -58,9 +60,6 @@ export function preparePart(
   const subject: string = at.subject;
   const held: IAutoMovieMotionHumanPropReader = context.prop(subject);
   if (held.prop.articulate === undefined) return undefined;
-  const articulate: NonNullable<
-    IAutoMovieMotionHumanPropReader["prop"]["articulate"]
-  > = held.prop.articulate;
   const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
   const contactSite: ReturnType<
     typeof prepareHumanObjectAffordance
@@ -133,14 +132,30 @@ export function preparePart(
   const followers: string[] = [];
   for (const id of [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving])
     if (moving.includes(leading(id))) followers.push(id);
+  const reported = new Set<string>();
   function prepareSite(
     id: string,
     site: ReturnType<typeof prepareHumanObjectAffordance>,
-  ): (state: Readonly<Record<string, number>>) => IAutoMovieAffordance {
-    return (state: Readonly<Record<string, number>>): IAutoMovieAffordance => {
-      const found: IAutoMovieAffordance | undefined =
-        narrow?.(id, state) ??
-        site.posed(articulate({ ...unrelated, ...state }).affordances);
+  ): (state: Readonly<Record<string, number>>, shown: IAutoMovieRigidTransform, time: number) => IAutoMovieAffordance {
+    return (state, shown, time): IAutoMovieAffordance => {
+      const nearby = narrow?.(id, state);
+      if (nearby !== undefined) return nearby;
+      const posed = readHumanObjectArticulation(held.prop, { ...unrelated, ...state });
+      for (const source of (posed.success ? posed.warnings : posed.errors) ?? []) {
+        const key = `${source.kind}:${source.path}:${source.reason}`;
+        if (reported.has(key)) continue;
+        reported.add(key);
+        context.notice?.(toHumanMotionError({
+          kind: source.kind === "affordance" || source.kind === "site" ? "affordance" : "parameter",
+          axis: source.path,
+          value: source.value,
+          feasible: source.feasible,
+          reason: source.reason,
+          fix: source.fix,
+          source,
+        }, source.location?.filmTime ?? time, source.location?.point ?? shown.position, source.severity));
+      }
+      const found = site.posed(posed.value.affordances);
       if (found === undefined)
         throw createHumanMotionAbort({
           kind: "affordance",
@@ -170,7 +185,7 @@ export function preparePart(
             articulation,
             prepareHumanObjectAffordance(held.prop, articulation),
           );
-    const pin: IAutoMovieAffordance = hingeAt(before);
+    const pin: IAutoMovieAffordance = hingeAt(before, frame, context.offset);
     const placed: IAutoMovieMotionHumanOperateDrive.IPlace = operateDrivePlace(
       frame,
       pin,
@@ -194,7 +209,7 @@ export function preparePart(
         if (travel !== undefined) state[id] = travel;
       }
     }
-    return operateDriveContactFrame(shown, contactAt(state));
+    return operateDriveContactFrame(shown, contactAt(state, shown, t ?? context.offset));
   }
   return {
     prop: at.subject,

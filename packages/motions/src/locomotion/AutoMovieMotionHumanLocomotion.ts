@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -57,8 +59,10 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function aidWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
-  ): IAutoMovieMotionHumanPrepared {
-    return prepareMobilityPlan(context, HumanAidWalk, HumanAidWalk.plan(context));
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const plan = HumanAidWalk.plan(context);
+    if (plan.value === null) return { ...plan, value: null };
+    return { ...plan, value: prepareMobilityPlan(context, HumanAidWalk, plan.value) };
   }
 
   /**
@@ -73,7 +77,7 @@ export namespace AutoMovieMotionHumanLocomotion {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
-  ): (t: number) => IAutoMovieRigidTransform {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> {
     return HumanAidWalk.track(start, params, offset);
   }
 
@@ -224,7 +228,7 @@ export namespace AutoMovieMotionHumanLocomotion {
    */
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
     return prepareHumanNavigatedTravel(context);
   }
 

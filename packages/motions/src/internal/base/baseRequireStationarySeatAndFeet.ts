@@ -1,12 +1,14 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Require the seat and both planted feet to bear on stationary supports.
@@ -14,7 +16,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function baseRequireStationarySeatAndFeet(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IStationarySeatAndFeet,
-): void {
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const stationary: Map<string, boolean> = new Map();
   const end: number = context.offset + props.duration;
   for (const part of ["seat", "leftFoot", "rightFoot"] as const) {
@@ -36,7 +38,7 @@ export function baseRequireStationarySeatAndFeet(
       }
       if (fixed) continue;
     }
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: part,
@@ -44,4 +46,5 @@ export function baseRequireStationarySeatAndFeet(
       fix: props.fix,
     });
   }
+  return { success: true, value: props.duration };
 }

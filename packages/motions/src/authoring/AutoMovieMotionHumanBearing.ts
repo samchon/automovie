@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionHumanBearingCouple } from "../internal/assisted-transitions/motionHumanBearingCouple";
@@ -34,14 +36,12 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The phases, the chest site, the pressing contact, the depth
    *   and the window.
    * @returns One compression track and its `compress.limit` default use.
-   * @throws {Error} `parameter` on `depth` or `end` for
-   *   a nonpositive depth or empty window, `reach` on `depth` above the
-   *   body's compression limit, or `participant` on `by` for a missing contact.
+   * Refuse a depth outside the body's compression range or an unbound contact.
    */
   export function compress<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return bearingCompress<Instant>(context, props);
   }
 
@@ -112,13 +112,11 @@ export namespace AutoMovieMotionHumanBearing {
    * @param props The body part, the surface, the window, the supports it
    *   replaces and the load.
    * @returns The part.
-   * @throws {Error} `base`, `reach`, `affordance`,
-   *   `participant` or `parameter`, as above.
    */
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return bearingBear<Instant>(context, props);
   }
 

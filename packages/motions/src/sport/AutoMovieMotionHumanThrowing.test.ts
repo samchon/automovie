@@ -64,6 +64,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import {
   motionHumanRefusal,
 } from "../internal/test/motions/motionHumanRefusal";
@@ -172,8 +174,10 @@ const SEEDS: readonly string[] = ["s1", "s2", "s3", "s4", "s5", "s6"];
  */
 function reception(
   context: IAutoMovieMotionHumanActionContext<{ target: IAutoMovieVector3 }>,
-): IAutoMovieMotionHumanPrepared {
-  const source: IAutoMovieMotionHumanPlacedAction = context.action("delivery");
+): ReturnType<typeof AutoMovieMotionHumanThrowing.catchObject> {
+  const anchor = context.action("delivery");
+  if (!anchor.success) return anchor;
+  const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launch: IAutoMovieMotionPropLaunch = source.motion.launches[0]!;
   const dx: number = context.params.target.x - launch.point.x;
   const dz: number = context.params.target.z - launch.point.z;
@@ -1114,9 +1118,9 @@ describe("sport throwing a held prop", () => {
       { target, prop: "bottle", style: "overarm" },
       { target },
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = Throwing.throwObject(
+      const plan = requireMotionValue(Throwing.throwObject(
         motionActionContext(body, params, held),
-      );
+      ));
       assert.deepStrictEqual(plan.launches.map(({ prop }) => prop), ["bottle"], "the bottle is launched");
       const launch: IAutoMovieMotionPropLaunch = plan.launches[0]!;
       const release: number = plan.events.find(({ name }) => name === "release")!.time;
@@ -1134,11 +1138,10 @@ describe("sport throwing a held prop", () => {
       [{ target, attitude: { kind: "turns" } }, held, "parameter", "attitude"],
     ] as const;
     for (const [params, options, kind, axis] of refusals) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => Throwing.throwObject(motionActionContext(body, params, options)),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
+      const declined = Throwing.throwObject(motionActionContext(body, params, options));
+      const refusal = readMotionFinding(declined);
+      assert.equal(declined.value, null);
+      assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], axis);
     }
   });
 });

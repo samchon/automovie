@@ -51,13 +51,14 @@ import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 test("crouch prepares its requested balance at the named hold", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.crouch({
+  const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanEveryday.crouch({
     ...motionActionContext(body, { balance: { by: "trunk" as const } }),
     settled: true,
-  });
+  }));
   const lowest = motion.events.find(({ name }) => name === "lowest");
   const ascend = motion.events.find(({ name }) => name === "ascend");
   assert.ok(lowest && ascend && lowest.time < ascend.time);

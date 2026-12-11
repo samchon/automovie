@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -19,7 +21,7 @@ import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClo
 import { CROUCH_DESCENT } from "./CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "./CROUCH_INCLINE";
 import { CROUCH_KNEE } from "./CROUCH_KNEE";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Crouch or squat in place: the hips sink over the planted feet to the knee
@@ -28,9 +30,13 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function everydayCrouch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const depth: IAutoMovieMotionHumanCrouch.Depth =
     context.params.depth ?? "partial";
+  const hold = admitHumanNumericRange("hold", context.params.hold ?? 1, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!hold.success) return hold;
   const down: IAutoMovieMotionHumanPhases.Length = {
     type: "scaled",
     duration: CROUCH_DESCENT[depth],
@@ -47,12 +53,7 @@ export function everydayCrouch(
       { name: "descend", length: down },
       {
         name: "lowest",
-        length: HumanMotionBound.least(
-          "hold",
-          context.params.hold ?? 1,
-          0,
-          "s",
-        ),
+        length: hold.value,
         still: true,
       },
       { name: "ascend", length: down },
@@ -98,7 +99,17 @@ export function everydayCrouch(
     );
   const lowered: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, ...stance]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const palms = (["left", "right"] as const).map((side) =>
+    AutoMovieMotionHumanBearing.bear(lowered, {
+      phases,
+      effector: { type: "hand", side, surface: "palm" },
+      target: { type: "place", name: "aboveKnee", side },
+      start: "lowest",
+      end: "ascend",
+    }),
+  );
+  const errors = palms.flatMap((palm) => palm.success ? [] : palm.errors);
+  const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     // A crouch stands up at any time, and kneels or handles a low thing
     // from its lowest pose.
     interrupts: {
@@ -152,22 +163,9 @@ export function everydayCrouch(
     phases,
     base,
     decisive: "lowest",
-    parts: [
-      ...stance,
-      AutoMovieMotionHumanBearing.bear(lowered, {
-        phases,
-        effector: { type: "hand", side: "left", surface: "palm" },
-        target: { type: "place", name: "aboveKnee", side: "left" },
-        start: "lowest",
-        end: "ascend",
-      }),
-      AutoMovieMotionHumanBearing.bear(lowered, {
-        phases,
-        effector: { type: "hand", side: "right", surface: "palm" },
-        target: { type: "place", name: "aboveKnee", side: "right" },
-        start: "lowest",
-        end: "ascend",
-      }),
-    ],
+    parts: [...stance, ...palms.flatMap((palm) => palm.success ? [palm.value] : [])],
   });
+  return errors.length === 0
+    ? { success: true, value: prepared }
+    : { success: false, value: prepared, errors };
 }

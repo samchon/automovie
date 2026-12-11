@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -12,8 +14,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Receive an anchored launch with one hand at an authored flight second.
@@ -21,7 +23,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function interceptPrepareSingle(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISingle,
-): IAutoMovieMotionHumanIntercept.IPreparedSingle {
+): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IPreparedSingle, IAutoMovieMotionError, null> {
   const { partner, ball, hand, intercept, anticipation, recovery }: IAutoMovieMotionHumanIntercept.ISingle = props;
   const carried: boolean = context.carrier !== undefined;
   if (!carried) {
@@ -29,13 +31,18 @@ export function interceptPrepareSingle(
     AutoMovieMotionHumanEntry.planted(context);
   }
   AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-  HumanMotionBound.above("intercept", intercept, 0, "s");
-  const source: IAutoMovieMotionHumanPlacedAction = context.action(partner);
+  const positive = admitHumanNumericRange("intercept", intercept, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!positive.success) return positive;
+  const anchor = context.action(partner);
+  if (!anchor.success) return anchor;
+  const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launches: readonly IAutoMovieMotionPropLaunch[] =
     source.motion.launches.filter(({ prop }) => prop === ball);
   const [launch] = launches;
   if (launches.length !== 1 || launch === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: partner,
@@ -44,7 +51,7 @@ export function interceptPrepareSingle(
     });
   const released: number = source.offset + launch.time;
   if (released < source.entryTime || released > source.end)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "partner",
       value: partner,
@@ -52,7 +59,10 @@ export function interceptPrepareSingle(
       fix: "keep the release within the source playing's cut",
     });
   const minimum: number = context.offset - released + anticipation;
-  HumanMotionBound.least("intercept", intercept, minimum, "s");
+  const placed = admitHumanNumericRange("intercept", intercept, {
+    kind: "range", minimum, maximum: null, unit: "s",
+  });
+  if (!placed.success) return placed;
   const prepare: number = intercept - minimum;
   const contact: number = prepare + anticipation;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "prepare" | "contact" | "end"> = AutoMovieMotionHumanPhases.sequence(
@@ -75,8 +85,7 @@ export function interceptPrepareSingle(
     ? context
     : AutoMovieMotionHumanAuthoring.over(context, [base]);
   const closure: number = phases.time("contact");
-  const meeting: IAutoMovieMotionHumanIntercept.IIntercept =
-    AutoMovieMotionHumanIntercept.solve(supported, {
+  const meeting = AutoMovieMotionHumanIntercept.solve(supported, {
       prop: ball,
       sides: [hand],
       anchor: partner,
@@ -85,14 +94,15 @@ export function interceptPrepareSingle(
       end: closure,
       time: closure,
     });
+  if (!meeting.success) return meeting;
   const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanIntercept.take(supported, {
       phases,
       prop: ball,
       sides: [hand],
-      meeting,
+      meeting: meeting.value,
       start: "approach",
       time: "contact",
     });
-  return { phases, base, part };
+  return { ...anchor, value: { phases, base, part } };
 }

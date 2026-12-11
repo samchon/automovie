@@ -3,11 +3,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -19,7 +21,7 @@ import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { prepareCentre } from "./catch-object-approach/prepareCentre";
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -31,14 +33,16 @@ export function catchObjectApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IParams>,
   frame: IAutoMovieMotionHumanFrame,
   arm: number,
-): ICatchObjectInterception {
-  const placed: IAutoMovieMotionHumanPlacedAction = context.action(
+): IAutoMovieResult<ICatchObjectInterception, IAutoMovieMotionError, null> {
+  const anchor = context.action(
     context.params.partner,
   );
+  if (!anchor.success) return anchor;
+  const placed: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const read: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
     placed.motion.launch;
   if (read === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: context.params.partner,
@@ -59,6 +63,18 @@ export function catchObjectApproach(
   })(launch.velocity).z;
   const leaving: number = placed.offset + launch.time;
   const released: number = leaving - context.offset;
+  const self: boolean = placed.subject === context.subject;
+  const timed = self
+    ? tossFlight(context.params.partner, launch.velocity.y,
+        launch.point.y - CATCH_TOSS_HEIGHT * context.body.measure.stature)
+    : meetFlight(context.params.partner, ahead, closing);
+  if (!timed.success) return {
+    ...timed,
+    errors: timed.errors.map((error) => ({
+      ...error, location: { ...error.location, filmTime: leaving, point: launch.point },
+    })),
+  };
+  const flight = timed.value;
 
   // The launch flies the prop's origin; the catch meets the ball's centre,
   // which stands off the origin for a ball not modelled about its centre:
@@ -68,27 +84,12 @@ export function catchObjectApproach(
     context.prop(context.params.ball).frame(leaving).position,
   );
   const before = prepareCentre(launch, released, offset);
-  // A toss of the catcher's own is met as it falls to the chest
-  // (`TOSS` of the stature), within the arms wherever it rises.
-  if (placed.subject === context.subject) {
-    const g: number = AutoMovieEngineGravity.STANDARD;
-    const fall: number =
-      launch.point.y - CATCH_TOSS_HEIGHT * context.body.measure.stature;
-    const vy: number = launch.velocity.y;
-    const flight: number = tossFlight(context.params.partner, vy, fall);
-    return {
-      contact: released + flight,
-      speed: { ...launch.velocity, y: vy - g * flight },
-      before,
-    };
-  }
-  const flight: number = meetFlight(context.params.partner, ahead, closing);
-  return {
+  return { ...anchor, value: {
     contact: released + flight,
     speed: {
       ...launch.velocity,
       y: launch.velocity.y - AutoMovieEngineGravity.STANDARD * flight,
     },
     before,
-  };
+  } };
 }

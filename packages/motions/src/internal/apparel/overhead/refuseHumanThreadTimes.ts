@@ -1,10 +1,10 @@
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refusal for a clock with no room to reach the opening before the pass. */
 export function refuseHumanThreadTimes(
   opening: number,
-): HumanMotionAbort {
-  return createHumanMotionAbort({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: "parameter",
     axis: "times",
     value: opening,

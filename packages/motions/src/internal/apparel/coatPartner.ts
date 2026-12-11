@@ -1,12 +1,14 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,22 +19,25 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { COAT_PARTNER_SETTLE } from "../wardrobe/COAT_PARTNER_SETTLE";
 import { wardrobeCollar } from "../wardrobe/wardrobeCollar";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
   if (params.partner === context.subject)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "partner",
       value: params.partner,
       reason: "a performer puts on its own jacket with wardrobe",
       fix: "name another performer as the partner",
     });
-  HumanMotionBound.above("hold", params.hold, 0, "s");
+  const hold = admitHumanNumericRange("hold", params.hold, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+  });
+  if (!hold.success) return hold;
   const side: AutoMovieHumanSide =
     params.hand ??
     (context.entry.holds.right === params.prop ? "right" : "left");
@@ -45,7 +50,7 @@ export function coatPartner(
           point.id === "wear" && point.kind === "socket",
       ) !== true
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "opening",
       value: "wear",
@@ -84,7 +89,7 @@ export function coatPartner(
       ],
       names: { end: "relax" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "coatPartner",
     interrupts: {
       any: [
@@ -117,5 +122,5 @@ export function coatPartner(
       }),
     ],
     decisive: "jacketWorn",
-  });
+  }) };
 }

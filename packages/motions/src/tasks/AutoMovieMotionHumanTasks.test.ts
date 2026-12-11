@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
@@ -638,7 +640,7 @@ describe("tasks work craft plans", () => {
       seconds: 1.25,
     };
     const chestPlan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTasks.cprChestResponse({ ...lying, params: response });
+      requireMotionValue(AutoMovieMotionHumanTasks.cprChestResponse({ ...lying, params: response }));
     assertEvent(chestPlan, "compressionWindow", 0);
     assert.ok(chestPlan.tracks.some((track) =>
         track.type === "compression" &&
@@ -648,12 +650,13 @@ describe("tasks work craft plans", () => {
           name === track.input && target.type === "root" && target.entity === "press")), "the sternum reads the pressing frame over the whole lying window");
     assert.ok(chestPlan.contacts.some(({ part, start, end }) =>
         part === "back" && nclose(start, 0, 1e-12) && nclose(end, 1, 1e-12)), "the plan leaves the back supported");
-    assert.deepEqual(refusal(() =>
+    const declined = readMotionFinding(
         AutoMovieMotionHumanTasks.cprChestResponse({
           ...lying,
           params: { ...response, depth: 0 },
         }),
-      ), ["parameter", "depth"], "zero depth refuses");
+    );
+    assert.deepEqual([declined.kind, declined.axis], ["parameter", "depth"], "zero depth refuses");
   }
 
   interface IToolFixture {

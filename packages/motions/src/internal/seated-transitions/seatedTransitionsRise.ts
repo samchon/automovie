@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -18,20 +20,23 @@ import { seatPhases } from "./seatPhases";
  */
 export function seatedTransitionsRise(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSeatedTransitions.IRise>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { seatOff, standing, seconds, push }: AutoMovieMotionHumanSeatedTransitions.IRise = context.params;
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"standing">> =
     seatPhases(context, seatOff, "standing", standing, seconds);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const rising = AutoMovieMotionHumanBase.standUp(context, {
     phases,
-    base: AutoMovieMotionHumanBase.standUp(context, {
-      phases,
-      times: { seatOff: "seatOff", standing: "standing" },
-      ...(push === undefined ? {} : { push }),
-    }),
+    times: { seatOff: "seatOff", standing: "standing" },
+    ...(push === undefined ? {} : { push }),
+  });
+  if (!rising.success) return rising;
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: rising.value,
     parts: [],
     family: "rise",
     decisive: "standing",
     interrupts: RISE_CUTS,
   });
+  return { ...rising, value };
 }

@@ -109,8 +109,9 @@ describe("locomotion template plan", () => {
     };
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLocomotion.INavigate> =
       motionActionContext(body, params, { at: params.from });
-    const motion: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLocomotion.navigate(context);
+    const placed = AutoMovieMotionHumanLocomotion.navigate(context);
+    assert.ok(placed.success);
+    const motion: IAutoMovieMotionHumanPrepared = placed.value;
     fixedWindow("navigation", motion, 0.4, 10.4, 10.6);
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
@@ -122,23 +123,24 @@ describe("locomotion template plan", () => {
     });
     assert.ok(detours, "travel passes beside the obstacle");
     const blocked = { x: 0, y: 0, z: 3 };
-    const findings: unknown[] = [];
     const attempted = AutoMovieMotionHumanLocomotion.navigate({
       ...context,
       params: { ...params, to: blocked },
-      notice: (finding) => {
-        findings.push([finding.kind, finding.axis, finding.location?.point, finding.severity]);
-      },
     });
-    assert.deepEqual(findings, [["reach", "to", blocked, "error"]]);
-    assert.ok(attempted.events.every((event) => event.name !== "arrive"));
+    assert.ok(!attempted.success);
+    assert.deepEqual(attempted.errors.map(({ kind, axis, location, severity }) => ({
+      kind, axis, point: location?.point, severity,
+    })), [{ kind: "reach", axis: "to", point: blocked, severity: "error" }]);
+    assert.equal(attempted.errors[0]?.source?.domain, "route");
+    assert.ok(attempted.value.events.every((event) => event.name !== "arrive"));
     const coincident = AutoMovieMotionHumanNavigation.walkPath({
       mesh: mesh.value,
       from: params.from,
       to: params.from,
     });
     assert.ok(!coincident.success);
-    assert.equal(coincident.value.type, "unavailable");
+    assert.equal(coincident.value?.type, "unavailable");
+    assert.equal(coincident.errors[0]?.kind, "stationary");
     assert.deepEqual(coincident.errors.map((error) => error.path), ["$input.path"]);
   }
 

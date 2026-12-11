@@ -25,11 +25,15 @@ export function walkClockEntrainment(
 ): IWalkTempoClock | null {
   if (context.params.cadence === undefined) return null;
   const strikes: IWalkTempoStrike[] = walkTempoStrikes(planned);
-  const times: number[] | null = walkCadenceStrikes(
+  const entrained = walkCadenceStrikes(
     context,
     context.params.cadence,
     strikes,
   );
+  for (const warning of entrained.warnings ?? []) context.notice?.(warning);
+  if (!entrained.success)
+    for (const error of entrained.errors) context.notice?.(error);
+  const times: number[] | null = entrained.value;
   return times === null
     ? null
     : (walkTempoEntrainment(

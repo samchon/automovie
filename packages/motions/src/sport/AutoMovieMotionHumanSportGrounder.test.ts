@@ -25,22 +25,30 @@ test("fields an anchored ball with the opposite hand at the ready cue", async ()
   };
   const context = motionActionContext(body, params);
   const solve = vi.spyOn(AutoMovieMotionHumanIntercept, "solve").mockImplementation((_, request) => ({
-    time: request.end,
-    point: { x: 0.07, y: 0.06, z: 0.4 },
-    velocity: { x: 0, y: 0, z: -1.2 },
-    side: "left",
-    reach: 0.3,
-    width: 0.073,
-    defaults: [],
-    variations: [],
+    success: true,
+    value: {
+      time: request.end,
+      point: { x: 0.07, y: 0.06, z: 0.4 },
+      velocity: { x: 0, y: 0, z: -1.2 },
+      side: "left",
+      reach: 0.3,
+      width: 0.073,
+      defaults: [],
+      variations: [],
+    },
   }));
   const take = vi.spyOn(AutoMovieMotionHumanIntercept, "take").mockReturnValue(prepareHumanPart({}));
-  const takeGloved = vi.spyOn(AutoMovieMotionHumanIntercept, "takeGloved").mockReturnValue(prepareHumanPart({}));
+  const takeGloved = vi.spyOn(AutoMovieMotionHumanIntercept, "takeGloved").mockReturnValue({
+    success: true,
+    value: prepareHumanPart({}),
+  });
   try {
-    const plan = AutoMovieMotionHumanSport.baseball({
+    const prepared = AutoMovieMotionHumanSport.baseball({
       ...context,
       dominance: { hand: "right", foot: "right" },
     });
+    assert.ok(prepared.success);
+    const plan = prepared.value;
     const ready = plan.events.find(({ name }) => name === "ready");
     assert.ok(ready);
     assert.equal(plan.decisive, "ready");
@@ -51,11 +59,12 @@ test("fields an anchored ball with the opposite hand at the ready cue", async ()
     });
     assert.equal(take.mock.lastCall?.[1].time, "ready");
     assert.equal(take.mock.lastCall?.[1].meeting.time, ready.time);
-    AutoMovieMotionHumanSport.baseball({
+    const gloved = AutoMovieMotionHumanSport.baseball({
       ...context,
       dominance: { hand: "right", foot: "right" },
       params: { ...params, grounder: { partner: "hit", ball: "baseball", glove: "mitt" } },
     });
+    assert.ok(gloved.success);
     assert.equal(takeGloved.mock.lastCall?.[0].beneath?.length, 2);
     const pocket = takeGloved.mock.lastCall?.[1];
     assert.equal(pocket?.phases.time(pocket.time), ready.time);

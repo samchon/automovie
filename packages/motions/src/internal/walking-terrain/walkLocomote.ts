@@ -1,6 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionManner,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -94,15 +96,24 @@ export function walkLocomote(
     Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
     resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
-  const prepare = (context: typeof resolved): IWalkStationPlan =>
+  const prepare = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, null> =>
     planWalk(context, gait, lead, manner, speed);
-  return avoidance === undefined
+  const planned = avoidance === undefined
     ? prepare(resolved)
     : avoidance.select(prepare, (plan) => ({
         read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
         end: plan.end,
         knots: plan.events.map(({ time }): number => time),
       }));
+  for (const warning of planned.warnings ?? []) resolved.notice?.(warning);
+  if (planned.success) return planned.value;
+  for (const error of planned.errors) resolved.notice?.(error);
+  return {
+    end: 0,
+    events: [],
+    contacts: [],
+    posture: () => resolved.entry.posture,
+  };
 }
 
 function planWalk(
@@ -111,7 +122,7 @@ function planWalk(
   lead: AutoMovieHumanSide | undefined,
   manner: IAutoMovieMotionManner.IModifiers,
   speed: number,
-): IWalkStationPlan {
+): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const l: number = body.measure.hipHeight;
   const froude: number = gait.froude;
@@ -143,7 +154,8 @@ function planWalk(
   );
   const stride: number = authored.stride * manner.step;
   const arms: number = authored.arms * manner.swing;
-  walkClear(context);
+  const clear = walkClear(context);
+  if (!clear.success) return clear;
   // Step length follows the speed actually requested by the manner.
   const effectiveFroude: number = froude / (manner.tempo * manner.tempo);
   const forward: number = stride * l * gait.step(effectiveFroude);
@@ -305,5 +317,5 @@ function planWalk(
   };
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
-  return walkClock(context, planned, gait, clock);
+  return { ...clear, value: walkClock(context, planned, gait, clock) };
 }

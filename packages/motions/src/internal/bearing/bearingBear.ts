@@ -2,14 +2,15 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -17,13 +18,12 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { bearingLoad } from "./bearingLoad";
-import { holdingSide } from "./holdingSide";
 import { roleOf } from "./roleOf";
 import { siteOf } from "./siteOf";
 import { supportOf } from "./supportOf";
 import { windowKind } from "./windowKind";
 import { windowPart } from "./windowPart";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Put a body part on a surface and let it carry weight there over a window:
@@ -34,27 +34,30 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function bearingBear<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const duration: number = props.phases.end;
   const start: number = props.phases.time(props.start);
-  const load: number | undefined =
+  const measured =
     props.load === undefined
       ? undefined
       : bearingLoad(context, props.load, start);
+  if (measured?.success === false) return measured;
+  const load: number | undefined = measured?.value;
   const end: number =
     props.end === undefined ? duration : props.phases.time(props.end);
-  const part: IAutoMovieMotionHumanContactWindow["part"] = windowPart(
+  const bearing = windowPart(
     context,
     props.effector,
   );
+  if (!bearing.success) return bearing;
+  const part: IAutoMovieMotionHumanContactWindow["part"] = bearing.value;
   if (props.end !== undefined && props.replaces !== undefined) {
-    const released: readonly IAutoMovieMotionHumanContactWindow["part"][] =
-      props.replaces.map(
-        (
-          effector: IAutoMovieMotionHumanEffector,
-        ): IAutoMovieMotionHumanContactWindow["part"] =>
-          windowPart(context, effector),
-      );
+    const released: IAutoMovieMotionHumanContactWindow["part"][] = [];
+    for (const effector of props.replaces) {
+      const replaced = windowPart(context, effector);
+      if (!replaced.success) return replaced;
+      released.push(replaced.value);
+    }
     if (
       context.entry.supports.length !== 0 &&
       context.entry.supports.every(
@@ -62,14 +65,14 @@ export function bearingBear<Instant extends string>(
           released.includes(support.part),
       )
     )
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "base",
         axis: "replaces",
         value: props.replaces,
         reason:
           "the bearing ends inside the action and replaces every support, leaving the body unsupported",
         fix: "keep a support it does not replace, or let it bear past the action",
-      });
+      }, context.offset + end);
   }
   if (
     props.effector.type !== "hand" &&
@@ -83,20 +86,20 @@ export function bearingBear<Instant extends string>(
         : props.align !== undefined
           ? "align"
           : "exact";
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis,
       value: props[axis],
       reason: `a bearing ${props.effector.type} does not read the hand's ${axis} setting`,
       fix: "bear a hand, or drop the hand setting",
-    });
+    }, context.offset + start);
   }
   // A held prop's point is carried there by the arm that holds it.
   const arm: AutoMovieHumanSide | null =
     props.effector.type === "hand"
       ? props.effector.side
       : props.effector.type === "held"
-        ? holdingSide(context, props.effector)
+        ? part === "leftHand" ? "left" : "right"
         : null;
   // Only the arm's reach reads a margin, an elbow and a recruitment ladder; a
   // leg's reach and a window with no limb would drop them.
@@ -106,7 +109,7 @@ export function bearingBear<Instant extends string>(
       props.elbow !== undefined ||
       props.recourse !== undefined)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis:
         props.margin !== undefined
@@ -117,7 +120,7 @@ export function bearingBear<Instant extends string>(
       value: props.margin ?? props.elbow ?? props.recourse,
       reason: `no arm carries a bearing ${props.effector.type}, so nothing reads its reach margin, elbow or recourse`,
       fix: "bear a hand or a held prop, or drop margin, elbow and recourse",
-    });
+    }, context.offset + start);
   const shape: IAutoMovieMotionHumanHand.Shape = props.shape ?? "flat";
   // A pressed hand may turn about its own palm's normal on the surface (the
   // hand's frame, as every freedom's vectors are); a sole is held whole. A
@@ -198,7 +201,7 @@ export function bearingBear<Instant extends string>(
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.target);
   // The bearing writes no channel of its own: its window is held without
   // claiming one, beside the limb's.
-  return joinHumanParts([
+  const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
     ...limbs,
     prepareHumanPart({
       contacts: [
@@ -229,4 +232,5 @@ export function bearingBear<Instant extends string>(
             ],
     }),
   ]);
+  return { success: true, value };
 }

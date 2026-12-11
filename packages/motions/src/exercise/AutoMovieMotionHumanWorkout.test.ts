@@ -34,6 +34,8 @@ import {
   workoutTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/workoutTemplatePlanFixtures";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -346,18 +348,20 @@ describe("exercise beat footwork plan figures", () => {
       },
     ];
     for (const { params, beats, feet, end } of cases) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.dance(
         {
           ...motionActionContext(body, params, { offset: 10, tempo: 2 }),
-          cue: (): readonly IAutoMovieScheduleCue[] =>
-            irregular.map(
+          cue: () => ({
+            success: true,
+            value: irregular.map(
               (time: number): IAutoMovieScheduleCue => ({
                 name: "beat",
                 time: 10 + time,
               }),
             ),
+          }),
         },
-      );
+      ));
       assert.deepStrictEqual(plan.decisive, "beat1", `${params.kind} decisive event`);
       assert.deepStrictEqual(plan.interrupts.stand?.[0]?.window.start, "relax", `${params.kind} cut starts at relax`);
       assert.ok(nclose(plan.end, end, EPSILON), `${params.kind} settles for the last interval`);
@@ -406,7 +410,7 @@ describe("exercise beat footwork plan figures", () => {
         { kind: "bounce", count: beats.length, excursion: EXCURSION },
         { tempo: 2 },
       );
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.dance(context));
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
@@ -433,12 +437,10 @@ describe("exercise beat footwork plan figures", () => {
           nclose(down.x, entry.root.x, TOLERANCE) &&
           nclose(down.z, entry.root.z, TOLERANCE), `bounce beat ${index + 1} lowers the hips ${EXCURSION} m in place: hips ${JSON.stringify(down)} against ${JSON.stringify(entry.root)}`);
     }
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "bounce", count: beats.length, excursion: 0 } }),
-    );
-    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "excursion"], "a bounce of no excursion");
+    const refused = AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "bounce", count: beats.length, excursion: 0 } });
+    const finding = readMotionFinding(refused);
+    assert.equal(refused.value, null);
+    assert.deepEqual([finding.kind, finding.path], ["parameter", "excursion"], "a bounce of no excursion");
   });
 
   /**
@@ -467,7 +469,7 @@ describe("exercise beat footwork plan figures", () => {
         { kind: "sway", count: beats.length, excursion: EXCURSION, side: "right" },
         { tempo: 2 },
       );
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.dance(context));
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
@@ -495,11 +497,10 @@ describe("exercise beat footwork plan figures", () => {
     for (const excursion of [0, span])
       assert.deepEqual(
         (() => {
-          const refused: HumanMotionAbort | null = captureRefusal(
-            isHumanMotionAbort,
-            () => AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "sway", count: beats.length, excursion } }),
-          );
-          return [refused?.kind, refused?.axis];
+          const refused = AutoMovieMotionHumanWorkout.dance({ ...context, params: { kind: "sway", count: beats.length, excursion } });
+          assert.equal(refused.value, null);
+          const finding = readMotionFinding(refused);
+          return [finding.kind, finding.path];
         })(),
         ["parameter", "excursion"],
         `a sway of ${excursion} m refuses`,
@@ -535,13 +536,13 @@ describe("exercise dance turn plan", () => {
 
   test("Pin the dance turns' pivot steps on the beat", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const spin: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+    const spin: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.dance(
       motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, {
         kind: "spin",
         count: 4,
         side: "right",
       }),
-    );
+    ));
     for (const beat of [1, 2, 3, 4])
       assert.ok(nclose(time(spin, `step${beat}`), 0.5 * beat, EPSILON), `spin landing ${beat} on its beat`);
     assert.ok(nclose(spin.end, 2.5, EPSILON), "the spin settles one beat after its last landing");
@@ -552,14 +553,14 @@ describe("exercise dance turn plan", () => {
         (rows ?? []).every(({ window }) => window.start === "turned"),
       ), "cuts open once the turn has settled");
 
-    const turn: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.dance(
+    const turn: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.dance(
       motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, {
         kind: "underarmTurn",
         count: 3,
         side: "left",
         bpm: 90,
       }),
-    );
+    ));
     const beat: number = 60 / 90;
     const first: number = time(turn, "step1");
     assert.ok(time(turn, "strokeEnd") >= 0 && nclose(first - time(turn, "strokeEnd"), beat, EPSILON), "the hand is raised a beat before the first landing");
@@ -577,11 +578,10 @@ describe("exercise dance turn plan", () => {
       [{ kind: "underarmTurn", count: 3.5 }, "count"],
       [{ kind: "spin", count: 4, bpm: 0 }, "bpm"],
     ] as const satisfies readonly (readonly [AutoMovieMotionHumanWorkout.IDanceTurn, string])[]) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => AutoMovieMotionHumanWorkout.dance(motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, params)),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.kind} ${axis} refusal`);
+      const refused = AutoMovieMotionHumanWorkout.dance(motionActionContext<AutoMovieMotionHumanWorkout.IDance>(body, params));
+      assert.equal(refused.value, null);
+      const finding = readMotionFinding(refused);
+      assert.deepStrictEqual([finding.kind, finding.path], ["parameter", axis], `${params.kind} ${axis} refusal`);
     }
   });
 });

@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -11,29 +13,30 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
-import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const lifted: number = props.phases.time(props.times.lifted);
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
   if (
     lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
       value: [lifted, placed, release],
       reason: "the loop must lift, descend, then release within the action",
       fix: "give separate times for the lift and descent and a release after placement",
     });
-  const route: ILoopCourse = course(context, props);
+  const staged = course(context, props);
+  if (!staged.success) return staged;
+  const route = staged.value;
   const releasedEarly: boolean = route.path.released;
   const duration: number = placed - lifted;
   const clearSeconds: number = (duration * route.path.lengths[1]!) / route.lowering;
@@ -92,7 +95,7 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       ],
     },
   );
-  return joinHumanParts([
+  const value = joinHumanParts([
     ...(route.bothHeld
       ? []
       : [prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing)]),
@@ -114,4 +117,5 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       }],
     }),
   ]);
+  return { ...staged, value };
 }

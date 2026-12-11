@@ -1,8 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTransitionPart";
@@ -17,19 +18,26 @@ import { plan as shiftPlan } from "../foot-support/shift/plan";
 export function baseScoot<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IScoot<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   expectHumanBase(context, "seated");
   const { phases, times, side = "right" } = props;
   const seatOff: number = phases.time(times.seatOff);
   const seatContact: number = phases.time(times.seatContact);
-  admitSeatTransitionTimes(seatOff, seatContact, phases.end);
-  admitStationarySeat(context, phases.end);
-  const shifted: IAutoMovieMotionHumanActionPlan = shiftPlan({
+  const timed = admitSeatTransitionTimes(seatOff, seatContact, phases.end);
+  if (!timed.success) return timed;
+  const supports = admitStationarySeat(context, phases.end);
+  if (!supports.success) return supports;
+  const planned = shiftPlan({
     ...context,
     params: { by: side === "left" ? props.by : -props.by, hold: 0 },
   });
-  if (shifted.end > phases.end) admitStationarySeat(context, shifted.end);
-  return prepareSeatTransitionPart(
+  if (!planned.success) return planned;
+  const shifted = planned.value;
+  if (shifted.end > phases.end) {
+    const extended = admitStationarySeat(context, shifted.end);
+    if (!extended.success) return extended;
+  }
+  const value = prepareSeatTransitionPart(
     context,
     shifted,
     [
@@ -38,4 +46,5 @@ export function baseScoot<Instant extends string>(
     ],
     phases.end,
   );
+  return { ...planned, value };
 }

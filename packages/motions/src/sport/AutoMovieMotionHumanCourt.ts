@@ -190,7 +190,7 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function stageCatch(
     context: IAutoMovieMotionHumanActionContext<IStageCatch>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareCourtStageCatch> {
     return prepareCourtStageCatch(context);
   }
 

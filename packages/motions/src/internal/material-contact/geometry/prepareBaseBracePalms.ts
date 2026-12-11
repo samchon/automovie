@@ -41,6 +41,7 @@ import type { IBracePalm } from "./IBracePalm";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 
 /** Bind the two stationary pads, then fit the palms on the lowered stance. */
 export function prepareBaseBracePalms<Instant extends string>(
@@ -97,7 +98,7 @@ export function prepareBaseBracePalms<Instant extends string>(
       AutoMovieMotionHumanAuthoring.over(context, [stance]);
     const bearings: IAutoMovieMotionHumanPreparedPart[] = contacts.map(
       ({ side, target }: IBracePalm): IAutoMovieMotionHumanPreparedPart =>
-        AutoMovieMotionHumanBearing.bear(lowered, {
+        requireHumanValidation(AutoMovieMotionHumanBearing.bear(lowered, {
           phases,
           effector: { type: "hand", side, surface: "palm" },
           target,
@@ -107,7 +108,7 @@ export function prepareBaseBracePalms<Instant extends string>(
             segments: [`${side}LowerArm`, `${side}Hand`],
             share: 1,
           },
-        }),
+        })),
     );
     const held: IAutoMovieMotionHumanPosture = prepareHumanBeneath(
       AutoMovieMotionHumanAuthoring.over(lowered, bearings),

@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionClock } from "@automovie/interface";
+import type { IAutoMovieMotionClock, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import { motionClock } from "../../phase-clock/motionClock";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Place the catch phases around the flight's contact, on the action clock,
@@ -15,10 +15,10 @@ export function prepareCatchClock(
   tempo: number,
   anchor: string,
   give: number,
-): IAutoMovieMotionClock {
+): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> {
   const precontact: number = contact - 0.1;
   if (precontact < 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "partner",
       value: anchor,
@@ -28,11 +28,11 @@ export function prepareCatchClock(
   const reach: number = Math.max(0, contact - travel * tempo);
   const secured: number = contact + give * tempo;
   const held: number = secured + 0.4 * tempo;
-  return motionClock(held + 0.6, [
+  return { success: true, value: motionClock(held + 0.6, [
     { name: "reach", time: reach },
     { name: "prepare", time: Math.max(reach, precontact) },
     { name: "contact", time: contact },
     { name: "secured", time: secured },
     { name: "held", time: held },
-  ]);
+  ]) };
 }

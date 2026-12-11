@@ -9,6 +9,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
@@ -38,7 +40,8 @@ import { refuse } from "./prepare-human-material-sock/refuse";
 import { slotOf } from "./prepare-human-material-sock/slotOf";
 import { slotsOf } from "./prepare-human-material-sock/slotsOf";
 import { verifyPassage } from "./prepare-human-material-sock/verifyPassage";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Fit a seated foot along the sole entrance of a separately held cloth sock.
@@ -50,42 +53,42 @@ export function prepareHumanMaterialSock<Instant extends string>(
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
   material: IAutoMovieMotionHumanReach.IThreadSockMaterial<Instant>,
   { ready, opening, clear, end }: ISockTimes,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { body, entry, offset } = context;
   const { limb } = props;
   if (limb !== "leftLeg" && limb !== "rightLeg")
-    refuse("limb", limb, "a sock passage moves one leg");
+    return refuse("limb", limb, "a sock passage moves one leg");
   const side: AutoMovieHumanSide = limb === "leftLeg" ? "left" : "right";
   const opposite: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (entry.base.kind !== "seated" || context.carrier !== undefined ||
       !entry.feet[opposite].planted)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base", axis: "base", value: entry.base.kind,
       reason: "sock insertion needs a stationary seat and a planted opposite foot",
       fix: "enter seated with the opposite foot bearing on the floor",
     });
   if (props.direction === "off" || props.held !== undefined)
-    refuse("opening", props.opening, "use the prior material solve to hold the sock open for insertion");
+    return refuse("opening", props.opening, "use the prior material solve to hold the sock open for insertion");
   if (offset < 0 || offset + end > material.end)
-    refuse("times", offset + end, "the sock insertion must fit inside the prepared film span");
+    return refuse("times", offset + end, "the sock insertion must fit inside the prepared film span");
 
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined =
     context.prop(props.garment).prop.soft;
   if (domain === undefined || "lattice" in domain || domain.rims?.[props.opening] === undefined)
-    refuse("opening", props.opening, "name a cuff boundary on the indexed sock cloth");
+    return refuse("opening", props.opening, "name a cuff boundary on the indexed sock cloth");
   const marker: number = domain.rims[props.opening]!;
   if (!domain.anchors.some(({ particle, binding }): boolean =>
     particle === marker && binding?.kind === "actor-bone" && binding.actor !== context.subject &&
     (binding.bone === "leftHand" || binding.bone === "rightHand")))
-    refuse("opening", props.opening, "pin the named cuff particle to a separate holder's hand");
+    return refuse("opening", props.opening, "pin the named cuff particle to a separate holder's hand");
   if (domain.anchors.some(({ binding }): boolean =>
     binding?.kind === "actor-bone" && binding.actor === context.subject) ||
     domain.colliders.some((collider): boolean =>
       collider.kind === "body-capsule" && collider.actor === context.subject))
-    refuse("opening", props.opening, "solve the sock independently of the wearer");
-  const cuff: readonly number[] =
-    readSoftClothCuff(AutoMovieEngineSoftBody.measureDomainPieces(domain), marker) ??
-    refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
+    return refuse("opening", props.opening, "solve the sock independently of the wearer");
+  const cuff =
+    readSoftClothCuff(AutoMovieEngineSoftBody.measureDomainPieces(domain), marker);
+  if (cuff === undefined) return refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
   const samples: ISockSample[] = prepareSamples(
     domain,
     material.sock.particles,
@@ -98,9 +101,9 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const rim: IAutoMovieVector3[] = cuff.map(
     (index): IAutoMovieVector3 => atOpening.points[index]!,
   );
-  const measured: IAutoMovieMotionHumanReach.IThreadOpening = measureHumanThreadOpening(
-    rim,
-  );
+  const openingRead = measureHumanThreadOpening(rim);
+  if (!openingRead.success) return openingRead;
+  const measured = openingRead.value;
   const chamber: IAutoMovieVector3 = vector.subtract(
     vector.mean(atOpening.points),
     measured.centre,
@@ -134,9 +137,9 @@ export function prepareHumanMaterialSock<Instant extends string>(
     if (first < -AutoMovieEngineFilmTolerance.SITE || last > AutoMovieEngineFilmTolerance.SITE ||
         !AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 0, y: 0 }, outline) ||
         !AutoMovieEnginePlanarGeometry.polygonIsSimple(outline))
-      refuse("opening", offset + time, "the cuff must stay open across the straight toe passage");
+      return refuse("opening", offset + time, "the cuff must stay open across the straight toe passage");
     if (points.some(({ z }): boolean => z < -AutoMovieEngineFilmTolerance.SITE))
-      refuse("opening", offset + time, "the sock folds behind the cuff into the approach");
+      return refuse("opening", offset + time, "the sock folds behind the cuff into the approach");
   }
 
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
@@ -167,13 +170,13 @@ export function prepareHumanMaterialSock<Instant extends string>(
   );
   const forward: IAutoMovieVector3 = vector.subtract(worldToe, worldHeel);
   if (vector.dot(axis, forward) <= AutoMovieEngineFilmTolerance.SITE)
-    refuse("opening", props.opening, "stage the sock ahead of the seated toe");
+    return refuse("opening", props.opening, "stage the sock ahead of the seated toe");
   const probes: ISockProbe[] = prepareProbes(body, side);
   const foot: ISockProbe[] = probes.filter(
     ({ part }): boolean => part !== "shin",
   );
   if (!["shin", "foot", "toe"].every((part): boolean => probes.some((probe): boolean => probe.part === part)))
-    refuse("limb", limb, "supply physical geometry for the foot, articulated toes and shin");
+    return refuse("limb", limb, "supply physical geometry for the foot, articulated toes and shin");
   const legSlots: number[] = slotsOf(probes);
   const initialFoot: IAutoMoviePropBox[] = placeSolids(relative, entryFrames, foot, slotsOf(foot)).map(
     ({ bounds }): IAutoMoviePropBox => bounds,
@@ -203,22 +206,23 @@ export function prepareHumanMaterialSock<Instant extends string>(
       })),
     });
   } catch (error) {
-    if (!(isHumanMotionAbort(error)) || error.kind !== "reach") throw error;
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
+    if (error.kind !== "reach") return { success: false, value: null, errors: [error] };
     const key: string | undefined = /^keys\[(\d+)\]/u.exec(error.axis)?.[1];
     const target: ISockTarget | undefined = key === undefined
       ? undefined
       : targets[Number(key)];
-    if (target === undefined) throw error;
-    throw createHumanMotionAbort({
+    if (target === undefined) return { success: false, value: null, errors: [error] };
+    return refuseHumanMotion({
       kind: error.kind,
       axis: error.axis,
       value: target.point,
       feasible: error.feasible,
       reason: `${error.reason} at the sock ${target.cue} cue (film second ${offset + target.time})`,
       fix: error.fix,
-    });
+    }, offset + target.time, target.point);
   }
-  verifyPassage(context, track, probes, samples, cuff, domain.indices, {
+  const blocked = verifyPassage(context, track, probes, samples, cuff, domain.indices, {
     ready,
     opening,
     clear,
@@ -242,11 +246,13 @@ export function prepareHumanMaterialSock<Instant extends string>(
       };
     },
   });
-  return prepareHumanPart({
+  if (blocked !== undefined) return blocked;
+  const value = prepareHumanPart({
     tracks: [track],
     events: [
       { name: "opening", time: opening },
       { name: "clear", time: clear },
     ],
   });
+  return { success: true, value };
 }

@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -24,6 +25,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { sitCarried } from "../../action-preparation/sitCarried";
@@ -86,8 +88,8 @@ import { REACHING as HUMAN_SEATING_REACHING } from "./REACHING";
 import { admitCommit as humanSeatingAdmitCommit } from "./admitCommit";
 import { fitHeight as humanSeatingFitHeight } from "./fitHeight";
 import { seatFloor as humanSeatingSeatFloor } from "./seatFloor";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Sitting down on a chair, bench or stool from standing in front of it: the
@@ -144,7 +146,7 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
 export function prepare(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
   timing?: IAutoMovieMotionHumanBase.ISeatClock,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const admission: ReturnType<typeof stationarySeatAdmissionTake> =
     stationarySeatAdmissionTake(context.handover);
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -152,11 +154,12 @@ export function prepare(
   // The seat's height is measured from the floor the feet stand on, a
   // boat's or a stage's as well as the ground.
   const under: number = humanSeatingSeatFloor(context);
-  seatedCheck(body, seat, under);
+  const height = seatedCheck(body, seat, under);
+  if (!height.success) return height;
   const back: NonNullable<IAutoMovieMotionHumanSit.IParams["back"]> =
     context.params.back ?? "upright";
   if (back === "lean" && seat.back === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "back",
       value: "lean",
@@ -168,7 +171,7 @@ export function prepare(
     seat.yaw - context.entry.posture.yaw,
   );
   if (Math.abs(turn) > HUMAN_SEATING_FACING)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "seat",
       value: turn,
@@ -180,34 +183,19 @@ export function prepare(
       },
       reason: `stands ${turn.toFixed(1)} degrees off the seat's heading; turn to within ${HUMAN_SEATING_FACING} degrees of facing away from the seat first`,
       fix: `turn to within ${HUMAN_SEATING_FACING} degrees of facing away from the seat first, or turn the seat`,
-    });
+    }, context.offset, seat.at);
   if (timing !== undefined) {
-    HumanMotionBound.within(
-      "end",
-      timing.end,
-      0,
-      Number.MAX_VALUE,
-      "s",
-      "minimum",
-    );
-    HumanMotionBound.within(
-      "seated",
-      timing.seated,
-      0,
-      timing.end,
-      "s",
-      "minimum",
-    );
+    const end = admitHumanNumericRange("end", timing.end, {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s", open: "minimum",
+    });
+    if (!end.success) return end;
+    const seated = admitHumanNumericRange("seated", timing.seated, {
+      kind: "range", minimum: 0, maximum: timing.end, unit: "s", open: "minimum",
+    });
+    if (!seated.success) return seated;
   }
   if (seatedHigh(body, seat, under) || seat.astride === true)
-    return planMountOn(
-      context,
-      seat,
-      SIT_PLACE_BACKS[back],
-      turn,
-      under,
-      timing,
-    );
+    return { success: true, value: planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing) };
   // The feet stand on that floor.
   const entered: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     prepareStandFeet(body)(context.entry, context.entry.posture.yaw).flat;
@@ -224,7 +212,8 @@ export function prepare(
     adjusted?.feet ?? entered;
   const admit: ReturnType<typeof sitPlacePrepareReach> =
     sitPlacePrepareReach(body);
-  admit(seat, goal, feet, final.pitch);
+  const footReach = admit(seat, goal, feet, final.pitch);
+  if (!footReach.success) return { ...footReach, value: adjusted?.prefix ?? null };
 
   const r: number = seatedRatio(body, seat, under);
   const prefix: number = adjusted?.prefix.end ?? 0;
@@ -239,24 +228,26 @@ export function prepare(
       ? HUMAN_SEATING_CONTACT * descent
       : timing.contact - prefix;
   if (timing !== undefined) {
-    HumanMotionBound.above("seated", descent, 0, "s");
-    HumanMotionBound.within(
-      "seatContact",
-      contact,
-      0,
-      descent,
-      "s",
-      "minimum",
-    );
-    if (timing.commit !== undefined)
-      humanSeatingAdmitCommit(contact + prefix, timing.commit);
+    const duration = admitHumanNumericRange("seated", descent, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    });
+    if (!duration.success) return { ...duration, value: adjusted?.prefix ?? null };
+    const bearingTime = admitHumanNumericRange("seatContact", contact, {
+      kind: "range", minimum: 0, maximum: descent, unit: "s", open: "minimum",
+    });
+    if (!bearingTime.success) return { ...bearingTime, value: adjusted?.prefix ?? null };
+    if (timing.commit !== undefined) {
+      const commit = humanSeatingAdmitCommit(contact + prefix, timing.commit);
+      if (!commit.success) return { ...commit, value: adjusted?.prefix ?? null };
+    }
   }
   const across: number = HUMAN_SEATING_ACROSS * descent;
   const hold: number =
     timing === undefined
       ? (context.params.hold ?? 1)
       : timing.end - timing.seated;
-  HumanMotionBound.least("hold", hold, 0, "s");
+  const holding = admitHumanNumericRange("hold", hold, { kind: "range", minimum: 0, maximum: null, unit: "s" });
+  if (!holding.success) return { ...holding, value: adjusted?.prefix ?? null };
   const duration: number = descent + hold;
   const yaw0: number = context.entry.posture.yaw;
   const start: IAutoMovieVector3 = seatedPrepareSocket(body)(
@@ -265,8 +256,12 @@ export function prepare(
 
   // Crossed at the ankles: once seated the left foot lifts and is set down ahead of the right ankle and across it, by shares of the feet's own spacing at rest (provisional).
   const crossed: boolean = context.params.legs === "crossed";
-  if (crossed)
-    HumanMotionBound.least("hold", hold, HUMAN_SEATING_CROSS, "s");
+  if (crossed) {
+    const crossingTime = admitHumanNumericRange("hold", hold, {
+      kind: "range", minimum: HUMAN_SEATING_CROSS, maximum: null, unit: "s",
+    });
+    if (!crossingTime.success) return { ...crossingTime, value: adjusted?.prefix ?? null };
+  }
   const apart: number = Math.abs(
     body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x - body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
   );
@@ -326,7 +321,7 @@ export function prepare(
     // Bound after narrowing: the hoisted `trial` below reads it.
     const bearingSeat: IPrepareSeatedMaterialSeat = named;
     // Fit the terminal posture and its bearing before preparing descent.
-    function fit(pose: typeof final): IHumanSeatingPlanFit {
+    function fit(pose: typeof final): IAutoMovieResult<IHumanSeatingPlanFit, IAutoMovieMotionError, null> {
       const read: ReturnType<typeof lower> = lower(pose);
       function trial(y: number): IHumanSeatingPlanTrialResult {
         const posture: IAutoMovieMotionHumanPosture = read.terminal({
@@ -337,15 +332,15 @@ export function prepare(
       }
       const original: IHumanSeatingPlanTrialResult = trial(nominal.y);
       if (original.bearing === undefined)
-        throw prepareSeatedMaterialRefusal("seat", seat.point);
+        return refuseHumanMotion(prepareSeatedMaterialRefusal("seat", seat.point), context.offset + prefix + contact, nominal);
       const gap: number = original.bearing.clearance;
       const tolerance: number = HUMAN_FOOT_BEARING / 4;
       if (Math.abs(gap) <= tolerance)
-        return {
+        return { success: true, value: {
           posture: original.posture,
           goal: nominal,
           material: original.bearing,
-        };
+        } };
       const radius: number = body.measure.thighRadius;
       const lo: number = gap > 0 ? nominal.y - radius : nominal.y;
       const hi: number = gap > 0 ? nominal.y : nominal.y + radius;
@@ -361,40 +356,57 @@ export function prepare(
         tolerance: 1e-5,
       });
       if (y === undefined)
-        throw prepareSeatedMaterialRefusal(
+        return refuseHumanMotion(prepareSeatedMaterialRefusal(
           "seat",
           seat.point,
           `seat height correction is out of reach (${a.toFixed(3)} to ${b.toFixed(3)} m clearance)`,
-        );
+        ), context.offset + prefix + contact, nominal);
       const fitted: IHumanSeatingPlanTrialResult = trial(y);
       if (
         fitted.bearing === undefined ||
         Math.abs(fitted.bearing.clearance) > tolerance
       )
-        throw prepareSeatedMaterialRefusal("seat", seat.point);
-      return {
+        return refuseHumanMotion(prepareSeatedMaterialRefusal("seat", seat.point), context.offset + prefix + contact, { ...nominal, y });
+      return { success: true, value: {
         posture: fitted.posture,
         goal: { ...nominal, y },
         material: fitted.bearing,
-      };
+      } };
     }
-    let seatFit: IHumanSeatingPlanFit = fit(final);
+    const initialFit = fit(final);
+    if (!initialFit.success) return { ...initialFit, value: adjusted?.prefix ?? null };
+    let seatFit = initialFit.value;
     if (back === "lean") {
       if (named.back === undefined)
-        throw prepareSeatedMaterialRefusal("back", seat.backrest ?? "back");
+        return {
+          ...refuseHumanMotion(prepareSeatedMaterialRefusal("back", seat.backrest ?? "back"), context.offset + prefix + contact, seatFit.goal),
+          value: adjusted?.prefix ?? null,
+        };
       const backrest: NonNullable<IPrepareSeatedMaterialSeat["back"]> =
         named.back;
-      function fitBack(lean: number): IHumanSeatingBackFit {
-        const seat: IHumanSeatingPlanFit = fit({ ...final, pitch: -lean });
-        return { seat, bearing: backrest.bearing(seat.posture) };
+      function fitBack(lean: number): IAutoMovieResult<IHumanSeatingBackFit, IAutoMovieMotionError, null> {
+        const tilted = fit({ ...final, pitch: -lean });
+        if (!tilted.success) return tilted;
+        return { success: true, value: { seat: tilted.value, bearing: backrest.bearing(tilted.value.posture) } };
       }
+      const missed: { result?: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> } = {};
       function gap(lean: number): number {
-        return fitBack(lean).bearing?.clearance ?? 1;
+        if (missed.result !== undefined) return 1;
+        const reading = fitBack(lean);
+        if (!reading.success) {
+          missed.result = reading;
+          return 1;
+        }
+        return reading.value.bearing?.clearance ?? 1;
       }
-      const uprightFit: IHumanSeatingBackFit = fitBack(0);
+      const uprightReading = fitBack(0);
+      if (!uprightReading.success) return { ...uprightReading, value: adjusted?.prefix ?? null };
+      const uprightFit = uprightReading.value;
       const upright: number = uprightFit.bearing?.clearance ?? 1;
       const maximum: number = 25;
-      const reachFit: IHumanSeatingBackFit = fitBack(maximum);
+      const reachReading = fitBack(maximum);
+      if (!reachReading.success) return { ...reachReading, value: adjusted?.prefix ?? null };
+      const reachFit = reachReading.value;
       const reach: number = reachFit.bearing?.clearance ?? 1;
       const lean: number =
         Math.abs(upright) <= HUMAN_FOOT_BEARING / 4
@@ -409,8 +421,10 @@ export function prepare(
                 tolerance: 1e-4,
               }).high
             : maximum;
-      const fitted: IHumanSeatingBackFit =
-        lean === 0 ? uprightFit : lean === maximum ? reachFit : fitBack(lean);
+      if (missed.result !== undefined) return { ...missed.result, value: adjusted?.prefix ?? null };
+      const leaning = lean === 0 ? uprightReading : lean === maximum ? reachReading : fitBack(lean);
+      if (!leaning.success) return { ...leaning, value: adjusted?.prefix ?? null };
+      const fitted = leaning.value;
       final = { ...final, pitch: -lean };
       seatFit = fitted.seat;
       backMaterial = fitted.bearing;
@@ -418,11 +432,15 @@ export function prepare(
         backMaterial === undefined ||
         Math.abs(backMaterial.clearance) > HUMAN_FOOT_BEARING
       )
-        throw prepareSeatedMaterialRefusal("back", seat.backrest ?? "back");
+        return {
+          ...refuseHumanMotion(prepareSeatedMaterialRefusal("back", seat.backrest ?? "back"), context.offset + prefix + contact, seatFit.goal),
+          value: adjusted?.prefix ?? null,
+        };
     }
     goal = seatFit.goal;
     material = seatFit.material;
-    admit(seat, goal, feet, final.pitch);
+    const finalReach = admit(seat, goal, feet, final.pitch);
+    if (!finalReach.success) return { ...finalReach, value: adjusted?.prefix ?? null };
   }
   const lowered: (t: number, back: number) => IAutoMovieMotionHumanPosture =
     lower(final).prepare(goal);
@@ -653,8 +671,7 @@ export function prepare(
     );
   }
 
-  const { clock, window, travel }: ReturnType<typeof prepareSitBalance> =
-    prepareSitBalance({
+  const balance = prepareSitBalance({
       context,
       start,
       goal,
@@ -665,7 +682,9 @@ export function prepare(
       duration,
       prefix,
       lowered,
-    });
+  });
+  if (!balance.success) return { ...balance, value: adjusted?.prefix ?? null };
+  const { clock, window, travel } = balance.value;
 
   // The legs planned once over the sit, and when each hand leaves its hang
   // and rests on the thighs they place (`sitHandSpans`).
@@ -735,7 +754,7 @@ export function prepare(
   function compose(
     hanging: boolean,
     replay?: IStationarySeatAdmissionPath["arms"],
-  ): IAutoMovieMotionHumanActionPlan {
+  ): ReturnType<typeof composeMotionHumanAction> {
     const together: IAutoMovieMotionHumanArmPlanned.ITogether =
       humanArmPlannedTogether(
         context.handover,
@@ -757,7 +776,7 @@ export function prepare(
         paths[side] = played;
       };
     }
-    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    const plan = composeMotionHumanAction({
       base: lowering(hanging),
       clock,
       primitives: [
@@ -766,6 +785,7 @@ export function prepare(
       ],
       contact: "seatContact",
     });
+    if (!plan.success) return plan;
     if (replay !== undefined) stage?.remember({ hanging, arms: replay });
     else if (paths.left !== undefined && paths.right !== undefined)
       stage?.remember({
@@ -787,43 +807,46 @@ export function prepare(
       return last.pose;
     };
   }
-  let composed: IAutoMovieMotionHumanActionPlan;
-  try {
-    const earlier: IStationarySeatAdmissionPath | undefined = stage?.earlier;
-    // The optional attempt reserved a group before the hanging path did.
-    if (earlier?.hanging === true) context.handover!.next();
-    composed =
-      earlier === undefined
-        ? compose(false)
-        : compose(earlier.hanging, earlier.arms);
-  } catch (error: unknown) {
-    if (
-      !(isHumanMotionAbort(error)) ||
-      error.kind !== "reach" ||
-      (error.axis !== "region" && error.axis !== "duration") ||
-      !optionalThighs
-    )
-      throw error;
-    // An optional thigh rest can obstruct or outpace the descent. Try the
-    // cleared hanging wrists on the same clock, keeping every armrest goal.
-    composed = compose(true);
-  } finally {
-    supportReads = undefined;
-    thighSample = undefined;
+  const earlier: IStationarySeatAdmissionPath | undefined = stage?.earlier;
+  // The optional attempt reserved a group before the hanging path did.
+  if (earlier?.hanging === true) context.handover!.next();
+  const first = earlier === undefined ? compose(false) : compose(earlier.hanging, earlier.arms);
+  let composed = first;
+  if (!first.success && optionalThighs && first.errors.some(({ kind, path }) =>
+    kind === "reach" && (path === "region" || path === "duration"),
+  )) {
+    // Retain the armrest goals when the optional thigh rest cannot be reached.
+    const hanging = compose(true);
+    composed = hanging.success ? hanging : {
+      ...hanging,
+      value: hanging.value ?? first.value,
+      errors: [...first.errors, ...hanging.errors],
+    };
+  }
+  supportReads = undefined;
+  thighSample = undefined;
+  if (!composed.success) {
+    const value = composed.value === null
+      ? adjusted?.prefix ?? null
+      : adjusted === undefined
+        ? composed.value
+        : prepareSitWorkingFeetPrepend(adjusted.prefix, composed.value);
+    return { ...composed, value };
   }
   // The balance window was measured on the clock that includes the steps.
   const physics: ReturnType<typeof humanPhysicsDeclared> =
     humanPhysicsDeclared(context.params, window);
   // A seat on a prop that may move carries the sit with it (`sitCarried`).
-  return sitCarried(
+  const value = sitCarried(
     context,
     seat,
     mapHumanActionPlan(
       adjusted === undefined
-        ? composed
-        : prepareSitWorkingFeetPrepend(adjusted.prefix, composed),
+        ? composed.value
+        : prepareSitWorkingFeetPrepend(adjusted.prefix, composed.value),
       (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
         ({ ...plan, base, ...physics }),
     ),
   );
+  return { ...composed, value };
 }

@@ -21,14 +21,15 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareSprintStart } from "./prepareSprintStart";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 test("prepares the sprint set with four load-bearing contacts through the gun", async () => {
   const body = await humanFixtureBody("m-average");
-  const prepared: IAutoMovieMotionHumanPrepared = prepareSprintStart(
+  const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareSprintStart(
     motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
       hold: 0.7,
     }),
-  );
+  ));
   assert.equal(prepared.family, "athletics");
   const set = prepared.events.find((event) => event.name === "set");
   const gun = prepared.events.find((event) => event.name === "gun");
@@ -54,11 +55,11 @@ test("sets the smallest sweep body, whose fit meets the film's bounds at the sol
   // #5004: f-small's set left every residual under a millimetre at
   // `penaltyIterationLimit`; a frame judges it by what it shows.
   const body = await humanFixtureBody("f-small");
-  const prepared: IAutoMovieMotionHumanPrepared = prepareSprintStart(
+  const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareSprintStart(
     motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
       hold: 0.7,
     }),
-  );
+  ));
   assert.deepEqual(
     prepared.contacts.map((contact) => contact.part),
     ["leftFoot", "rightFoot", "leftHand", "rightHand"],
@@ -74,7 +75,7 @@ test("lowers the hands to the line without swinging the arms out", async () => {
     motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
       hold: 0.7,
     });
-  const prepared: IAutoMovieMotionHumanPrepared = prepareSprintStart(context);
+  const prepared = requireMotionValue(prepareSprintStart(context));
   const set: number = prepared.events.find((event) => event.name === "set")!
     .time;
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
@@ -156,7 +157,7 @@ test("crouches in the runner's own seconds, slower and less regular as a novice"
         ),
         skill: motionActionContext.skill(skill, seed),
       };
-    return prepareSprintStart(context).events.find(
+    return requireMotionValue(prepareSprintStart(context)).events.find(
       (event) => event.name === "set",
     )!.time;
   }

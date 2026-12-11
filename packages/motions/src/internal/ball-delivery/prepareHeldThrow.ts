@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,7 +18,7 @@ import { throwingThrowObject } from "../throwing/throwingThrowObject";
 import type { IHeldThrow } from "./IHeldThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Compose a planted delivery of a held prop from a style and an aim point.
@@ -27,7 +29,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareHeldThrow(
   context: IAutoMovieMotionHumanActionContext,
   props: IHeldThrow,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
   const { side, prop, point, style }: IHeldThrow = props;
   const row: IDelivery = DELIVERY[style];
   const elevation: number = props.elevation ?? row.elevation;
@@ -79,7 +81,7 @@ export function prepareHeldThrow(
       target,
     ) === undefined
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "target",
       value: target,

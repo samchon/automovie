@@ -1,38 +1,38 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-): IAutoMovieMotionHumanPhases.IBeatSequence {
+): IAutoMovieResult<IAutoMovieMotionHumanPhases.IBeatSequence, IAutoMovieMotionError, IAutoMovieMotionHumanPhases.IBeatSequence | null> {
   const nominal: number = 60 / props.bpm;
-  const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = prepareHumanBeatClock(
+  const clock = prepareHumanBeatClock(
     context,
     {
       source: props.source ?? { type: "tempo", bpm: props.bpm, offset: nominal },
       count: props.count,
     },
   );
-  const first: number = HumanMotionBound.above(
-    "first beat",
-    times[0]!,
-    0,
-    "s",
-  );
-  const lead: number = HumanMotionBound.within(
-    "lead",
-    props.lead,
-    0,
-    1,
-  );
+  if (clock.value === null) return { ...clock, value: null };
+  const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
+  const first = admitHumanNumericRange("first beat", times[0]!, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!first.success) return first;
+  const lead = admitHumanNumericRange("lead", props.lead, {
+    kind: "range", minimum: 0, maximum: 1, unit: "",
+  });
+  if (!lead.success) return lead;
   const windows: IAutoMovieMotionHumanPhases.IBeatWindow[] = [];
   const lengths: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   let previous: string = "ready";
@@ -46,7 +46,7 @@ export function prepareHumanBeatSequence(
         name: previous,
         length: {
           type: "at",
-          time: time - (spans[index - 1] ?? first) * lead,
+          time: time - (spans[index - 1] ?? first.value) * lead.value,
         },
         event: index !== 0,
       },
@@ -60,11 +60,12 @@ export function prepareHumanBeatSequence(
     length: spans.at(-1) ?? nominal,
     fixed: true,
   });
-  return {
+  const value: IAutoMovieMotionHumanPhases.IBeatSequence = {
     phases: prepareAuthoredHumanPhaseSequence(context, {
       phases: lengths,
       ...(props.finish === undefined ? {} : { names: { [previous]: props.finish } }),
     }),
     windows,
   };
+  return { ...clock, value };
 }

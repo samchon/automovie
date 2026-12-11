@@ -131,13 +131,13 @@ function seated(
   });
   const plan = AutoMovieMotionHumanAuthoring.prepare(inPlace, {
     phases,
-    base: AutoMovieMotionHumanBase.sitDown(inPlace, {
+    base: requireMotionValue(AutoMovieMotionHumanBase.sitDown(inPlace, {
       phases, times: { contact: "touch", seated: "settle" },
       seat: {
         at: { x: 0, y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius, z: z - 0.1 * Math.cos(yaw * Math.PI / 180) },
         yaw, depth: 0.45,
       },
-    }),
+    })),
     parts: [],
   });
   assert.ok(plan.ends);

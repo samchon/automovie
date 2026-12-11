@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
@@ -256,7 +258,7 @@ describe("music conduct plan", () => {
         props: [baton],
         offset: 10,
       });
-    checkPhrase(AutoMovieMotionHumanMusic.conduct(context), [0.5, 1], 1.5);
+    checkPhrase(requireMotionValue(AutoMovieMotionHumanMusic.conduct(context)), [0.5, 1], 1.5);
 
     const cues: readonly IAutoMovieScheduleCue[] = [
       { name: "tap", time: 9.75 },
@@ -270,21 +272,20 @@ describe("music conduct plan", () => {
       ["regularized", [0.5, 1, 1.5], 2],
     ] as const)
       checkPhrase(
-        AutoMovieMotionHumanMusic.conduct({
+        requireMotionValue(AutoMovieMotionHumanMusic.conduct({
           ...context,
           params: { ...params, meter: "3/4", lock: { of: "score", event: "tap", mode } },
-          cue: (entity: string): readonly IAutoMovieScheduleCue[] =>
-            entity === "score" ? cues : [],
-        }),
+          cue: (entity: string) => ({ success: true, value: entity === "score" ? cues : [] }),
+        })),
         beats,
         end,
       );
 
     checkPhrase(
-      AutoMovieMotionHumanMusic.conduct({
+      requireMotionValue(AutoMovieMotionHumanMusic.conduct({
         ...context,
         params: { ...params, meter: "4/4", bars: 2 },
-      }),
+      })),
       [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4],
       4.5,
     );
@@ -293,15 +294,13 @@ describe("music conduct plan", () => {
       [{ hand: "left" }, "baton"],
       [{ bars: 0 }, "bars"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
+      const refusal = readMotionFinding(
           AutoMovieMotionHumanMusic.conduct({
             ...context,
             params: { ...params, ...changes },
           }),
       );
-      assert.deepStrictEqual(refusal?.axis, axis, `refusal for ${axis}`);
+      assert.deepStrictEqual(refusal.axis, axis, `refusal for ${axis}`);
     }
   });
 });

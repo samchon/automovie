@@ -7,12 +7,14 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBearing,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,7 +26,9 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase";
 import { readHumanBodySurfaceFrame } from "../reference-frames/readHumanBodySurfaceFrame";
 import { siteOf } from "./siteOf";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Yield the chest wall along its surface normal under a moving contact.
@@ -32,9 +36,9 @@ import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-dia
 export function bearingCompress<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (props.depth <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "depth",
       value: props.depth,
@@ -47,19 +51,19 @@ export function bearingCompress<Instant extends string>(
       },
       reason: `the chest cannot yield ${props.depth} m`,
       fix: "give a positive depth in metres",
-    });
+    }, context.offset);
   const limit: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "compress.limit" });
   const most: number = limit.value * context.body.measure.chestDepth;
   if (props.depth > most)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "depth",
       value: props.depth,
       feasible: { kind: "range", minimum: 0, maximum: most, unit: "m" },
       reason: `the chest yields at most ${most.toFixed(3)} m`,
       fix: "give a depth within the chest's yield",
-    });
+    }, context.offset);
 
   const influence: IAutoMovieMotionInfluence = props.phases.influence({
     start: props.start,
@@ -69,19 +73,14 @@ export function bearingCompress<Instant extends string>(
   try {
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.by })(start);
   } catch (error: unknown) {
-    if (
-      isHumanMotionAbort(error) &&
-      error.kind !== "participant" &&
-      error.kind !== "affordance"
-    )
-      throw error;
-    throw createHumanMotionAbort({
-      kind: "participant",
-      axis: "by",
-      value: props.by,
-      reason: error instanceof Error ? error.message : String(error),
-      fix: "name a pressing contact the performance places",
-    });
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
+    const filmTime: number = context.offset + start;
+    const errors: readonly IAutoMovieMotionError[] = error.findings === undefined
+      ? [toHumanMotionError(error, error.location?.filmTime ?? filmTime, error.location?.point)]
+      : error.findings.map(({ refusal, time, point }) =>
+        toHumanMotionError(refusal, time ?? filmTime, point),
+      );
+    return { success: false, value: null, errors };
   }
 
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.site);
@@ -115,7 +114,7 @@ export function bearingCompress<Instant extends string>(
     });
   }
   const input: string = `bearing.compress ${props.start}-${props.end}`;
-  return prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       {
         ...prepareHumanTrackBase(humanInfluenceKeys(influence)),
@@ -133,4 +132,5 @@ export function bearingCompress<Instant extends string>(
     inputs: [{ name: input, target: props.by }],
     defaults: [limit.use],
   });
+  return { success: true, value };
 }

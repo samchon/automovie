@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanIntercept,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionPropLaunch,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /**
@@ -13,22 +15,24 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function launched(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.ISolve,
-): IAutoMovieMotionPropLaunch {
-  const source: IAutoMovieMotionHumanPlacedAction = context.action(
+): IAutoMovieResult<IAutoMovieMotionPropLaunch, IAutoMovieMotionError, null> {
+  const anchor = context.action(
     props.anchor,
   );
+  if (!anchor.success) return anchor;
+  const source: IAutoMovieMotionHumanPlacedAction = anchor.value;
   const launches: readonly IAutoMovieMotionPropLaunch[] =
     source.motion.launches.filter(
       (launch: IAutoMovieMotionPropLaunch): boolean =>
         launch.prop === props.prop,
     );
   if (launches.length !== 1)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "anchor",
       value: props.anchor,
       reason: `the throwing action publishes ${launches.length} launches of ${props.prop}, not one`,
       fix: "name, in anchor, the action that releases the prop",
     });
-  return launches[0]!;
+  return { ...anchor, value: launches[0]! };
 }

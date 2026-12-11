@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { slideSeconds } from "../foot-support/shift/slideSeconds";
@@ -13,11 +15,12 @@ import { UNWEIGHT as SHIFT_UNWEIGHT } from "../foot-support/shift/UNWEIGHT";
 export function baseMeasureScoot(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IMeasureScoot,
-): IAutoMovieMotionHumanBase.IScootMeasure {
-  const by: number = shiftTravel(context.body.measure.thigh, props.by);
-  return {
-    slide: slideSeconds(by),
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IScootMeasure, IAutoMovieMotionError, null> {
+  const admitted = shiftTravel(context.body.measure.thigh, props.by);
+  if (!admitted.success) return admitted;
+  return { success: true, value: {
+    slide: slideSeconds(admitted.value),
     seatOff: SHIFT_UNWEIGHT,
     seatContact: 1 - SHIFT_UNWEIGHT,
-  };
+  } };
 }

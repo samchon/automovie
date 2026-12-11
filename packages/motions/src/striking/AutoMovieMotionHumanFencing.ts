@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
@@ -36,14 +38,8 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "guard",
-        params: context.params,
-      }),
-    );
+  ): ReturnType<typeof stage> {
+    return stage(context, { type: "guard", params: context.params });
   }
 
   /**
@@ -67,14 +63,8 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.ICut>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "cut",
-        params: context.params,
-      }),
-    );
+  ): ReturnType<typeof stage> {
+    return stage(context, { type: "cut", params: context.params });
   }
 
   /**
@@ -95,13 +85,17 @@ export namespace AutoMovieMotionHumanFencing {
    */
   export function thrust(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSword.IAttack>,
-  ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(
-      context,
-      AutoMovieMotionHumanWeapon.stageBlade(context, {
-        type: "riposte",
-        params: context.params,
-      }),
-    );
+  ): ReturnType<typeof stage> {
+    return stage(context, { type: "riposte", params: context.params });
   }
+}
+
+/** Assemble the fencing beat from the staged blade command's admitted value. */
+function stage(
+  context: IAutoMovieMotionHumanActionContext,
+  blade: AutoMovieMotionHumanWeapon.StagedBlade,
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  const staging = AutoMovieMotionHumanWeapon.stageBlade(context, blade);
+  if (!staging.success) return staging;
+  return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, staging.value) };
 }

@@ -5,7 +5,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanExercise,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
   IAutoMovieMotionHumanStand,
   IAutoMovieMotionHumanWorkoutLoad,
   IAutoMovieMotionManner,
@@ -318,7 +320,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function dance(
     context: IAutoMovieMotionHumanActionContext<IDance>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const { params } = context;
     // A turn's kind is itself a union, so only a switch over both of its
     // kinds narrows the figure to the turn.

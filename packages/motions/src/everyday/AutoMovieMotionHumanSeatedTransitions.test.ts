@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
@@ -61,23 +63,19 @@ describe("everyday seated transitions plan", () => {
   async function checkRefusals(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const seat: IAutoMovieMotionHumanSeated.ISeat = ordinarySeat(body);
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanSeatedTransitions.sit(
-          motionActionContext(body, { seat: { ...seat, yaw: 21 } }),
-        ),
-      refuses("base", "seat"),
+    const turned = AutoMovieMotionHumanSeatedTransitions.sit(
+      motionActionContext(body, { seat: { ...seat, yaw: 21 } }),
     );
-    assert.throws(
-      () =>
-        AutoMovieMotionHumanSeatedTransitions.sit(
-          motionActionContext<IAutoMovieMotionHumanSit.IParams>(body, {
-            seat,
-            back: "lean",
-          }),
-        ),
-      refuses("affordance", "back"),
+    assert.equal(turned.value, null);
+    const outside = readMotionFinding(turned);
+    assert.deepEqual([outside.kind, outside.path, outside.value], ["base", "seat", 21]);
+    assert.deepEqual(outside.point, seat.at);
+    const withoutBack = AutoMovieMotionHumanSeatedTransitions.sit(
+      motionActionContext<IAutoMovieMotionHumanSit.IParams>(body, { seat, back: "lean" }),
     );
+    assert.equal(withoutBack.value, null);
+    const unavailable = readMotionFinding(withoutBack);
+    assert.deepEqual([unavailable.kind, unavailable.path], ["affordance", "back"]);
     assert.throws(
       () =>
         AutoMovieMotionHumanSeatedTransitions.sitCarried(
@@ -439,9 +437,9 @@ describe("everyday seated transition outputs plan", () => {
         depth: 0.45,
       },
     });
-    const sit: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSeatedTransitions.sit(
+    const sit: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSeatedTransitions.sit(
       entry,
-    );
+    ));
     assert.ok(sit.ends?.kind === "seated");
     const posture = AutoMovieMotionHumanEvaluator.prepareRead(body, sit)(
       sit.end - 1e-6,
@@ -460,9 +458,9 @@ describe("everyday seated transition outputs plan", () => {
       standing: 2.15,
       seconds: 2.5,
     };
-    const raised: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanSeatedTransitions.rise(
+    const raised: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanSeatedTransitions.rise(
       motionActionContext(body, rise, seated),
-    );
+    ));
     assert.equal(raised.ends?.kind, "standing");
     assert.equal(raised.decisive, "standing");
     assert.equal(raised.end, rise.seconds);
@@ -486,7 +484,7 @@ describe("everyday seated transition outputs plan", () => {
     };
     const shiftContext = motionActionContext(body, shift, seated);
     const shifted: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanSeatedTransitions.shift(shiftContext);
+      requireMotionValue(AutoMovieMotionHumanSeatedTransitions.shift(shiftContext));
     assert.equal(shifted.ends, shiftContext.entry.base);
     assert.equal(shifted.decisive, "seatContact");
     assert.equal(shifted.end, shift.seconds);
@@ -504,9 +502,9 @@ describe("everyday seated transition outputs plan", () => {
 
     const measured = motionActionContext(body, { by: 0.05 }, seated);
     const slide: IAutoMovieMotionHumanBase.IScootMeasure =
-      AutoMovieMotionHumanBase.measureScoot(measured, { by: 0.05 });
+      requireMotionValue(AutoMovieMotionHumanBase.measureScoot(measured, { by: 0.05 }));
     const slid: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanSeatedTransitions.shift(measured);
+      requireMotionValue(AutoMovieMotionHumanSeatedTransitions.shift(measured));
     assert.ok(nclose(slid.end, slide.slide));
     assert.ok(
       nclose(
@@ -526,7 +524,7 @@ describe("everyday seated transition outputs plan", () => {
       seat: fixture.seat,
       back: "slump" as const,
     });
-    const crossSeat = AutoMovieMotionHumanSeatedTransitions.sit(crossSit);
+    const crossSeat = requireMotionValue(AutoMovieMotionHumanSeatedTransitions.sit(crossSit));
     assert.ok(crossSeat.ends?.kind === "seated");
     const crossPosture = AutoMovieMotionHumanEvaluator.prepareRead(fixture.body, crossSeat)(
       crossSeat.end - 1e-6,
@@ -545,7 +543,7 @@ describe("everyday seated transition outputs plan", () => {
       },
     );
     const crossed: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee(cross);
+      requireMotionValue(AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee(cross));
     const contact: number = 0.85 * 1.25;
     const release: number = contact + 0.5;
     assert.ok(nclose(crossed.end, release + contact));
@@ -583,12 +581,12 @@ describe("everyday seated transition outputs plan", () => {
       "base",
     );
     assert.equal(
-      captureRefusal(isHumanMotionAbort, () =>
+      readMotionFinding(
         AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee({
           ...cross,
           params: { hold: -0.01 },
         }),
-      )?.axis,
+      ).path,
       "seconds",
     );
 
@@ -597,7 +595,7 @@ describe("everyday seated transition outputs plan", () => {
       { side: "left", count: 3, cadence: 5, amplitude: 6 } as const,
       { ...seated, tempo: 1.25 },
     );
-    const bounced = AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce(heel);
+    const bounced = requireMotionValue(AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce(heel));
     assert.equal(bounced.ends, heel.entry.base);
     assert.equal(bounced.decisive, "heelDown");
     assert.ok(nclose(bounced.end, 0.6));

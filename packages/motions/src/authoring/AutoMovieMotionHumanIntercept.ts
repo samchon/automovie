@@ -47,7 +47,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function takeGloved<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IGloved<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof interceptTakeGloved<Instant>> {
     return interceptTakeGloved(context, props);
   }
 
@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function solve(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISolve,
-  ): IAutoMovieMotionHumanIntercept.IIntercept {
+  ): ReturnType<typeof prepareHumanReachIntercept> {
     return prepareHumanReachIntercept(context, props);
   }
 
@@ -222,7 +222,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function prepareSingle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISingle,
-  ): IAutoMovieMotionHumanIntercept.IPreparedSingle {
+  ): ReturnType<typeof interceptPrepareSingle> {
     return interceptPrepareSingle(context, props);
   }
 
@@ -250,7 +250,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function preparePaired(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IPaired,
-  ): IAutoMovieMotionHumanIntercept.IPreparedPaired {
+  ): ReturnType<typeof prepareHumanPairedIntercept> {
     return prepareHumanPairedIntercept(context, props);
   }
 }

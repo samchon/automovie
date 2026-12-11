@@ -16,8 +16,6 @@ import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPla
 import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
 import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
 import type { HumanThreadInput } from "../internal/apparel/overhead/HumanThreadInput";
-import type { IHumanOverHeadMeasure } from "../internal/apparel/overhead/IHumanOverHeadMeasure";
-import type { IHumanThreadMeasure } from "../internal/apparel/overhead/IHumanThreadMeasure";
 import { measureHumanReachOverHead } from "../internal/apparel/overhead/measureHumanReachOverHead";
 import { measureHumanReachThread } from "../internal/apparel/overhead/measureHumanReachThread";
 import { measureHumanThreadOpening } from "../internal/apparel/overhead/measureHumanThreadOpening";
@@ -46,6 +44,7 @@ import {
 import { reachArm } from "../internal/reach/reachArm";
 import { reachBoth } from "../internal/reach/reachBoth";
 import { reachLeg } from "../internal/reach/reachLeg";
+import { prepareHumanReachAnkleCross } from "../internal/reach-placement/prepareHumanReachAnkleCross";
 import { reachMeet } from "../internal/reach/reachMeet";
 import { reachPoint } from "../internal/reach/reachPoint";
 import { reachPrepareArm } from "../internal/reach/reachPrepareArm";
@@ -325,7 +324,7 @@ export namespace AutoMovieMotionHumanReach {
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IThread<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanReachThread<Instant>> {
     return prepareHumanReachThread(context, props);
   }
 
@@ -347,7 +346,7 @@ export namespace AutoMovieMotionHumanReach {
   export function measureThread(
     context: IAutoMovieMotionHumanActionContext,
     props: HumanThreadInput,
-  ): IHumanThreadMeasure {
+  ): ReturnType<typeof measureHumanReachThread> {
     return measureHumanReachThread(context, props);
   }
 
@@ -367,7 +366,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function measureThreadOpening(
     rim: readonly IAutoMovieVector3[],
-  ): IAutoMovieMotionHumanReach.IThreadOpening {
+  ): ReturnType<typeof measureHumanThreadOpening> {
     return measureHumanThreadOpening(rim);
   }
 
@@ -431,7 +430,7 @@ export namespace AutoMovieMotionHumanReach {
     props:
       | IAutoMovieMotionHumanReach.IOverHead<Instant>
       | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanReachOverHead<Instant>> {
     return prepareHumanReachOverHead(context, props);
   }
 
@@ -450,7 +449,7 @@ export namespace AutoMovieMotionHumanReach {
   export function measureOverHead(
     context: IAutoMovieMotionHumanActionContext,
     props: HumanOverHeadInput,
-  ): IHumanOverHeadMeasure {
+  ): ReturnType<typeof measureHumanReachOverHead> {
     return measureHumanReachOverHead(context, props);
   }
 
@@ -729,9 +728,21 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function leg<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.ILeg<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart;
+  export function leg<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
+  ): ReturnType<typeof prepareHumanReachAnkleCross<Instant>>;
+  export function leg<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return reachLeg<Instant>(context, props);
+  ): IAutoMovieMotionHumanPreparedPart | ReturnType<typeof prepareHumanReachAnkleCross<Instant>>;
+  export function leg<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart | ReturnType<typeof prepareHumanReachAnkleCross<Instant>> {
+    return "type" in props ? prepareHumanReachAnkleCross(context, props) : reachLeg(context, props);
   }
 
   /**

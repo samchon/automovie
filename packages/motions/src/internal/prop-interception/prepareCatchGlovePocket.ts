@@ -6,10 +6,12 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,7 +19,7 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import type { PocketContext } from "./prepare-catch-glove-pocket/PocketContext";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -38,7 +40,7 @@ export function prepareCatchGlovePocket(
   context: Pick<IAutoMovieMotionHumanActionContext, PocketContext>,
   subject: string,
   sides: readonly AutoMovieHumanSide[],
-): IAutoMovieVector3 {
+): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const side: AutoMovieHumanSide = sides[0]!;
   const worn: Pick<IAutoMovieMotionHumanProp.IWorn, "subject" | "bone"> | undefined = read.wearerAt === undefined
@@ -50,7 +52,7 @@ export function prepareCatchGlovePocket(
     worn.subject !== context.subject ||
     worn.bone !== `${side}Hand`
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "glove",
       value: subject,
@@ -59,12 +61,12 @@ export function prepareCatchGlovePocket(
           ? "a glove catches in one hand, and this catch is two-handed"
           : `${subject} is not worn on ${context.subject}'s ${side} hand`,
       fix: `wear ${subject} on the catching hand (IHumanProp.worn on ${side}Hand), or catch bare-handed`,
-    });
+    }, context.offset);
   const pocket: IAutoMovieAffordance | undefined = (
     read.prop.affordances ?? []
   ).find((a: IAutoMovieAffordance): boolean => a.id === "pocket");
   if (pocket === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "glove",
       value: subject,
@@ -76,7 +78,7 @@ export function prepareCatchGlovePocket(
       },
       reason: `${subject} declares no pocket to catch in`,
       fix: "wear a glove that declares its pocket, as createGlove does",
-    });
+    }, context.offset);
   const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     frame.position,
@@ -93,10 +95,10 @@ export function prepareCatchGlovePocket(
     side,
     "palm",
   )(bones);
-  return AutoMovieEngineQuaternion.rotateVector(
+  return { success: true, value: AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
       bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
     ),
     AutoMovieEngineVector3.subtract(at, palm),
-  );
+  ) };
 }

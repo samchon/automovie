@@ -1,11 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLexiconWeaponMeleeParams,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFencing } from "./AutoMovieMotionHumanFencing";
-import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Street and stage melee with a club or a knife: a level club swing, a club
@@ -43,7 +42,7 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubSwing"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     return club(context, "forehand");
   }
 
@@ -63,7 +62,7 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubStrike"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     return club(context, "above");
   }
 
@@ -82,7 +81,7 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeSlash"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: { ...context.params, from: "forehand" },
@@ -104,7 +103,7 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeBackslash"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: { ...context.params, from: "backhand" },
@@ -127,7 +126,7 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["knifeStab"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.thrust> {
     return AutoMovieMotionHumanFencing.thrust(context);
   }
 
@@ -154,17 +153,17 @@ export namespace AutoMovieMotionHumanMelee {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["stabOverhand"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     const site: string | undefined =
       context.entry.holdSites?.[context.params.hand ?? "right"]?.site;
     if (context.params.blade !== undefined && site !== undefined && site !== "reverseGrip")
-      throw createHumanMotionAbort({
+      return { success: false, value: null, errors: [toHumanMotionError({
         kind: "parameter",
         axis: "blade",
         value: site,
         reason: "an overhand stab holds the knife point down, by its reverseGrip",
         fix: "take the knife by its reverseGrip before the stab",
-      });
+      })] };
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: {
@@ -181,7 +180,7 @@ export namespace AutoMovieMotionHumanMelee {
       IAutoMovieMotionHumanLexiconWeaponMeleeParams["clubSwing"]
     >,
     from: "forehand" | "above",
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanFencing.cut> {
     return AutoMovieMotionHumanFencing.cut({
       ...context,
       params: {

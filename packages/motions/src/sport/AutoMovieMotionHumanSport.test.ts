@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import {
   AutoMovieArchetypeRacket,
@@ -46,6 +47,7 @@ import {
 } from "../index";
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
@@ -231,11 +233,11 @@ describe("AutoMovieMotionHumanSport", () => {
           kind: "golfAddress", address: { ...address, lean: 30 }, hold,
         }),
       ),
-      AutoMovieMotionHumanSport.baseball(
+      requireMotionValue(AutoMovieMotionHumanSport.baseball(
         motionActionContext<IAutoMovieMotionHumanBaseball.IParams>(performer, {
           kind: "battingStance", address, hold,
         }),
-      ),
+      )),
     ];
     for (const motion of played) {
       const ready: number = motion.events.find(({ name }) => name === "ready")?.time ?? -1;
@@ -660,7 +662,7 @@ describe("AutoMovieMotionHumanSport", () => {
         { hold: 0.2, drive: 0.4, ...(manner === undefined ? {} : { manner }) },
       );
       const prepared: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanSport.athletics(context);
+        requireMotionValue(AutoMovieMotionHumanSport.athletics(context));
       const read = AutoMovieMotionHumanEvaluator.prepareRead(performer, prepared);
       const set = prepared.events.find((event) => event.name === "set");
       assert.ok(set !== undefined, "set is an event");
@@ -941,9 +943,9 @@ describe("baseball", async () => {
   function prepare(
     params: IAutoMovieMotionHumanBaseball.IParams,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanSport.baseball(
+    return requireMotionValue(AutoMovieMotionHumanSport.baseball(
       motionActionContext<IAutoMovieMotionHumanBaseball.IParams>(body, params),
-    );
+    ));
   }
 
   function at(motion: IAutoMovieMotionHumanPrepared, name: string): number {
@@ -975,19 +977,20 @@ describe("baseball", async () => {
   });
 
   test("refuses the batting stance, a glove-less catcher and a negative hold", () => {
+    assert.throws(
+      () => prepare({ kind: "battingStance", hold: 1 }),
+      (error: unknown) => isHumanMotionAbort(error) && error.kind === "parameter" && error.axis === "address",
+      "address",
+    );
     for (const [params, axis] of [
-      [{ kind: "battingStance", hold: 1 }, "address"],
       [{ kind: "catcherCrouch", hold: 1 }, "glove"],
       [{ kind: "groundBall", hold: -0.1 }, "hold"],
-    ] as const satisfies readonly (readonly [IAutoMovieMotionHumanBaseball.IParams, string])[])
-      assert.throws(
-        () => prepare(params),
-        (error: unknown) =>
-          isHumanMotionAbort(error) &&
-          error.kind === "parameter" &&
-          error.axis === axis,
-        axis,
-      );
+    ] as const satisfies readonly (readonly [IAutoMovieMotionHumanBaseball.IParams, string])[]) {
+      const result = AutoMovieMotionHumanSport.baseball(motionActionContext(body, params));
+      assert.equal(result.value, null);
+      const finding = readMotionFinding(result);
+      assert.deepEqual([finding.kind, finding.path], ["parameter", axis], axis);
+    }
     assert.doesNotThrow(() => prepare({ kind: "groundBall", hold: 0 }));
     assert.doesNotThrow(() => prepare({ kind: "catcherCrouch", glove: GLOVE, hold: 1 }));
   });
@@ -1017,10 +1020,10 @@ describe("athletics variation", async () => {
   const params: IAutoMovieMotionHumanAthletics.IParams = { hold: 0.5, drive: 0.4 };
 
   function start(seed: string, p: number): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanSport.athletics({
+    return requireMotionValue(AutoMovieMotionHumanSport.athletics({
       ...motionActionContext(body, params, { seed }),
       skill: motionActionContext.skill(p, seed),
-    });
+    }));
   }
 
   function at(motion: IAutoMovieMotionHumanPrepared, name: string): number {

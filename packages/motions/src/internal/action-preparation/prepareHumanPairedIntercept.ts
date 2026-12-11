@@ -1,5 +1,6 @@
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -18,13 +20,13 @@ import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
 import type { IHumanPlan } from "./IHumanPlan";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Bind the staged spherical reception and the base it takes over. */
 export function prepareHumanPairedIntercept(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanIntercept.IPaired,
-): IAutoMovieMotionHumanIntercept.IPreparedPaired {
+): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IPreparedPaired, IAutoMovieMotionError, Omit<IAutoMovieMotionHumanIntercept.IPreparedPaired, "part"> | null> {
   const carried: boolean = context.carrier !== undefined;
   if (!carried) {
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
@@ -33,18 +35,27 @@ export function prepareHumanPairedIntercept(
   AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "hands" });
   AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "hands" });
   const { partner, ball, intercept }: IAutoMovieMotionHumanIntercept.IPaired = props;
-  const { plan, launch } = prepareStageCatch({
+  const staged = prepareStageCatch({
     ...context,
     params: { partner, ball, intercept, hands: "two" },
   });
+  if (!staged.success) {
+    if (staged.value === null) return { ...staged, value: null };
+    const motion = planHumanAction(staged.value, context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "waiting", length: motion.end, fixed: true, event: false }],
+    });
+    return { ...staged, value: { phases, base: prepareHumanPlan(motion) } };
+  }
+  const { plan, launch } = staged.value;
   if (launch.sphere === undefined)
-    throw createHumanMotionAbort({
+    return { success: false, value: null, errors: [toHumanMotionError({
       kind: "affordance",
       axis: "ball",
       value: ball,
       reason: "a paired catch needs a spherical launch",
       fix: "use a launch that declares the ball's sphere",
-    });
+    })] };
   const fitted: IAutoMovieMotionHumanActionPlan = plan.prepare?.() ?? plan;
   // The trajectory preparation supplies the readers. The staged plan owns
   // the hands and their capture receipts.
@@ -96,16 +107,14 @@ export function prepareHumanPairedIntercept(
         ),
       };
   return {
-    phases,
-    base,
-    part: prepareHumanPlan(
-      { ...motion, events: [], contacts: [] },
-      {
-        name: "stageCatch.palms",
-        channels,
-        start: reach,
-        end: plan.end,
-      },
-    ),
+    success: true,
+    value: {
+      phases,
+      base,
+      part: prepareHumanPlan(
+        { ...motion, events: [], contacts: [] },
+        { name: "stageCatch.palms", channels, start: reach, end: plan.end },
+      ),
+    },
   };
 }

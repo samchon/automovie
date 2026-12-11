@@ -1,9 +1,11 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Bind a cue reader to the performance's live tracks. A missing track offers
@@ -12,11 +14,11 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function prepareHumanPlaceCue(
   self: IHumanPerformanceState,
   named: (id: string, otherwise: string) => string,
-): (track: string) => readonly IAutoMovieScheduleCue[] {
-  return (track: string): readonly IAutoMovieScheduleCue[] => {
+): (track: string) => IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> {
+  return (track: string): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null> => {
     const cues: readonly IAutoMovieScheduleCue[] | undefined = self.cues[track];
     if (cues === undefined)
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "participant",
         axis: named(track, "cue"),
         value: track,
@@ -27,6 +29,6 @@ export function prepareHumanPlaceCue(
         reason: `the performance has no cue track named ${track}`,
         fix: "name one of the performance's cue tracks, or give the performance that track in its cues",
       });
-    return cues;
+    return { success: true, value: cues };
   };
 }

@@ -63,7 +63,7 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function pass(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof throwingThrowObject> {
     return throwingThrowObject(context);
   }
 
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function throwObject(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareObjectThrow> {
     return prepareObjectThrow(context);
   }
 
@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function throwBall(
     context: IAutoMovieMotionHumanActionContext<IStyledThrow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareStyledSportBallThrow> {
     return prepareStyledSportBallThrow(context);
   }
 
@@ -166,7 +166,7 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function catchObject(
     context: IAutoMovieMotionHumanActionContext<ICatch>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof throwingCatchObject> {
     return throwingCatchObject(context);
   }
 }

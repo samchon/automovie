@@ -1,4 +1,4 @@
-import { createHumanMotionAbort, type HumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refusal for a helmet removal the staged helmet or wearer cannot admit. */
 export function refuse(
@@ -6,8 +6,8 @@ export function refuse(
   axis: string,
   value: string,
   reason: string,
-): HumanMotionAbort {
-  return createHumanMotionAbort({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind,
     axis,
     value,

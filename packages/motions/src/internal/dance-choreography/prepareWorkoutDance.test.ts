@@ -5,6 +5,7 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { prepareWorkoutDance } from "./prepareWorkoutDance";
@@ -13,9 +14,9 @@ const dance = (
   body: IAutoMovieMotionHumanBody,
   params: AutoMovieMotionHumanWorkout.IDanceSteps | AutoMovieMotionHumanWorkout.IDancePlanted,
 ) =>
-  prepareWorkoutDance(
+  requireMotionValue(prepareWorkoutDance(
     motionActionContext<AutoMovieMotionHumanWorkout.IDanceSteps | AutoMovieMotionHumanWorkout.IDancePlanted>(body, params),
-  );
+  ));
 
 describe("prepareWorkoutDance", () => {
   test("adds one beat period per added count", async () => {

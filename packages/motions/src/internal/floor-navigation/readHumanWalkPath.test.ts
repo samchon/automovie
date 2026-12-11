@@ -53,11 +53,11 @@ describe("readHumanWalkPath", () => {
     const mesh = flatFloorMesh();
     const from: IAutoMovieVector3 = { x: 2, y: 0, z: 2 };
     const stationary = readHumanWalkPath({ mesh, from, to: from });
-    assert.ok(!stationary.success && stationary.value.type === "unavailable");
+    assert.ok(!stationary.success && stationary.value?.type === "unavailable");
     assert.deepEqual(stationary.errors.map(({ path }) => path), ["$input.path"]);
     const to = { x: 50, y: 0, z: 2 };
     const attempted = readHumanWalkPath({ mesh, from, to });
-    assert.ok(!attempted.success && attempted.value.type === "partial");
+    assert.ok(!attempted.success && attempted.value?.type === "partial");
     assert.deepEqual(attempted.errors[0]?.location?.point, to);
     const waypoints = [attempted.value.route.origin, ...attempted.value.route.waypoints];
     for (let index = 1; index < waypoints.length; ++index)
@@ -72,7 +72,7 @@ describe("readHumanWalkPath", () => {
     const from: IAutoMovieVector3 = { x: 2, y: 0, z: 2 };
     const to: IAutoMovieVector3 = { x: 50, y: 0, z: 2 };
     const attempt = mesh.route(from, to);
-    assert.ok(!attempt.success && attempt.value.type === "partial");
+    assert.ok(!attempt.success && attempt.value?.type === "partial");
     const second = { x: 48, y: 0, z: 2 };
     const diagnosticMesh: Pick<AutoMovieEngineNavigationMesh.IPrepared, "route"> = {
       route: () => ({

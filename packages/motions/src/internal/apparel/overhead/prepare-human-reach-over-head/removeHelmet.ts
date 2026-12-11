@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareCustodyShare } from "../../../prepared-tracks/prepareCustodyShare";
@@ -12,9 +14,10 @@ import { prepareHumanReachHelmetCapture } from "../prepareHumanReachHelmetCaptur
 export function removeHelmet<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const route: ReturnType<typeof prepareHumanReachHelmetCapture> =
-    prepareHumanReachHelmetCapture(context, props);
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const prepared = prepareHumanReachHelmetCapture(context, props);
+  if (!prepared.success) return prepared;
+  const route = prepared.value;
   const bearing: IAutoMovieMotionHumanPreparedPart = prepareCustodyShare(
     context,
     {
@@ -32,7 +35,7 @@ export function removeHelmet<Instant extends string>(
     },
     route,
   );
-  return {
+  const value: IAutoMovieMotionHumanPreparedPart = {
     ...bearing,
     events: [
       { name: "capture", time: route.capture },
@@ -40,4 +43,5 @@ export function removeHelmet<Instant extends string>(
       { name: "carried", time: route.carried },
     ],
   };
+  return { ...prepared, value };
 }

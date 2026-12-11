@@ -1,6 +1,10 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanAidWalkHeld } from "./IAutoMovieMotionHumanAidWalkHeld";
 import type { IAutoMovieMotionHumanAidWalkWalker } from "./IAutoMovieMotionHumanAidWalkWalker";
 
@@ -35,8 +39,16 @@ export namespace IAutoMovieMotionHumanAidWalk {
     origin?: IAutoMovieVector3;
   }
 
+  /** Read the aid's rigid world frame at a film second. */
+  export type Track = (filmSecond: number) => IAutoMovieRigidTransform;
+
   /** The aided-walk law and the prop track that moves its aid on the same clock. */
-  export interface ILaw extends IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk> {
+  export interface ILaw extends Omit<IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanAidWalk>, "plan"> {
+    /** Prepare the body over the stations that were admitted. */
+    plan(
+      context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;
+
     /**
      * From the aid's staged floor frame, the walk's parameters and the walk's
      * first film second (zero when absent), the aid's world frame in metres at
@@ -46,7 +58,7 @@ export namespace IAutoMovieMotionHumanAidWalk {
       start: IAutoMovieRigidTransform,
       props: IAutoMovieMotionHumanAidWalk,
       startsAt?: number,
-    ) => (filmSecond: number) => IAutoMovieRigidTransform;
+    ) => IAutoMovieResult<Track, IAutoMovieMotionError, Track | null>;
   }
 
   /** A floor endpoint, the film time to reach it and an optional grounded hold. */

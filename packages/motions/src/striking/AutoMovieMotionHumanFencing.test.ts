@@ -20,6 +20,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /** A point at chest height 1.6 m ahead, within a lunge's reach. */
@@ -82,7 +83,7 @@ describe("AutoMovieMotionHumanFencing", () => {
   test("the roof guard holds the hand above the shoulder and the fool below", async () => {
     const rise = async (guard: "high" | "low"): Promise<number> => {
       const context = await fencer({ blade: "sword", guard });
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.guard(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.guard(context));
       const set: IAutoMovieResolvedBones = sampler(context, plan)(plan.end);
       return joint(set, "rightHand").y - joint(set, "rightUpperArm").y;
     };
@@ -95,7 +96,7 @@ describe("AutoMovieMotionHumanFencing", () => {
     // sword side is the right, -X.
     const wound = async (from: "forehand" | "backhand"): Promise<{ wrist: number; shoulder: number }> => {
       const context = await fencer({ blade: "sword", target: CHEST, from });
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.cut(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.cut(context));
       const sample = sampler(context, plan);
       const end: number = decisive(plan);
       const xs: number[] = Array.from({ length: 21 }, (_, i: number) => joint(sample((end * i) / 20), "rightHand").x);
@@ -110,14 +111,14 @@ describe("AutoMovieMotionHumanFencing", () => {
   });
 
   test("a feint ends before the full cut", async () => {
-    const full = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST }));
-    const feint = AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 }));
+    const full = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST })));
+    const feint = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 })));
     assert.ok(feint.end < full.end, `the feint ends at ${feint.end}, before ${full.end}`);
   });
 
   test("a thrust carries the sword hand forward", async () => {
     const context = await fencer({ blade: "sword", target: CHEST });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFencing.thrust(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.thrust(context));
     const sample = sampler(context, plan);
     const entry: IAutoMovieResolvedBones = sample(0);
     const forearm: number = Math.hypot(

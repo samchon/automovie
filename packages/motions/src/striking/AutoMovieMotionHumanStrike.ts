@@ -43,7 +43,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeStageBladeFootwork> {
     return strikeStageBladeFootwork(context);
   }
 
@@ -54,7 +54,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeEnGarde> {
     return strikeEnGarde(context);
   }
 
@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeCut> {
     return strikeCut(context);
   }
 
@@ -76,7 +76,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeLunge> {
     return strikeLunge(context);
   }
 
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeParry> {
     return strikeParry(context);
   }
 
@@ -98,7 +98,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeBind> {
     return strikeBind(context);
   }
 
@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeRiposte> {
     return strikeRiposte(context);
   }
 
@@ -120,7 +120,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof strikeTaken> {
     return strikeTaken(context);
   }
 
@@ -224,7 +224,7 @@ export namespace AutoMovieMotionHumanStrike {
    */
   export function defend(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanStrikeDefend> {
     return prepareHumanStrikeDefend(context);
   }
 

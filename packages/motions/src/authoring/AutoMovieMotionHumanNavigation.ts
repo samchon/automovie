@@ -24,7 +24,11 @@ export namespace AutoMovieMotionHumanNavigation {
   }
 
   /** The requested walk or the failure's real retained attempt. */
-  export type IWalkPathResult = IAutoMovieResult<IAutoMovieRouteAttempt<IPath>, PathError>;
+  export type IWalkPathResult = IAutoMovieResult<
+    IAutoMovieRouteAttempt.IComplete<IPath>,
+    PathError,
+    IAutoMovieRouteAttempt.IFallback<IPath>
+  >;
 
   /** An authored floor constraint or route that refused the requested walk. */
   export type PathError = IAutoMovieConstraintError | IAutoMovieRouteError;

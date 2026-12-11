@@ -10,7 +10,7 @@ import { beforeAll, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { baseRequireStationarySeatAndFeet } from "./baseRequireStationarySeatAndFeet";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 /** Two seconds from an entry at 1 s: the supports must rest through 3 s. */
 const PROPS = {
@@ -71,23 +71,20 @@ function context(
 }
 
 /** Whether a call refuses the base at `part`. */
-function refusesAt(part: string): (error: unknown) => boolean {
-  return (error: unknown): boolean =>
-    isHumanMotionAbort(error) &&
-    error.kind === "base" &&
-    error.axis === "base" &&
-    error.value === part &&
-    error.reason === PROPS.reason;
+function refusesAt(result: ReturnType<typeof baseRequireStationarySeatAndFeet>, part: string): void {
+  assert.equal(result.value, null);
+  const finding = readMotionFinding(result);
+  assert.deepEqual([finding.kind, finding.path, finding.value, finding.reason], ["base", "base", part, PROPS.reason]);
 }
 
 test("admits a seat and planted feet on the ground or on a prop at rest through the end", () => {
   const ground = { kind: "ground" } as const;
   const bench = { kind: "prop", subject: "bench" } as const;
   const reads: string[] = [];
-  baseRequireStationarySeatAndFeet(context(seated(ground, ground), 0, reads), PROPS);
+  assert.ok(baseRequireStationarySeatAndFeet(context(seated(ground, ground), 0, reads), PROPS).success);
   assert.deepEqual(reads, []);
   // Seat and feet on one bench: its rest is read once, at 1 + 2 = 3 s.
-  baseRequireStationarySeatAndFeet(context(seated(bench, bench), 3, reads), PROPS);
+  assert.ok(baseRequireStationarySeatAndFeet(context(seated(bench, bench), 3, reads), PROPS).success);
   assert.deepEqual(reads, ["bench@3"]);
 });
 
@@ -97,26 +94,25 @@ test("refuses a standing entry, unplanted feet and a prop that moves before the 
     { part: "leftFoot", kind: "plant", support: ground },
     { part: "rightFoot", kind: "plant", support: ground },
   ];
-  assert.throws(
-    () => baseRequireStationarySeatAndFeet(context(standing, 0, []), PROPS),
-    refusesAt("seat"),
+  refusesAt(
+    baseRequireStationarySeatAndFeet(context(standing, 0, []), PROPS),
+    "seat",
   );
   const lifted: IAutoMovieMotionHumanEntryState["supports"] = seated(ground, ground).map(
     (support) =>
       support.part === "rightFoot" ? { ...support, kind: "bear" } : support,
   );
-  assert.throws(
-    () => baseRequireStationarySeatAndFeet(context(lifted, 0, []), PROPS),
-    refusesAt("rightFoot"),
+  refusesAt(
+    baseRequireStationarySeatAndFeet(context(lifted, 0, []), PROPS),
+    "rightFoot",
   );
   const reads: string[] = [];
-  assert.throws(
-    () =>
-      baseRequireStationarySeatAndFeet(
+  refusesAt(
+    baseRequireStationarySeatAndFeet(
         context(seated({ kind: "prop", subject: "cart" }, ground), 2.5, reads),
         PROPS,
       ),
-    refusesAt("seat"),
+    "seat",
   );
   assert.deepEqual(reads, ["cart@3"]);
 });

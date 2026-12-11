@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -73,17 +75,22 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
-  ): ((t: number) => IAutoMovieRigidTransform) => {
-    const { moves }: ITrajectory = trajectory(start, params);
+  ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> => {
+    const prepared = trajectory(start, params);
+    if (prepared.value === null) return { ...prepared, value: null };
+    const { moves }: ITrajectory = prepared.value;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
       start,
     );
-    return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
+    return {
+      ...prepared,
+      value: (t: number): IAutoMovieRigidTransform => frameAt(t - offset),
+    };
   },
   plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
-  ): IAutoMovieMotionHumanActionPlan => {
+  ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> => {
     const { params, body }: typeof context = context;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const prop: ReturnType<typeof context.prop> = context.prop(params.prop);
@@ -117,7 +124,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const sides: readonly AutoMovieHumanSide[] = walker
       ? ["left", "right"]
       : [side];
-    const { ready, moves }: ITrajectory = trajectory(start, params);
+    const prepared = trajectory(start, params);
+    if (prepared.value === null) return { ...prepared, value: null };
+    const { ready, moves }: ITrajectory = prepared.value;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
       start,
@@ -153,8 +162,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     ];
     const pauseStances: [station: number, stance: number][] = [];
     let turn: number = 0;
-    for (const [index, station] of params.stations.entries()) {
-      const move: IAdvance = moves[index]!;
+    for (const [index, move] of moves.entries()) {
+      const station: IAutoMovieMotionHumanAidWalk.IStation = params.stations[index]!;
       const heading: number = station.turn ?? 0;
       const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(center, {
         x: station.x,
@@ -311,7 +320,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         });
     }
 
-    const hands: readonly IHumanAidWalkGripHand[] = humanAidWalkGripFit(
+    const fit = humanAidWalkGripFit(
       body,
       entry,
       params.prop,
@@ -321,8 +330,12 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       params.kind,
       sides,
       stations,
-      refuse,
     );
+    if (!fit.success)
+      return prepared.success
+        ? fit
+        : { ...fit, errors: [...prepared.errors, ...fit.errors] };
+    const hands: readonly IHumanAidWalkGripHand[] = fit.value;
 
     const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const grips: readonly {
@@ -367,7 +380,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       return { ...base, joints, limbs };
     };
 
-    return {
+    const value: IAutoMovieMotionHumanActionPlan = {
       ...plan,
       posture: stage(plan.posture),
       preparePosture: (channels) => stage(plan.preparePosture?.(channels) ?? plan.posture),
@@ -381,5 +394,6 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
           a.time - b.time,
       ),
     };
+    return { ...prepared, value };
   },
 };

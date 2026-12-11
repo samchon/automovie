@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSit,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -19,19 +20,20 @@ import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
  */
 export function seatedTransitionsSit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
-    AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const admitted = AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+  if (admitted.value === null) return { ...admitted, value: null };
+  const seating = admitted.value;
   const phases: IAutoMovieMotionHumanPhases<"sit" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: seating.part,
     parts: [],
     yields: UPPER_BODY_YIELDS,
-    interrupts: AutoMovieMotionHumanCut.table({
+    ...(admitted.success ? { interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         {
           target: "stand",
@@ -47,6 +49,8 @@ export function seatedTransitionsSit(
         { target: "any", window: { start: "seated", end: 1 } },
       ],
     }),
-    ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),
+    ...(admitted.value.decisive === undefined ? {} : { decisive: admitted.value.decisive }),
+    } : {}),
   });
+  return { ...admitted, value };
 }
