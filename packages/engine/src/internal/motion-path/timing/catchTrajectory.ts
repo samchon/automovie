@@ -3,16 +3,17 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 
 /**
- * Run a planner and turn its first defect (`refuseTrajectory`) into the failure
- * result; any other error is a defect of the engine and propagates.
+ * Run the trajectory solver and report its diagnosed constraints at the
+ * public boundary. Programming errors propagate.
  */
 export function catchTrajectory(
   plan: () => IAutoMovieMotionTrajectory.IPlan,
 ): IAutoMovieMotionTrajectory.IResult {
   try {
-    return { success: true, plan: plan() };
+    return { success: true, data: plan() };
   } catch (error) {
-    if (error instanceof MotionTrajectoryFailure) return error.failure;
+    if (error instanceof MotionTrajectoryFailure)
+      return { success: false, errors: error.errors };
     throw error;
   }
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
+import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
 
 /**
  * Raise a trajectory defect, which `catchTrajectory` turns into the plan's failure at
@@ -11,14 +12,10 @@ export function refuseTrajectory(
   value: unknown,
   reason: string,
   fix: string,
-  feasible: IAutoMovieMotionTrajectory.IRange | null = null,
+  feasible: IAutoMovieMotionTrajectory.IError["feasible"] = null,
+  kind?: IAutoMovieMotionTrajectory.IError["kind"],
 ): never {
-  throw new MotionTrajectoryFailure({
-    success: false,
-    axis,
-    value,
-    feasible,
-    reason,
-    fix,
-  });
+  throw new MotionTrajectoryFailure([
+    readMotionTrajectoryError(axis, value, reason, fix, feasible, kind),
+  ]);
 }

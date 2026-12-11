@@ -36,41 +36,20 @@ import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurva
  * two halves of one Bloss easement over the whole transition, each knowing its
  * offset in it, so the rate is continuous at the join too.
  *
- * Refuses a leg whose length or radius is not positive, a turn of no angle,
- * a path length that is unrepresentable, and a transition that is not
- * positive or longer than a leg can give.
+ * Refuses an unrepresentable path length or a transition longer than a leg can give.
  */
 export function prepareMotionTrajectoryPath(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): IMotionTrajectoryPath {
-  const fix: string =
-    "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns";
   const measures: IMotionTrajectoryPathMeasure[] = trajectory.legs.map(
-    (leg: IAutoMovieMotionTrajectory.ILeg, index: number): IMotionTrajectoryPathMeasure => {
-      const size: number = leg.kind === "turn" ? leg.radius : leg.length;
-      if (size <= 0)
-        refuseTrajectory(
-          `trajectory.legs[${index}]`,
-          size,
-          "a leg's length or radius must be positive",
-          fix,
-        );
-      if (leg.kind === "turn" && leg.angle === 0)
-        refuseTrajectory(
-          `trajectory.legs[${index}].angle`,
-          leg.angle,
-          "a turn must change the heading",
-          fix,
-        );
-      return {
+    (leg: IAutoMovieMotionTrajectory.ILeg): IMotionTrajectoryPathMeasure => ({
         run:
           leg.kind === "turn"
             ? leg.radius * Math.abs(leg.angle) * DEG2RAD
             : leg.length,
         start: 0,
         end: 0,
-      };
-    },
+      }),
   );
   // Curvature at each leg's ends: a clothoid starts where the leg before ends.
   let before: number = 0;
@@ -90,13 +69,6 @@ export function prepareMotionTrajectoryPath(
 
   // The halves each join's easement takes from the legs on either side.
   const transition: number | undefined = trajectory.transition;
-  if (transition !== undefined && transition <= 0)
-    refuseTrajectory(
-      "trajectory.transition",
-      transition,
-      "a transition must be positive",
-      "give the transition's length in metres, or leave it out",
-    );
   const half: number = (transition ?? 0) / 2;
   const bloss: boolean = trajectory.easement === "bloss";
   const steps: boolean[] = measures.map(
@@ -116,7 +88,7 @@ export function prepareMotionTrajectoryPath(
         transition,
         `a ${transition} m transition takes more than a leg's length from it`,
         "shorten the transition or lengthen the legs beside a curvature change",
-        { type: "range", minimum: 0, maximum: longest, unit: "m" },
+        { kind: "range", minimum: 0, maximum: longest, unit: "m" },
       );
   }
 

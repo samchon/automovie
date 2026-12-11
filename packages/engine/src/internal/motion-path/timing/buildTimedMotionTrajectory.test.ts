@@ -9,7 +9,7 @@ function refusal(samples: IAutoMovieMotionTrajectory.ISample[]): string {
   try {
     buildTimedMotionTrajectory(samples);
   } catch (error) {
-    if (error instanceof MotionTrajectoryFailure) return error.failure.axis;
+    if (error instanceof MotionTrajectoryFailure) return error.errors[0]!.path;
     throw error;
   }
   return "";
@@ -47,7 +47,7 @@ describe("buildTimedMotionTrajectory", () => {
   });
 
   test("refuses fewer than two samples and a time that does not increase", () => {
-    assert.equal(refusal([line[0]!]), "samples");
-    assert.equal(refusal([line[0]!, { time: 0, x: 1, z: 1 }]), "samples[1].time");
+    assert.equal(refusal([line[0]!]), "$input.samples");
+    assert.equal(refusal([line[0]!, { time: 0, x: 1, z: 1 }]), "$input.samples[1].time");
   });
 });

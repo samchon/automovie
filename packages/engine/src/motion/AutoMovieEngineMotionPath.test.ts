@@ -398,7 +398,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
       });
     if (!plan.success) throw new Error("the route must plan");
     const route: AutoMovieEngineMotionPath.IPrepared =
-      AutoMovieEngineMotionPath.fromPlan(plan.plan);
+      AutoMovieEngineMotionPath.fromPlan(plan.data);
     const bend: AutoMovieEngineMotionPath.ISample = route.at(5 + Math.PI);
     assert.ok(
       nclose(route.length, 5 + 2 * Math.PI, 1e-9) &&

@@ -1,12 +1,12 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionGround,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareGroundImprint } from "../internal/ground-imprint/prepareGroundImprint";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieEngineGroundImprint {
@@ -73,9 +73,6 @@ export namespace AutoMovieEngineGroundImprint {
     sunk: (contact: number) => (t: number) => number;
   }
 
-  /** An inadmissible material or contact. */
-  export type RefusalKind = "material" | "contact";
-
   /**
    * Permanently lower the sample columns under each admitted press.
    *
@@ -100,13 +97,11 @@ export namespace AutoMovieEngineGroundImprint {
    * authored press that has started owns the shared edge or corner sample.
    *
    * @param props The support, material and ordered contacts on one clock.
-   * @returns Prepared readers, or the first material or contact refusal.
+   * @returns Prepared readers or the material and contact errors in input order.
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPrepared>
-    | IAutoMovieEngineRefusal<RefusalKind> {
+  ): IAutoMovieValidation<IPrepared, IAutoMovieConstraintError> {
     return prepareGroundImprint(props);
   }
 }

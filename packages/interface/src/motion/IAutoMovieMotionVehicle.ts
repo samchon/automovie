@@ -121,22 +121,4 @@ export namespace IAutoMovieMotionVehicle {
     /** The hitch's signed path length from the start, metres; negative backs up. */
     distance: number;
   }
-
-  /** Steer angles. */
-  export interface ISuccess {
-    /** The discriminator. */
-    success: true;
-
-    /** The angles. */
-    value: ISteer;
-  }
-
-  /** A curve the geometry cannot follow. */
-  export interface IFailure {
-    /** The discriminator. */
-    success: false;
-
-    /** Which condition the curve breaks. */
-    reason: string;
-  }
 }

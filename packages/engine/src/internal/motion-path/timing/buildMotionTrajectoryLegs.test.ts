@@ -17,7 +17,7 @@ function refusal(input: IAutoMovieMotionTrajectory.ITrajectory): string {
   try {
     buildMotionTrajectoryLegs(input);
   } catch (error) {
-    if (error instanceof MotionTrajectoryFailure) return error.failure.axis;
+    if (error instanceof MotionTrajectoryFailure) return error.errors[0]!.path;
     throw error;
   }
   return "";
@@ -49,10 +49,10 @@ describe("buildMotionTrajectoryLegs", () => {
   });
 
   test("refuses no legs, a cap that is not positive and a speed change without its rate", () => {
-    assert.equal(refusal({ ...trajectory, legs: [] }), "trajectory.legs");
-    assert.equal(refusal({ ...trajectory, cruise: 0 }), "trajectory.cruise");
-    assert.equal(refusal({ ...trajectory, acceleration: -1 }), "trajectory.acceleration");
+    assert.equal(refusal({ ...trajectory, legs: [] }), "$input.trajectory.legs");
+    assert.equal(refusal({ ...trajectory, cruise: 0 }), "$input.trajectory.cruise");
+    assert.equal(refusal({ ...trajectory, acceleration: -1 }), "$input.trajectory.acceleration");
     const { acceleration, ...withoutRate } = trajectory;
-    assert.equal(refusal(withoutRate), "trajectory.acceleration");
+    assert.equal(refusal(withoutRate), "$input.trajectory.acceleration");
   });
 });

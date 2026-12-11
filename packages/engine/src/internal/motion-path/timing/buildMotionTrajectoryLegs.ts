@@ -12,6 +12,7 @@ import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPath
 import { prepareMotionTrajectoryPath } from "../geometry/prepareMotionTrajectoryPath";
 import { readMotionTrajectorySteepestRate } from "../geometry/readMotionTrajectorySteepestRate";
 import type { IMotionTrajectoryInstant } from "./IMotionTrajectoryInstant";
+import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { IMotionTrajectoryRowState } from "./IMotionTrajectoryRowState";
 import type { IMotionTrajectoryWalkedLeg } from "./IMotionTrajectoryWalkedLeg";
@@ -19,6 +20,7 @@ import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";
 import { prepareMotionTrajectoryRowState } from "./prepareMotionTrajectoryRowState";
 import { readMotionTrajectoryLegCurvatures } from "./readMotionTrajectoryLegCurvatures";
+import { readMotionTrajectoryLegErrors } from "./readMotionTrajectoryLegErrors";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /**
@@ -29,24 +31,17 @@ import { refuseTrajectory } from "./refuseTrajectory";
 export function buildMotionTrajectoryLegs(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): IAutoMovieMotionTrajectory.IPlan {
+  const errors: IAutoMovieMotionTrajectory.IError[] = readMotionTrajectoryLegErrors(trajectory);
+  if (errors.length !== 0) throw new MotionTrajectoryFailure(errors);
   function refuse(
     axis: string,
     value: unknown,
     reason: string,
-    feasible: IAutoMovieMotionTrajectory.IRange | null = null,
+    feasible: IAutoMovieMotionTrajectory.IError["feasible"] = null,
     fix: string = "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
   ): never {
     return refuseTrajectory(`trajectory.${axis}`, value, reason, fix, feasible);
   }
-  if (trajectory.legs.length === 0)
-    refuse("legs", 0, "a trajectory needs a leg");
-  const admitPositive = (name: string, value: number | undefined): void => {
-    if (value !== undefined && value <= 0)
-      refuse(name, value, `${name} must be positive`);
-  };
-  admitPositive("cruise", trajectory.cruise);
-  admitPositive("acceleration", trajectory.acceleration);
-  admitPositive("deceleration", trajectory.deceleration);
   // A rate the trajectory's speed changes read, refused as missing only where one is read.
   function prepareRate(
     name: "acceleration" | "deceleration",
@@ -81,11 +76,6 @@ export function buildMotionTrajectoryLegs(
   // The speed marks, each reachable from the one before it.
   const start: number = trajectory.time ?? 0;
   const startSpeed: number = trajectory.startSpeed ?? 0;
-  const admitUnsigned = (name: string, value: number): void => {
-    if (value < 0) refuse(name, value, `${name} must not be negative`);
-  };
-  admitUnsigned("startSpeed", startSpeed);
-  admitUnsigned("endSpeed", trajectory.endSpeed ?? 0);
   const marks: readonly number[] | undefined = trajectory.speeds;
   const stretches: IAutoMovieSpeedProfile.IStretchPlan[] = [];
   const legStretch: number[] = [];
@@ -116,25 +106,12 @@ export function buildMotionTrajectoryLegs(
         axis,
         value,
         `from ${from} m/s over ${span} m the support reaches only ${minimum} to ${maximum} m/s`,
-        { type: "range", minimum, maximum, unit: "m/s" },
+        { kind: "range", minimum, maximum, unit: "m/s" },
         "give a speed the leg can reach at the trajectory's rates, or lengthen the leg",
       );
   }
   if (marks === undefined) {
     const endSpeed: number = trajectory.endSpeed ?? 0;
-    if (startSpeed > trajectory.cruise)
-      refuse(
-        "startSpeed",
-        startSpeed,
-        `the start speed is above the cruising speed of ${trajectory.cruise} m/s`,
-        {
-          type: "range",
-          minimum: 0,
-          maximum: trajectory.cruise,
-          unit: "m/s",
-        },
-        "start at or below the cruising speed",
-      );
     reach(startSpeed, length, "endSpeed", endSpeed, trajectory.cruise);
     stretches.push({
       kind: "distance",
@@ -142,38 +119,10 @@ export function buildMotionTrajectoryLegs(
       speed: endSpeed,
       cap: trajectory.cruise,
     });
-    legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
-      if (row.leg.pause !== undefined)
-        refuse(
-          `legs[${index}].pause`,
-          row.leg.pause,
-          "a pause needs the leg to end at rest, which only a speed mark of 0 states",
-          null,
-          "give the trajectory speed marks with 0 at this leg's end",
-        );
-    });
   } else {
-    if (trajectory.endSpeed !== undefined)
-      refuse(
-        "endSpeed",
-        trajectory.endSpeed,
-        "with speed marks the last mark is the end speed",
-        null,
-        "drop endSpeed and set the last speed mark",
-      );
-    if (marks.length !== legs.length)
-      refuse(
-        "speeds",
-        marks.length,
-        `the trajectory has ${legs.length} legs and ${marks.length} speed marks`,
-        null,
-        "give one speed mark per leg",
-      );
     let before: number = startSpeed;
     legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
       const mark: number = marks[index]!;
-      if (mark < 0)
-        refuse(`speeds[${index}]`, mark, "a speed mark must not be negative");
       const cap: number =
         before === 0 && mark === 0
           ? trajectory.cruise
@@ -187,21 +136,8 @@ export function buildMotionTrajectoryLegs(
         cap,
       });
       const pause: number | undefined = row.leg.pause;
-      if (pause !== undefined) {
-        if (pause <= 0)
-          refuse(`legs[${index}].pause`, pause, "a pause must be positive");
-        if (mark !== 0 || index === legs.length - 1)
-          refuse(
-            `legs[${index}].pause`,
-            pause,
-            mark !== 0
-              ? `the leg ends at ${mark} m/s, not at rest`
-              : "the last leg ends the trajectory, so nothing follows a pause",
-            null,
-            "pause only where a leg ends at rest and another follows",
-          );
+      if (pause !== undefined)
         stretches.push({ kind: "seconds", duration: pause, speed: 0 });
-      }
       before = mark;
     });
   }
@@ -389,7 +325,7 @@ export function buildMotionTrajectoryLegs(
   const smoothed: ISmoothedMotionTrajectory | null =
     trajectory.jerk === undefined
       ? null
-      : prepareJerkedMotionTrajectory(trajectory, profile, marks, legs);
+      : prepareJerkedMotionTrajectory(trajectory.jerk, profile, legs);
   if (smoothed !== null) {
     for (const instant of instants) {
       const reached: number = smoothed.when(profile.at(instant.time).distance);

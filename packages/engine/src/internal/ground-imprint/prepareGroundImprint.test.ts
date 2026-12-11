@@ -47,9 +47,9 @@ test("prepareGroundImprint admits a later concave press around an earlier press 
     material,
     contacts: [notch, corner],
   });
-  if (!result.success) assert.fail(result.fix);
-  const later: IAutoMovieMotionGround = result.value.at(2);
-  const earlier: IAutoMovieMotionGround = result.value.at(1);
+  if (!result.success) assert.fail(result.errors[0]!.fix);
+  const later: IAutoMovieMotionGround = result.data.at(2);
+  const earlier: IAutoMovieMotionGround = result.data.at(1);
   // The notch covers 4 square metres and the corner covers 12.
   assert.equal(later.height(3, 3), 0.875);
   assert.equal(later.height(1, 3), 0.75);
@@ -71,5 +71,5 @@ test("prepareGroundImprint admits a later concave press around an earlier press 
   });
   if (overlap.success)
     assert.fail("The shifted press intersects the corner.");
-  assert.equal(overlap.axis, "contacts[1].outline");
+  assert.equal(overlap.errors[0]!.path, "$input.contacts[1].outline");
 });

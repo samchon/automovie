@@ -1198,7 +1198,6 @@ export type * from "./IAutoMovieMotionTrajectoryFailure";
 export type * from "./IAutoMovieMotionTrajectoryInterval";
 export type * from "./IAutoMovieMotionTrajectoryPartition";
 export type * from "./IAutoMovieMotionTrajectoryStraight";
-export type * from "./IAutoMovieMotionTrajectorySuccess";
 export type * from "./IAutoMovieMotionTrajectoryTurn";
 export type * from "./IAutoMovieMotionVehicle";
 export type * from "./IAutoMovieMotionVehicleDrive";

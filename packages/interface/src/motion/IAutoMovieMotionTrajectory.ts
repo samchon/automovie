@@ -1,16 +1,13 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieConstraintError } from "../validation/IAutoMovieConstraintError";
+import type { IAutoMovieErrorRange } from "../validation/IAutoMovieErrorRange";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type {
   IAutoMovieMotionTrajectoryClothoid,
 } from "./IAutoMovieMotionTrajectoryClothoid";
 import type {
-  IAutoMovieMotionTrajectoryFailure,
-} from "./IAutoMovieMotionTrajectoryFailure";
-import type {
   IAutoMovieMotionTrajectoryStraight,
 } from "./IAutoMovieMotionTrajectoryStraight";
-import type {
-  IAutoMovieMotionTrajectorySuccess,
-} from "./IAutoMovieMotionTrajectorySuccess";
 import type {
   IAutoMovieMotionTrajectoryTurn,
 } from "./IAutoMovieMotionTrajectoryTurn";
@@ -467,12 +464,15 @@ export namespace IAutoMovieMotionTrajectory {
   }
 
   /**
-   * The result of planning a trajectory: the plan, or the first defect found, in
-   * the fields an author changes.
+   * The result of planning a trajectory or reporting its authored defects.
    */
-  export type IResult =
-    | IAutoMovieMotionTrajectorySuccess
-    | IAutoMovieMotionTrajectoryFailure;
+  export type IResult = IAutoMovieValidation<IPlan, IError>;
+
+  /** A trajectory constraint and the range of admissible repairs, if known. */
+  export interface IError extends IAutoMovieConstraintError {
+    /** A repair range, or null when one cannot be stated. */
+    readonly feasible: IAutoMovieErrorRange | null;
+  }
 
   /** A range of values a refused field may take. */
   export interface IRange {
