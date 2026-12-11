@@ -60,7 +60,7 @@ export function measureRenderTextures(
       "materials",
       1,
     );
-  const textures: IAutoMovieRenderTextureCost[] = measureRenderTextureClosure({
+  const closure: ReturnType<typeof measureRenderTextureClosure> = measureRenderTextureClosure({
     materials: materials.values(),
     sources: subject.textures ?? [],
     environment: subject.scene.environment?.image ?? null,
@@ -75,12 +75,13 @@ export function measureRenderTextures(
       (light: IAutoMovieLight): boolean => light.type === "area",
     ),
   });
+  const textures: IAutoMovieRenderTextureCost[] = closure.value;
   const missing: IAutoMovieRenderTextureCost[] = textures.filter(
     (texture: IAutoMovieRenderTextureCost): boolean => texture.bytes === null,
   );
-  const textureBytes: number | null = sumTextureBytes(textures);
+  const textureBytes: number | null = closure.success ? sumTextureBytes(textures) : null;
   const textureAllocations: number | null =
-    sumRenderTextureAllocations(textures);
+    closure.success ? sumRenderTextureAllocations(textures) : null;
   for (const texture of textures) {
     const owner: string =
       texture.asset === null
@@ -111,7 +112,15 @@ export function measureRenderTextures(
         texture.asset === null ? "runtime" : "own",
       );
   }
-  if (missing.length !== 0)
+  if (!closure.success)
+    for (const metric of ["textureBytes", "textures"] as const)
+      gaps.push({
+        metric,
+        status: "not-run",
+        reason: "resident texture facts contradict one another",
+        remedy: "Correct the texture records located in the inventory result.",
+      });
+  else if (missing.length !== 0)
     gaps.push({
       metric: "textureBytes",
       status: "not-run",
@@ -128,7 +137,7 @@ export function measureRenderTextures(
       remedy:
         "reduce resident upload dimensions or representation count before measuring the budget",
     });
-  if (textureAllocations === null)
+  if (closure.success && textureAllocations === null)
     gaps.push({
       metric: "textures",
       status: "not-run",
@@ -136,5 +145,5 @@ export function measureRenderTextures(
       remedy:
         "supply actual host allocation authority and safe aggregate counts; current manual-mip properties cannot certify native sharing",
     });
-  return { textures, textureBytes, textureAllocations };
+  return { textures, textureBytes, textureAllocations, errors: closure.success ? [] : closure.errors };
 }

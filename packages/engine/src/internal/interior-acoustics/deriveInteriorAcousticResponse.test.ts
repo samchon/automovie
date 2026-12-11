@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -42,9 +42,18 @@ describe("deriveInteriorAcousticResponse", (): void => {
     assert.deepEqual(retained.errors, unresolved.errors);
     assert.deepEqual(retained.value, dry);
 
+    function refuses(
+      read: () => ReturnType<typeof deriveInteriorAcousticResponse>,
+      path: string,
+      reason: string,
+    ): boolean {
+      const result: ReturnType<typeof deriveInteriorAcousticResponse> = read();
+      return !result.success && result.value.type === "not-run" &&
+        result.errors.some((error): boolean => error.path === path && error.reason.includes(reason));
+    }
     assert.deepEqual({
         unavailable: !retained.success,
-        revision: throwsError(
+        revision: refuses(
           (): ReturnType<
             typeof deriveInteriorAcousticResponse
           > =>
@@ -56,7 +65,7 @@ describe("deriveInteriorAcousticResponse", (): void => {
               request: request(),
               profile,
             }),
-          "revision",
+          "$input.request.inputRevision", "revision",
         ),
       }, { unavailable: true, revision: true }, "unavailable response and mismatched revisions are refused");
 
@@ -88,22 +97,22 @@ describe("deriveInteriorAcousticResponse", (): void => {
     }
 
     assert.deepEqual({
-        badRevision: throwsError(
+        badRevision: refuses(
           (): ReturnType<typeof derive> =>
             derive({
               inputRevision: "not-a-digest" as string,
             }),
-          "SHA-256",
+          "$input.inputRevision", "SHA-256",
         ),
         otherOutdoorEndpoint:
           failureType(
             derive({ sourceSpace: null, listenerSpace: "room-a", request: null }),
           ) === "unsupported",
         missingAnalysis: failureType(derive({ request: null })) === "not-run",
-        subjectMismatch: throwsError(
+        subjectMismatch: refuses(
           (): ReturnType<typeof derive> =>
             derive({ request: { ...request(), subject: "room-b" } }),
-          "does not match source space",
+          "$input.request.subject", "does not match source space",
         ),
         missingSource:
           failureType(derive({ request: { ...request(), sources: [] } })) ===
@@ -111,7 +120,7 @@ describe("deriveInteriorAcousticResponse", (): void => {
         missingReceiver:
           failureType(derive({ request: { ...request(), receivers: [] } })) ===
           "unsupported",
-        coincident: throwsError(
+        coincident: refuses(
           (): ReturnType<typeof derive> =>
             derive({
               request: {
@@ -119,7 +128,7 @@ describe("deriveInteriorAcousticResponse", (): void => {
                 receivers: [{ id: "listener", position: { x: 0, y: 0, z: 0 } }],
               },
             }),
-          "inverse square law has no value",
+          "$input.request.receivers[0].position", "inverse square law has no value",
         ),
         noPartition:
           failureType(

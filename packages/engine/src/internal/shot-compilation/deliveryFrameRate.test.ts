@@ -3,14 +3,10 @@ import { describe, test } from "vitest";
 import type { IAutoMovieCompilePerformShotCameras, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
 import { deliveryFrameRate } from "./deliveryFrameRate";
-
-function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {
-  const items: unknown[][] = [];
-  return { items, push: (...args: unknown[]): void => void items.push(args) };
-}
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 
 function run(format: IAutoMovieCompilePerformShotCameras.IProps["frameFormat"]) {
-  const out = sink();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   const rate = deliveryFrameRate({ out } as unknown as IAutoMovieEnginePerformShotGateContext, format);
   return { out, rate };
 }
@@ -33,6 +29,19 @@ describe("deliveryFrameRate", (): void => {
   test("an unresolvable rate is a range fault on fps", (): void => {
     const { out, rate } = run({ fps: -1 } as IAutoMovieCompilePerformShotCameras.IProps["frameFormat"]);
     assert.equal(rate, undefined);
-    assert.deepEqual([out.items[0]![0], out.items[0]![1], out.items[0]![3]], ["range", "$input.frameFormat.fps", -1]);
+    const error = out.items[0]!;
+    assert.deepEqual([error.kind, error.path, error.value], ["range", "$input.frameFormat.fps", -1]);
+  });
+
+  test("locates each invalid term of the delivery clock", (): void => {
+    const { out, rate } = run({
+      fps: 24,
+      frameRate: { numerator: 0, denominator: -1 },
+    } as IAutoMovieCompilePerformShotCameras.IProps["frameFormat"]);
+    assert.equal(rate, undefined);
+    assert.deepEqual(out.items.map(({ path, value }) => [path, value]), [
+      ["$input.frameFormat.frameRate.numerator", 0],
+      ["$input.frameFormat.frameRate.denominator", -1],
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import {
   type IAutoMovieAcousticReceiver,
   type IAutoMovieAcousticSource,
   type IAutoMovieDeriveInteriorAcousticResponse,
+  type IAutoMovieConstraintError,
 } from "@automovie/interface";
 
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
@@ -19,8 +20,10 @@ export function deriveInteriorAcousticResponse(
   props: IAutoMovieDeriveInteriorAcousticResponse.IProps,
 ): IAutoMovieProductionAcousticResponse {
   if (SHA256_DIGEST_PATTERN.test(props.inputRevision) === false)
-    throw new Error(
+    return refuseInteriorAcousticResponse(
+      "not-run", null, "$input.inputRevision", props.inputRevision,
       "acoustic response input revision must be a SHA-256 digest",
+      "Supply the digest of the study and event inputs used for this response.",
     );
   if (props.sourceSpace === null && props.listenerSpace === null)
     return {
@@ -58,22 +61,31 @@ export function deriveInteriorAcousticResponse(
       `space "${props.sourceSpace}" has no adopted acoustic analysis input`,
       "Supply the acoustic analysis input for the source room.",
     );
+  const bindingErrors: IAutoMovieConstraintError[] = [];
   if (props.request.subject !== props.sourceSpace)
-    throw new Error(
+    bindingErrors.push(...refuseInteriorAcousticResponse(
+      "not-run", path, "$input.request.subject", props.request.subject,
       `acoustic request subject "${props.request.subject}" does not match source space "${props.sourceSpace}"`,
-    );
+      "Supply the acoustic request for the event's source space.",
+    ).errors);
   if (props.request.inputRevision !== props.inputRevision)
-    throw new Error(
+    bindingErrors.push(...refuseInteriorAcousticResponse(
+      "not-run", path, "$input.request.inputRevision", props.request.inputRevision,
       "acoustic request revision does not match the event input revision",
-    );
+      "Use an acoustic request measured on the same event input revision.",
+    ).errors);
+  if (bindingErrors.length !== 0)
+    return { success: false, value: { type: "not-run", path }, errors: bindingErrors };
 
-  const analysis: IAutoMovieAnalysisRun = analyzeRoomAcoustics({
+  const analysis: ReturnType<typeof analyzeRoomAcoustics> = analyzeRoomAcoustics({
     request: props.request,
   });
+  if (!analysis.success)
+    return { ...analysis, value: { type: "not-run", path } };
   // The bounded acoustic analyzer always seals a solved run; unsupported
   // individual facts are metric gaps inside that solved outcome.
   const metrics: IAutoMovieAnalysisMetric[] = (
-    analysis.outcome as Extract<
+    analysis.value.outcome as Extract<
       IAutoMovieAnalysisRun["outcome"],
       { success: true }
     >

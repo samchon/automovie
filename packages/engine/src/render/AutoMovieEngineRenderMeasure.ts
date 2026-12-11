@@ -32,7 +32,7 @@ export namespace AutoMovieEngineRenderMeasure {
   /** Measure and attribute the complete subject's render inventory. */
   export function measureAutoMovieRenderInventory(
     props: IAutoMovieMeasureRenderInventory.IProps,
-  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, null> {
+  ): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, IAutoMovieRenderInventory | null> {
     return measureRenderInventory(props);
   }
 

@@ -140,28 +140,44 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
-  test("disposes the production and rethrows when the played cues cannot be projected", async (): Promise<void> => {
+  test("leaves refused cues absent and reports their source while the production remains playable", async (): Promise<void> => {
     const playback: NonNullable<IAutoMovieRenderFilmProduction["playback"]> = {
       sequence: { id: "q", name: null, shots: [], fps: 24 },
       timeline: { entries: [], runtime: 0 },
       shots: [],
     };
     const { film: source, record } = film({ playback });
-    await assert.rejects(selectFilmSubject("f", source).create(), /sequence "q" must contain at least one shot/);
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
+    assert.equal(record.disposed, 0);
+    assert.equal(mounted.playedCues, undefined);
+    await mounted.seek(1);
+    assert.deepEqual(record.seeks, [1]);
+    const diagnostics = mounted.inspectPlaced?.({
+      time: { filmTime: 1 }, scene: mounted.scene, camera: mounted.camera,
+      width: mounted.width, height: mounted.height, mode: "viewer",
+    });
+    const finding = diagnostics?.findings.find((entry): boolean => entry.check === "playback-cue-admission");
+    assert.equal(finding?.source?.path, "$input.sequence.shots");
+    assert.equal(finding?.source?.reason, 'sequence "q" must contain at least one shot');
+    mounted.dispose();
     assert.equal(record.disposed, 1);
+  });
+
+  test("preserves a projection execution error alongside a disposal error", async (): Promise<void> => {
     const failing = film({
-      playback,
-      dispose: (): void => {
-        throw new Error("dispose failed");
+      playback: {
+        get sequence(): NonNullable<IAutoMovieRenderFilmProduction["playback"]>["sequence"] {
+          throw new Error("projection failed");
+        },
+        timeline: { entries: [], runtime: 0 },
+        shots: [],
       },
+      dispose: (): void => { throw new Error("dispose failed"); },
     });
     await assert.rejects(selectFilmSubject("f", failing.film).create(), (error: unknown): boolean => {
       assert.ok(error instanceof AggregateError);
       assert.equal(error.message, "Played cue projection and film disposal both failed");
-      assert.deepEqual(
-        error.errors.map((entry: Error): string => entry.message),
-        ['sequence "q" must contain at least one shot', "dispose failed"],
-      );
+      assert.deepEqual(error.errors.map((entry: Error): string => entry.message), ["projection failed", "dispose failed"]);
       return true;
     });
   });
@@ -227,6 +243,33 @@ describe("selectFilmSubject", (): void => {
       ]);
     } finally {
       withShots.dispose();
+    }
+    const prefix: IAutoMovieRenderDrawScene = await selectFilmSubject("film", film({
+      playback: {
+        ...playback,
+        sequence: {
+          ...playback.sequence,
+          shots: [
+            ...playback.sequence.shots,
+            { ...playback.sequence.shots[0]!, shot: "missing" },
+            { ...playback.sequence.shots[0]! },
+          ],
+        },
+        shots: [shot],
+      },
+    }).film).create();
+    try {
+      assert.deepEqual(prefix.playedCues, [
+        { ...cue, entry: 0, shot: "handoff", shotTime: 2, globalTime: 0.5 },
+      ]);
+      const diagnostics = prefix.inspectPlaced?.({
+        time: { filmTime: 0.5 }, scene: prefix.scene, camera: prefix.camera,
+        width: prefix.width, height: prefix.height, mode: "viewer",
+      });
+      assert.equal(diagnostics?.findings.find(({ check }) => check === "playback-cue-admission")?.source?.path,
+        "$input.sequence.shots[1].shot");
+    } finally {
+      prefix.dispose();
     }
     const withoutShots: IAutoMovieRenderDrawScene =
       await selectFilmSubject("film", film({ playback }).film).create();

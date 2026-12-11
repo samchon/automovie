@@ -25,8 +25,8 @@ export interface IAutoMovieFormationPoseTake {
 
   /**
    * Borrowed poses at phases i / poses.length, i from zero, of one cycle.
-   * bakeFormationCycle requires every supplied take to have the same nonzero
-   * count; it leaves the borrowed display model at its last sampled pose.
+   * Formation cycles use one nonzero pose count. A take with a different
+   * count is refused. Baking leaves the display model at the last sampled pose.
    */
   poses: readonly IAutoMoviePose[];
 }

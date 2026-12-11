@@ -56,12 +56,37 @@ export function selectFilmSubject<VerdictSource>(
       const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
         production.playback;
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
+      let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       if (playback?.shots !== undefined) {
         try {
-          playedCues = AutoMovieEngineEditorial.sequenceEventTimeline(
+          const cues: ReturnType<typeof AutoMovieEngineEditorial.prepareSequenceEventTimeline> =
+            AutoMovieEngineEditorial.prepareSequenceEventTimeline(
             playback.sequence,
-            [...playback.shots],
+            playback.shots,
           );
+          playedCues = cues.value ?? undefined;
+          if (!cues.success) {
+            const findings: IAutoMovieInspectionDiagnostics.IFinding[] = cues.errors.map(
+              (source, index): IAutoMovieInspectionDiagnostics.IFinding => ({
+                check: "playback-cue-admission",
+                key: JSON.stringify([source.path, index]),
+                code: source.kind,
+                paths: [source.path],
+                category: source.severity,
+                confidence: "confirmed",
+                message: source.reason,
+                witness: {},
+                source,
+              }),
+            );
+            playbackDiagnostics = {
+              findings,
+              coverage: findings.map(
+                ({ check, key, paths }): IAutoMovieInspectionDiagnostics.ICoverage =>
+                  ({ check, key, paths, required: true, success: true }),
+              ),
+            };
+          }
         } catch (error) {
           refuseFilmMount(
             production,
@@ -138,6 +163,7 @@ export function selectFilmSubject<VerdictSource>(
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
           ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
+          ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           sample,
         });
       const subject: IAutoMovieRenderDrawScene = {

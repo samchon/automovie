@@ -115,4 +115,32 @@ describe("assessRenderBudget", (): void => {
       },
     );
   });
+
+  test("retains independent inventory when two supplied compositor records contradict", (): void => {
+    const result: ReturnType<typeof assessRenderBudget> = assessRenderBudget(props({
+      textureResidency: {
+        owner: "shot:fixture",
+        residents: [],
+        dfgRetained: false,
+        pmremRetained: null,
+        displayCompositors: [
+          { owner: "ambiguous", width: 320, height: 180 },
+          { owner: "ambiguous", width: 640, height: 360 },
+          { owner: "other", width: 2, height: 3 },
+        ],
+      },
+    }));
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]?.path, "$input.residency.displayCompositors[1].owner");
+    assert.equal(result.value.target, null);
+    assert.equal(result.value.report, null);
+    assert.equal(result.value.status, "not-run");
+    const inventory: IAutoMovieRenderBudgetAssessment["inventory"] = result.value.inventory;
+    assert.ok(inventory !== null);
+    assert.equal(inventory.totals.textureBytes, null);
+    assert.equal(inventory.totals.drawCalls, 0);
+    assert.deepEqual(inventory.textures
+      .filter(({ variant }) => variant.startsWith("display-compositor:other:"))
+      .map(({ bytes }) => bytes), [24, 24, 24]);
+  });
 });

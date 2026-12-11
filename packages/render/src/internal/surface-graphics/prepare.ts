@@ -9,6 +9,7 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFilmOptics,
   IAutoMovieFont,
+  IAutoMovieGeometryError,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieResult,
@@ -26,7 +27,6 @@ import { createFilmResponseStage } from "../film-compositing/createFilmResponseS
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
-import { fontSourceFinding } from "../font-decoding/fontSourceFinding";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
@@ -64,7 +64,7 @@ import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
  */
 export async function prepare(
   props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
-): Promise<IAutoMovieResult<IAutoMovieRenderSurfaceGraphicsObject, IAutoMovieConstraintError, IAutoMovieRenderSurfaceGraphicsObject | null>> {
+): Promise<IAutoMovieResult<IAutoMovieRenderSurfaceGraphicsObject, IAutoMovieConstraintError | IAutoMovieGeometryError, IAutoMovieRenderSurfaceGraphicsObject | null>> {
   const tracks: readonly IAutoMovieSurfaceGraphicTrack[] =
     props.shot.surfaceGraphics ?? [];
   const models: Map<string, IAutoMovieModel> = new Map(
@@ -87,7 +87,7 @@ export async function prepare(
   const keyGroups: THREE.Group[][] = [];
   const activeTracks: IAutoMovieSurfaceGraphicTrack[] = [];
   const feeds: ISurfaceGraphicFeed[] = [];
-  const errors: IAutoMovieConstraintError[] = [];
+  const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
@@ -128,7 +128,17 @@ export async function prepare(
       ).find(
         (entry: IAutoMovieAffordance): boolean => entry.id === track.surface,
       );
-      if (model === undefined || object === undefined)
+      if (model === undefined) {
+        errors.push({
+          domain: "constraint", kind: "type", severity: "error",
+          path: `${path}.node`, value: track.node,
+          expected: "A scene node naming a declared model",
+          reason: `Surface graphic "${label}" has no declared prop model`,
+          fix: "Name a staged model that carries the graphic's reading surface.",
+        });
+        continue;
+      }
+      if (object === undefined)
         throw new Error(`Surface graphic "${label}" has no mounted prop model`);
       if (
         surface?.kind !== "surface" ||
@@ -165,18 +175,12 @@ export async function prepare(
       // Decode each distinct image the track's layers name, model-scoped for
       // carried images, path-scoped for project assets.
       const images: Map<string, IAutoMovieSurfaceGraphicLayerImage> = new Map();
-      const before: number = errors.length;
-      for (const [keyIndex, key] of track.keys.entries())
-        for (const [layerIndex, layer] of key.graphic.layers.entries()) {
-          if (layer.kind === "text" && layer.font !== undefined && !fonts.has(layer.font))
-            errors.push(fontSourceFinding(`${path}.keys[${keyIndex}].graphic.layers[${layerIndex}].font`, layer.font,
-              "A decoded font in the shot's font list.", `Surface graphic "${label}" has no decoded font "${layer.font}"`,
-              "Name a valid shot font or omit the authored font override."));
+      for (const key of track.keys)
+        for (const layer of key.graphic.layers) {
           if (layer.kind !== "image") continue;
           const id: string = surfaceGraphicImageKey(model, layer.asset);
           if (!textures.has(id) && !images.has(id)) images.set(id, layer);
         }
-      if (before !== errors.length) continue;
       for (const [id, layer] of images) {
         const texture: THREE.Texture = await loadSurfaceGraphicImage(model, layer, label, props);
         textures.set(id, texture);
@@ -198,11 +202,12 @@ export async function prepare(
       lifted.position.y = SURFACE_GRAPHIC_LIFT;
       root.add(lifted);
       const groups: THREE.Group[] = track.keys.map(
-        (key: IAutoMovieSurfaceGraphicTrack["keys"][number]): THREE.Group => {
+        (key: IAutoMovieSurfaceGraphicTrack["keys"][number], keyIndex: number): THREE.Group => {
           const made: ISurfaceGraphicFeed[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
-          const group: THREE.Group = buildSurfaceGraphicKey({
+          const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
             graphic: key.graphic,
+            path: `${path}.keys[${keyIndex}].graphic`,
             feed: (layer: IAutoMovieSurfaceGraphicLayerFeed): THREE.Texture => {
               // As wide as the box's aspect on the face, `pixels` high, by the
               // rule the render inventory counts the target with.
@@ -245,9 +250,11 @@ export async function prepare(
               : { outline: surface.outline }),
             image: (asset: string): THREE.Texture =>
               textures.get(surfaceGraphicImageKey(model, asset))!,
-            font: (id: string): IAutoMovieFont => fonts.get(id)!,
+            font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
             owned,
           });
+          if (!built.success) errors.push(...built.errors);
+          const group: THREE.Group = built.value;
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.mesh = meshes[index]!;
             feed.group = group;

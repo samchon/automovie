@@ -85,7 +85,7 @@ import { measureRenderTextures } from "./measureRenderTextures";
  */
 export function measureRenderInventory(
   props: IAutoMovieMeasureRenderInventory.IProps,
-): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IAutoMovieRenderInventory, IAutoMovieConstraintError, IAutoMovieRenderInventory | null> {
   const {
     subject,
     mask,
@@ -266,6 +266,7 @@ export function measureRenderInventory(
     textures,
     textureBytes,
     textureAllocations,
+    errors: textureErrors,
   }: IMeasureRenderTexturesResult = measureRenderTextures({
     subject,
     casters,
@@ -407,5 +408,7 @@ export function measureRenderInventory(
     ),
     gaps,
   };
-  return { ...shadowProfile, value };
+  return textureErrors.length === 0
+    ? { ...shadowProfile, value }
+    : { ...shadowProfile, success: false, value, errors: textureErrors };
 }

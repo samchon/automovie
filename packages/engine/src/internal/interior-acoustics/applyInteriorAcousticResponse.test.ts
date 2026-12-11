@@ -181,7 +181,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: null } },
-            }),
+            },
           "transmission gain",
         ),
         negativeTransmission: roomRefused({
@@ -189,7 +189,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: -1 } },
-            }),
+            },
           "transmission gain",
         ),
         excessTransmission: roomRefused({
@@ -197,7 +197,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableAcross, value: { ...availableAcross.value, transmissionGain: 2 } },
-            }),
+            },
           "transmission gain",
         ),
         nullReverberation: roomRefused({
@@ -208,7 +208,7 @@ describe("applyInteriorAcousticResponse", (): void => {
                 ...availableSame,
                 value: { ...availableSame.value, reverberationTimeSeconds: null },
               },
-            }),
+            },
           "reverberation time",
         ),
         zeroReverberation: roomRefused({
@@ -216,7 +216,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableSame, value: { ...availableSame.value, reverberationTimeSeconds: 0 } },
-            }),
+            },
           "reverberation time",
         ),
         nullRatio: roomRefused({
@@ -224,7 +224,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableSame, value: { ...availableSame.value, directToDiffuseRatio: null } },
-            }),
+            },
           "direct-to-diffuse ratio",
         ),
         zeroRatio: roomRefused({
@@ -232,7 +232,7 @@ describe("applyInteriorAcousticResponse", (): void => {
               channels: 1,
               sampleRate: 100,
               response: { ...availableSame, value: { ...availableSame.value, directToDiffuseRatio: 0 } },
-            }),
+            },
           "direct-to-diffuse ratio",
         ),
       }, {

@@ -82,12 +82,15 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
       let radius = 0;
       if (moving) {
         if (entry.radius === undefined) {
-          try {
-            entry.radius = cameraClearanceDeformationRadius(entry.model, extent);
-          } catch (error) {
-            entry.radius = null;
-            refuseBound(props.out, entry, node.id, error);
-          }
+          const bounded: ReturnType<typeof cameraClearanceDeformationRadius> =
+            cameraClearanceDeformationRadius(entry.model, extent);
+          if (!bounded.success)
+            props.out.items.push(...bounded.errors.map((error) => ({
+              ...error,
+              path: `$input.models[${entry.index}]${error.path.slice("$input".length)}`,
+              location: { subject: node.id },
+            })));
+          entry.radius = bounded.value;
         }
         if (entry.radius === null) return;
         radius = entry.radius;

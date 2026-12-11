@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieInspectionDiagnostics,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
@@ -34,6 +35,9 @@ export interface IInspectFilmProductionProps {
 
   /** Located motion diagnostics from the capture or delivery verdicts. */
   motionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
+
+  /** Admission findings from the independently supplied film cut. */
+  playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** The one settled draw sample. */
   sample: IAutoMovieRenderDrawScene.IPlacedSample;

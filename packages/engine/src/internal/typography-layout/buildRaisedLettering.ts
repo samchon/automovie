@@ -20,7 +20,9 @@ export function buildRaisedLettering(
       `Raised lettering depth must be positive, not ${props.depth}`,
     );
   const tolerance: number = props.tolerance ?? TOLERANCE;
-  const layout: IAutoMovieLayoutText.IResult = layoutText(props);
+  const checked: ReturnType<typeof layoutText> = layoutText(props);
+  if (!checked.success) throw new Error(checked.errors[0]!.reason);
+  const layout: IAutoMovieLayoutText.IResult = checked.value;
   const glyphs: Map<number, IAutoMovieFontGlyph> = new Map(
     props.font.glyphs.map(
       (glyph: IAutoMovieFontGlyph): [number, IAutoMovieFontGlyph] => [
@@ -39,7 +41,9 @@ export function buildRaisedLettering(
     let solid: IAutoMovieMesh[] | undefined = solids.get(placed.codePoint);
     if (solid === undefined) {
       const glyph: IAutoMovieFontGlyph = glyphs.get(placed.codePoint)!;
-      solid = regionsOfGlyph(glyph, layout.scale, tolerance).map(
+      const regions: ReturnType<typeof regionsOfGlyph> = regionsOfGlyph(glyph, layout.scale, tolerance);
+      if (!regions.success) throw new Error(regions.errors[0]!.reason);
+      solid = regions.value.map(
         (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {
           try {
             const extruded = extrudePlanarRegion({

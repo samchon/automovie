@@ -90,7 +90,7 @@ export namespace IAutoMovieInspectionDiagnostics {
     /** Time, geometry and measured values the checker can substantiate. */
     readonly witness: IWitness;
 
-    /** Original SDK finding when a requested inspection mark was refused. */
+    /** Original SDK finding when an operation used by the inspection was refused. */
     readonly source?: IAutoMovieConstraintError;
   }
 

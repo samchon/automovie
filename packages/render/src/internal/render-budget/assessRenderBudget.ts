@@ -96,7 +96,7 @@ export function assessRenderBudget(
           status: "not-run",
           reason: measured.errors.map(({ reason }) => reason).join("\n"),
           report: null,
-          inventory: null,
+          inventory: measured.value,
           mask,
           target: null,
         },
