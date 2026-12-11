@@ -12,7 +12,6 @@ import type {
 
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -28,10 +27,9 @@ export function prepareHeldTextWrist(
   const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(context);
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(context.body, context.entry.pose);
-  const attached: ReturnType<typeof readHumanValidation<ReturnType<typeof readHeldFrameTarget>>> =
-    readHumanValidation(context, () => readHeldFrameTarget(context, prop, holding));
+  const attached: ReturnType<typeof readHeldFrameTarget> = readHeldFrameTarget(context, prop, holding);
   if (!attached.success) return attached;
-  const carrier: ReturnType<typeof readHeldFrameTarget> = attached.value;
+  const carrier: typeof attached.value = attached.value;
   const anchor: (time: number) => IAutoMovieRigidTransform = prepareHumanFrame(context, carrier.of)(beneath).at;
   const rest: (time: number) => IAutoMovieRigidTransform = prepareHumanFrame(context, { type: "link", link: `${typing}Hand` })(beneath).at;
   const elbow: ReturnType<typeof prepareHumanPostureLinkFrame> = prepareHumanPostureLinkFrame(context.body, `${typing}LowerArm`);
