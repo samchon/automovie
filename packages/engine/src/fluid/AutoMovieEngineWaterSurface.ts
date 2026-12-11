@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
 import { prepareWaterSurface } from "../internal/water-surface/prepareWaterSurface";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 
 /**
  * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull
@@ -87,9 +87,7 @@ export namespace AutoMovieEngineWaterSurface {
    */
   export function prepare(
     sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPrepared>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareWaterSurface(sea);
+  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+    return admitKernelResult(prepareWaterSurface(sea));
   }
 }

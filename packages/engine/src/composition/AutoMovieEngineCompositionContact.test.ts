@@ -422,17 +422,17 @@ describe("AutoMovieEngineCompositionContact.prepareContinuous contacts", (): voi
       pairs: [...props.pairs, { a: 0, b: 1, windows: [full] }],
     });
     assert.ok(!duplicate.success &&
-        duplicate.type === "pair" &&
-        duplicate.axis === "pairs[4]", "reversed duplicate pair");
+        duplicate.errors[0]!.cause === "pair" &&
+        duplicate.errors[0]!.axis === "pairs[4]", "reversed duplicate pair");
     const overlap = AutoMovieEngineCompositionContact.prepareContinuous({
       ...props,
       pairs: [{ a: 0, b: 1, windows: [full, { start: 0.75, end: 2 }] }],
     });
     assert.ok(!overlap.success &&
-        overlap.type === "times" &&
-        overlap.axis === "pairs[0].windows[1].start", "overlapping activity refuses");
+        overlap.errors[0]!.cause === "times" &&
+        overlap.errors[0]!.axis === "pairs[0].windows[1].start", "overlapping activity refuses");
     const count = binding.value.preparePaths([moving]);
-    assert.ok(!count.success && count.type === "count" && count.value === 1, "missing path slots refuse");
+    assert.ok(!count.success && count.errors[0]!.cause === "count" && count.errors[0]!.value === 1, "missing path slots refuse");
     const malformed = binding.value.preparePaths([
       affine(0, 2, { start: 1, end: 0 }),
       held,
@@ -441,8 +441,8 @@ describe("AutoMovieEngineCompositionContact.prepareContinuous contacts", (): voi
       held,
     ]);
     assert.ok(!malformed.success &&
-        malformed.type === "path" &&
-        malformed.axis === "pairs[0].b.interval", "malformed affine path refuses");
+        malformed.errors[0]!.cause === "path" &&
+        malformed.errors[0]!.axis === "pairs[0].b.interval", "malformed affine path refuses");
     assert.deepEqual("clear", reader.value.first({ start: 0.5, end: 0.5 }).type, "finite empty search");
     assert.deepEqual("times", reader.value.first({ start: 1, end: 0 }).type, "reversed search");
   });

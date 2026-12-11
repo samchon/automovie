@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieResolveContactEventsContinuousInvalidTime,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
+import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import {
   MOTION_KEY_ONE,
   addMotionKeyFractions,
@@ -17,6 +17,7 @@ import {
   sqrtMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";
+import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import type { AxisReader } from "./AxisReader";
 import type { FractionVector } from "./FractionVector";
 import type { Hit } from "./Hit";
@@ -26,7 +27,6 @@ import type { IPolynomialEntry } from "./IPolynomialEntry";
 import type { IRoundShape } from "./IRoundShape";
 import type { IRoundState } from "./IRoundState";
 import type { Path } from "./Path";
-import type { RefusedPath } from "./RefusedPath";
 import type { Result } from "./Result";
 import type { Sample } from "./Sample";
 import type { Scalar } from "./Scalar";
@@ -64,13 +64,11 @@ export function bindRoundShapes(
     preparePaths(
       a: Path,
       b: Path,
-    ):
-      | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionBound.IImpact>
-      | RefusedPath {
+    ): IAutoMovieEngineKernelError.IResult<AutoMovieEngineMotionBound.IImpact, "coverage" | "path"> {
       const left = prepareCenter(a, first, "a");
-      if (!left.success) return left;
+      if (!left.success) return admitKernelResult(left);
       const right = prepareCenter(b, second, "b");
-      if (!right.success) return right;
+      if (!right.success) return admitKernelResult(right);
       const start: number = Math.max(
         left.value.interval.start,
         right.value.interval.start,
@@ -86,11 +84,11 @@ export function bindRoundShapes(
         ((aPath.type === "rigid" && bPath.type === "polynomial-translation") ||
           (bPath.type === "rigid" && aPath.type === "polynomial-translation"))
       )
-        return pathRefusal(
+        return admitKernelResult(pathRefusal(
           aPath.type === "rigid" ? "a" : "b",
           0,
           "Pair a Hermite sphere path with a fixed-orientation translation.",
-        );
+        ));
       const analytic: boolean =
         spheres && aPath.type !== "rigid" && bPath.type !== "rigid";
       const affine: IAffineEntry | undefined =

@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionCycle,
-  IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
 
 import { cycleMetachronal } from "../internal/motion-cycle/cycleMetachronal";
 import { cyclePrepareFromDistance } from "../internal/motion-cycle/cyclePrepareFromDistance";
 import { cyclePrepareFromTime } from "../internal/motion-cycle/cyclePrepareFromTime";
 import { cyclePrepareFromTurns } from "../internal/motion-cycle/cyclePrepareFromTurns";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Periodic clocks with inverse reads for timing events during preparation. */
 export namespace AutoMovieEngineMotionCycle {
@@ -96,9 +96,7 @@ export namespace AutoMovieEngineMotionCycle {
    */
   export function metachronal(
     props: IMetachronal,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionCycle.IFootfall[]>
-    | IAutoMovieEngineRefusal<MetachronalRefusal> {
-    return cycleMetachronal(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieMotionCycle.IFootfall[], MetachronalRefusal> {
+    return admitKernelResult(cycleMetachronal(props));
   }
 }

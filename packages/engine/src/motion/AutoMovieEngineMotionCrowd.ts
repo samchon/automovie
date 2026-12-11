@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,7 +6,8 @@ import type {
 import { prepareFlock } from "../internal/crowd-motion/prepareFlock";
 import { crowdSteer } from "../internal/motion-crowd/crowdSteer";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Public crowd steering operations for Engine Motion. */
 export namespace AutoMovieEngineMotionCrowd {
@@ -251,9 +251,7 @@ export namespace AutoMovieEngineMotionCrowd {
    */
   export function flock(
     props: IFlock,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFlockPlan>
-    | IAutoMovieEngineRefusal<FlockRefusal> {
-    return prepareFlock(props);
+  ): IAutoMovieEngineKernelError.IResult<IFlockPlan, FlockRefusal> {
+    return admitKernelResult(prepareFlock(props));
   }
 }

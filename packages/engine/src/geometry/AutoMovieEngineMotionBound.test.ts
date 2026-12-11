@@ -249,13 +249,13 @@ describe("Hermite sphere contact", () => {
     ]) {
       const result = geometry.value.preparePaths(path, affine(0));
       assert.ok(!result.success);
-      assert.equal(result.type, "path");
+      assert.equal(result.errors[0]!.cause, "path");
     }
     const mixed = geometry.value.preparePaths(hermite(first), {
       type: "rigid", speed: [{ ...second, speed: 0 }], at: () => pose(0),
     });
-    assert.ok(!mixed.success && mixed.type === "path");
-    assert.equal(mixed.axis, "b");
+    assert.ok(!mixed.success && mixed.errors[0]!.cause === "path");
+    assert.equal(mixed.errors[0]!.axis, "b");
   });
 });
 

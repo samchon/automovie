@@ -10,7 +10,6 @@ import {
   type IAutoMovieCreateDynamicActorPoseClip,
   type IAutoMovieImportedNodeMotionProps,
   type IAutoMovieMotionClipBridge,
-  type IAutoMovieMotionPreparationSuccess,
   type IAutoMovieMotionToClip,
   type IAutoMoviePlacement,
   type IAutoMovieProfile,
@@ -38,7 +37,8 @@ import {
   reactMotion as reactMotionImplementation,
   sequenceMotion as sequenceMotionImplementation,
 } from "../internal/keyframes/motionClip";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Public operations for Auto Movie Engine Motion Clip. */
 export namespace AutoMovieEngineMotionClip {
@@ -333,9 +333,7 @@ export namespace AutoMovieEngineMotionClip {
    */
   export function extractRoot(
     props: IExtractRoot,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IExtractedRoot>
-    | IAutoMovieEngineRefusal<ExtractRootRefusal> {
-    return extractRootImplementation(props);
+  ): IAutoMovieEngineKernelError.IResult<IExtractedRoot, ExtractRootRefusal> {
+    return admitKernelResult(extractRootImplementation(props));
   }
 }

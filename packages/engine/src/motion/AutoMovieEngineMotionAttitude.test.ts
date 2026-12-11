@@ -55,12 +55,12 @@ describe("AutoMovieEngineMotionAttitude.prepareCoordinated", () => {
     const sample = Attitude.prepareCoordinated(gravity);
     const falling = sample({ acceleration: gravity, forward });
     assert.ok(!falling.success);
-    assert.equal(falling.type, "freefall");
-    assert.equal(falling.axis, "acceleration");
+    assert.equal(falling.errors[0]!.cause, "freefall");
+    assert.equal(falling.errors[0]!.axis, "acceleration");
     const aligned = sample({ acceleration: zero, forward: { x: 0, y: 2, z: 0 } });
     assert.ok(!aligned.success);
-    assert.equal(aligned.type, "forward");
-    assert.equal(aligned.axis, "forward");
+    assert.equal(aligned.errors[0]!.cause, "forward");
+    assert.equal(aligned.errors[0]!.axis, "forward");
   });
 });
 

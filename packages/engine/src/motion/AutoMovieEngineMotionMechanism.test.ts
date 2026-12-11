@@ -7,7 +7,6 @@ import type {
   IAutoMovieJoint,
   IAutoMovieJointCoupling,
   IAutoMovieJointCouplingTable,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,7 +15,7 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionMechanism,
   type AutoMovieEngineMotionPath,
-  type IAutoMovieEngineRefusal,
+  type IAutoMovieEngineKernelError,
 } from "../index";
 
 /** A revolute crank leading a prismatic slider. */
@@ -355,25 +354,23 @@ describe("AutoMovieEngineMotionMechanism.prepareAlong", (): void => {
     assert.deepEqual(findings, [], "mechanism findings");
 
     function admitted<Value>(
-      result: IAutoMovieMotionPreparationSuccess<Value> | IAutoMovieEngineRefusal,
+      result: IAutoMovieEngineKernelError.IResult<Value, string>,
     ): Value {
       if (result.success === false)
-        throw new Error(`refused ${result.type} at ${result.axis}`);
+        throw new Error(`refused ${result.errors[0]!.cause} at ${result.errors[0]!.axis}`);
       return result.value;
     }
 
     function refused(
       label: string,
-      result:
-        | IAutoMovieMotionPreparationSuccess<unknown>
-        | IAutoMovieEngineRefusal,
+      result: IAutoMovieEngineKernelError.IResult<unknown, string>,
       type: string,
       axis: string,
     ): void {
       if (
         result.success === true ||
-        result.type !== type ||
-        result.axis !== axis
+        result.errors[0]!.cause !== type ||
+        result.errors[0]!.axis !== axis
       )
         findings.push(`${label}: ${JSON.stringify(result)}`);
     }

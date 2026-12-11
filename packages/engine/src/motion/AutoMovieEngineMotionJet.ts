@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { jetPrepare } from "../internal/motion-jet/jetPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Swimming by pulsed jets, as a jellyfish's bell or a squid's mantle does.
@@ -107,9 +107,7 @@ export namespace AutoMovieEngineMotionJet {
   export function prepare(
     props: IProps,
     reverseAt?: number,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return jetPrepare(props, reverseAt);
+  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+    return admitKernelResult(jetPrepare(props, reverseAt));
   }
 }

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,7 +7,8 @@ import { attitudePrepareCoordinated } from "../internal/motion-attitude/attitude
 import { attitudePrepareLimit } from "../internal/motion-attitude/attitudePrepareLimit";
 import { attitudePrepareSlew } from "../internal/motion-attitude/attitudePrepareSlew";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * How a body is turned: banked by its acceleration, slewed from one attitude to
@@ -75,9 +75,13 @@ export namespace AutoMovieEngineMotionAttitude {
   ): (
     props: ICoordinated,
   ) =>
-    | IAutoMovieMotionPreparationSuccess<ICoordinatedResult>
-    | IAutoMovieEngineRefusal<CoordinatedRefusal> {
-    return attitudePrepareCoordinated(source);
+    IAutoMovieEngineKernelError.IResult<ICoordinatedResult, CoordinatedRefusal> {
+    const read: ReturnType<typeof attitudePrepareCoordinated> =
+      attitudePrepareCoordinated(source);
+    return (
+      props: ICoordinated,
+    ): IAutoMovieEngineKernelError.IResult<ICoordinatedResult, CoordinatedRefusal> =>
+      admitKernelResult(read(props));
   }
 
   /** A rest-to-rest turn from one attitude to another. */

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,7 +6,8 @@ import { sailPlane } from "../internal/motion-sail/sailPlane";
 import { sailPrepareWake } from "../internal/motion-sail/sailPrepareWake";
 import { sailSteady } from "../internal/motion-sail/sailSteady";
 import { sailTurn } from "../internal/motion-sail/sailTurn";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * A sailing hull's speed, heel and manoeuvres, and a motorboat's planing
@@ -210,10 +210,8 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function steady(
     props: ISail,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ISteady>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return sailSteady(props);
+  ): IAutoMovieEngineKernelError.IResult<ISteady, RefusalKind> {
+    return admitKernelResult(sailSteady(props));
   }
 
   /**
@@ -232,10 +230,8 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function turn(
     props: ITurn,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ITurnPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return sailTurn(props);
+  ): IAutoMovieEngineKernelError.IResult<ITurnPlan, RefusalKind> {
+    return admitKernelResult(sailTurn(props));
   }
 
   /**
@@ -258,10 +254,8 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function plane(
     props: IPlane,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlaning>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return sailPlane(props);
+  ): IAutoMovieEngineKernelError.IResult<IPlaning, RefusalKind> {
+    return admitKernelResult(sailPlane(props));
   }
 
   /**

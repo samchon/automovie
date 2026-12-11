@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { minimumSnapPrepare } from "../internal/motion-minimum-snap/minimumSnapPrepare";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * A trajectory that minimizes integrated squared snap at fixed key times.
@@ -83,9 +83,7 @@ export namespace AutoMovieEngineMotionMinimumSnap {
    */
   export function prepare(
     keys: readonly IKey[],
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPrepared>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return minimumSnapPrepare(keys);
+  ): IAutoMovieEngineKernelError.IResult<IPrepared, RefusalKind> {
+    return admitKernelResult(minimumSnapPrepare(keys));
   }
 }

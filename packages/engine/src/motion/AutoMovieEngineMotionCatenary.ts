@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionCatenary,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { catenaryPrepare } from "../internal/motion-catenary/catenaryPrepare";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Shapes an inextensible line under world −Y gravity. */
 export namespace AutoMovieEngineMotionCatenary {
@@ -42,9 +42,7 @@ export namespace AutoMovieEngineMotionCatenary {
    */
   export function prepare(
     props: IAutoMovieMotionCatenary.IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ICurve>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return catenaryPrepare(props);
+  ): IAutoMovieEngineKernelError.IResult<ICurve, RefusalKind> {
+    return admitKernelResult(catenaryPrepare(props));
   }
 }

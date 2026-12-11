@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
 import { prepareMotionTraffic } from "../internal/traffic-motion/prepareMotionTraffic";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Vehicles on a street that follow the one ahead, change lanes and obey
@@ -232,9 +232,7 @@ export namespace AutoMovieEngineMotionTraffic {
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IDrive[]>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareMotionTraffic(props, DRIVER);
+  ): IAutoMovieEngineKernelError.IResult<IDrive[], RefusalKind> {
+    return admitKernelResult(prepareMotionTraffic(props, DRIVER));
   }
 }

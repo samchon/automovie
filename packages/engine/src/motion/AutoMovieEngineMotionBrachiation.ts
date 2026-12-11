@@ -1,12 +1,12 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { brachiationPrepare } from "../internal/motion-brachiation/brachiationPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Point-mass travel between overhead holds. */
 export namespace AutoMovieEngineMotionBrachiation {
@@ -71,9 +71,7 @@ export namespace AutoMovieEngineMotionBrachiation {
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return brachiationPrepare(props);
+  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+    return admitKernelResult(brachiationPrepare(props));
   }
 }

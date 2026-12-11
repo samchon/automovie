@@ -5,7 +5,8 @@ import type {
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
+import { preparePhysicalPropSlide } from "../physical-prop/preparePhysicalPropSlide";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
@@ -32,8 +33,8 @@ export function footholdPrepareSlide(
       success: true,
       value: (): IAutoMovieVector3 => ({ ...position }),
     };
-  const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
-    AutoMovieEnginePhysicalProp.slide({
+  const slide: ReturnType<typeof preparePhysicalPropSlide> =
+    preparePhysicalPropSlide({
       from: { position, rotation: { ...foothold.rotation } },
       surface: {
         point: position,

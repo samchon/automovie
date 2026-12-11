@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -10,7 +9,8 @@ import { orbitLand } from "../internal/motion-orbit/orbitLand";
 import { prepareKeplerOrbit } from "../internal/orbit/prepareKeplerOrbit";
 import { prepareReadOrbitalElements } from "../internal/orbit/prepareReadOrbitalElements";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * A spacecraft's path: orbit, launch, powered landing and docking.
@@ -241,10 +241,8 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function prepare(
     orbit: IOrbit,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IOrbitPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareKeplerOrbit(orbit);
+  ): IAutoMovieEngineKernelError.IResult<IOrbitPlan, RefusalKind> {
+    return admitKernelResult(prepareKeplerOrbit(orbit));
   }
 
   /**
@@ -267,9 +265,11 @@ export namespace AutoMovieEngineMotionOrbit {
   ): (
     state: IState,
   ) =>
-    | IAutoMovieMotionPreparationSuccess<IElements>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareReadOrbitalElements(mu);
+    IAutoMovieEngineKernelError.IResult<IElements, RefusalKind> {
+    const read: ReturnType<typeof prepareReadOrbitalElements> =
+      prepareReadOrbitalElements(mu);
+    return (state: IState): IAutoMovieEngineKernelError.IResult<IElements, RefusalKind> =>
+      admitKernelResult(read(state));
   }
 
   /**
@@ -292,10 +292,8 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function ascend(
     props: IAscent,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAscentPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return prepareOrbitAscent(props);
+  ): IAutoMovieEngineKernelError.IResult<IAscentPlan, RefusalKind> {
+    return admitKernelResult(prepareOrbitAscent(props));
   }
 
   /**
@@ -318,10 +316,8 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function land(
     props: ILanding,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ILandingPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return orbitLand(props);
+  ): IAutoMovieEngineKernelError.IResult<ILandingPlan, RefusalKind> {
+    return admitKernelResult(orbitLand(props));
   }
 
   /**
@@ -345,9 +341,7 @@ export namespace AutoMovieEngineMotionOrbit {
    */
   export function dock(
     props: IDocking,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieEngineMotionPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return orbitDock(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieEngineMotionPlan, RefusalKind> {
+    return admitKernelResult(orbitDock(props));
   }
 }

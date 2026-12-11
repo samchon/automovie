@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,7 +7,8 @@ import type {
 import { footholdFind } from "../internal/motion-foothold/footholdFind";
 import { footholdPrepareSlide } from "../internal/motion-foothold/footholdPrepareSlide";
 import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Admit a sole against a terrain patch and prepare its slip.
@@ -115,10 +115,8 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function find(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFoothold>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return footholdFind(props);
+  ): IAutoMovieEngineKernelError.IResult<IFoothold, RefusalKind> {
+    return admitKernelResult(footholdFind(props));
   }
 
   /**
@@ -135,11 +133,7 @@ export namespace AutoMovieEngineMotionFoothold {
    */
   export function prepareSlide(
     props: ISlide,
-  ):
-    | IAutoMovieMotionPreparationSuccess<(t: number) => IAutoMovieVector3>
-    | IAutoMovieEngineRefusal<
-        AutoMovieEnginePhysicalProp.RefusalKind | "duration"
-      > {
-    return footholdPrepareSlide(props);
+  ): IAutoMovieEngineKernelError.IResult<(t: number) => IAutoMovieVector3, AutoMovieEnginePhysicalProp.RefusalKind | "duration"> {
+    return admitKernelResult(footholdPrepareSlide(props));
   }
 }

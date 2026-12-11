@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProfilePendulum,
 } from "@automovie/interface";
 
 import { prepareMotionProfile } from "../internal/motion-profile/closed-form/prepareMotionProfile";
 import { prepareMotionProfileTransfer } from "../internal/motion-profile/transfer/prepareMotionProfileTransfer";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * One joint's travel as a closed form of film seconds, for any entity: the
@@ -164,9 +164,7 @@ export namespace AutoMovieEngineMotionProfile {
    */
   export function transfer(
     transfer: ITransfer,
-  ):
-    | IAutoMovieMotionPreparationSuccess<ITransferPlan>
-    | IAutoMovieEngineRefusal<TransferRefusal> {
-    return prepareMotionProfileTransfer(transfer);
+  ): IAutoMovieEngineKernelError.IResult<ITransferPlan, TransferRefusal> {
+    return admitKernelResult(prepareMotionProfileTransfer(transfer));
   }
 }

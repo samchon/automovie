@@ -347,7 +347,7 @@ describe("AutoMovieEngineMotionCycle.metachronal", (): void => {
       const result: ReturnType<typeof AutoMovieEngineMotionCycle.metachronal> =
         AutoMovieEngineMotionCycle.metachronal(props);
       if (result.success === false) {
-        findings.push(`refused ${result.type} on ${result.axis}`);
+        findings.push(`refused ${result.errors[0]!.cause} on ${result.errors[0]!.axis}`);
         return [];
       }
       return result.value;
@@ -455,9 +455,9 @@ describe("AutoMovieEngineMotionCycle.metachronal", (): void => {
         AutoMovieEngineMotionCycle.metachronal(props);
       if (
         result.success ||
-        result.axis !== axis ||
-        result.type !== type ||
-        result.value !== value ||
+        result.errors[0]!.axis !== axis ||
+        result.errors[0]!.cause !== type ||
+        result.errors[0]!.value !== value ||
         result.feasible?.minimum !== minimum ||
         result.feasible?.maximum !== maximum ||
         result.feasible?.unit !== unit

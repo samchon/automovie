@@ -48,9 +48,9 @@ describe("AutoMovieEngineMotionProfile.transfer", () => {
 
     const time = Profile.transfer({ start: START, duration: 0.75, joints: [fall] });
     assert.ok(!time.success);
-    assert.equal(time.type, "duration");
-    assert.equal(time.feasible?.type, "range");
-    near(time.feasible?.minimum ?? Infinity, 1);
+    assert.equal(time.errors[0]!.cause, "duration");
+    assert.equal(time.errors[0]!.feasible?.kind, "range");
+    near(time.errors[0]!.feasible?.minimum ?? Infinity, 1);
 
     const phase = Profile.transfer({
       start: START,
@@ -58,7 +58,7 @@ describe("AutoMovieEngineMotionProfile.transfer", () => {
       joints: [fall, { ...fall, to: { ...fall.to, rate: -0.75 } }],
     });
     assert.ok(!phase.success);
-    assert.equal(phase.type, "phase");
+    assert.equal(phase.errors[0]!.cause, "phase");
   });
 
   test("owns the blocked interval and allows an independent axis to arrive earlier", () => {
@@ -107,8 +107,8 @@ describe("AutoMovieEngineMotionProfile.transfer", () => {
 
     const result = Profile.transfer({ start: 5, joints: [{ ...reversal, minimum: -3 }] });
     assert.ok(!result.success);
-    assert.equal(result.type, "bounds");
-    assert.ok(result.value < -3);
+    assert.equal(result.errors[0]!.cause, "bounds");
+    assert.ok(result.errors[0]!.value < -3);
   });
 
   test("rejects an inter-knot extremum outside the requested limits", () => {
@@ -120,8 +120,8 @@ describe("AutoMovieEngineMotionProfile.transfer", () => {
       joints: [{ ...loop, minimum: -0.9, maximum: 0.9 }],
     });
     assert.ok(!result.success);
-    assert.equal(result.type, "bounds");
-    near(result.value, -23 / 24);
+    assert.equal(result.errors[0]!.cause, "bounds");
+    near(result.errors[0]!.value, -23 / 24);
   });
 });
 

@@ -108,7 +108,7 @@ describe("AutoMovieEngineMotionClip.extractRoot", () => {
       const result = MotionClip.extractRoot({ clip, node });
       assert.equal(result.success, false);
       assert.ok(!result.success);
-      assert.equal(result.type, type);
+      assert.equal(result.errors[0]!.cause, type);
     }
   });
 });

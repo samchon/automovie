@@ -5,7 +5,6 @@ import type {
   IAutoMovieMarkSupportWrenches,
   IAutoMovieMeasureContact,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
@@ -18,7 +17,8 @@ import type {
 
 import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
-import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "../motion/IAutoMovieEngineKernelError";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
@@ -45,9 +45,10 @@ export namespace AutoMovieEngineCompositionContact {
     /** Binds one path per shape slot, in seconds on the windows' clock. */
     preparePaths(
       paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
-    ):
-      | IAutoMovieMotionPreparationSuccess<IAutoMovieResolveContactEvents.IContinuousRead>
-      | IAutoMovieEngineRefusal<"count" | "path">;
+    ): IAutoMovieEngineKernelError.IResult<
+      IAutoMovieResolveContactEvents.IContinuousRead,
+      "count" | "path"
+    >;
   }
 
   /**
@@ -63,10 +64,8 @@ export namespace AutoMovieEngineCompositionContact {
    */
   export function prepareContinuous(
     props: IContinuousProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IContinuousBinding>
-    | IAutoMovieEngineRefusal<"pair" | "times"> {
-    return prepareContinuousContact(props);
+  ): IAutoMovieEngineKernelError.IResult<IContinuousBinding, "pair" | "times"> {
+    return admitKernelResult(prepareContinuousContact(props));
   }
 
   /**

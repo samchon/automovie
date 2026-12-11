@@ -79,17 +79,17 @@ describe("metachronal gait stance", () => {
       lag: 0.5,
     });
     assert.ok(!within.success);
-    assert.equal(within.type, "pairs");
-    assert.equal(within.axis, "pairs[0].right");
+    assert.equal(within.errors[0]!.cause, "pairs");
+    assert.equal(within.errors[0]!.axis, "pairs[0].right");
     const across = Cycle.metachronal({
       pairs: [pairs[0]!, pairs[1]!, { right: "L1" }],
       duty: 0.5,
       lag: 0.5,
     });
     assert.ok(!across.success);
-    assert.equal(across.type, "pairs");
-    assert.equal(across.axis, "pairs[2].right");
-    assert.equal(across.value, 2);
+    assert.equal(across.errors[0]!.cause, "pairs");
+    assert.equal(across.errors[0]!.axis, "pairs[2].right");
+    assert.equal(across.errors[0]!.value, 2);
     assert.equal(across.feasible?.maximum, 1);
     assert.equal(across.feasible?.unit, "occurrences");
   });

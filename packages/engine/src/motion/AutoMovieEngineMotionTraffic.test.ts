@@ -9,7 +9,7 @@ import {
 
 function run(props: Traffic.IProps): Traffic.IDrive[] {
   const result = Traffic.prepare(props);
-  if (!result.success) throw new Error(`${result.axis} ${result.fix}`);
+  if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.fix}`);
   return result.value;
 }
 
@@ -96,8 +96,8 @@ describe("AutoMovieEngineMotionTraffic.prepare", (): void => {
       start: 0,
       end: 1,
     });
-    assert.ok(!overlapping.success && overlapping.type === "overlap" &&
-      overlapping.axis === "vehicles[0].distance" && overlapping.value === 80 && overlapping.feasible?.minimum === 82, "overlapping entry is refused");
+    assert.ok(!overlapping.success && overlapping.errors[0]!.cause === "overlap" &&
+      overlapping.errors[0]!.axis === "vehicles[0].distance" && overlapping.errors[0]!.value === 80 && overlapping.feasible?.minimum === 82, "overlapping entry is refused");
 
     const left: Traffic.ILane = lane("left", -4, 0, -4, 250);
     const ego: Traffic.IVehicle = car("ego", "main", 20, 10, {

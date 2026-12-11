@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { rotorcraftAutorotate } from "../internal/motion-rotorcraft/rotorcraftAutorotate";
 import { rotorcraftPrepare } from "../internal/motion-rotorcraft/rotorcraftPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Rotorcraft body frames and blade angles by local seconds. */
 export namespace AutoMovieEngineMotionRotorcraft {
@@ -167,10 +167,8 @@ export namespace AutoMovieEngineMotionRotorcraft {
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return rotorcraftPrepare(props);
+  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+    return admitKernelResult(rotorcraftPrepare(props));
   }
 
   /**
@@ -186,9 +184,7 @@ export namespace AutoMovieEngineMotionRotorcraft {
    */
   export function autorotate(
     props: IAutorotation,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return rotorcraftAutorotate(props);
+  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+    return admitKernelResult(rotorcraftAutorotate(props));
   }
 }

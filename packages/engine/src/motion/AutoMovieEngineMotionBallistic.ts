@@ -2,7 +2,6 @@ import type {
   IAutoMovieHit,
   IAutoMovieModel,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTimePlacement,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeSphere,
@@ -34,7 +33,8 @@ import { ballisticPrepareTorusDistance } from "../internal/motion-ballistic/ball
 import { ballisticRebound } from "../internal/motion-ballistic/ballisticRebound";
 import { ballisticRelease } from "../internal/motion-ballistic/ballisticRelease";
 import { ballisticTouch } from "../internal/motion-ballistic/ballisticTouch";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * A ball's flight under gravity and optional Magnus lift, joined at impact
@@ -122,10 +122,8 @@ export namespace AutoMovieEngineMotionBallistic {
    */
   export function prepareFlight(
     input: IFlightLegInput,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IFlightLeg>
-    | IAutoMovieEngineRefusal<FlightLegRefusal> {
-    return ballisticPrepareFlight(input);
+  ): IAutoMovieEngineKernelError.IResult<IFlightLeg, FlightLegRefusal> {
+    return admitKernelResult(ballisticPrepareFlight(input));
   }
 
   /** A plane a ball rebounds from. */
@@ -547,13 +545,11 @@ export namespace AutoMovieEngineMotionBallistic {
     launchSpeed?: number,
     arc?: IAim["arc"],
   ): IAimResult {
-    return ballisticAim(input, target, launchSpeed, arc);
+    return admitKernelResult(ballisticAim(input, target, launchSpeed, arc));
   }
 
   /** A fixed-speed answer or a typed reason the launch is unavailable. */
-  export type IAimResult =
-    | IAutoMovieMotionPreparationSuccess<ILaunch>
-    | IAutoMovieEngineRefusal<AimRefusal>;
+  export type IAimResult = IAutoMovieEngineKernelError.IResult<ILaunch, AimRefusal>;
 
   /** A free flight that may touch a round shape. */
   export interface ITouch {

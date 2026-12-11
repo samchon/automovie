@@ -2,7 +2,6 @@ import type {
   IAutoMovieJointCouplingCrankSlider,
   IAutoMovieJointCouplingRatio,
   IAutoMovieJointCouplingTable,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -14,7 +13,8 @@ import { mechanismPrepareAlong } from "../internal/motion-mechanism/mechanismPre
 import { mechanismPulley } from "../internal/motion-mechanism/mechanismPulley";
 import { mechanismRackPinion } from "../internal/motion-mechanism/mechanismRackPinion";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /**
  * Gears, racks, pulleys, belts, cranks and cams that tie a prop's joints
@@ -134,10 +134,8 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function gear(
     props: IGear,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return mechanismGear(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+    return admitKernelResult(mechanismGear(props));
   }
 
   /**
@@ -152,10 +150,8 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function rackPinion(
     props: IRackPinion,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return mechanismRackPinion(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+    return admitKernelResult(mechanismRackPinion(props));
   }
 
   /**
@@ -170,10 +166,8 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function pulley(
     props: IPulley,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return mechanismPulley(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+    return admitKernelResult(mechanismPulley(props));
   }
 
   /**
@@ -188,10 +182,8 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function belt(
     props: IBelt,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return mechanismBelt(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingRatio, RefusalKind> {
+    return admitKernelResult(mechanismBelt(props));
   }
 
   /**
@@ -209,10 +201,8 @@ export namespace AutoMovieEngineMotionMechanism {
    */
   export function crankSlider(
     props: ICrankSlider,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingCrankSlider>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return mechanismCrankSlider(props);
+  ): IAutoMovieEngineKernelError.IResult<IAutoMovieJointCouplingCrankSlider, RefusalKind> {
+    return admitKernelResult(mechanismCrankSlider(props));
   }
 
   /**

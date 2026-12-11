@@ -1,14 +1,14 @@
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hopPrepare } from "../internal/motion-hop/hopPrepare";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { admitKernelResult } from "../internal/validation-shared/admitKernelResult";
+import type { IAutoMovieEngineKernelError } from "./IAutoMovieEngineKernelError";
 
 /** Repeated vertical spring-mass hops with ballistic flight. */
 export namespace AutoMovieEngineMotionHop {
@@ -118,9 +118,7 @@ export namespace AutoMovieEngineMotionHop {
    */
   export function prepare(
     props: IProps,
-  ):
-    | IAutoMovieMotionPreparationSuccess<IPlan>
-    | IAutoMovieEngineRefusal<RefusalKind> {
-    return hopPrepare(props);
+  ): IAutoMovieEngineKernelError.IResult<IPlan, RefusalKind> {
+    return admitKernelResult(hopPrepare(props));
   }
 }
