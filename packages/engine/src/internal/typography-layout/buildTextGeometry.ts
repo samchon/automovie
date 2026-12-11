@@ -7,6 +7,7 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
@@ -40,7 +41,10 @@ export function buildTextGeometry(
       shape = regionsOfGlyph(glyph, layout.scale, tolerance).map(
         (region: IAutoMoviePlanarRegion): IAutoMovieRegionTriangulation => {
           try {
-            return triangulateRegion(region.outer, region.holes ?? [], "polygon");
+            const triangulated = triangulateRegion(region.outer, region.holes ?? [], "polygon");
+            if (!triangulated.success)
+              throw new Error(readGeometryFailureReason(triangulated));
+            return triangulated.value;
           } catch (error) {
             throw new Error(
               `Glyph U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}" cannot be triangulated: ${(error as Error).message}`,

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { canonicalRegion } from "../planar-region/canonicalRegion";
 import { trianglesOf } from "../planar-region/trianglesOf";
@@ -76,8 +77,9 @@ export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
               scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
           ),
       );
-      const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> =
-        canonicalRegion(loops[0]!, loops.slice(1), `sweep mesh ring ${r}`);
+      const admitted = canonicalRegion(loops[0]!, loops.slice(1), `sweep mesh ring ${r}`);
+      if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
+      const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> = admitted.value;
       const frame: IAutoMovieSweepFrame = surface.frame(u);
       return {
         frame,

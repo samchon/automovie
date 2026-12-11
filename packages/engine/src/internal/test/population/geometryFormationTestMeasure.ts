@@ -37,7 +37,7 @@ export function geometryFormationTestMeasure(
     },
     compiled: props.compiled,
   });
-  if (result.kind !== "measurement")
+  if (!result.success || result.value.kind !== "measurement")
     throw new Error("a measurement was expected");
-  return result.values;
+  return result.value.values;
 }

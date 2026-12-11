@@ -131,26 +131,22 @@ export function validateModel(
             collector,
           );
         break;
-      case "bicubic-atlas":
-        try {
-          for (const diagnostic of AutoMovieEngineGeometry.admitBicubicAtlas(part.geometry).diagnostics)
-            collector.push(
-              "type",
-              `${pp}.geometry`,
-              diagnostic,
-              part.geometry,
-              undefined,
-              "warning",
-            );
-        } catch (cause: unknown) {
+      case "bicubic-atlas": {
+        const admitted = AutoMovieEngineGeometry.admitBicubicAtlas(part.geometry);
+        for (const finding of [
+          ...(admitted.success ? [] : admitted.errors),
+          ...(admitted.warnings ?? []),
+        ])
           collector.push(
             "type",
-            `${pp}.geometry`,
-            cause instanceof Error ? cause.message : String(cause),
-            part.geometry,
+            finding.path.replace("$input", `${pp}.geometry`),
+            finding.reason,
+            finding.value,
+            undefined,
+            finding.path === "$input" ? finding.severity : "warning",
           );
-        }
         break;
+      }
     }
     if (part.transform !== null)
       validateTransformScalars({

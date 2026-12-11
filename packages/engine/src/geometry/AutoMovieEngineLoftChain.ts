@@ -117,7 +117,9 @@ export namespace AutoMovieEngineLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): [number, number, number] {
-    return implementation.axis(chain, s);
+    const axis = implementation.axis(chain, s);
+    if (!axis.success) throw new Error(readGeometryFailureReason(axis));
+    return axis.value;
   }
 
   /**

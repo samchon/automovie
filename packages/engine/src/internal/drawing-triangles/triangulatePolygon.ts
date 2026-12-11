@@ -1,5 +1,6 @@
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarArea";
 import { cornerTriangle } from "./cornerTriangle";
@@ -15,8 +16,8 @@ export function triangulatePolygon(
     throw new Error(
       `a polygon needs at least 3 corners to triangulate, but had ${polygon.length}`,
     );
-  const failure: string | null = planarRegionFailure({ outer: polygon }, "polygon");
-  if (failure !== null) throw new Error(failure);
+  const failure = planarRegionFailure({ outer: polygon }, "polygon");
+  if (failure !== null) throw new Error(readGeometryFailureReason(failure));
   // Walked counter-clockwise whatever the authored winding, because the turn
   // test reads a positive turn as convex.
   const ring: number[] = polygon.map(

@@ -28,13 +28,15 @@ function capPlan(
   outer: readonly IAutoMoviePlanarPoint[],
   holes: readonly (readonly IAutoMoviePlanarPoint[])[],
 ): IAutoMovieResult<IAutoMovieRegionTriangulation, IAutoMovieGeometryError, null> {
-  try {
-    return { success: true, value: triangulateRegion(outer, holes, "solid split cap") };
-  } catch (error: unknown) {
-    return refuseGeometry("mesh", error instanceof Error ? error.message : String(error), {
-      path: "$output.cap",
-    });
-  }
+  const plan = triangulateRegion(outer, holes, "solid split cap");
+  if (plan.success) return plan;
+  return {
+    ...plan,
+    errors: plan.errors.map((finding) => ({
+      ...finding,
+      path: finding.path.replace("$input", "$output.cap"),
+    })),
+  };
 }
 
 /** Walk directed rims, group holes and share one cap plan across the outputs. */

@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftCapSource } from "../../geometry/AutoMovieEngineLoftCapSource";
-import { AutoMovieEngineLoftChain } from "../../geometry/AutoMovieEngineLoftChain";
 import { AutoMovieEngineLoftJet } from "../../geometry/AutoMovieEngineLoftJet";
 import { AutoMovieEngineLoftPoint } from "../../geometry/AutoMovieEngineLoftPoint";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { axis } from "../loft/engineLoftChain/axis";
 
 export function solidChainSurface(
   chain: IAutoMovieLoftChain,
@@ -49,10 +49,9 @@ export function solidChainSurface(
       return refuseGeometry("surface", "The chain has no supported outward orientation.");
     sign = chain.orientation;
   } else {
-    const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-      j.p,
-      AutoMovieEngineLoftChain.axis(chain, middle),
-    );
+    const centre = axis(chain, middle);
+    if (!centre.success) return centre;
+    const out: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.p, centre.value);
     const facing: number = AutoMovieEngineSolidVector.dot(normal, out);
     if (Math.abs(facing) <= 0)
       return refuseGeometry("surface", "The middle station's radial direction cannot identify the outward normal.");

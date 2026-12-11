@@ -188,12 +188,12 @@ describe("AutoMovieEngineGeometry", (): void => {
       maxVertices: 1000,
     };
     assert.deepEqual(
-      engine.admitBicubicAtlas(atlas).patches,
+      engine.admitBicubicAtlas(atlas).value?.patches,
       [0, 1],
       "ordinary model ordinals",
     );
     assert.equal(
-      engine.realizeBicubicAtlas64({ ...atlas, tolerance: tiny }).complete,
+      engine.realizeBicubicAtlas64({ ...atlas, tolerance: tiny }).value?.complete,
       true,
       "subnormal positive model tolerance",
     );
@@ -202,8 +202,9 @@ describe("AutoMovieEngineGeometry", (): void => {
       maxCells: 1,
       maxVertices: 3,
     });
+    assert.ok(!starved.success && starved.value !== null);
     assert.deepEqual(
-      [starved.complete, starved.mesh.indices!.length],
+      [starved.value.complete, starved.value.mesh.indices!.length],
       [false, 3],
       "small model budget is an incomplete result",
     );
@@ -212,15 +213,12 @@ describe("AutoMovieEngineGeometry", (): void => {
       { tolerance: 1e307 },
       { maxCells: 0 },
       { maxVertices: 2 },
-    ])
-      assert.equal(
-        throwsError(
-          () => engine.admitBicubicAtlas({ ...atlas, ...override }),
-          "cell and vertex budgets",
-        ),
-        true,
-        "model global policy refusal",
-      );
+    ]) {
+      const rejected = engine.admitBicubicAtlas({ ...atlas, ...override });
+      assert.ok(!rejected.success);
+      assert.equal(rejected.value, null);
+      assert.match(rejected.errors[0]!.reason, /cell and vertex budgets/);
+    }
 
     const bound: IAutoMovieBicubicAtlasGeometry = {
       ...atlas,
@@ -271,22 +269,24 @@ describe("AutoMovieEngineGeometry", (): void => {
     ];
     for (const [recipe, diagnostic] of refusals) {
       const admitted = engine.admitBicubicAtlas(recipe);
+      assert.ok(!admitted.success && admitted.value !== null);
       assert.deepEqual(
-        [admitted.patches, admitted.controls],
+        [admitted.value.patches, admitted.value.controls],
         [[1], ids.map((id) => id + 16)],
         "independent original chart and coefficient ordinals",
       );
       assert.equal(
-        admitted.diagnostics.some((message) => message.includes(diagnostic)),
+        admitted.errors.some(({ reason }) => reason.includes(diagnostic)),
         true,
         "localized diagnostic",
       );
       const realized = engine.realizeBicubicAtlas64(recipe);
+      assert.ok(!realized.success && realized.value !== null);
       assert.deepEqual(
         [
-          realized.complete,
-          realized.primitiveRanges.map((range) => range.patch),
-          realized.mesh.indices!.length,
+          realized.value.complete,
+          realized.value.primitiveRanges.map((range) => range.patch),
+          realized.value.mesh.indices!.length,
         ],
         [false, ["independent"], 6],
         "independent patch stays displayable",
@@ -301,14 +301,15 @@ describe("AutoMovieEngineGeometry", (): void => {
         unqualifiedPatches: [],
       },
     });
+    assert.ok(untrustedFit.success);
     assert.deepEqual(
-      untrustedFit.patches,
+      untrustedFit.value.patches,
       [0, 1],
       "source-fit metadata leaves structural charts",
     );
     assert.equal(
-      untrustedFit.diagnostics.some((message) =>
-        message.includes("Malformed source-fit"),
+      untrustedFit.warnings?.some(({ reason }) =>
+        reason.includes("Malformed source-fit"),
       ),
       true,
       "negative fit residual diagnostic",
@@ -426,10 +427,12 @@ describe("AutoMovieEngineGeometry", (): void => {
       { x: 0.5, y: 0.5 },
       { x: -0.5, y: 0.5 },
     ];
+    const wall = AutoMovieEngineGeometry.buildWall({ width: 1, height: 1, depth: 0.1, openings: [] });
+    assert.ok(wall.success);
     assert.deepEqual(
       [
         AutoMovieEngineGeometry.extrudeProfile({ profile: square, depth: 1 }).uvs,
-        AutoMovieEngineGeometry.buildWall({ width: 1, height: 1, depth: 0.1, openings: [] }).uvs,
+        wall.value.uvs,
         AutoMovieEngineGeometry.tessellateToMesh({ type: "box", width: 1, height: 1, depth: 1 }).uvs,
       ],
       [null, null, null],
@@ -550,9 +553,11 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
     assert.ok(Math.abs(result.arcDeviationBound - 0.000273 * 0.02) <= 1e-15, "arc bound");
 
     // 3.
-    const actual: ReturnType<
+    const actualOutcome: ReturnType<
       typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
     > = AutoMovieEngineGeometry.realizeBicubicAtlas64(result.geometry);
+    assert.ok(actualOutcome.success);
+    const actual = actualOutcome.value;
     assert.ok(actual.complete &&
         actual.approximationQualified &&
         actual.mesh.positions.length > 0, "complete");
@@ -569,11 +574,13 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
     // 4.
     const crease: Input = make();
     crease.loft.spans[1]!.radiusX = [0.02, 0.025, 0.025, 0.03];
-    const joined: ReturnType<
+    const joinedOutcome: ReturnType<
       typeof AutoMovieEngineGeometry.realizeBicubicAtlas64
     > = AutoMovieEngineGeometry.realizeBicubicAtlas64(
       AutoMovieEngineGeometry.createEllipticLoftAtlas(crease).geometry,
     );
+    assert.ok(joinedOutcome.success);
+    const joined = joinedOutcome.value;
     const jp: number[] = joined.mesh.positions;
     const limits: number[] = [];
     for (let i: number = 0; i < jp.length; i += 3)
@@ -610,10 +617,12 @@ describe("AutoMovieEngineGeometry.createEllipticLoftAtlas", (): void => {
           AutoMovieEngineGeometry.createEllipticLoftAtlas(input),
         ), label);
     }
-    assert.equal(AutoMovieEngineGeometry.realizeBicubicAtlas64({
+    const starved = AutoMovieEngineGeometry.realizeBicubicAtlas64({
         ...result.geometry,
         maxCells: 1,
-      }).complete, false, "one cell");
+      });
+    assert.ok(!starved.success, "one cell");
+    assert.ok(starved.value === null || !starved.value.complete, "one cell");
   });
 });
 
@@ -1271,7 +1280,7 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
    * @evidence contracts/development/testing.md#behavioral-verification Dispatches primitive, mesh and atlas inputs, comparing the generated data with the direct owner and querying both policies on an exhausted atlas.
    * @evidence contracts/development/testing.md#independent-expectations Dispatch should return the exact mesh input reference or the matched owner's result. A one-cell budget cannot process every patch of the eight-patch fixture.
    */
-  test("`realizeGeometry(geometry, requirement?)` resolves a geometry recipe through its owner", (): void => {
+  test("realizeGeometry resolves a geometry recipe through its owner", (): void => {
     // 1.
     const shape: IAutoMoviePrimitiveShape = {
       type: "box",
@@ -1279,7 +1288,7 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
       height: 1,
       depth: 1,
     };
-    assert.deepEqual(AutoMovieEngineGeometry.realizeGeometry({ type: "primitive", shape }), {
+    assert.deepEqual(AutoMovieEngineGeometry.realizeGeometry({ type: "primitive", shape }).value, {
         mesh: AutoMovieEngineGeometry.tessellateToMesh(shape),
         complete: true,
         diagnostics: [],
@@ -1293,7 +1302,7 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
       uvs: null,
       skin: null,
     };
-    assert.ok(AutoMovieEngineGeometry.realizeGeometry({ type: "mesh", mesh }).mesh ===
+    assert.ok(AutoMovieEngineGeometry.realizeGeometry({ type: "mesh", mesh }).value?.mesh ===
         mesh, "borrowed");
 
     // 3.
@@ -1329,11 +1338,9 @@ describe("AutoMovieEngineGeometry.realizeGeometry", (): void => {
       maxCells: 1,
       maxVertices: 30_000,
     }).geometry;
-    assert.equal(AutoMovieEngineGeometry.realizeGeometry(starved).complete, false, "display");
-    assert.ok(throwsError(
-        (): unknown =>
-          AutoMovieEngineGeometry.realizeGeometry(starved, "complete"),
-        "Bicubic atlas processing is incomplete",
-      ), "complete");
+    const rejected = AutoMovieEngineGeometry.realizeGeometry(starved);
+    assert.ok(!rejected.success);
+    assert.ok(rejected.value === null || !rejected.value.complete);
+    assert.ok(rejected.errors.length > 0);
   });
 });

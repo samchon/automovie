@@ -20,7 +20,6 @@ export function constructionPortRadialRange(
   const a: number = loop.semi.stationMetres * 1000;
   const b: number = loop.semi.phaseRadians;
   if (
-    ![clock, y0, p0, a, b, originalShare].every(Number.isFinite) ||
     a <= 0 ||
     b <= 0 ||
     originalShare <= 0 ||
@@ -32,7 +31,6 @@ export function constructionPortRadialRange(
       { path: "$input.loop", value: loop },
     );
   if (
-    ![...station, ...phase].every(Number.isFinite) ||
     station[0] >= station[1] ||
     phase[0] >= phase[1]
   )
@@ -53,7 +51,6 @@ export function constructionPortRadialRange(
       share,
     );
     if (
-      !Number.isFinite(s) || !Number.isFinite(t) ||
       s < station[0] || s > station[1] || t < phase[0] || t > phase[1]
     )
       return refuseGeometry(

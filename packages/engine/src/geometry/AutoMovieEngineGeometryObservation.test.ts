@@ -47,6 +47,15 @@ import type {
   IGeometrySelectorTestActorExtra,
 } from "../internal/test/engine/IGeometrySelectorTestActorExtra";
 
+function isGeometryRefusal(
+  result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure>,
+  reason: string,
+): boolean {
+  return !result.success &&
+    result.value === null &&
+    result.errors.some((finding) => finding.reason.includes(reason));
+}
+
 describe("AutoMovieEngineGeometryObservation.measure", (): void => {
   /**
    * Distance, ground and pose queries resolve selectors, actors and terrain from
@@ -200,124 +209,115 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
         [
           "negativeTime",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  time: -1,
-                  from: point(0, 0, 0),
-                  to: point(1, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                time: -1,
+                from: point(0, 0, 0),
+                to: point(1, 0, 0),
+              }),
               "Distance sample time -1 is invalid",
             ),
         ],
         [
           "landmark",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  from: { kind: "landmark", landmark: "nope" },
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                from: { kind: "landmark", landmark: "nope" },
+                to: point(0, 0, 0),
+              }),
               'Landmark "nope" does not exist',
             ),
         ],
         [
           "landmarkWithoutWorld",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof ask> =>
-                ask(
-                  {
-                    query: "distance",
-                    from: { kind: "landmark", landmark: "well" },
-                    to: point(0, 0, 0),
-                  },
-                  null,
-                ),
+            isGeometryRefusal(
+              ask(
+                {
+                  query: "distance",
+                  from: { kind: "landmark", landmark: "well" },
+                  to: point(0, 0, 0),
+                },
+                null,
+              ),
               'Landmark "well" does not exist',
             ),
         ],
         [
           "boneWithoutSkeleton",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  from: actor("crate", { bone: "head" }),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                from: actor("crate", { bone: "head" }),
+                to: point(0, 0, 0),
+              }),
               'Actor "crate" has no skeleton, so bone "head" cannot resolve.',
             ),
         ],
         [
           "unresolvedBone",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  shot: "a",
-                  from: actor("hero", { bone: "rightHand" }),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                shot: "a",
+                from: actor("hero", { bone: "rightHand" }),
+                to: point(0, 0, 0),
+              }),
               'Actor "hero" has no resolved bone "rightHand"',
             ),
         ],
         [
           "ambiguous",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  from: actor("hero"),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                from: actor("hero"),
+                to: point(0, 0, 0),
+              }),
               'Actor "hero" appears in multiple compiled shots (a, b)',
             ),
         ],
         [
           "absent",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  from: actor("nobody"),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                from: actor("nobody"),
+                to: point(0, 0, 0),
+              }),
               'Actor "nobody" does not exist in current compiled scenes',
             ),
         ],
         [
           "absentInShot",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  shot: "a",
-                  from: actor("nobody"),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                shot: "a",
+                from: actor("nobody"),
+                to: point(0, 0, 0),
+              }),
               'Actor "nobody" does not exist in shot "a"',
             ),
         ],
         [
           "absentShot",
           (): boolean =>
-            throwsError(
-              (): number =>
-                meters({
-                  query: "distance",
-                  shot: "zzz",
-                  from: actor("crate"),
-                  to: point(0, 0, 0),
-                }),
+            isGeometryRefusal(
+              ask({
+                query: "distance",
+                shot: "zzz",
+                from: actor("crate"),
+                to: point(0, 0, 0),
+              }),
               'Actor "crate" does not exist in shot "zzz"',
             ),
         ],
@@ -351,8 +351,10 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
       x: number,
       z: number,
       world: typeof WORLD | null = WORLD,
-    ): ReturnType<typeof ask> {
-      return ask({ query: "ground", point: { x, z } }, world);
+    ): NonNullable<ReturnType<typeof ask>["value"]> {
+      const result = ask({ query: "ground", point: { x, z } }, world);
+      assert.ok(result.success);
+      return result.value;
     }
     assert.deepEqual(namedFacts([
         [
@@ -468,18 +470,16 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
         [
           "late",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof values> =>
-                values({ query: "pose", actor: "crate", shot: "a", time: 5 }),
+            isGeometryRefusal(
+              ask({ query: "pose", actor: "crate", shot: "a", time: 5 }),
               'Actor sample time 5 is outside shot "a" duration 0..4',
             ),
         ],
         [
           "early",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof values> =>
-                values({ query: "pose", actor: "crate", shot: "a", time: -1 }),
+            isGeometryRefusal(
+              ask({ query: "pose", actor: "crate", shot: "a", time: -1 }),
               'Actor sample time -1 is outside shot "a"',
             ),
         ],
@@ -506,7 +506,7 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
 });
 
 describe("AutoMovieEngineGeometryObservation.measure", (): void => {
-  const { camera, shot: look, measure } = cameraGeometryQueryFixture;
+  const { camera, shot: look, measure, ask: queryCamera } = cameraGeometryQueryFixture;
 
   /**
    * Camera queries report hand-computable projection facts, and refuse what
@@ -590,74 +590,67 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
         [
           "absentShot",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front"], 1, "gone") }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front"], 1, "gone") }),
               'Shot "gone" is not current compiled output',
             ),
         ],
         [
           "absentContract",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front"]), contracts: new Map() }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front"]), contracts: new Map() }),
               'Shot "look" is not current compiled output',
             ),
         ],
         [
           "late",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front"], 5) }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front"], 5) }),
               'Camera sample time 5 is outside shot "look" duration 0..4',
             ),
         ],
         [
           "early",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front"], -1) }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front"], -1) }),
               "Camera sample time -1 is outside",
             ),
         ],
         [
           "empty",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ request: camera([]) }),
+            isGeometryRefusal(
+              queryCamera({ request: camera([]) }),
               "non-empty list of unique compiled scene-node ids",
             ),
         ],
         [
           "repeated",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front", "front"]) }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front", "front"]) }),
               "non-empty list of unique compiled scene-node ids",
             ),
         ],
         [
           "absentCamera",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  request: camera(["front"]),
-                  compiled: new Map([["look", look("gone")]]),
-                }),
+            isGeometryRefusal(
+              queryCamera({
+                request: camera(["front"]),
+                compiled: new Map([["look", look("gone")]]),
+              }),
               'Shot "look" references missing camera "gone"',
             ),
         ],
         [
           "noProduction",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ request: camera(["front"]), production: null }),
+            isGeometryRefusal(
+              queryCamera({ request: camera(["front"]), production: null }),
               "requires current production frame format",
             ),
         ],
@@ -917,11 +910,11 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
     effects: [],
   };
 
-  function measure(
+  function queryReach(
     actor: string,
     target: { x: number; y: number; z: number },
     time?: number,
-  ): Record<string, number | string | boolean> {
+  ): ReturnType<typeof AutoMovieEngineGeometryObservation.measure> {
     const request: IAutoMovieGeometryQuery = {
       query: "reach",
       actor,
@@ -929,8 +922,7 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
       target: { kind: "point", position: target },
       ...(time === undefined ? {} : { time }),
     };
-    const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
-      AutoMovieEngineGeometryObservation.measure({
+    return AutoMovieEngineGeometryObservation.measure({
         request,
         design: {
           production: null,
@@ -940,9 +932,12 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
         },
         compiled: new Map([["reach", shot]]),
       });
-    if (result.kind !== "measurement")
-      throw new Error("reach answers a measurement");
-    return result.values;
+  }
+
+  function measure(...args: Parameters<typeof queryReach>): Record<string, number | string | boolean> {
+    const result = queryReach(...args);
+    assert.ok(result.success && result.value.kind === "measurement");
+    return result.value.values;
   }
 
   /**
@@ -1054,9 +1049,9 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
       from: { kind: "actor", actor: "affine", bone: "leftHand" },
       to: { kind: "point", position: { x: 0, y: 1.4, z: -0.75 } },
     });
-    assert.ok(affineReach.kind === "measurement" &&
-        nclose(affineReach.values.leftGap as number, 1.45, 1e-9), "root turn is applied before nonuniform node scale for reach");
-    assert.ok(affineHand.kind === "distance" && nclose(affineHand.meters, 0, 1e-9), "bone selector preserves both affine stages");
+    assert.ok(affineReach.success && affineReach.value.kind === "measurement" &&
+        nclose(affineReach.value.values.leftGap as number, 1.45, 1e-9), "root turn is applied before nonuniform node scale for reach");
+    assert.ok(affineHand.success && affineHand.value.kind === "distance" && nclose(affineHand.value.meters, 0, 1e-9), "bone selector preserves both affine stages");
 
     assert.deepEqual(namedFacts([
         [
@@ -1124,40 +1119,40 @@ describe("AutoMovieEngineGeometryObservation.measure", (): void => {
         [
           "flatX",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure("flatX", near),
+            isGeometryRefusal(
+              queryReach("flatX", near),
               'Actor "flatX" has a degenerate current scale',
             ),
         ],
         [
           "flatY",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure("flatY", near),
+            isGeometryRefusal(
+              queryReach("flatY", near),
               'Actor "flatY" has a degenerate current scale',
             ),
         ],
         [
           "flatZ",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure("flatZ", near),
+            isGeometryRefusal(
+              queryReach("flatZ", near),
               'Actor "flatZ" has a degenerate current scale',
             ),
         ],
         [
           "noSkeleton",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure("crate", near),
+            isGeometryRefusal(
+              queryReach("crate", near),
               'Actor "crate" has no skeleton',
             ),
         ],
         [
           "noArms",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure("armless", near),
+            isGeometryRefusal(
+              queryReach("armless", near),
               'Actor "armless" has no measurable upper-arm, lower-arm and hand chain',
             ),
         ],

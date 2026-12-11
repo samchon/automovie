@@ -1,7 +1,9 @@
 import {
   IAutoMovieGeometryResult,
+  type IAutoMovieGeometryError,
   type IAutoMovieGeometryMeasurementInput,
   type IAutoMovieGeometryQuery,
+  type IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureGeometryCamera } from "../internal/measureGeometryCamera";
@@ -15,12 +17,12 @@ import { measureGeometryReach } from "../internal/measureGeometryReach";
 /** Measure current film geometry from caller-established records. */
 export namespace AutoMovieEngineGeometryObservation {
   /**
-   * Answer one geometry question from caller-established current records;
-   * unresolvable records or times throw a correction-bearing error.
+   * Answer one geometry question from current records or report the unresolved
+   * record, selector or sample time.
    */
   export function measure(
     props: IAutoMovieGeometryMeasurementInput,
-  ): IAutoMovieGeometryResult {
+  ): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
     const request: IAutoMovieGeometryQuery = props.request;
     switch (request.query) {
       case "distance":

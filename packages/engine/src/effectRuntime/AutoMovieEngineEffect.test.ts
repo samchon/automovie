@@ -482,9 +482,9 @@ describe("AutoMovieEngineEffect geometry queries", (): void => {
         },
         compiled: new Map([["storm", shot]]),
       });
-    if (result.kind !== "measurement")
+    if (!result.success || result.value.kind !== "measurement")
       throw new Error("a measurement was expected");
-    return result.values;
+    return result.value.values;
   }
 
   /**

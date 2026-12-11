@@ -6,6 +6,7 @@ import type {
   IAutoMoviePlanarRegion,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { extrudePlanarRegion } from "../planar-region/extrudePlanarRegion";
 import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
@@ -41,11 +42,13 @@ export function buildRaisedLettering(
       solid = regionsOfGlyph(glyph, layout.scale, tolerance).map(
         (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {
           try {
-            return extrudePlanarRegion({
+            const extruded = extrudePlanarRegion({
               outer: region.outer,
               ...(region.holes === undefined ? {} : { holes: region.holes }),
               depth: props.depth,
             });
+            if (!extruded.success) throw new Error(readGeometryFailureReason(extruded));
+            return extruded.value;
           } catch (error) {
             throw new Error(
               `Glyph U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}" cannot be extruded: ${(error as Error).message}`,

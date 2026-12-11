@@ -19,13 +19,12 @@ export function solidRailSolveSection(
   steps: number,
   rounding: number,
 ): IAutoMovieResult<[number, number] | null, IAutoMovieGeometryError, null> {
-  const normalLength = AutoMovieEngineSolidVector.norm(m);
-  if (!Number.isFinite(normalLength) || normalLength <= 0)
+  if (AutoMovieEngineSolidVector.norm(m) <= 0)
     return refuseGeometry("construction", "The supplied normal cannot define a section plane.", {
       path: "$input.normal",
       value: [...m],
-      expected: "A finite nonzero section-plane normal.",
-      fix: "Supply a finite, nonzero normal to the requested section plane.",
+      expected: "A nonzero section-plane normal.",
+      fix: "Supply a nonzero normal to the requested section plane.",
     });
   const warnings: IAutoMovieGeometryError[] = [];
   /** Return the settled chart with the warnings from its jet reads. */
