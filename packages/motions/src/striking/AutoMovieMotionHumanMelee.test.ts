@@ -61,20 +61,17 @@ function held(
 
 /**
  * A plan's projection the row must share with its base command: the end, the
- * decisive instant and every event's name and second; a refusal's message
- * otherwise.
+ * decisive instant and every event's name and second.
  */
-function shape(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
-  try {
-    const plan: IAutoMovieMotionHumanPrepared = prepare();
-    return {
-      end: plan.end,
-      decisive: plan.decisive,
-      events: plan.events.map(({ name, time }) => ({ name, time })),
-    };
-  } catch (error) {
-    return { refused: (error as Error).message };
-  }
+function shape(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
+  IAutoMovieMotionHumanPrepared, "end" | "decisive" | "events"
+> {
+  const plan: IAutoMovieMotionHumanPrepared = prepare();
+  return {
+    end: plan.end,
+    decisive: plan.decisive,
+    events: plan.events.map(({ name, time }) => ({ name, time })),
+  };
 }
 
 /**
@@ -92,8 +89,7 @@ function shape(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
  *    grip than the knife's `reverseGrip`.
  * 5. A bare-hand swing mimes the same cut as the bare-hand base command.
  *
- * The bare-hand swing, the knife slash and the overhand stab must plan, so a
- * refusal on both sides cannot pass for a match.
+ * Each admitted melee row produces a plan, including the bare-hand swing.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
  * @evidence contracts/development/testing.md#behavioral-verification Each row is prepared through its public entry and compared with the public Fencing command it fixes.
@@ -136,8 +132,6 @@ describe("AutoMovieMotionHumanMelee", () => {
   test("the knife rows are the staged cut on their line and the staged thrust", async () => {
     const knife = held("knife", AutoMovieArchetypeSword.create({ kind: "knife" }));
     const context = await wielder(knife, { blade: "knife", target: SHOULDER });
-    const slash: unknown = shape(() => AutoMovieMotionHumanMelee.knifeSlash(context));
-    assert.ok(!("refused" in (slash as object)), JSON.stringify(slash));
     for (const [row, from] of [
       [AutoMovieMotionHumanMelee.knifeSlash, "forehand"],
       [AutoMovieMotionHumanMelee.knifeBackslash, "backhand"],
@@ -157,8 +151,7 @@ describe("AutoMovieMotionHumanMelee", () => {
       shape(() => AutoMovieMotionHumanFencing.thrust(context)),
     );
 
-    const overhand: unknown = shape(() => AutoMovieMotionHumanMelee.stabOverhand(context));
-    assert.ok(!("refused" in (overhand as object)), JSON.stringify(overhand));
+    const overhand = shape(() => AutoMovieMotionHumanMelee.stabOverhand(context));
     assert.deepStrictEqual(
       overhand,
       shape(() =>
@@ -184,8 +177,7 @@ describe("AutoMovieMotionHumanMelee", () => {
   test("a bare-hand swing mimes the same cut", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { target: SHOULDER });
-    const mime: unknown = shape(() => AutoMovieMotionHumanMelee.clubSwing(context));
-    assert.ok(!("refused" in (mime as object)), JSON.stringify(mime));
+    const mime = shape(() => AutoMovieMotionHumanMelee.clubSwing(context));
     assert.deepStrictEqual(
       mime,
       shape(() =>

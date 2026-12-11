@@ -226,20 +226,17 @@ describe("firearm template plan", () => {
 
 /**
  * A plan's projection a row must share with its base command: the end, the
- * decisive instant and every event's name and second; a refusal's message
- * otherwise.
+ * decisive instant and every event's name and second.
  */
-function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
-  try {
-    const plan: IAutoMovieMotionHumanPrepared = prepare();
-    return {
-      end: plan.end,
-      decisive: plan.decisive,
-      events: plan.events.map(({ name, time }) => ({ name, time })),
-    };
-  } catch (error) {
-    return { refused: (error as Error).message };
-  }
+function outline(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
+  IAutoMovieMotionHumanPrepared, "end" | "decisive" | "events"
+> {
+  const plan: IAutoMovieMotionHumanPrepared = prepare();
+  return {
+    end: plan.end,
+    decisive: plan.decisive,
+    events: plan.events.map(({ name, time }) => ({ name, time })),
+  };
 }
 
 /**
@@ -253,7 +250,7 @@ function outline(prepare: () => IAutoMovieMotionHumanPrepared): unknown {
  *    here on the hips.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry and its plan, or its refusal, is read.
+ * @evidence contracts/development/testing.md#behavioral-verification Each public row produces a plan on its in-memory standing entry.
  * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("firearm draw and holster rows", () => {
