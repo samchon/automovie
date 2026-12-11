@@ -70,7 +70,9 @@ function watch(plan: IAutoMovieMotionHumanPrepared, names: string[]): number[] {
 describe("AutoMovieMotionHumanTextile", () => {
   test("folds with two native material grips through the lift and lay", async () => {
     const body = await humanFixtureBody("m-average");
-    const towel = AutoMovieMotionHumanObject.textile("towel", AutoMovieArchetypeCloth.create({ model: "towel" }), PLACEMENT, GRID);
+    const towel = AutoMovieMotionHumanObject.textile(
+      "towel", requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "towel" })), PLACEMENT, GRID,
+    );
     const props = { ...course(towel), lift: heldStroke(1.28, 0.29), fold: heldStroke(1.205, 0.44) };
     const context = motionActionContext(body, props, { props: [towel] });
     const plan = AutoMovieMotionHumanTextile.foldTowel(context);
@@ -85,7 +87,9 @@ describe("AutoMovieMotionHumanTextile", () => {
 
   test("opens, snaps and catches on the three authored sheet keys", async () => {
     const body = await humanFixtureBody("m-average");
-    const sheet = AutoMovieMotionHumanObject.textile("sheet", AutoMovieArchetypeCloth.create({ model: "sheet" }), PLACEMENT, GRID);
+    const sheet = AutoMovieMotionHumanObject.textile(
+      "sheet", requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "sheet" })), PLACEMENT, GRID,
+    );
     const props = { ...course(sheet), open: heldStroke(1.36, 0.29), snap: heldStroke(1.17, 0.45), catch: heldStroke(1.24, 0.36) };
     const context = motionActionContext(body, props, { props: [sheet] });
     const plan = AutoMovieMotionHumanTextile.shakeSheet(context);
@@ -129,7 +133,7 @@ describe("AutoMovieMotionHumanTextile", () => {
 
   test("waves its held staff and refuses a flag pinned to a different one", async () => {
     const body = await humanFixtureBody("m-average");
-    const model = AutoMovieArchetypeCloth.create({ model: "flag" });
+    const model = requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "flag" }));
     const rigid = AutoMovieMotionHumanObject.prop("staff", model, PLACEMENT);
     const soft = AutoMovieMotionHumanObject.textile("flag", model, PLACEMENT, { ...GRID, staff: rigid.subject });
     const props: AutoMovieMotionHumanTextile.IWave = {

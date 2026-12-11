@@ -84,6 +84,11 @@ export namespace AutoMovieMotionCloth {
     at(t: number): ICapsuleExchangeSample;
   }
 
+  /** A prepared exchange or located findings before a playable exchange exists. */
+  export type ICapsuleExchangeResult<Link extends string> =
+    | IAutoMovieResult.ISuccess<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError>
+    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+
   /**
    * Prepare a frictionless exchange between one pinned patch and one capsule.
    *
@@ -99,11 +104,11 @@ export namespace AutoMovieMotionCloth {
    *
    * @param props The patch, consecutive targets for the same nonempty pin set,
    *   and finite-mass scene prop at the authored film cue.
-   * @returns Coupled cloth samples and a prop plan or located input violations.
+   * @returns Coupled cloth samples and a prop plan, or a null value with located input violations.
    */
   export function capsuleExchange<Link extends string>(
     props: ICapsuleExchange<Link>,
-  ): IAutoMovieResult<ICapsuleExchangePlan<Link>, IAutoMovieConstraintError> {
+  ): ICapsuleExchangeResult<Link> {
     return capsuleExchangeImplementation<Link>(props);
   }
 }

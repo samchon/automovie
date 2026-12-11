@@ -36,7 +36,7 @@ import { validateClothExchangePins } from "./validateClothExchangePins";
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
-): IAutoMovieResult<IExchange, IAutoMovieConstraintError> {
+): IAutoMovieResult.ISuccess<IExchange, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   const { domain, from, pins, prop, start }: typeof props = props;
   const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(
     domain,
@@ -48,6 +48,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   if (!validation.success)
     return {
       success: false,
+      value: null,
       errors: validation.errors.map(prefixPreparedDomainFinding),
       ...advice,
     };
@@ -55,11 +56,11 @@ export function prepareClothCapsuleExchange<Link extends string>(
   const findings: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
 
-  function refused(): IAutoMovieResult.IFailure<IAutoMovieConstraintError> {
+  function refused(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
     if (result.success) throw new Error("A refused cloth exchange needs a constraint error");
     const combined: readonly IAutoMovieConstraintError[] = [...warnings, ...(result.warnings ?? [])];
-    return { success: false, errors: result.errors, ...(combined.length === 0 ? {} : { warnings: combined }) };
+    return { success: false, value: null, errors: result.errors, ...(combined.length === 0 ? {} : { warnings: combined }) };
   }
   const clearTranslation: boolean = props.playback === "clear-translation";
   const clearRotation: boolean = props.playback === "clear-fixed-axis";
@@ -247,7 +248,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     ],
   });
   const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
-    validation.data.prepareStepWithBoundaries(null, [shape.id]);
+    validation.value.prepareStepWithBoundaries(null, [shape.id]);
   let position: IAutoMovieVector3 = { ...from.position };
   let rootPosition: IAutoMovieVector3 = position;
   let velocity: IAutoMovieVector3 = Object.freeze({ ...props.velocity });

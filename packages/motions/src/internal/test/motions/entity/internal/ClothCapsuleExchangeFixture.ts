@@ -133,7 +133,7 @@ export namespace ClothCapsuleExchangeFixture {
       props,
     );
     if (!result.success) throw new Error(JSON.stringify(result.errors));
-    return result.data;
+    return result.value;
   }
 
   /** Expect a located staging refusal. */
@@ -145,5 +145,6 @@ export namespace ClothCapsuleExchangeFixture {
       !result.success && result.errors.some((violation): boolean => violation.path === path && (value === undefined || violation.value === value)),
       path,
     );
+    assert.equal(result.value, null);
   }
 }
