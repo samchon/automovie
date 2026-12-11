@@ -1,11 +1,12 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanRide,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { humanRideRide } from "./humanRideRide";
@@ -16,21 +17,30 @@ import { humanRideRide } from "./humanRideRide";
 export function prepareBaseSeatedRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRide.IParams,
-): IAutoMovieMotionHumanBase.IPreparedSeatedRide {
-  const motion: IHumanPlan = planHumanAction(
-    humanRideRide.plan({ ...context, params: props }),
-    context,
-  );
-  return {
-    phases: AutoMovieMotionHumanPhases.sequence<"riding">(context, {
-      phases: [
-        {
-          name: "riding",
-          length: { type: "at", time: motion.end },
-          event: false,
-        },
-      ],
-    }),
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedSeatedRide, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedSeatedRide | null> {
+  const planned = humanRideRide.plan({ ...context, params: props });
+  if (planned.value === null) return { ...planned, value: null };
+  const motion = planHumanAction(planned.value, context);
+  const timed = AutoMovieMotionHumanPhases.sequenceResult<"riding">(context, {
+    phases: [
+      {
+        name: "riding",
+        length: { type: "at", time: motion.end },
+        event: false,
+      },
+    ],
+  });
+  const warnings = [...(planned.warnings ?? []), ...(timed.warnings ?? [])];
+  const findings = warnings.length === 0 ? {} : { warnings };
+  if (!timed.success)
+    return {
+      ...timed,
+      errors: [...(planned.success ? [] : planned.errors), ...timed.errors],
+      ...findings,
+    };
+  const value: IAutoMovieMotionHumanBase.IPreparedSeatedRide = {
+    phases: timed.value,
     base: prepareHumanPlan(motion),
   };
+  return { ...planned, value, ...findings };
 }

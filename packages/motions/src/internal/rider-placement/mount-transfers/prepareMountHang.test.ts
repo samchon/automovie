@@ -123,8 +123,9 @@ function hangOnStockHorse(
         final.joints.hips === undefined ? {} : { hips: final.joints.hips },
     };
   }
-  const material: IPrepareMountMaterialSeatContext | undefined =
-    prepareMountMaterialSeatContext(context, seat, finalFrame);
+  const bound = prepareMountMaterialSeatContext(context, seat, finalFrame);
+  assert.ok(bound.success);
+  const material: IPrepareMountMaterialSeatContext | undefined = bound.value;
   assert.ok(material !== undefined, "material seat context binds stock horse");
   const nominal: (t: number) => IHumanMountOnFrameFrame =
     prepareHumanMountOnFrame({
@@ -143,10 +144,7 @@ function hangOnStockHorse(
     body,
     withoutTreads ? { ...material, affordances: [], shapes: [] } : material,
     { ...end, limbs: {} },
-    (
-      state: Readonly<Record<string, number>>,
-    ): IPrepareMountMaterialSeatContext | undefined =>
-      prepareMountMaterialSeatContext(context, seat, finalFrame, state),
+    (state) => prepareMountMaterialSeatContext(context, seat, finalFrame, state),
   );
 }
 

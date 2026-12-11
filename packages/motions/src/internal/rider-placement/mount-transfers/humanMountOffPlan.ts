@@ -10,6 +10,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -83,7 +85,7 @@ import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountOffFloor } from "./prepareMountOffFloor";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -122,7 +124,7 @@ export function humanMountOffPlan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
   entered: IAutoMovieVector3,
   r: number,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
@@ -145,14 +147,14 @@ export function humanMountOffPlan(
 
   // A seat got onto from one side only is got off on that side.
   if (sat?.astride === true && side !== undefined && to !== side)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: to,
       feasible: { kind: "alternatives", values: [side] },
       reason: `this seat is got off on its ${side}, the side it is mounted from, and the rise asks for ${to}`,
       fix: `leave \`to\` out, or give ${side}`,
-    });
+    }, context.offset, entered);
   const sideways: boolean = to !== "front";
   const near: AutoMovieHumanSide = to === "right" ? "right" : "left";
   const leader: AutoMovieHumanSide = sideways
@@ -861,7 +863,8 @@ export function humanMountOffPlan(
       ),
     );
   }
-  return returns.length === 0
+  const value = returns.length === 0
     ? traced
     : { ...traced, drives: [...(traced.drives ?? []), ...returns] };
+  return { success: true, value };
 }

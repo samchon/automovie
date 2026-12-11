@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -54,7 +55,7 @@ export function prepareMountHang(
   preferred: IAutoMovieMotionHumanPosture,
   rebind: (
     state: Readonly<Record<string, number>>,
-  ) => IPrepareMountMaterialSeatContext | undefined,
+  ) => IAutoMovieResult<IPrepareMountMaterialSeatContext | undefined, IAutoMovieMotionError, null>,
 ): IPrepareMountHangResult {
   const swings: Record<AutoMovieHumanSide, IAutoMovieAffordance | undefined> = {
     left: prepareMountHangSwing(
@@ -74,7 +75,7 @@ export function prepareMountHang(
     );
     return seated.success
       ? {
-          success: true,
+          ...seated,
           value: {
             key: seated.value,
             state: {},
@@ -106,7 +107,9 @@ export function prepareMountHang(
       const leather: IAutoMovieAffordance | undefined = leathers[side];
       if (leather !== undefined) plumb[leather.id] = 0;
     }
-    const rest: IPrepareMountMaterialSeatContext | undefined = rebind(plumb);
+    const observed = rebind(plumb);
+    if (!observed.success) return observed;
+    const rest = observed.value;
     if (rest === undefined)
       return {
         success: false,
@@ -140,11 +143,16 @@ export function prepareMountHang(
   const errors: IAutoMovieMotionError[] = [];
   for (const side of SIDES) {
     const swing: IAutoMovieAffordance = swings[side]!;
-    function material(travel: number): IPrepareMountMaterialSeatContext | undefined {
+    function material(travel: number): ReturnType<typeof rebind> {
       return rebind({ ...state, [swing.id]: travel });
     }
     const most: number = swing.travel ?? 0;
-    const rest: IPrepareMountMaterialSeatContext | undefined = material(0);
+    const parked = material(0);
+    if (!parked.success) {
+      errors.push(...parked.errors);
+      continue;
+    }
+    const rest = parked.value;
     if (rest === undefined) {
       errors.push(mountFootrestError(support, `the hung ${side} iron has no material seat`, side));
       continue;
@@ -155,12 +163,15 @@ export function prepareMountHang(
       continue;
     }
     function bears(travel: number): boolean {
-      const observed: IPrepareMountMaterialSeatContext | undefined = material(
-        travel,
-      );
-      return observed !== undefined && foothold(observed);
+      const observed = material(travel);
+      return observed.success && observed.value !== undefined && foothold(observed.value);
     }
-    if (!bears(most)) {
+    const extended = material(most);
+    if (!extended.success) {
+      errors.push(...extended.errors);
+      continue;
+    }
+    if (extended.value === undefined || !foothold(extended.value)) {
       errors.push(mountFootrestError(
         rest,
         `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,
@@ -176,7 +187,9 @@ export function prepareMountHang(
     );
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
-  const hung: IPrepareMountMaterialSeatContext | undefined = rebind(state);
+  const observed = rebind(state);
+  if (!observed.success) return observed;
+  const hung = observed.value;
   if (hung === undefined)
     return {
       success: false,
@@ -190,7 +203,7 @@ export function prepareMountHang(
   );
   return seated.success
     ? {
-        success: true,
+        ...seated,
         value: {
           key: seated.value,
           state,
