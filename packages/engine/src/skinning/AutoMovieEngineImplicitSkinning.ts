@@ -1,11 +1,17 @@
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHelperBone,
+  IAutoMovieHelperPose,
   IAutoMovieImplicitRegion,
+  IAutoMovieJointAxes,
+  IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { bakeImplicitInBetweens } from "../internal/implicit-surface/bakeImplicitInBetweens";
 import { fitImplicitRegion } from "../internal/implicit-surface/fitImplicitRegion";
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
+import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
 
 /**
  * Implicit skinning's contact (Vaillant et al. 2013): fields fitted to a
@@ -75,6 +81,31 @@ export namespace AutoMovieEngineImplicitSkinning {
     positions: ArrayLike<number>,
   ) => { vertices: Int32Array; shifts: Float64Array } {
     return prepareImplicitContact(input);
+  }
+
+  /**
+   * Prepare a skinned mesh's contact (`IAutoMovieMesh.contact`): per pose,
+   * the crease projection of its skinned positions and each moved vertex's
+   * rest displacement, the posed shift carried back by the inverse of
+   * skinning's linear part there. Skinning the rest positions plus the
+   * displacement, as a sparse target at weight 1, lands each moved vertex
+   * exactly on its projection.
+   *
+   * @returns The reader of a pose's posed bones, in the rest bones' order, its
+   *   skinned positions and its helper poses, giving the moved vertices in
+   *   increasing order, their rest displacements and their posed shifts.
+   */
+  export function prepareMeshContact(
+    mesh: IAutoMovieMesh,
+    rest: readonly IAutoMovieResolvedBone[],
+    helpers?: readonly IAutoMovieHelperBone[],
+    jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    positions: ArrayLike<number>,
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => { vertices: Int32Array; positions: Float64Array; shifts: Float64Array } {
+    return prepareMeshContactOwner(mesh, rest, helpers, jointAxes);
   }
 
   /**

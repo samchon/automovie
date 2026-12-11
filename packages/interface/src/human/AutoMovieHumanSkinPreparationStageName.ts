@@ -17,6 +17,8 @@
  *   channels' joint motions and targets.
  * - `eyes`: eye globe parts.
  * - `mouth`: teeth, gum and tongue parts and the lining's vertex colours.
+ * - `contact`: implicit skinning's region fields, the single-joint contacts
+ *   baked as driven targets and the multi-joint contacts left to the pose.
  * - `model`: assemble the consumer model.
  */
 export type AutoMovieHumanSkinPreparationStageName =
@@ -34,4 +36,5 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "faceUnits"
   | "eyes"
   | "mouth"
+  | "contact"
   | "model";

@@ -151,7 +151,7 @@ export function prepareImplicitContact(input: {
       shifts[3 * r] = posed.worldPosition.x - point[0]!;
       shifts[3 * r + 1] = posed.worldPosition.y - point[1]!;
       shifts[3 * r + 2] = posed.worldPosition.z - point[2]!;
-      const box: Float64Array = regions[r]!.bounds;
+      const box: readonly number[] = regions[r]!.bounds;
       posedBounds.fill(Infinity, 6 * r, 6 * r + 3);
       posedBounds.fill(-Infinity, 6 * r + 3, 6 * r + 6);
       for (let corner: number = 0; corner < 8; ++corner) {

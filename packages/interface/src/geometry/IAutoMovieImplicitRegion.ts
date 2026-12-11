@@ -10,13 +10,13 @@
  */
 export interface IAutoMovieImplicitRegion {
   /** Centres, `[x, y, z, ...]`, rest metres. */
-  centres: Float64Array;
+  centres: number[];
 
   /** The weight of each centre's cubic. */
-  alphas: Float64Array;
+  alphas: number[];
 
   /** The vector weight of each centre's cubic gradient, `[x, y, z, ...]`. */
-  betas: Float64Array;
+  betas: number[];
 
   /** The compact support's radius, metres. */
   radius: number;
@@ -25,5 +25,5 @@ export interface IAutoMovieImplicitRegion {
    * Rest bounds where the field is nonzero, `[minX, minY, minZ, maxX, maxY,
    * maxZ]`, metres.
    */
-  bounds: Float64Array;
+  bounds: number[];
 }

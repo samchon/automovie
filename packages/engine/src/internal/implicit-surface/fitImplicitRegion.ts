@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieImplicitRegion } from "@automovie/interface";
+import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 import type { IHermiteField } from "./IHermiteField";
 import { fitHermiteField } from "./fitHermiteField";
@@ -157,20 +157,19 @@ export function fitImplicitRegion(
       ),
     );
   }
-  const bounds: Float64Array = new Float64Array([
-    Infinity,
-    Infinity,
-    Infinity,
-    -Infinity,
-    -Infinity,
-    -Infinity,
-  ]);
+  const bounds: number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (let at: number = 0; at < centres.length; at += 3)
     for (let k: number = 0; k < 3; ++k) {
       bounds[k] = Math.min(bounds[k]!, centres[at + k]! - radius);
       bounds[3 + k] = Math.max(bounds[3 + k]!, centres[at + k]! + radius);
     }
-  return { ...field, radius, bounds };
+  return {
+    centres: Array.from(field.centres),
+    alphas: Array.from(field.alphas),
+    betas: Array.from(field.betas),
+    radius,
+    bounds,
+  };
 }
 
 /** Derived: Vaillant et al. 2013, section 4.1, `h = 0.05`. */

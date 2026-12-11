@@ -13,7 +13,7 @@ import type { IHermiteField } from "./IHermiteField";
  * @returns The field's value, metres-like: zero on the fitted surface.
  */
 export function evaluateHermiteField(
-  field: IHermiteField,
+  field: Readonly<Record<keyof IHermiteField, ArrayLike<number>>>,
   x: number,
   y: number,
   z: number,

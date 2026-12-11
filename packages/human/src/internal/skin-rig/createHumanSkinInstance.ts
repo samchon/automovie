@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineArkitChannels,
+  AutoMovieEngineImplicitSkinning,
   AutoMovieEngineKinematics,
   AutoMovieEngineSkinning,
   AutoMovieEngineValidation,
@@ -83,6 +84,15 @@ export function createHumanSkinInstance(
     prepared.restBones,
     helpers,
   );
+  const contact =
+    prepared.bodyMesh.contact === undefined
+      ? null
+      : AutoMovieEngineImplicitSkinning.prepareMeshContact(
+          prepared.bodyMesh,
+          prepared.restBones,
+          helpers,
+          prepared.jointAxes,
+        );
   const bindings: readonly IAutoMovieExpressionJoint[] =
     prepared.model.expressionJoints ?? [];
   const addChannels = AutoMovieEngineKinematics.prepareAddJointMotions(
@@ -243,6 +253,15 @@ export function createHumanSkinInstance(
     }
     cachedMorphs = driven;
     skinInto(cachedBones, positionBuffer!, cachedMorphs, cachedPlaced.helpers);
+    // The multi-joint contacts move the skinned vertices onto their creases,
+    // as render skins the same displacement from rest.
+    if (contact !== null) {
+      const { vertices, shifts } = contact(cachedBones, positionBuffer!, cachedPlaced.helpers);
+      vertices.forEach((v: number, at: number): void => {
+        for (let k: number = 0; k < 3; ++k)
+          positionBuffer![3 * v + k] = positionBuffer![3 * v + k]! + shifts[3 * at + k]!;
+      });
+    }
     cachedRevision = poseRevision;
   }
 

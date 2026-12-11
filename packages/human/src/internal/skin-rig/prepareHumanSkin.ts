@@ -31,6 +31,7 @@ import { followHumanMouthRims } from "../face-units/followHumanMouthRims";
 import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
+import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
@@ -530,6 +531,23 @@ export function prepareHumanSkin(
     },
     ...(targets.length === 0 ? {} : { targets }),
   };
+
+  // Implicit skinning's contact: the single-joint contacts baked as driven
+  // targets, the multi-joint ones resolved per pose.
+  const implicit = prepareHumanImplicitContact({
+    mesh: bodyMesh,
+    skeleton,
+    restBones,
+    jointAxes: rig.jointAxes,
+    restFrames: rig.restFrames,
+    coordinates: mesh.coordinates,
+    owners: mesh.owners,
+    lining: HUMAN_MOUTH_LINING_OWNERS,
+  });
+  if (implicit.targets.length > 0)
+    bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
+  if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
+  lap("contact");
 
   const parts: IAutoMovieModelPart[] = [
     {
