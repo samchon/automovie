@@ -21,6 +21,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
@@ -103,7 +104,9 @@ export function prepareHumanSkin(
     const span: number = ownerStationMax[oi]! - ownerStationMin[oi]!;
     coordinates[3 * v] = oi;
     coordinates[3 * v + 1] =
-      span > 1e-9 ? (mesh.coordinates[3 * v + 1]! - ownerStationMin[oi]!) / span : 0;
+      span > 1e-9
+        ? (mesh.coordinates[3 * v + 1]! - ownerStationMin[oi]!) / span
+        : 0;
     coordinates[3 * v + 2] = mesh.coordinates[3 * v + 2]!;
   }
   lap("coordinates");
@@ -115,7 +118,10 @@ export function prepareHumanSkin(
   ];
   const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map(
-      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
+      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
+        j,
+        i,
+      ],
     ),
   );
 
@@ -201,12 +207,13 @@ export function prepareHumanSkin(
         }
       }
     }
-    const shared: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(
-      touched.map((j: number): [AutoMovieSkinJoint, number] => [
-        palette[j]!,
-        accumulated[j]!,
-      ]),
-    );
+    const shared: IAutoMovieHumanSkinWeightBinding =
+      truncateAndNormalizeWeights(
+        touched.map((j: number): [AutoMovieSkinJoint, number] => [
+          palette[j]!,
+          accumulated[j]!,
+        ]),
+      );
     for (const j of touched) accumulated[j] = 0;
     touched.length = 0;
     const j0: number = paletteIndex.get(shared.joints[0])!;
@@ -314,8 +321,10 @@ export function prepareHumanSkin(
     mesh.owners.map((name: string, oi: number): [string, number] => [name, oi]),
   );
 
-  const discardedWeightStats: Record<string, IAutoMovieHumanSkinDiscardSummary> =
-    {};
+  const discardedWeightStats: Record<
+    string,
+    IAutoMovieHumanSkinDiscardSummary
+  > = {};
   for (let oi: number = 0; oi < ownerCount; ++oi) {
     const n: number = ownerVertCount[oi]!;
     if (n === 0) continue;
@@ -342,6 +351,29 @@ export function prepareHumanSkin(
       )
     : [];
   lap("correctives");
+
+  // MakeHuman's face targets, carried from HM08 onto the face (#5089).
+  if (options.faceLandmarks !== undefined) {
+    if (options.mouth === undefined || sides === null)
+      throw new Error("Face landmarks need the mouth they lie about.");
+    targets.push(
+      ...prepareHumanFaceUnitTargets({
+        positions,
+        normals,
+        indices,
+        coordinates: mesh.coordinates,
+        owners: mesh.owners,
+        coincident: micro,
+        palette,
+        boneIndices,
+        weights,
+        mouth: options.mouth,
+        rimSides: sides,
+        landmarks: options.faceLandmarks,
+      }),
+    );
+  }
+  lap("faceUnits");
 
   // Independent eye globe meshes attached rigidly to leftEye / rightEye.
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = (

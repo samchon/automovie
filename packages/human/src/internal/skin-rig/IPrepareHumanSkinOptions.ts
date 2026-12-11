@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type {
+  IAutoMovieHumanFaceLandmarks,
+  IAutoMovieHumanOralAnatomy,
+} from "@automovie/interface";
 
 /** Optional inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
@@ -37,4 +40,11 @@ export interface IPrepareHumanSkinOptions {
    * splits the lips' and the lining's `head` and `jaw` shares.
    */
   mouth?: IAutoMovieHumanOralAnatomy;
+
+  /**
+   * The face's landmarks (millimetres), which register MakeHuman's HM08 face
+   * targets onto the skin. Omitted, the skin carries no face target; given,
+   * the options carry `mouth` too.
+   */
+  faceLandmarks?: IAutoMovieHumanFaceLandmarks;
 }

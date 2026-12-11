@@ -1,12 +1,17 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
+import {
+  AutoMovieEngineConstruction,
+  AutoMovieEngineKinematics,
+} from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieExpression,
   IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMark,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSceneMotion,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderDrawSubject,
   type IAutoMovieRenderModelInstance,
@@ -20,6 +25,8 @@ import { AutoMovieHumanCaptureSubjects } from "../capture/AutoMovieHumanCaptureS
 import { HUMAN_CAPTURE_CLOSEUPS } from "../capture/HUMAN_CAPTURE_CLOSEUPS";
 import { HUMAN_CAPTURE_POSE_MATRIX } from "../capture/HUMAN_CAPTURE_POSE_MATRIX";
 import type { IHumanCaptureCloseupEntry } from "../capture/IHumanCaptureCloseupEntry";
+import type { IHumanCaptureExpressionFrame } from "../capture/IHumanCaptureExpressionFrame";
+import { listHumanCaptureExpressionFrames } from "../capture/listHumanCaptureExpressionFrames";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
@@ -33,7 +40,10 @@ import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSk
  * `f1@pose-matrix-lbs`, `f1@pose-matrix-nocorrective` and `f1@pose-closeups`
  * prepare one immutable skinned Human once and seek across the 16-pose ROM
  * matrix or 12 tight joint close-up cameras in milliseconds with zero geometry
- * regeneration or rebind.
+ * regeneration or rebind. `f1@expression-matrix` seeks across the face's expression matrix (#5089)
+ * that `listHumanCaptureExpressionFrames` lists: the neutral pose, each
+ * undriven morph target alone and each expression preset, one frame per
+ * second.
  */
 export function subjects(): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -78,6 +88,7 @@ function buildPoseMatrix(
       eyePieces: eyes,
       mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
       mouth: declared.mouth?.mouth,
+      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
     });
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);
@@ -121,6 +132,82 @@ function buildPoseMatrix(
     .add(new THREE.Vector3(0.6, 0.1, 1).normalize().multiplyScalar(size * 1.8));
   camera.lookAt(centre);
   camera.updateMatrixWorld(true);
+
+  if (pose === "expression-matrix") {
+    const targets: string[] = [
+      ...new Set(
+        prepared.model.parts.flatMap((part): string[] =>
+          part.geometry.type === "mesh"
+            ? (part.geometry.mesh.targets ?? [])
+                .filter((target) => (target.driver ?? null) === null)
+                .map((target) => target.name)
+            : [],
+        ),
+      ),
+    ];
+    const frames: IHumanCaptureExpressionFrame[] =
+      listHumanCaptureExpressionFrames(targets);
+    const head: THREE.Vector3 = new THREE.Vector3();
+    return {
+      scene,
+      camera,
+      durationSeconds: frames.length,
+      fps: 1,
+      width: RASTER,
+      height: RASTER,
+      marks: (): readonly IAutoMovieMark[] => [],
+      seek: async (seconds: number): Promise<void> => {
+        const frame: IHumanCaptureExpressionFrame =
+          frames[
+            Math.max(0, Math.min(frames.length - 1, Math.floor(seconds)))
+          ]!;
+        instance.applyPose({
+          skeleton: prepared.skeleton.id,
+          root: null,
+          joints: [],
+        });
+        const expression: IAutoMovieExpression | null =
+          frame.preset === null
+            ? null
+            : { preset: frame.preset, intensity: 1, blendshapes: null };
+        AutoMovieRenderSceneMotion.applyExpression(instance.model, expression);
+        // The preset's channels stay; every other undriven target is cleared
+        // and the frame's own one set.
+        const channels: Map<string, number> =
+          AutoMovieEngineKinematics.expressionChannelWeights(expression);
+        instance.model.object.traverse((object: THREE.Object3D): void => {
+          if (!(object instanceof THREE.Mesh)) return;
+          const mesh: THREE.Mesh = object;
+          if (
+            mesh.morphTargetDictionary === undefined ||
+            mesh.morphTargetInfluences === undefined
+          )
+            return;
+          for (const name of targets) {
+            const index: number | undefined = mesh.morphTargetDictionary[name];
+            if (index !== undefined)
+              mesh.morphTargetInfluences[index] =
+                name === frame.target ? 1 : (channels.get(name) ?? 0);
+          }
+        });
+        rootGroup.updateMatrixWorld(true);
+        instance.model.bones.get("head")?.getWorldPosition(head);
+        const [dx, dy, dz] = frame.view.direction;
+        camera.up.set(...frame.view.up);
+        camera.position.set(
+          head.x + dx * 0.5,
+          head.y + dy * 0.5,
+          head.z + dz * 0.5,
+        );
+        camera.lookAt(head);
+        camera.updateMatrixWorld(true);
+      },
+      dispose: (): void => {
+        instance.dispose();
+        template.dispose();
+      },
+    };
+  }
 
   const isCloseups: boolean = pose === "pose-closeups";
   return {

@@ -17,6 +17,7 @@ import type {
   IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanF1Placement,
+  IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
@@ -41,6 +42,7 @@ import { buildHumanCrotchHostCut } from "../internal/trunk-connections/crotch-sp
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanF1Centres } from "./AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Landmarks } from "./AutoMovieHumanF1Landmarks";
 import { AutoMovieHumanF1Nails } from "./AutoMovieHumanF1Nails";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
@@ -1925,6 +1927,37 @@ export namespace AutoMovieHumanF1 {
       groups.set(name, piece);
     }
     return [...groups.values()];
+  }
+
+  /**
+   * F1's face landmarks, which register MakeHuman's HM08 face targets onto
+   * the skin (#5089): the placing points read on the reference's skin by
+   * rule (`AutoMovieHumanF1Landmarks`) and the oral anatomy's menton.
+   *
+   * @param declared The skin's construction, whose mouth gives the menton.
+   * @returns The landmarks, millimetres; bilateral ones on the right (+Z).
+   */
+  export function faceLandmarks(
+    declared: IAutoMovieHumanF1.IConstruction,
+  ): IAutoMovieHumanFaceLandmarks {
+    if (declared.mouth === undefined)
+      throw new Error("F1's face landmarks need its mouth for the menton");
+    const [mentonX, mentonY] = declared.mouth.mouth.menton;
+    return {
+      nasion: AutoMovieHumanF1Landmarks.nasion,
+      pronasale: AutoMovieHumanF1Landmarks.pronasale,
+      subnasale: AutoMovieHumanF1Landmarks.subnasale,
+      stomion: AutoMovieHumanF1Landmarks.stomion,
+      labraleInferius: AutoMovieHumanF1Landmarks.labraleInferius,
+      sublabiale: AutoMovieHumanF1Landmarks.sublabiale,
+      pogonion: AutoMovieHumanF1Landmarks.pogonion,
+      menton: [mentonX, mentonY, 0],
+      globe: AutoMovieHumanF1Landmarks.globe,
+      endocanthion: AutoMovieHumanF1Landmarks.endocanthion,
+      exocanthion: AutoMovieHumanF1Landmarks.exocanthion,
+      cheilion: AutoMovieHumanF1Landmarks.cheilion,
+      tragion: AutoMovieHumanF1Landmarks.tragion,
+    };
   }
 
   /**

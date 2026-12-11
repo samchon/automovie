@@ -173,6 +173,7 @@ export type * from "./IAutoMovieHumanF1Placement";
 export type * from "./IAutoMovieHumanF1Placing";
 export type * from "./IAutoMovieHumanF1SegmentLengths";
 export type * from "./IAutoMovieHumanFace";
+export type * from "./IAutoMovieHumanFaceLandmarks";
 export type * from "./IAutoMovieHumanFacePlan";
 export type * from "./IAutoMovieHumanFingerBones";
 export type * from "./IAutoMovieHumanFingerPose";

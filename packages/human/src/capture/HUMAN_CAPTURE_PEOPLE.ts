@@ -29,6 +29,7 @@ export const HUMAN_CAPTURE_PEOPLE: Readonly<
       "pose-matrix-lbs",
       "pose-matrix-nocorrective",
       "pose-closeups",
+      "expression-matrix",
     ],
     probes: (): AutoMovieHumanEmptyProbes.IProbe[] =>
       AutoMovieHumanEmptyProbes.list(HUMAN_F1_EMPTY_PROBES),

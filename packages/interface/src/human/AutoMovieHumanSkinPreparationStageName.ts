@@ -9,6 +9,7 @@
  * - `smoothing`: diffuse weights over the mesh graph.
  * - `normals`: area-weighted vertex normals of the rest skin.
  * - `correctives`: joint-driven corrective targets.
+ * - `faceUnits`: MakeHuman's face targets carried from HM08 (#5089).
  * - `physical`: physical vertex sources of the seam groups.
  * - `grids`: per-owner weight grids for material-coordinate lookups.
  * - `eyes`: eye globe parts.
@@ -24,6 +25,7 @@ export type AutoMovieHumanSkinPreparationStageName =
   | "smoothing"
   | "normals"
   | "correctives"
+  | "faceUnits"
   | "physical"
   | "grids"
   | "eyes"
