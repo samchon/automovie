@@ -26,8 +26,8 @@ describe("planQuadrupedRestArchetype", (): void => {
       hind: { startShare: 0, endShare: 1 },
     },
     folded: {
-      fore: { thirdDegrees: -120, fourthDegrees: -50 },
-      hind: { thirdDegrees: -95, fourthDegrees: 80 },
+      fore: { thirdDegrees: -120, fourthDegrees: -50, support: "projected" },
+      hind: { thirdDegrees: -95, fourthDegrees: 80, support: "projected" },
     },
   };
 
@@ -56,6 +56,7 @@ describe("planQuadrupedRestArchetype", (): void => {
     assert.equal(rest.phase, "resting");
     assert.equal(rest.kind, "sternal");
     assert.equal(rest.bellySupported, true);
+    assert.deepEqual([...clip.sample(2.1).feet], [...rest.feet]);
     assert.equal(clip.sample(4).phase, "rising");
     assert.equal(clip.sample(5).phase, "standing");
     for (const t of [0, 1, 2.5, 4, 5]) {

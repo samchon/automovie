@@ -16,7 +16,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { QuadrupedRestFloorPartFloor } from "../quadruped-footing/QuadrupedRestFloorPartFloor";
 import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
-import type { IQuadrupedPosePlanPrepared } from "../quadruped-placement/IQuadrupedPosePlanPrepared";
+import type { IPrepareQuadrupedPosePrepared } from "../quadruped-placement/IPrepareQuadrupedPosePrepared";
 import type { IQuadrupedPosePlanSample } from "../quadruped-placement/IQuadrupedPosePlanSample";
 import type { QuadrupedPosePlanGoals } from "../quadruped-placement/QuadrupedPosePlanGoals";
 import type { QuadrupedPosePlanMutableGoals } from "../quadruped-placement/QuadrupedPosePlanMutableGoals";
@@ -30,6 +30,8 @@ import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { directionsQuadrupedRest } from "./directionsQuadrupedRest";
 import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
 import { positiveQuadrupedRest } from "./positiveQuadrupedRest";
+import { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
+import { type IQuadrupedRestPathPlacement, prepareProjectedQuadrupedRestPath } from "./prepareProjectedQuadrupedRestPath";
 import { prepareProgressQuadrupedRest } from "./prepareProgressQuadrupedRest";
 import { readQuadrupedJoints } from "./readQuadrupedJoints";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
@@ -96,10 +98,11 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   const contactCarriers: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
     ...params.contacts,
   ];
-  const prepared: IQuadrupedPosePlanPrepared<Id, Dimension> = prepareQuadrupedPose(
+  const prepared: IPrepareQuadrupedPosePrepared<Id, Dimension> = prepareQuadrupedPose(
     animal,
     partCarriers,
     contactCarriers,
+    true,
   );
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     prepared.read().frames;
@@ -211,8 +214,67 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
         windows.fore.endShare,
         windows.hind.endShare,
       );
+  type Support = ReturnType<typeof prepareProjectedQuadrupedRestLimb>;
+  type SupportKey = ReturnType<Support["project"]>;
+  const supported = new Map<
+    AutoMovieArchetypeQuadrupedBody.Limb,
+    ReturnType<typeof prepareProjectedQuadrupedRestPath>
+  >();
   // The resting pose is the fold itself, so a fold the joints' ranges or the floor cannot take refuses here, not mid-film.
   try {
+    const requested: readonly AutoMovieArchetypeQuadrupedBody.Limb[] =
+      AutoMovieArchetypeQuadrupedBody.LIMBS.filter(
+        (limb) => params.folded[limb.endsWith("Fore") ? "fore" : "hind"].support === "projected",
+      );
+    if (requested.length > 0) {
+      const bars = new Map(parts.map((part) => [part.id, part] as const));
+      const stations = new Map<number, {
+        readonly body: number;
+        readonly frames: readonly (IAutoMovieTransform | undefined)[];
+      }>();
+      for (const limb of requested) {
+        const end = limb.endsWith("Fore") ? "fore" : "hind";
+        const points = source.limbs[limb];
+        const model: Support = prepareProjectedQuadrupedRestLimb(limb, points, bars, prepared.rig, floorY);
+        const foot: IAutoMovieVector3 = points[4]!;
+        const place = (ratio: number): IQuadrupedRestPathPlacement => {
+          let preparedStation = stations.get(ratio);
+          if (preparedStation === undefined) {
+            const body: number = bodyProgress(ratio);
+            preparedStation = { body, frames: prepared.read(bodyFrame(body)).frames };
+            stations.set(ratio, preparedStation);
+          }
+          return {
+            root: limbOrigin(limb, preparedStation.frames),
+            pitch: pitch * (1 - preparedStation.body),
+            progress: limbProgress[end](ratio),
+          };
+        };
+        const restingRoot: IAutoMovieVector3 = place(0).root;
+        const preferred: number = foot.z + (shifts[end]?.distance ?? 0);
+        const low: SupportKey = model.project(restingRoot, pitch, {
+          minimum: restingRoot.z - model.reach,
+          maximum: restingRoot.z + model.reach,
+          preferred,
+        }, folded[end]);
+        const high: SupportKey = model.project(place(1).root, 0, {
+          minimum: foot.z,
+          maximum: foot.z,
+          preferred: foot.z,
+        }, model.standing);
+        const events: number[] = [...new Set([
+          windows.body.startShare,
+          windows.body.endShare,
+          windows[end].startShare,
+          windows[end].endShare,
+        ])].filter((ratio: number) => ratio > 0 && ratio < 1).sort((a: number, b: number) => a - b);
+        supported.set(
+          limb,
+          prepareProjectedQuadrupedRestPath(model, place, low, high, events, shifts[end]?.lift ?? model.radius),
+        );
+      }
+      stations.clear();
+    }
     sample(lowering);
   } catch (error: unknown) {
     if (!(error instanceof RangeError)) throw error;
@@ -236,6 +298,24 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     }),
     sample,
   };
+
+  function bodyFrame(progress: number): IAutoMovieTransform {
+    return {
+      translation: { x: 0, y: lowRoot + (highRoot - lowRoot) * progress, z: 0 },
+      rotation: progress === 0 ? restTurn : tilt(pitch * (1 - progress)),
+      scale: { x: 1, y: 1, z: 1 },
+    };
+  }
+
+  function limbOrigin(
+    limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    frames: readonly (IAutoMovieTransform | undefined)[],
+  ): IAutoMovieVector3 {
+    const bone: AutoMovieArchetypeQuadrupedBody.Bone = AutoMovieArchetypeQuadrupedBody.BONES[limb][0];
+    const frame: IAutoMovieTransform | undefined = frames[QUADRUPED_SKELETON_INDEX[bone]];
+    if (frame === undefined) throw new RangeError(`Rest requires the placed ${limb} root`);
+    return frame.translation;
+  }
 
   /**
    * Evaluate the complete independently posed sample from its finite clock.
@@ -265,11 +345,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
           ? 0
           : (t - riseStart) / rising;
     const body: number = bodyProgress(u);
-    const root: IAutoMovieTransform = {
-      translation: { x: 0, y: lowRoot + (highRoot - lowRoot) * body, z: 0 },
-      rotation: tilt(pitch * (1 - body)),
-      scale: { x: 1, y: 1, z: 1 },
-    };
+    const root: IAutoMovieTransform = bodyFrame(body);
     const placed: readonly (IAutoMovieTransform | undefined)[] =
       prepared.read(root).frames;
 
@@ -279,6 +355,12 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
     function goal(limb: AutoMovieArchetypeQuadrupedBody.Limb): IQuadrupedRestGoal {
       const end: "fore" | "hind" = limb.endsWith("Fore") ? "fore" : "hind";
       const current: number = limbProgress[end](u);
+      const fitted = supported.get(limb);
+      const limbRoot: IAutoMovieVector3 = limbOrigin(limb, placed);
+      const shift = shifts[end];
+      const transfer: number = 4 * current * (1 - current);
+      if (fitted !== undefined)
+        return fitted(u, { root: limbRoot, pitch: pitch * (1 - body), progress: current });
       const points: readonly IAutoMovieVector3[] = source.limbs[limb];
       const [, , third, fourth, fifth] = points;
       if (third === undefined || fourth === undefined || fifth === undefined)
@@ -293,11 +375,10 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
           from,
         );
         const neutralAngle: number = Math.atan2(vector.z, -vector.y);
-        const shortest: number = Math.atan2(
-          Math.sin(neutralAngle - rest),
-          Math.cos(neutralAngle - rest),
-        );
-        return rest + shortest * current;
+        return direction(rest, neutralAngle);
+      }
+      function direction(from: number, to: number): number {
+        return from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * current;
       }
       const distal: [number, number] = [
         angle(third, fourth, folded[end][0]),
@@ -314,27 +395,18 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       const clearance: number = shape.shape.radius *
         (shape.shape.type === "capsule" ? 1 : Math.abs(Math.sin(distal[1]))) +
         length * Math.max(0, -Math.cos(distal[1]));
-      const shift = shifts[end];
       const progress: number = 1 - current;
-      const lifted: number = shift === undefined ? 0 : shift.lift * (4 * current * progress) ** 2;
+      const lifted: number = shift === undefined ? 0 : shift.lift * transfer ** 2;
       const foot: IAutoMovieVector3 = {
         x: fifth.x,
         y: floorY + clearance + lifted,
         z: fifth.z + (shift === undefined ? 0 : progress * shift.distance),
       };
-      const rootFrame: IAutoMovieTransform | undefined =
-        placed[
-          QUADRUPED_SKELETON_INDEX[
-            AutoMovieArchetypeQuadrupedBody.BONES[limb][0]
-          ]
-        ];
-      if (rootFrame === undefined)
-        throw new RangeError(`Rest requires the placed ${limb} root`);
       return {
         foot,
         chain: solveQuadrupedRestLimb(
           points,
-          rootFrame.translation,
+          limbRoot,
           foot,
           distal,
           end === "fore" ? -1 : 1,
@@ -416,7 +488,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       feet: new Map(
         AutoMovieArchetypeQuadrupedBody.LIMBS.map(
           (limb: AutoMovieArchetypeQuadrupedBody.Limb) =>
-            [limb, goals[limb].foot] as const,
+            [limb, { ...goals[limb].foot }] as const,
         ),
       ),
       floorClearance: lowest,

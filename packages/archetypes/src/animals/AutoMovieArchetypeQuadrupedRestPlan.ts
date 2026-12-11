@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
     readonly endShare: number;
   }
 
-  /** Authored directions of the third and fourth bars in a folded limb chain. */
+  /** Authored carriage of the third and fourth bars in a folded limb chain. */
   export interface IFoldedDirections {
     /** Third bar angle from down toward `+Z`, in degrees from −180 to 180. */
     readonly thirdDegrees: number;
@@ -34,6 +34,13 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
 
     /** Optional lifted transfer to a different resting footprint. */
     readonly reposition?: IReposition;
+
+    /**
+     * Treat the angles as preferences and select a joint-limited floor
+     * support. Its chosen rest footprint is held through the hold. During the
+     * transfer the terminal may move along the sagittal plane.
+     */
+    readonly support?: "projected";
   }
 
   /** The spatial transfer made during the named fore or hind movement window. */
@@ -53,7 +60,8 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
 
   /**
    * Authors the full stand, lower, hold and rise cycle. Feet keep their
-   * standing footprints unless that pair provides a lifted transfer.
+   * standing footprints unless that pair provides a lifted transfer or
+   * selects projected support.
    *
    * Supply the floor, three durations, trunk pitch, fore and hind fold
    * settings, normalized movement windows and complete carriers. The tail

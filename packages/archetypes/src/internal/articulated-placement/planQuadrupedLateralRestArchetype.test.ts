@@ -19,8 +19,8 @@ const REST: AutoMovieArchetypeQuadrupedRestPlan.IParams = {
     hind: { startShare: 0, endShare: 1 },
   },
   folded: {
-    fore: { thirdDegrees: -120, fourthDegrees: -50 },
-    hind: { thirdDegrees: -95, fourthDegrees: 80 },
+    fore: { thirdDegrees: -120, fourthDegrees: -50, support: "projected" },
+    hind: { thirdDegrees: -95, fourthDegrees: 80, support: "projected" },
   },
   parts: [],
   contacts: [],

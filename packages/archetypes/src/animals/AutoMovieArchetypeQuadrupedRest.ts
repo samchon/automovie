@@ -9,7 +9,9 @@ export namespace AutoMovieArchetypeQuadrupedRest {
    *
    * A terminal adjusts its height for its lowest point as it rotates. A pair
    * with an authored transfer also moves to its rest footprint in its own
-   * movement window. The trunk determines the resting height. The
+   * movement window. A projected pair uses its distal directions as
+   * preferences. Its real links, joint limits and floor determine the fitted
+   * rest footprint. The trunk determines the resting height. The
    * declared carriers keep attached parts and contacts on their bones
    * throughout the cycle. Descent reverses the authored rise geometry.
    *

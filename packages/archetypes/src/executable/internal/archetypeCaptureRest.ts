@@ -19,14 +19,13 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 /**
  * Draw canonical dog and saddle-horse authored rest cycles.
  *
- * The two-second transitions, one-second hold and distal carriage are
- * presentation choices, not measured greyhound timings. Each tail keeps its
+ * The two-second transitions, one-second hold and preferred distal carriage
+ * are authored presentation choices. Each tail keeps its
  * carriage and drapes over the floor where the floor reaches it.
  * Ordinary producers build the dog with its authored collar/lead and the
  * short-stirrup saddle horse. Its torso pitch aligns the trunk/rear capsule
  * axes for floor support; it is not a measured horse rest angle. Their rest
- * samples supply geometry, contacts and terminal goals; no second sampling or
- * second root placement supplies marks. Each clip is planned when its subject
+ * samples supply geometry, contacts and terminal goals. Each clip is planned when its subject
  * is selected, so a fold the joints' ranges refuse fails that subject alone,
  * not the catalog that lists every other subject beside it.
  *
@@ -78,8 +77,8 @@ export function archetypeCaptureRest(): Readonly<
             ...params,
             ...dogCarriers,
             folded: {
-              fore: { thirdDegrees: -120, fourthDegrees: -50 },
-              hind: { thirdDegrees: -95, fourthDegrees: 80 },
+              fore: { thirdDegrees: -120, fourthDegrees: -50, support: "projected" },
+              hind: { thirdDegrees: -95, fourthDegrees: 80, support: "projected" },
             },
           }),
       );
@@ -107,8 +106,8 @@ export function archetypeCaptureRest(): Readonly<
             ...params,
             ...carriers,
             folded: {
-              fore: { thirdDegrees: -110, fourthDegrees: 5 },
-              hind: { thirdDegrees: -105, fourthDegrees: 55 },
+              fore: { thirdDegrees: -110, fourthDegrees: 5, support: "projected" },
+              hind: { thirdDegrees: -105, fourthDegrees: 55, support: "projected" },
             },
             restPitch:
               (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI,

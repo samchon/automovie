@@ -34,8 +34,8 @@ describe("afterEquineLibertyArchetype", (): void => {
       hind: { startShare: 0, endShare: 1 },
     },
     folded: {
-      fore: { thirdDegrees: -110, fourthDegrees: 5 },
-      hind: { thirdDegrees: -105, fourthDegrees: 55 },
+      fore: { thirdDegrees: -110, fourthDegrees: 5, support: "projected" },
+      hind: { thirdDegrees: -105, fourthDegrees: 55, support: "projected" },
     },
   };
 

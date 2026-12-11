@@ -42,8 +42,8 @@ describe("afterEquineFallArchetype", (): void => {
         hind: { startShare: 0, endShare: 1 },
       },
       folded: {
-        fore: { thirdDegrees: -110, fourthDegrees: 5 },
-        hind: { thirdDegrees: -105, fourthDegrees: 55 },
+        fore: { thirdDegrees: -110, fourthDegrees: 5, support: "projected" },
+        hind: { thirdDegrees: -105, fourthDegrees: 55, support: "projected" },
       },
     },
     lateral: { rollDegrees: 90, tuckDegrees: 45, side: "left", turnSeconds: 1, holdSeconds: 2, offset: 0 },

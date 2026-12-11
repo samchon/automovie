@@ -41,8 +41,8 @@ describe("nursedEquineFoalArchetype", (): void => {
         hind: { startShare: 0, endShare: 1 },
       },
       folded: {
-        fore: { thirdDegrees: -110, fourthDegrees: 5 },
-        hind: { thirdDegrees: -80, fourthDegrees: 40 },
+        fore: { thirdDegrees: -110, fourthDegrees: 5, support: "projected" },
+        hind: { thirdDegrees: -80, fourthDegrees: 40, support: "projected" },
       },
     },
   };
