@@ -4,7 +4,6 @@ import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automo
 
 import { AutoMovieEngineMotionTrajectoryPlanner } from "../../../motion/AutoMovieEngineMotionTrajectoryPlanner";
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
-import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";
 
 // A rest-to-rest triangle whose acceleration steps 0 → 2 → −2 → 0 m/s².
@@ -55,8 +54,9 @@ describe("prepareJerkedMotionTrajectory", () => {
   test("smooths over the largest acceleration step divided by the jerk cap", () => {
     // The 4 m/s² step from +2 to −2 at an 8 m/s³ cap ramps for 0.5 s.
     const smoothed = prepareJerkedMotionTrajectory(8, TRIANGLE, [leg(), leg(0.5)]);
-    assert.equal(smoothed.window, 0.5);
-    assert.equal(smoothed.end, 2.5);
+    assert.ok(smoothed.success);
+    assert.equal(smoothed.value.window, 0.5);
+    assert.equal(smoothed.value.end, 2.5);
   });
 
   test("admits marks that end at rest", () => {
@@ -72,13 +72,11 @@ describe("prepareJerkedMotionTrajectory", () => {
     assert.deepEqual(start.feasible, { kind: "range", minimum: 0, maximum: 0, unit: "m/s" });
     assert.equal(refusal({ endSpeed: 1 }).path, "$input.trajectory.endSpeed");
     assert.equal(refusal({ speeds: [2, 1] }).path, "$input.trajectory.speeds[1]");
-    assert.throws(() => prepareJerkedMotionTrajectory(8, TRIANGLE, [leg(), leg(0.25)]), (error) => {
-      assert.ok(error instanceof MotionTrajectoryFailure);
-      const pause = error.errors[0]!;
-      assert.equal(pause.path, "$input.trajectory.legs[1].pause");
-      assert.equal(pause.reason, "a 0.25 s pause is shorter than the jerk cap's 0.5 s ramp");
-      assert.deepEqual(pause.feasible, { kind: "range", minimum: 0.5, maximum: null, unit: "s" });
-      return true;
-    });
+    const result = prepareJerkedMotionTrajectory(8, TRIANGLE, [leg(), leg(0.25)]);
+    assert.ok(!result.success);
+    const pause = result.errors[0]!;
+    assert.equal(pause.path, "$input.trajectory.legs[1].pause");
+    assert.equal(pause.reason, "a 0.25 s pause is shorter than the jerk cap's 0.5 s ramp");
+    assert.deepEqual(pause.feasible, { kind: "range", minimum: 0.5, maximum: null, unit: "s" });
   });
 });

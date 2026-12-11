@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
@@ -12,7 +13,6 @@ import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPath
 import { prepareMotionTrajectoryPath } from "../geometry/prepareMotionTrajectoryPath";
 import { readMotionTrajectorySteepestRate } from "../geometry/readMotionTrajectorySteepestRate";
 import type { IMotionTrajectoryInstant } from "./IMotionTrajectoryInstant";
-import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { IMotionTrajectoryRowState } from "./IMotionTrajectoryRowState";
 import type { IMotionTrajectoryWalkedLeg } from "./IMotionTrajectoryWalkedLeg";
@@ -24,51 +24,30 @@ import { readMotionTrajectoryLegErrors } from "./readMotionTrajectoryLegErrors";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /**
- * A trajectory of legs made ready to sample, as
- * `AutoMovieEngineMotionTrajectoryPlanner.plan` documents it; refuses through
- * `refuseTrajectory`.
+ * Prepare a leg trajectory from admitted geometry and a reachable speed history.
  */
 export function buildMotionTrajectoryLegs(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-): IAutoMovieMotionTrajectory.IPlan {
+): IAutoMovieMotionTrajectory.IResult {
   const errors: IAutoMovieMotionTrajectory.IError[] = readMotionTrajectoryLegErrors(trajectory);
-  if (errors.length !== 0) throw new MotionTrajectoryFailure(errors);
-  function refuse(
-    axis: string,
-    value: unknown,
-    reason: string,
-    feasible: IAutoMovieMotionTrajectory.IError["feasible"] = null,
-    fix: string = "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
-  ): never {
-    return refuseTrajectory(`trajectory.${axis}`, value, reason, fix, feasible);
-  }
-  // A rate the trajectory's speed changes read, refused as missing only where one is read.
-  function prepareRate(
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  function missingRate(
     name: "acceleration" | "deceleration",
-    stated: number | undefined,
-  ): (from: number, to: number) => number {
-    return (from: number, to: number): number =>
-      stated ??
-      refuse(
-        name,
-        undefined,
-        `the trajectory goes from ${from} to ${to} m/s, which needs its ${name}`,
-        null,
-        `give the trajectory's ${name} in metres per second squared`,
-      );
+    from: number,
+    to: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionTrajectory.IError> {
+    return refuseTrajectory(
+      `trajectory.${name}`,
+      undefined,
+      `the trajectory goes from ${from} to ${to} m/s, which needs its ${name}`,
+      `give the trajectory's ${name} in metres per second squared`,
+    );
   }
-  const accelerationFor: (from: number, to: number) => number = prepareRate(
-    "acceleration",
-    trajectory.acceleration,
-  );
-  const decelerationFor: (from: number, to: number) => number = prepareRate(
-    "deceleration",
-    trajectory.deceleration,
-  );
 
   // Each leg's stretch, and the rows that lay it.
-  const laid: IMotionTrajectoryPath =
-    prepareMotionTrajectoryPath(trajectory);
+  const preparation = prepareMotionTrajectoryPath(trajectory);
+  if (!preparation.success) return preparation;
+  const laid: IMotionTrajectoryPath = preparation.value;
   const rows: readonly IMotionTrajectoryPathRow[] = laid.rows;
   const legs: readonly IMotionTrajectoryPathLeg[] = laid.legs;
   const length: number = laid.length;
@@ -85,34 +64,39 @@ export function buildMotionTrajectoryLegs(
     axis: string,
     value: number,
     cap: number,
-  ): void {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionTrajectory.IError> | null {
     // A stretch entered at its cap never speeds up and one that ends at it never slows: each bound reads its rate where it is given or used, and is the entry speed where the trajectory neither gives nor needs it.
     const rises: boolean = from < cap;
     const falls: boolean = value < cap;
+    const { deceleration, acceleration } = trajectory;
+    if (falls && deceleration === undefined)
+      return missingRate("deceleration", from, value);
+    if (rises && acceleration === undefined)
+      return missingRate("acceleration", from, value);
     // Braking all the way and accelerating all the way: v squared less or plus twice the rate times the span.
     const minimum: number =
-      trajectory.deceleration !== undefined || falls
-        ? Math.sqrt(
-            Math.max(0, from * from - 2 * decelerationFor(from, value) * span),
-          )
+      deceleration !== undefined
+        ? Math.sqrt(Math.max(0, from * from - 2 * deceleration * span))
         : from;
     const reachable: number =
-      trajectory.acceleration !== undefined || rises
-        ? Math.sqrt(from * from + 2 * accelerationFor(from, value) * span)
+      acceleration !== undefined
+        ? Math.sqrt(from * from + 2 * acceleration * span)
         : from;
     const maximum: number = Math.min(reachable, cap);
     if (value < minimum || value > maximum)
-      refuse(
-        axis,
+      return refuseTrajectory(
+        `trajectory.${axis}`,
         value,
         `from ${from} m/s over ${span} m the support reaches only ${minimum} to ${maximum} m/s`,
-        { kind: "range", minimum, maximum, unit: "m/s" },
         "give a speed the leg can reach at the trajectory's rates, or lengthen the leg",
+        { kind: "range", minimum, maximum, unit: "m/s" },
       );
+    return null;
   }
   if (marks === undefined) {
     const endSpeed: number = trajectory.endSpeed ?? 0;
-    reach(startSpeed, length, "endSpeed", endSpeed, trajectory.cruise);
+    const failure = reach(startSpeed, length, "endSpeed", endSpeed, trajectory.cruise);
+    if (failure !== null) return failure;
     stretches.push({
       kind: "distance",
       length,
@@ -121,13 +105,14 @@ export function buildMotionTrajectoryLegs(
     });
   } else {
     let before: number = startSpeed;
-    legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
+    for (const [index, row] of legs.entries()) {
       const mark: number = marks[index]!;
       const cap: number =
         before === 0 && mark === 0
           ? trajectory.cruise
           : Math.max(before, mark);
-      reach(before, row.span, `speeds[${index}]`, mark, cap);
+      const failure = reach(before, row.span, `speeds[${index}]`, mark, cap);
+      if (failure !== null) return failure;
       legStretch.push(stretches.length);
       stretches.push({
         kind: "distance",
@@ -139,7 +124,7 @@ export function buildMotionTrajectoryLegs(
       if (pause !== undefined)
         stretches.push({ kind: "seconds", duration: pause, speed: 0 });
       before = mark;
-    });
+    }
   }
   const profile: IAutoMovieSpeedProfile.IProfile =
     prepareMotionSpeedProfile({
@@ -322,10 +307,12 @@ export function buildMotionTrajectoryLegs(
 
   // A jerk cap averages the profile over its window: every second the plan
   // publishes is read again on the averaged motion.
-  const smoothed: ISmoothedMotionTrajectory | null =
+  const smoothing =
     trajectory.jerk === undefined
       ? null
       : prepareJerkedMotionTrajectory(trajectory.jerk, profile, legs);
+  if (smoothing?.success === false) return smoothing;
+  const smoothed: ISmoothedMotionTrajectory | null = smoothing?.value ?? null;
   if (smoothed !== null) {
     for (const instant of instants) {
       const reached: number = smoothed.when(profile.at(instant.time).distance);
@@ -373,7 +360,7 @@ export function buildMotionTrajectoryLegs(
       state: prepareMotionTrajectoryRowState(row),
     }),
   );
-  return {
+  const value: IAutoMovieMotionTrajectory.IPlan = {
     kind: "plan",
     trajectory,
     length,
@@ -397,4 +384,5 @@ export function buildMotionTrajectoryLegs(
       return states[locate(sample.distance)]!.state(sample);
     },
   };
+  return { success: true, value };
 }

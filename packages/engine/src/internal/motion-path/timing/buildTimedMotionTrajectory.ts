@@ -8,7 +8,6 @@ import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyf
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
-import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import type { IMotionTrajectoryTimedEvaluation } from "./IMotionTrajectoryTimedEvaluation";
 import type { IMotionTrajectoryTimedFacing } from "./IMotionTrajectoryTimedFacing";
 import type { IMotionTrajectoryTimedPiece } from "./IMotionTrajectoryTimedPiece";
@@ -22,15 +21,13 @@ import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /**
- * A timed trajectory made ready to sample, as
- * `AutoMovieEngineMotionTrajectoryPlanner.timed` documents it; refuses through
- * `refuseTrajectory`.
+ * Prepare a timed trajectory from admitted samples.
  */
 export function buildTimedMotionTrajectory(
   samples: readonly IAutoMovieMotionTrajectory.ISample[],
-): IAutoMovieMotionTrajectory.IPlan {
+): IAutoMovieMotionTrajectory.IResult {
   if (samples.length < 2)
-    refuseTrajectory(
+    return refuseTrajectory(
       "samples",
       samples.length,
       "a timed trajectory needs two samples",
@@ -53,7 +50,7 @@ export function buildTimedMotionTrajectory(
         ),
       );
   });
-  if (errors.length !== 0) throw new MotionTrajectoryFailure(errors);
+  if (errors.length !== 0) return { success: false, value: null, errors };
 
   // Each sample's point and the tangent of the parabola through it and its neighbours.
   const n: number = samples.length;
@@ -202,7 +199,7 @@ export function buildTimedMotionTrajectory(
         location: { filmTime: times[i]!, point: points[i]! },
       });
   });
-  if (errors.length !== 0) throw new MotionTrajectoryFailure(errors);
+  if (errors.length !== 0) return { success: false, value: null, errors };
   function facingOf(direction: IAutoMovieVector3): IMotionTrajectoryTimedFacing {
     return {
       heading: Math.atan2(direction.x, direction.z) / DEGREE,
@@ -531,7 +528,7 @@ export function buildTimedMotionTrajectory(
     return t;
   }
 
-  return {
+  const value: IAutoMovieMotionTrajectory.IPlan = {
     kind: "plan",
     trajectory: { kind: "timed", samples },
     length: total,
@@ -552,4 +549,5 @@ export function buildTimedMotionTrajectory(
     when,
     at: state,
   };
+  return { success: true, value };
 }

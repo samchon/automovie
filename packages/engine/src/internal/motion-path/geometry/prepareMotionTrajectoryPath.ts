@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type { IAutoMovieMotionTrajectory, IAutoMovieResult } from "@automovie/interface";
 
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { refuseTrajectory } from "../timing/refuseTrajectory";
@@ -6,7 +6,6 @@ import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
 import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
-import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";
 import type { IMotionTrajectoryPathLay } from "./IMotionTrajectoryPathLay";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
 import type { IMotionTrajectoryPathMeasure } from "./IMotionTrajectoryPathMeasure";
@@ -40,7 +39,7 @@ import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurva
  */
 export function prepareMotionTrajectoryPath(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-): IMotionTrajectoryPath {
+): IAutoMovieResult<IMotionTrajectoryPath, IAutoMovieMotionTrajectory.IError, null> {
   const measures: IMotionTrajectoryPathMeasure[] = trajectory.legs.map(
     (leg: IAutoMovieMotionTrajectory.ILeg): IMotionTrajectoryPathMeasure => ({
         run:
@@ -83,7 +82,7 @@ export function prepareMotionTrajectoryPath(
       if (ends > 0) longest = Math.min(longest, (2 * measure.run) / ends);
     });
     if (transition > longest)
-      refuseTrajectory(
+      return refuseTrajectory(
         "trajectory.transition",
         transition,
         `a ${transition} m transition takes more than a leg's length from it`,
@@ -148,7 +147,7 @@ export function prepareMotionTrajectoryPath(
     );
     if (inward > 0) {
       const middle: number = (measures[index - 1]!.end + measure.start) / 2;
-      const laid: IMotionTrajectoryPathLaid = lay(cursor, inward, {
+      const laid = lay(cursor, inward, {
         type: "clothoid",
         start: middle,
         rate: (measure.start - middle) / inward,
@@ -163,11 +162,12 @@ export function prepareMotionTrajectoryPath(
             }
           : {}),
       });
-      rows.push(laid.row);
-      cursor = laid.cursor;
+      if (!laid.success) return laid;
+      rows.push(laid.value.row);
+      cursor = laid.value.cursor;
     }
     if (coreRun > 0 || (inward === 0 && outward === 0)) {
-      const laid: IMotionTrajectoryPathLaid = lay(
+      const laid = lay(
         cursor,
         coreRun,
         leg.kind === "straight"
@@ -186,12 +186,13 @@ export function prepareMotionTrajectoryPath(
                 ...(own === undefined ? {} : { bloss: own }),
               },
       );
-      rows.push(laid.row);
-      cursor = laid.cursor;
+      if (!laid.success) return laid;
+      rows.push(laid.value.row);
+      cursor = laid.value.cursor;
     }
     if (outward > 0) {
       const middle: number = (coreEnd + measures[index + 1]!.start) / 2;
-      const laid: IMotionTrajectoryPathLaid = lay(cursor, outward, {
+      const laid = lay(cursor, outward, {
         type: "clothoid",
         start: coreEnd,
         rate: (middle - coreEnd) / outward,
@@ -206,10 +207,11 @@ export function prepareMotionTrajectoryPath(
             }
           : {}),
       });
-      rows.push(laid.row);
-      cursor = laid.cursor;
+      if (!laid.success) return laid;
+      rows.push(laid.value.row);
+      cursor = laid.value.cursor;
     }
     legs.push({ leg, from: legFrom, span: cursor.length - legFrom });
   }
-  return { rows, legs, joins, length: cursor.length };
+  return { success: true, value: { rows, legs, joins, length: cursor.length } };
 }

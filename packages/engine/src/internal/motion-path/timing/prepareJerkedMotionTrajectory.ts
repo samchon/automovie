@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
@@ -7,7 +8,6 @@ import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPath
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { prepareSmoothMotionTrajectoryJerk } from "./prepareSmoothMotionTrajectoryJerk";
 import { readMotionTrajectoryJerkWindow } from "./readMotionTrajectoryJerkWindow";
-import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import { readMotionTrajectoryError } from "./readMotionTrajectoryError";
 
 /**
@@ -18,7 +18,7 @@ export function prepareJerkedMotionTrajectory(
   jerk: number,
   profile: IAutoMovieSpeedProfile.IProfile,
   legs: readonly IMotionTrajectoryPathLeg[],
-): ISmoothedMotionTrajectory {
+): IAutoMovieResult<ISmoothedMotionTrajectory, IAutoMovieMotionTrajectory.IError, null> {
   const window: number = readMotionTrajectoryJerkWindow(profile, jerk);
   const errors: IAutoMovieMotionTrajectory.IError[] = [];
   legs.forEach((row: IMotionTrajectoryPathLeg, index: number): void => {
@@ -33,6 +33,6 @@ export function prepareJerkedMotionTrajectory(
         "temporal",
       ));
   });
-  if (errors.length !== 0) throw new MotionTrajectoryFailure(errors);
-  return prepareSmoothMotionTrajectoryJerk(profile, window);
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  return { success: true, value: prepareSmoothMotionTrajectoryJerk(profile, window) };
 }
