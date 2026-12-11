@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieProficiency,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,13 +27,14 @@ export namespace VariationSeries {
   export const RATIO: number = 2;
 
   /*
-   * One performer, trained, at the origin facing +Z, and an optional partner a
-   * gap ahead facing back.
+   * One performer at the origin facing +Z, trained by default, and an
+   * optional partner a gap ahead facing back.
    */
   export function perform(
     body: IAutoMovieMotionHumanBody,
     chain: AutoMovieMotionHumanChain,
     partner?: IPerformPartner,
+    proficiency: IAutoMovieProficiency = { type: "level", level: "trained" },
   ): IAutoMovieMotionHumanPerformance.IView {
     const performers: IAutoMovieMotionHumanPerformer[] = [
       {
@@ -40,7 +42,7 @@ export namespace VariationSeries {
         body,
         at: { x: 0, y: 0, z: 0 },
         yaw: 0,
-        proficiency: { type: "level", level: "trained" },
+        proficiency,
       },
     ];
     if (partner !== undefined)

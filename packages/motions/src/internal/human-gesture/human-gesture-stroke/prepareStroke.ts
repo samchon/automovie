@@ -42,7 +42,6 @@ import { unsupported as humanPhysicsUnsupported } from "../../law/human-physics/
 import { prepareStand } from "../../locomotion/prepareStand";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { motionManner } from "../../phase-clock/motionManner";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
@@ -340,15 +339,15 @@ export function prepareStroke(
     );
   }
 
-  // The Effort's tempo, slowed by the action's own time scale where it is
-  // replanned to take the time its motion needs (`motionManner`).
-  const T: number = mods.tempo * motionManner(context, undefined).tempo;
+  // Seed the place from the natural arrival. A speed-refusal replan needs
+  // more transport time for the same place and expressive stroke.
+  const transportScale: number = context.tempo ?? 1;
   const distance: number = span(named);
   const travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined =
     source !== undefined && distance > 0
       ? {
           distance,
-          duration: T * humanTimingTransport(distance),
+          duration: mods.tempo * humanTimingTransport(distance),
         }
       : undefined;
   const input: IGesturePlanningScope["input"] =
@@ -358,7 +357,7 @@ export function prepareStroke(
   // stroke's start and the end move and the stroke's own length does not.
   const timed: number =
     pacing.value *
-    T *
+    mods.tempo *
     (p.kind === "bow"
       ? depth / HUMAN_GESTURE_STROKE_BOW_DOWN
       : sides.length === 0
@@ -368,35 +367,31 @@ export function prepareStroke(
   // Each transport lasts at least what its arms need to keep within the
   // audit's travel bound (`gestureHands.reaching`), from the entry to the
   // stroke's start and from its end to rest.
-  const tempo: number = context.tempo ?? 1;
   function arcs(u: number, from: "begin" | "rest"): number {
-    return (
-      tempo *
-      Math.max(
-        0,
-        ...moving.map(
-          (one: IMovingGestureArm): number =>
-            prepareReaching(
-              body,
-              one.side,
-              one[from],
-              one.hand,
-              HUMAN_GESTURE_STROKE_TRANSPORT_SPEED,
-            )(at0, one.stroke(u, input(at0, 0, one.side))),
-        ),
-      )
+    return Math.max(
+      0,
+      ...moving.map(
+        (one: IMovingGestureArm): number =>
+          prepareReaching(
+            body,
+            one.side,
+            one[from],
+            one.hand,
+            HUMAN_GESTURE_STROKE_TRANSPORT_SPEED,
+          )(at0, one.stroke(u, input(at0, 0, one.side))),
+      ),
     );
   }
   // A bow comes up slower than it goes down (Kawabata et al. 2009).
   const back: number = p.kind === "bow"
     ? (timed * HUMAN_GESTURE_STROKE_BOW_DOWN) / HUMAN_GESTURE_STROKE_BOW_UP
     : timed;
-  const retract: number = Math.max(back, arcs(1, "rest"));
-  const prepare: number = Math.max(
+  const retract: number = transportScale * Math.max(back, arcs(1, "rest"));
+  const prepare: number = transportScale * Math.max(
     prepareHumanVariationDuration(source, "prepare")(timed),
     arcs(0, "begin"),
   );
-  const stroke: number = T * cycles * humanTimingSeconds(rhythm.period);
+  const stroke: number = mods.tempo * cycles * humanTimingSeconds(rhythm.period);
   const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

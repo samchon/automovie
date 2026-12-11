@@ -38,8 +38,9 @@ import { VariationStrikes } from "./VariationStrikes";
  * one per body of `MotionBodies.SWEEP` (`variation-<body>`).
  *
  * Each case performs `VariationSeries.REPEATS` repeats in a row of `wave`, of
- * `stopPalm` and of a straight punch at the partner's abdomen, at `variation` 1
- * with the manner's consistency 0 and 1, and reads the displayed poses. `RATIO`
+ * `stopPalm` at novice and elite performer proficiency, with `variation` 1
+ * and 0 for each skill. The straight punch at the partner's abdomen varies
+ * the trained performer's manner consistency. The case reads the displayed poses. `RATIO`
  * below is `VariationSeries.RATIO`; `ON` and `SPAN` are `VariationStrikes`'s,
  * which reads the strike and the defence:
  *
@@ -168,9 +169,10 @@ function build(name: string, who: string): IMotionCaptureCase {
   const times: IMotionCaptureCase.ITime[] = [];
 
   for (const kind of ["wave", "stopPalm"] as const) {
-    const novice = gestures(body, kind, { variation: 1, consistency: 0 });
-    const expert = gestures(body, kind, { variation: 1, consistency: 1 });
-    const still = gestures(body, kind, undefined);
+    const novice = gestures(body, kind, 0, 1);
+    const expert = gestures(body, kind, 1, 1);
+    const stillNovice = gestures(body, kind, 0, 0);
+    const stillExpert = gestures(body, kind, 1, 0);
     for (const [label, run] of [
       ["0", novice],
       ["1", expert],
@@ -200,18 +202,21 @@ function build(name: string, who: string): IMotionCaptureCase {
         run.repeats.map((r: IRepeat): number => r.prepare),
       );
     }
+    const noviceStartSpread: number = starts(novice);
+    const eliteStartSpread: number = starts(expert);
     verdicts.push({
       name: `${kind} stroke start spread ratio`,
       passed:
-        starts(novice) > 0 &&
-        starts(novice) >= VariationSeries.RATIO * starts(expert),
-      detail: `${(1000 * starts(novice)).toFixed(1)} ms at proficiency 0, ${(1000 * starts(expert)).toFixed(1)} ms at 1, ratio ${(starts(novice) / starts(expert)).toFixed(2)}; bound ${VariationSeries.RATIO}`,
+        noviceStartSpread > 0 &&
+        noviceStartSpread >= VariationSeries.RATIO * eliteStartSpread,
+      detail: `${(1000 * noviceStartSpread).toFixed(1)} ms at proficiency 0, ${(1000 * eliteStartSpread).toFixed(1)} ms at 1, ratio ${(noviceStartSpread / eliteStartSpread).toFixed(2)}; bound ${VariationSeries.RATIO}`,
     });
     const changed: number = Math.max(
-      ...[novice, expert].flatMap((run) =>
-        run.repeats.map((r: IRepeat, i: number): number =>
-          Math.abs(r.stroke - still.repeats[i]!.stroke),
-        ),
+      ...([[novice, stillNovice], [expert, stillExpert]] as const).flatMap(
+        ([varied, still]) =>
+          varied.repeats.map((r: IRepeat, i: number): number =>
+            Math.abs(r.stroke - still.repeats[i]!.stroke),
+          ),
       ),
     );
     verdicts.push({
@@ -219,8 +224,12 @@ function build(name: string, who: string): IMotionCaptureCase {
       passed: changed <= 1e-9,
       detail: `${(1000 * changed).toFixed(6)} ms at most from the same repeat without variation`,
     });
-    const fixed: number = VariationSeries.dispersion(hands(still));
-    metrics[kind] = { wide, narrow, still: fixed };
+    metrics[kind] = {
+      wide,
+      narrow,
+      still: VariationSeries.dispersion(hands(stillNovice)),
+      stillElite: VariationSeries.dispersion(hands(stillExpert)),
+    };
     for (const [run, color] of [
       [novice, 0xe08030],
       [expert, 0x3c7ad0],
@@ -295,11 +304,6 @@ type IGesturesResult = {
 };
 
 /*
- * The record of `IGesturesManner`'s site.
- */
-type IGesturesManner = { variation: number; consistency: number };
-
-/*
  * The alternatives of `GesturesKind`'s site.
  */
 type GesturesKind = "wave" | "stopPalm";
@@ -310,21 +314,25 @@ type GesturesKind = "wave" | "stopPalm";
 function gestures(
   body: IAutoMovieMotionHumanBody,
   kind: GesturesKind,
-  manner: IGesturesManner | undefined,
+  proficiency: 0 | 1,
+  variation: 0 | 1,
 ): IGesturesResult {
   let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
   for (let i: number = 0; i < VariationSeries.REPEATS; i++)
     chain = chain.play({
       name: "gesture",
       template: AutoMovieMotionHumanEveryday.gesture,
-      params: { kind, ...(manner === undefined ? {} : { manner }) },
+      params: { kind, manner: { variation } },
     });
   let performance: IAutoMovieMotionHumanPerformance.IView;
   try {
-    performance = VariationSeries.perform(body, chain);
+    performance = VariationSeries.perform(body, chain, undefined, {
+      type: "continuous",
+      p: proficiency,
+    });
   } catch (cause: unknown) {
     throw new Error(
-      `${kind} at consistency ${manner?.consistency ?? "unvaried"} ${String(cause)}`,
+      `${kind} at proficiency ${proficiency}, variation ${variation}: ${String(cause)}`,
       { cause },
     );
   }
@@ -333,18 +341,16 @@ function gestures(
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const palmOf: ReturnType<typeof humanHandPrepareFrame> =
     humanHandPrepareFrame(body, "right", "palm");
-  const repeats: IRepeat[] = performance
-    .segments("a")
-    .map((g: IAutoMovieMotionHumanSegment): IRepeat => {
-      function at(name: string): number {
-        return (
-          g.offset +
-          g.motion.events.find((e) => e.name === name)!.time
-        );
-      }
-      const from: number = at("strokeStart");
-      const to: number = at("strokeEnd");
-      const mid: number = (from + to) / 2;
+  const strokes: readonly IAutoMovieMotionHumanSegment[] = performance.segments("a");
+  if (strokes.length !== VariationSeries.REPEATS)
+    throw new Error(
+      `${kind} at proficiency ${proficiency}, variation ${variation} played ${strokes.length} of ${VariationSeries.REPEATS} repeats`,
+    );
+  const repeats: IRepeat[] = strokes.map(
+    (g: IAutoMovieMotionHumanSegment): IRepeat => {
+      const from: number = g.motion.events.find(({ name }) => name === "strokeStart")!.time;
+      const to: number = g.motion.events.find(({ name }) => name === "strokeEnd")!.time;
+      const mid: number = g.offset + (from + to) / 2;
       middles.push(mid);
       const root = poseOf(mid).root;
       if (root === null) throw new Error("A performed pose has a root");
@@ -363,10 +369,11 @@ function gestures(
           palm,
           PLACES[kind],
         ),
-        prepare: from - g.offset,
+        prepare: from,
         stroke: to - from,
       };
-    });
+    },
+  );
   return { performance, repeats, middles };
 }
 
