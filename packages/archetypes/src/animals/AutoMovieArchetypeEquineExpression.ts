@@ -2,7 +2,6 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { layerEquineExpressionArchetype } from "../internal/equine-body-placement/layerEquineExpressionArchetype";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -62,6 +61,6 @@ export namespace AutoMovieArchetypeEquineExpression {
     ride: AutoMovieArchetypeRide.IRide<Id, D>,
     cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
   ): AutoMovieArchetype.IAdmission<IRide<Id, D>> {
-    return prepareArchetypeOperation(() => layerEquineExpressionArchetype<Id, D>(animal, ride, cues));
+    return layerEquineExpressionArchetype(animal, ride, cues);
   }
 }
