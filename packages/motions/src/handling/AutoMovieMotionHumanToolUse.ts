@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
@@ -27,8 +26,8 @@ export namespace AutoMovieMotionHumanToolUse {
    * Events: `recover` as the last cycle ends.
    *
    * @param context The occurrence, with the tool, work and cycles bound.
-   * @returns The prepared tool work, with what it offers a partner.
-   * @throws {Error} `affordance` on `prop` when no hand
+   * @returns The prepared tool work and its offer to a partner, or findings.
+   *   Returns `affordance` on `prop` when no hand
    *   holds the tool, or on `on` for work the tool cannot do; `reach` when the
    *   work point lies beyond the arm. An unreachable overhead point reports
    *   its height in world metres on `on`.
@@ -37,7 +36,7 @@ export namespace AutoMovieMotionHumanToolUse {
    */
   export function useTool(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof toolUseUseTool> {
     return toolUseUseTool(context);
   }
 }

@@ -22,13 +22,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEveryday } from "../everyday/AutoMovieMotionHumanEveryday";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { AutoMovieMotionHumanEvaluator } from "../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanToolUse } from "./AutoMovieMotionHumanToolUse";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /** The test driver in the wrist frame, with its tip along the shaft. */
@@ -88,7 +87,7 @@ test("useTool drives into a ceiling and refuses an unreachable height", async ()
     };
     const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams> =
       motionActionContext(body, params, options);
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanToolUse.useTool(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanToolUse.useTool(context));
     const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const display: ReturnType<typeof motionActionContext.prepareDisplay> =
@@ -126,14 +125,13 @@ test("useTool drives into a ceiling and refuses an unreachable height", async ()
       }
     }
     const height: number = body.measure.stature + 1;
-    const refused: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () => AutoMovieMotionHumanToolUse.useTool({
+    const refused: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanToolUse.useTool({
         ...context,
         params: { ...params, on: { ...on, at: { ...on.at, y: height } } },
       }),
     );
-    assert.deepEqual([refused?.kind, refused?.axis, refused?.value], ["reach", "on", height]);
+    assert.deepEqual([refused.kind, refused.axis, refused.value], ["reach", "on", height]);
   }
 });
 
@@ -217,7 +215,7 @@ test("useTool retains the kneeling and seated supports through floor and bench c
           holds: { right: driver.subject },
           carried: { right: driver.frame },
         });
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanToolUse.useTool(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanToolUse.useTool(context));
       const contact: number | undefined = plan.events.find(({ name }) => name === "contact1")?.time;
       assert.ok(contact !== undefined, part);
       assert.ok(plan.contacts.some((support) =>
