@@ -17,6 +17,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * An effector's frame target: a held prop's site as an offset on the held
@@ -51,28 +52,26 @@ export function humanStrokeFramed(
     // The site and the prop's own frame where the prop is as the act starts,
     // read through the frame reader that resolves points and affordances
     // alike.
-    const frame: IAutoMovieRigidTransform =
-      AutoMovieMotionHumanFrame.prepareAt(context, {
+    return readHumanValidation(context, (): IAutoMovieMotionFrameTarget => {
+      const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "root", entity: effector.prop },
       })(0);
-    const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-      context,
-      { target: { type: "site", entity: effector.prop, site: name } },
-    )(0);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      frame.rotation,
-    );
-    return { success: true, value: {
-      type: "offset",
-      of: { type: "held", prop: effector.prop },
-      transform: {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(site.position, frame.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, site.rotation),
-      },
-    } };
+      const site: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
+        target: { type: "site", entity: effector.prop, site: name },
+      })(0);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(frame.rotation);
+      return {
+        type: "offset",
+        of: { type: "held", prop: effector.prop },
+        transform: {
+          position: AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(site.position, frame.position),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(inverse, site.rotation),
+        },
+      };
+    }, time);
   }
   const side: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(context, effector, time);
   if (!side.success) return side;

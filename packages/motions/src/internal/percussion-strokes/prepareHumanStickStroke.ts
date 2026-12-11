@@ -2,7 +2,6 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
@@ -54,12 +53,12 @@ export function prepareHumanStickStroke(
   if (!stickCheck.success) return atInput(stickCheck, "stick");
   const fixture: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" });
   if (!fixture.success) return atInput(fixture, axis);
-  const admittedSite: IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieAffordance => AutoMovieMotionHumanObject.site(context, {
+  const admittedSite: ReturnType<typeof AutoMovieMotionHumanObject.site> = AutoMovieMotionHumanObject.site(context, {
     prop,
     site,
     axis,
     kinds: ["surface"],
-  }));
+  });
   if (!admittedSite.success) return admittedSite;
   const surface: IAutoMovieMotionFrameTargetWorld = {
     type: "world",

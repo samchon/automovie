@@ -8,8 +8,9 @@ import type {
 
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachMeasuring as IMeasuring } from "./IHumanReachMeasuring";
-import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "./prepareHumanReachTrajectoryLeg";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { readHumanReachDistalShare as distalShare } from "./readHumanReachDistalShare";
 
 /**
@@ -39,11 +40,11 @@ export function prepareHumanReachLaidEnd(
     (arm
       ? { type: "hand", side: props.side }
       : { type: "foot", side: props.side });
-  const trajectory: typeof prepareHumanReachTrajectoryArm = arm
-    ? prepareHumanReachTrajectoryArm
+  const trajectory: typeof prepareHumanReachTrajectoryArmResult = arm
+    ? prepareHumanReachTrajectoryArmResult
     : prepareHumanReachTrajectoryLeg;
   return (target: IAutoMovieMotionFrameTarget) => {
-    const read: HumanReachTrajectoryRead = trajectory(context, {
+    const read: HumanReachTrajectoryRead = requireHumanValidation(trajectory(context, {
       side: props.side,
       goal: { effector, target, align, track: "live", delay: 0 },
       shape: "relaxed",
@@ -52,7 +53,7 @@ export function prepareHumanReachLaidEnd(
       back: 0,
       uses: [],
       variations: [],
-    });
+    }));
     return (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieVector3 =>
       read(posture, t).point;
   };

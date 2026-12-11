@@ -32,7 +32,7 @@ import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLay
 import { prepareWritePreparedJoint } from "../../prepared-track-sampling/prepareWritePreparedJoint";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import type { IPad } from "./IPad";
 import type { IScreen } from "./IScreen";
@@ -44,7 +44,6 @@ import type { ISwipeRest } from "./ISwipeRest";
 import type { ISwipeTracks } from "./ISwipeTracks";
 import { SWIPE_FACING } from "./SWIPE_FACING";
 import { SWIPE_TURNS } from "./SWIPE_TURNS";
-import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -201,18 +200,18 @@ export function prepareSwipeTracks(
         },
       }),
     );
-    const prepared: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanLimbTrack>>> = readHumanValidation(context, (): ReturnType<typeof prepareHumanLimbTrack> => prepareHumanLimbTrack({
-        body,
-        limb,
-        start: from,
-        end: to,
-        keys:
-          approach === undefined || withdrawn === undefined
-            ? keys
-            : [approach.key, ...keys, withdrawn.key],
-        command: "AutoMovieMotionHumanTrace.swipe",
-        ...(context.work === undefined ? {} : { work: context.work }),
-    }), start);
+    const prepared: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
+      body,
+      limb,
+      start: from,
+      end: to,
+      keys:
+        approach === undefined || withdrawn === undefined
+          ? keys
+          : [approach.key, ...keys, withdrawn.key],
+      command: "AutoMovieMotionHumanTrace.swipe",
+      ...(context.work === undefined ? {} : { work: context.work }),
+    });
     if (!prepared.success) {
       if (prepared.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")) return prepared;
       rejected ??= prepared;
@@ -252,7 +251,7 @@ export function prepareSwipeTracks(
         start,
       );
       const leaving: ISwipeCrossing | undefined = crossedGlass(lay, end, to);
-      if (entering === undefined && leaving === undefined) return { success: true, value: { arm, fingers } };
+      if (entering === undefined && leaving === undefined) return { ...prepared, value: { arm, fingers } };
       if (
         (entering !== undefined && entering.lift === undefined) ||
         (leaving !== undefined && leaving.lift === undefined)
@@ -298,7 +297,7 @@ export function prepareSwipeTracks(
         });
       }
     }
-    return { success: true, value: { arm, fingers } };
+    return { ...prepared, value: { arm, fingers } };
   }
   if (travelled !== undefined) return glassSide(travelled);
   return refuseHumanMotion({

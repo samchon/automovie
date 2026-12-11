@@ -26,7 +26,7 @@ import {
 export function prepareHumanTracedArmTrajectory(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.ITracedGoal,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
   const left: boolean = props.side === "left";
   const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
   const spanEnd: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
@@ -86,7 +86,7 @@ export function prepareHumanTracedArmTrajectory(
     ),
     start,
   );
-  if (!traced.success) return traced;
+  if (!traced.success) return { ...traced, value: props.part };
   const finish: number = props.after === "angles" ? end : spanEnd;
   // The original limb track closes after posture tracks in playback. Keep
   // it only on the portions the planned trajectory does not write.

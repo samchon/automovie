@@ -1,5 +1,3 @@
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
@@ -28,10 +26,7 @@ export function humanStrokeArm(
       : humanStrokeClock(context, props);
   if (!clock.success) return clock;
   const timing: IHumanStrokeClock = clock.value;
-  const readStage: IAutoMovieResult<ReturnType<typeof prepareStrokeRead>, IAutoMovieMotionError, null> = readHumanValidation(context, (): ReturnType<typeof prepareStrokeRead> =>
-    prepareStrokeRead(context, props, timing), props.start);
-  if (!readStage.success) return readStage;
-  const stroke: ReturnType<typeof prepareStrokeRead> = readStage.value;
+  const stroke: ReturnType<typeof prepareStrokeRead> = prepareStrokeRead(context, props, timing);
   if (!stroke.success) return stroke;
   const { read, uses, rests }: IStrokeRead = stroke.value;
   const events: IHumanStrokeStroked["events"] =

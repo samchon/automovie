@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * A held tool's grip-to-face line at a second, a unit vector in the stroke
@@ -40,20 +41,17 @@ export function line(
   if (!side.success) return side;
   const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, effector, t);
   if (!target.success) return target;
-  const grip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "site", site: side.value === "left" ? "gripLeft" : "gripRight" },
-  })(t).position;
-  const face: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: target.value,
-  })(t).position;
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: goal },
-  )(t);
-  return { success: true, value: AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
+  return readHumanValidation(context, (): IAutoMovieVector3 => {
+    const grip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "site", site: side.value === "left" ? "gripLeft" : "gripRight" },
+    })(t).position;
+    const face: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: target.value,
+    })(t).position;
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal })(t);
+    return AutoMovieEngineVector3.normalize(AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(frame.rotation),
       AutoMovieEngineVector3.subtract(face, grip),
-    ),
-  ) };
+    ));
+  }, t);
 }

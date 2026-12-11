@@ -177,15 +177,19 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       "the digits arrive open",
     );
 
-    for (const [clasp, axis] of [
-      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude"],
-      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude"],
-    ] as const)
-      assert.equal(
-        readMotionFinding(part(clasp)).axis,
-        axis,
-      );
+    for (const [clasp, axis, admitsApproach] of [
+      [{ fingers: FINGERS, pump: { count: 1.5, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 0, amplitude } }, "clasp.pump.count", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 0 } }, "clasp.pump.amplitude", false],
+      [{ fingers: FINGERS, pump: { count: 2, amplitude: 1.5 } }, "clasp.pump.amplitude", true],
+    ] as const) {
+      const declined: ReturnType<typeof part> = part(clasp);
+      assert.equal(readMotionFinding(declined).axis, axis);
+      if (!admitsApproach) assert.equal(declined.value, null);
+      else {
+        assert.ok(declined.value !== null && declined.value.tracks.length > 0);
+        assert.ok(declined.value.tracks.every(({ end }): boolean => end === ready));
+      }
+    }
   });
 });

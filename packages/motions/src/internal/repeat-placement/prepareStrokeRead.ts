@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRepeat,
@@ -43,6 +44,7 @@ import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";
 import { turned } from "./turned";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Prepare the limb goal an arm stroke holds at a second.
@@ -69,6 +71,10 @@ export function prepareStrokeRead(
     const needed: ReturnType<typeof humanStrokeNeeded> = humanStrokeNeeded(props, stroke, context, props.start);
     if (!needed.success || !turns) return needed;
     return handed(needed.value, stroke, context, props.start);
+  }
+  function bindFrame(target: IAutoMovieMotionFrameTarget): IAutoMovieResult<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>, IAutoMovieMotionError, null> {
+    return readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =>
+      AutoMovieMotionHumanFrame.prepareAt(context, { target }), props.start);
   }
   switch (stroke.type) {
     case "between": {
@@ -121,8 +127,9 @@ export function prepareStrokeRead(
       if (!landing.success) return landing;
       const elbow: ReturnType<typeof prepareElbow> | undefined =
         stroke.about === "wrist" ? undefined : prepareElbow(context, side.value);
-      const faceAt: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: stroke.goal });
+      const face: ReturnType<typeof bindFrame> = bindFrame(stroke.goal);
+      if (!face.success) return { ...face, ...(warnings.length === 0 ? {} : { warnings }) };
+      const faceAt: (t: number) => IAutoMovieRigidTransform = face.value;
       return still((posture, t) => {
         const goal: IAutoMovieHumanLimbGoal = landing.value(posture, t);
         const angle: number = stroke.angle * cycle(t).swing;
@@ -231,10 +238,12 @@ export function prepareStrokeRead(
         });
       }
       const [fromTarget, toTarget] = stroke.between;
-      const fromAt: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: fromTarget });
-      const toAt: (t: number) => IAutoMovieRigidTransform =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: toTarget });
+      const from: ReturnType<typeof bindFrame> = bindFrame(fromTarget);
+      if (!from.success) return from;
+      const to: ReturnType<typeof bindFrame> = bindFrame(toTarget);
+      if (!to.success) return to;
+      const fromAt: (t: number) => IAutoMovieRigidTransform = from.value;
+      const toAt: (t: number) => IAutoMovieRigidTransform = to.value;
       return still((posture, t) => {
         const goal: IAutoMovieHumanLimbGoal = base(posture, t);
         return blend(

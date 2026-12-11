@@ -105,8 +105,8 @@ export function prepareHumanToolTrace(
       reason: `the holding hand has no ${limb} chain to trace with`,
       fix: "use the hand of a body with a prepared arm chain",
     }, context.offset + start);
-  const hand = side === "left" ? "leftHand" : "rightHand";
-  const forearm = side === "left" ? "leftLowerArm" : "rightLowerArm";
+  const hand: "leftHand" | "rightHand" = side === "left" ? "leftHand" : "rightHand";
+  const forearm: "leftLowerArm" | "rightLowerArm" = side === "left" ? "leftLowerArm" : "rightLowerArm";
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
     props.elbow === undefined ? [hand, forearm] : [hand],
@@ -119,8 +119,10 @@ export function prepareHumanToolTrace(
       : undefined;
   const readFrame: ReturnType<typeof prepareLiveHumanFrame> =
     prepareLiveHumanFrame(context, frame);
-  const bindElbow: ReturnType<typeof prepareToolTraceElbow> =
-    prepareToolTraceElbow(context, side, props.elbow);
+  const elbow: IAutoMovieResult<ReturnType<typeof prepareToolTraceElbow>, IAutoMovieMotionError, null> =
+    readHumanValidation(context, (): ReturnType<typeof prepareToolTraceElbow> => prepareToolTraceElbow(context, side, props.elbow), start);
+  if (!elbow.success) return elbow;
+  const bindElbow: ReturnType<typeof prepareToolTraceElbow> = elbow.value;
   const entryBones: IAutoMovieResolvedBones = posed(context.entry.pose);
   const entryHandBone: IAutoMovieResolvedBone =
     entryBones[AutoMovieEngineBoneIndex[hand]]!;

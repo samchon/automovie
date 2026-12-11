@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { ILocal } from "./ILocal";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
@@ -33,30 +34,18 @@ export function local(
   if (!side.success) return side;
   const target: ReturnType<typeof humanStrokeFramed> = humanStrokeFramed(context, effector, t);
   if (!target.success) return target;
-  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    {
-      target: {
-        type: "link",
-        link:
-          side.value === "left"
-            ? "leftHand"
-            : "rightHand",
-      },
-    },
-  )(t);
-  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: target.value },
-  )(t);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand.rotation,
-  );
-  return { success: true, value: {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point.position, hand.position),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
-  } };
+  return readHumanValidation(context, (): ILocal => {
+    const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "link", link: side.value === "left" ? "leftHand" : "rightHand" },
+    })(t);
+    const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, { target: target.value })(t);
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(hand.rotation);
+    return {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point.position, hand.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
+    };
+  }, t);
 }
