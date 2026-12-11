@@ -2,10 +2,10 @@ import type {
   IAutoMovieCameraInspection,
   IAutoMovieCameraError,
   IAutoMovieEnvironment,
+  IAutoMovieError,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionView,
-  IAutoMovieResult,
   IAutoMovieSubjectBox,
   IAutoMovieValidation,
   IAutoMovieVector3,
@@ -638,14 +638,15 @@ export namespace AutoMovieRenderInspectionCamera {
    * Read a stored camera using the record grammar.
    *
    * Require a field of view for perspective or a scale for orthographic.
-   * Report malformed JSON or camera data.
+   * Report malformed JSON at the input root or collect invalid fields by their
+   * record paths. An older record may omit its projection identity.
    *
    * @param text A drawn cell's recorded `camera`.
-   * @returns The camera, or the reason the text is not one.
+   * @returns The decoded camera or the errors that prevented replay.
    */
   export function decodeRecorded(
     text: string,
-  ): IAutoMovieResult<IAutoMovieInspectionCamera> {
+  ): IAutoMovieValidation<IAutoMovieInspectionCamera, IAutoMovieError<"inspection", "camera-record">> {
     return decodeRecordedInspectionCamera(text);
   }
 

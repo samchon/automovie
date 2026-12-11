@@ -1,9 +1,8 @@
 import type {
+  IAutoMovieError,
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
-  IAutoMovieResult,
-  IAutoMovieResultFailure,
-  IAutoMovieResultSuccess,
+  IAutoMovieValidation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -34,7 +33,7 @@ import { switchKey } from "./switchKey";
  * space. Whether a name exists is decided by `AutoMovieRenderInspectionCamera.resolveView`,
  * which knows the subject.
  *
- * The failure's reason names the text and lists the accepted forms for empty
+ * The error names the text and lists the accepted forms for empty
  * text, coordinates that are not two finite triples or that coincide, a switch
  * on `film`, a switch a form does not take (a fit's switches on a fixed camera,
  * `@up` or a valued `@ortho` on a name, a bare `@ortho` on a fixed camera), an
@@ -44,17 +43,26 @@ import { switchKey } from "./switchKey";
  */
 export function readInspectionView(
   text: string,
-): IAutoMovieResult<IAutoMovieInspectionView> {
-  function refuse(problem: string): IAutoMovieResultFailure {
+): IAutoMovieValidation<IAutoMovieInspectionView, IAutoMovieError<"inspection", "view-request">> {
+  function refuse(problem: string): IAutoMovieValidation.IFailure<IAutoMovieError<"inspection", "view-request">> {
     return {
       success: false,
-      reason: `Inspection view "${text}" ${problem}; a view is ${INSPECTION_VIEW_FORMS}`,
+      errors: [{
+        domain: "inspection",
+        kind: "view-request",
+        severity: "error",
+        path: "$input",
+        value: text,
+        expected: INSPECTION_VIEW_FORMS,
+        reason: `Inspection view "${text}" ${problem}; a view is ${INSPECTION_VIEW_FORMS}`,
+        fix: "Use a permitted view and its switches.",
+      }],
     };
   }
   function accept(
-    value: IAutoMovieInspectionView,
-  ): IAutoMovieResultSuccess<IAutoMovieInspectionView> {
-    return { success: true, value };
+    data: IAutoMovieInspectionView,
+  ): IAutoMovieValidation.ISuccess<IAutoMovieInspectionView, IAutoMovieError<"inspection", "view-request">> {
+    return { success: true, data };
   }
   if (text.trim() === "") return refuse("is empty");
   if (text === "film") return accept({ type: "film" });

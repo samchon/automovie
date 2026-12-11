@@ -69,6 +69,8 @@ Write stills, sheets and record in the capture or round folder. List files befor
 
 Record revision, request, budget, layout, times and event windows. Record each cell's outcome by `success`. Per drawn cell, record path, hash, backend, camera, topmost matches and counts for each pattern, the build-up stage it draws when the plan draws stages, and what lies under each requested pick. Record each failed cell with its cause.
 
+`AutoMovieRenderInspectionCamera.decodeRecorded` reads the camera text from a drawn cell. Read `data` on success and `errors` on failure. Each error identifies the invalid input field and the repair. A camera with descriptive settings and no projection identity can still decode.
+
 ### Comparison
 
 Match cells under [comparison](../../../.agents/skills/visual-debugging/comparison.md#matched-cells). Compare same-backend pixels at the stated tolerance. Show the earlier still, later still and difference for each changed pair.
