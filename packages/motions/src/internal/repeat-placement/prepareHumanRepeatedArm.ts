@@ -86,8 +86,13 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     path,
     stroked.stops,
   );
-  if (!keyed.success && keyed.value === null) return { ...keyed, value: null };
-  const times: readonly IStrokeTime[] = keyed.value;
+  let times: readonly IStrokeTime[];
+  if (keyed.success) times = keyed.value;
+  else {
+    const prefix: readonly IStrokeTime[] | null = keyed.value;
+    if (prefix === null) return { ...keyed, value: null };
+    times = prefix;
+  }
   const admittedEnd: number = keyed.success ? end : times.at(-1)!.time;
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context);
