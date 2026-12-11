@@ -93,7 +93,10 @@ function capture(
       surface: press ? "palm" : "grip",
       shape: press ? "flat" : "relaxed",
     });
-    const site = performance.site(sled, side);
+    const site: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      performance.site?.(sled, side);
+    if (site === undefined)
+      throw new Error(`The prepared performance provides no reader for ${sled}.${side}.`);
     const point = (t: number): IAutoMovieVector3 => {
       const centre: IAutoMovieVector3 = site(t).position;
       return press ? { ...centre, z: centre.z - radius } : centre;

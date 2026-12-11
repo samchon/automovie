@@ -2485,20 +2485,23 @@ describe("reach over head", () => {
     body: IAutoMovieMotionHumanBody,
     helmet: IAutoMovieMotionHumanProp,
   ): IAutoMovieMotionHumanActionContext {
-    const context = motionActionContext(body, {}, { props: [helmet] });
-    const phases = AutoMovieMotionHumanPhases.of(context, {
-      approach: 1,
-      release: 0,
-    });
+    const context: IAutoMovieMotionHumanActionContext =
+      motionActionContext(body, {}, { props: [helmet] });
+    const phases: ReturnType<typeof AutoMovieMotionHumanPhases.of> =
+      AutoMovieMotionHumanPhases.of(context, {
+        approach: 1,
+        hold: 0.2,
+        release: 0,
+      });
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-    const part = AutoMovieMotionHumanCustody.share(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.share(context, {
       phases,
       prop: helmet.subject,
       frame: { type: "world", transform: ORIGIN },
       holders: sides.map((side) => ({
         side,
         site: side === "left" ? "brace" : "hold",
-        start: "start" as const,
+        start: "contact" as const,
       })),
       path: [{ time: "start", pose: helmet.frame }],
     });
@@ -2511,7 +2514,7 @@ describe("reach over head", () => {
       },
     );
     const posture: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, motion)(
-      0,
+      phases.time("contact"),
       motion.inputs.map(() => sample(helmet.frame)),
       undefined,
       context.entry.posture,

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCaptureCellRecord,
   IAutoMovieCapturePlanRequest,
-  IAutoMovieCaptureRecord,
 } from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
@@ -161,10 +160,7 @@ export async function motionCapture(): Promise<void> {
             ]),
           );
 
-        const record: Extract<
-          IAutoMovieCaptureRecord,
-          IMotionCaptureRecord
-        > = await host.capture({
+        const captured: Awaited<ReturnType<typeof host.capture>> = await host.capture({
           request,
           props,
           out: path.join(ROOT, "media", "capture", capture.name),
@@ -179,6 +175,14 @@ export async function motionCapture(): Promise<void> {
             metrics: capture.metrics ?? {},
           },
         });
+        for (const warning of captured.warnings ?? [])
+          console.warn(`${capture.name}: capture warning`, warning);
+        if (!captured.success) {
+          ++failed;
+          console.error(`${capture.name}: capture failed`, captured.errors);
+        }
+        const record: typeof captured.value = captured.value;
+        if (record === null) continue;
         const undrawn: IAutoMovieCaptureCellRecord[] = record.rows.filter(
           (row: IAutoMovieCaptureCellRecord): boolean => !row.success,
         );
@@ -258,11 +262,6 @@ type IRASTER = { width: number; height: number };
  * shape.
  */
 const RASTER: IRASTER = { width: 720, height: 720 };
-
-/*
- * The record of `IMotionCaptureRecord`'s site.
- */
-type IMotionCaptureRecord = { state: "complete" };
 
 /*
  * The record of `IMotionCaptureRequestInstant`'s site.
