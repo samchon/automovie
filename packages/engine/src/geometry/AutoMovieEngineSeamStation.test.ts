@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
+import { continueSeamStations } from "../internal/seam-station/continueSeamStations";
 import { readMissingGeometryRefusal } from "../internal/test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../internal/test/engine/geometry/requireGeometryValue";
 import {
@@ -90,7 +91,7 @@ describe("AutoMovieEngineSeamStation", (): void => {
       ),
     };
     const solved: IAutoMovieLoftChain =
-      requireGeometryValue(AutoMovieEngineSeamStation.continuous(chain));
+      AutoMovieEngineSeamStation.continuous(chain);
     assert.ok(solved.layers.every(
         (l, k: number): boolean =>
           near(l.slopes, S[k]!) && near(l.curvatures!, M[k]!),
@@ -100,7 +101,7 @@ describe("AutoMovieEngineSeamStation", (): void => {
       slopes: [9, 9],
       curvatures: [7, 7],
     };
-    const kept: IAutoMovieLoftChain = requireGeometryValue(AutoMovieEngineSeamStation.continuous(
+    const kept: IAutoMovieLoftChain = requireGeometryValue(continueSeamStations(
       {
         ...chain,
         layers: [chain.layers[0]!, own, chain.layers[2]!, chain.layers[3]!],
@@ -112,7 +113,7 @@ describe("AutoMovieEngineSeamStation", (): void => {
         [7, 7],
       ], "kept");
     assert.match(
-      readMissingGeometryRefusal(AutoMovieEngineSeamStation.continuous(chain, [1])),
+      readMissingGeometryRefusal(continueSeamStations(chain, [1])),
       /Kept layer 1 of seam carries no curvatures/,
       "kept bare",
     );

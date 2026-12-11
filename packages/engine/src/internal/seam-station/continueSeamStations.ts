@@ -39,8 +39,10 @@ export function continueSeamStations(
         path: `$input.chain.layers[${index}].curvatures`,
         value: layer.y,
       });
-  for (let q: number = 0; q + 1 < rows.length; q++)
-    validateSection(chain, q, q + 1);
+  for (let q: number = 0; q + 1 < rows.length; q++) {
+    const validated = validateSection(chain, q, q + 1);
+    if (!validated.success) return validated;
+  }
   const native: boolean = chain.nativeSource !== undefined;
   const coefficientSources: boolean =
     native ||

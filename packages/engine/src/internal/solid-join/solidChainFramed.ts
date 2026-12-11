@@ -3,7 +3,7 @@ import type { IAutoMovieGeometryError, IAutoMovieLoftChain, IAutoMovieResult } f
 import { AutoMovieEngineLoftFrame } from "../../geometry/AutoMovieEngineLoftFrame";
 import { AutoMovieEngineLoftJet } from "../../geometry/AutoMovieEngineLoftJet";
 import { AutoMovieEngineLoftSection } from "../../geometry/AutoMovieEngineLoftSection";
-import { AutoMovieEngineSeamStation } from "../../geometry/AutoMovieEngineSeamStation";
+import { continueSeamStations } from "../seam-station/continueSeamStations";
 
 export function solidChainFramed(
   chain: IAutoMovieLoftChain,
@@ -29,7 +29,7 @@ export function solidChainFramed(
         ),
       },
     };
-  return AutoMovieEngineSeamStation.continuous({
+  return continueSeamStations({
     ...chain,
     layers: chain.layers.map(
       (l: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain.ILayer => ({
@@ -37,5 +37,5 @@ export function solidChainFramed(
         frame: l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
       }),
     ),
-  });
+  }, []);
 }

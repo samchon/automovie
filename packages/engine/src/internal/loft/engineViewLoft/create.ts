@@ -25,7 +25,7 @@ import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEng
 import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "../../../geometry/AutoMovieEngineLoftViewSource";
-import { AutoMovieEngineSeamStation } from "../../../geometry/AutoMovieEngineSeamStation";
+import { continueSeamStations } from "../../seam-station/continueSeamStations";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
@@ -506,8 +506,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     chain,
     part.axis,
   );
-  const continued: ReturnType<typeof AutoMovieEngineSeamStation.continuous> =
-    AutoMovieEngineSeamStation.continuous(source);
+  const continued = continueSeamStations(source, []);
   if (!continued.success) {
     report("section continuation", readGeometryFailureReason(continued), continued.errors);
     return { ...empty(), sections, chains };

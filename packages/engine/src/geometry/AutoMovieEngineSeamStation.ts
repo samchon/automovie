@@ -1,10 +1,9 @@
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
-  IAutoMovieResult,
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../internal/geometry-result/readGeometryFailureReason";
 import { readLoftSeamCurvatures } from "../internal/loft/loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../internal/loft/loftSeamSpline/readLoftSeamSlopes";
 import { continueSeamStations } from "../internal/seam-station/continueSeamStations";
@@ -104,7 +103,9 @@ export namespace AutoMovieEngineSeamStation {
   export function continuous(
     chain: IAutoMovieLoftChain,
     keep: readonly number[] = [],
-  ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> {
-    return continueSeamStations(chain, keep);
+  ): IAutoMovieLoftChain {
+    const continued = continueSeamStations(chain, keep);
+    if (!continued.success) throw new Error(readGeometryFailureReason(continued));
+    return continued.value;
   }
 }
