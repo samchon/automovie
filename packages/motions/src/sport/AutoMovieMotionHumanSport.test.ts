@@ -50,6 +50,7 @@ import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { variationBand } from "../internal/test/motions/variationBand";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 describe("AutoMovieMotionHumanSport", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -248,10 +249,10 @@ describe("AutoMovieMotionHumanSport", () => {
 
   test("kicks a lying ball on the authored phases around the cited swing and refuses each documented input", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "football",
-    });
+    }));
     const [shape] = model.shapes();
     if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
     const foot: IAutoMovieVector3 =
@@ -361,10 +362,10 @@ describe("AutoMovieMotionHumanSport", () => {
    */
   test("heads a ball at the authored second and refuses each documented input", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "football",
-    });
+    }));
     const [shape] = model.shapes();
     if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
     const head: IAutoMovieVector3 =
@@ -455,10 +456,10 @@ describe("AutoMovieMotionHumanSport", () => {
   test("returns a live ball with the held racket at the authored second around the cited swing", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
     const identity = { x: 0, y: 0, z: 0, w: 1 };
-    const ballModel = AutoMovieArchetypeSphericalBall.create({
+    const ballModel = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const [shape] = ballModel.shapes();
     if (shape?.kind !== "sphere") throw new Error("Expected a tennis ball sphere");
     // Before the right side at the hips' height, within the arm and racket.

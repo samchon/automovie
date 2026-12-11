@@ -20,10 +20,12 @@ export function ballStrikeCaseBall(
   radius: number;
   centre: IAutoMovieVector3;
 } {
-  const model = AutoMovieArchetypeSphericalBall.create({
+  const authored = AutoMovieArchetypeSphericalBall.create({
     id: "ball",
     kind,
   });
+  if (!authored.success) throw Object.assign(new Error(`The ${kind} was refused`), { errors: authored.errors });
+  const model = authored.value;
   const shapes = model.shapes();
   const [shape] = shapes;
   if (shape?.kind !== "sphere") throw new Error(`Expected a ${kind} sphere`);

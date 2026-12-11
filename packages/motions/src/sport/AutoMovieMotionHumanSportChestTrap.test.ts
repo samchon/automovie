@@ -23,6 +23,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
 /**
  * The chest trap takes over the loose ball at the authored contact second.
@@ -42,7 +43,7 @@ test("hands an incoming ball off at the chest trap cue while the feet stay plant
     sternum.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  const model = AutoMovieArchetypeSphericalBall.create({ kind: "football" });
+  const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({ kind: "football" }));
   const [shape] = model.shapes();
   if (shape?.kind !== "sphere") throw new Error("Expected a football sphere");
   const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(

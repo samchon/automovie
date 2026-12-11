@@ -64,6 +64,7 @@ import {
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import {
   motionHumanRefusal,
 } from "../internal/test/motions/motionHumanRefusal";
@@ -320,10 +321,10 @@ describe("sport stride ball display", () => {
    */
   test("Display a single-stride sports-ball delivery as played in a film", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const shapes = model.shapes();
     const sphere = shapes[0];
     if (sphere?.kind !== "sphere") throw new Error("The tennis ball needs a sphere.");
@@ -544,10 +545,10 @@ describe("sport styled ball display", () => {
    */
   test("Read the released sports ball and planted thrower through the film display", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model = AutoMovieArchetypeSphericalBall.create({
+    const model = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const shapes = model.shapes();
     const sphere = shapes[0];
     if (sphere?.kind !== "sphere") throw new Error("The tennis ball needs a sphere.");
@@ -934,10 +935,10 @@ describe("sport throwing template plan", () => {
       recover: 0.6,
       follow: 0.08,
     };
-    const ball = AutoMovieArchetypeSphericalBall.create({
+    const ball = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({
       id: "ball",
       kind: "tennis",
-    });
+    }));
     const held: motionActionContext.IOptions = {
       ...options,
       holds: { right: "ball" },
