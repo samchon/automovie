@@ -1,20 +1,23 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
+import type { FittedHumanLimbKey } from "../prepare-fit-human-limb-key/FittedHumanLimbKey";
 import { prepareFitHumanLimbKey } from "../prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../prepareHumanCurve";
 import { radiansHumanCurve } from "../radiansHumanCurve";
 import type { IFittedKey } from "./IFittedKey";
 import type { ITimePlacement } from "./ITimePlacement";
 import { pedalReach } from "./pedalReach";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Fit each distinct rocker placement once, then give its curves action seconds. */
 export function preparePedalLeg(
@@ -22,7 +25,7 @@ export function preparePedalLeg(
   side: IAutoMovieMotionHumanFoot.IPedal["side"],
   site: string,
   times: readonly ITimePlacement[],
-): IAutoMovieMotionHumanPreparedLimb {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { body, entry } = context;
   const limb = `${side}Leg` as const;
   const bendBone = `${side}LowerLeg` as const;
@@ -39,27 +42,37 @@ export function preparePedalLeg(
     },
     [{}],
   );
-  const seeds: Map<IAutoMovieMotionHumanFoot.IPlacement, ReturnType<typeof fit>> = new Map();
-  const keys: IFittedKey[] = times.map(({ type, time, placement }, index): IFittedKey => {
+  const seeds: Map<IAutoMovieMotionHumanFoot.IPlacement, FittedHumanLimbKey> = new Map();
+  const warnings: IAutoMovieMotionError[] = [];
+  const keys: IFittedKey[] = [];
+  for (const [index, { type, time, placement }] of times.entries()) {
     const { ankle, rotation } = placement;
-    let seed: ReturnType<typeof fit> | undefined = seeds.get(placement);
+    let seed: FittedHumanLimbKey | undefined = seeds.get(placement);
     if (seed === undefined) {
       const key: IHumanLimbKey = {
         type, time, pose: entry.pose,
         goal: { point: ankle, rotation, bend, reach: "exact" },
       };
-      try {
-        seed = fit(key, index);
-      } catch (error: unknown) {
-        if (!(isHumanMotionAbort(error)) || error.kind !== "reach")
-          throw error;
-        throw pedalReach(site, error.reason);
-      }
+      const tried: ReturnType<typeof fit> = fit(key, index);
+      warnings.push(...(tried.warnings ?? []));
+      if (!tried.success)
+        return {
+          ...tried,
+          errors: tried.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+            error.kind === "reach" ? toHumanMotionError(
+              { ...pedalReach(site, error.reason), source: error },
+              context.offset + time,
+              error.location?.point ?? ankle,
+            ) : error,
+          ),
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
+      seed = tried.value;
       seeds.set(placement, seed);
     }
-    return { type, time, ankle, rotation, swivel: seed.swivel, twist: seed.twist ?? 0 };
-  });
-  return {
+    keys.push({ type, time, ankle, rotation, swivel: seed.swivel, twist: seed.twist ?? 0 });
+  }
+  const value: IAutoMovieMotionHumanPreparedLimb = {
     type: "limb",
     limb,
     start: times[0]!.time,
@@ -102,4 +115,5 @@ export function preparePedalLeg(
       }),
     ),
   };
+  return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
 }

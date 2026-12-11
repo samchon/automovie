@@ -357,11 +357,12 @@ export function preparePlaceHumanIntent(
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
           humanPerformanceContactsHold(person, bare, false, truncated ? previous?.entry : undefined);
+        if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
         placeHumanDrivenProps(self, bare);
         if (truncated && previous !== undefined) {
           previous.end = start;
           self.clipped[previous.entry] = start;
-          custody.cut?.();
+          custody.value.cut?.();
         }
         const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
           composed: composeHumanSegment(person, bare),
@@ -373,7 +374,7 @@ export function preparePlaceHumanIntent(
             segment,
             reusedCut,
           );
-        custody.place(segment);
+        custody.value.place(segment);
         person.segments.push(segment);
         const anchor:
           | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
@@ -578,6 +579,7 @@ export function preparePlaceHumanIntent(
     };
     const custody: ReturnType<typeof humanPerformanceContactsHold> =
       humanPerformanceContactsHold(person, bare, over, truncated ? previous?.entry : undefined);
+    if (!custody.success) return incomplete(placedContext.entry.posture.root, custody.errors, custody.warnings);
     if (!attempted) placeHumanDrivenProps(self, bare);
     if (tracking !== undefined && session?.recorded !== undefined) {
       if (attempted || session.recorded.has(intent) || notices !== undefined)
@@ -603,7 +605,7 @@ export function preparePlaceHumanIntent(
     if (truncated && previous !== undefined) {
       previous.end = start;
       self.clipped[previous.entry] = start;
-      custody.cut?.();
+      custody.value.cut?.();
     }
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: composeHumanSegment(person, bare),
@@ -620,7 +622,7 @@ export function preparePlaceHumanIntent(
         );
       person.segments.push(segment);
     }
-    custody.place(segment);
+    custody.value.place(segment);
     const anchor:
       | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
       | undefined =

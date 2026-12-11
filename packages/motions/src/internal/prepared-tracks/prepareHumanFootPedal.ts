@@ -30,6 +30,7 @@ import { preparePlate } from "./prepare-human-foot-pedal/preparePlate";
 import { prepareRocker } from "./prepare-human-foot-pedal/prepareRocker";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Plan the pedal coordinate and the corresponding foot rocker on one clock. */
 export function prepareHumanFootPedal<Instant extends string>(
@@ -129,7 +130,7 @@ export function prepareHumanFootPedal<Instant extends string>(
       fix: "separate the ramp and transfer boundaries by more time",
     });
   const track: IAutoMovieMotionHumanPreparedLimb =
-    preparePedalLeg(context, side, plate.site, keys);
+    requireHumanValidation(preparePedalLeg(context, side, plate.site, keys));
   const travel = prepareHumanCurve({ type: "scalar", keys: stops });
   const lay: ReturnType<typeof prepareLayPreparedLimb> =
     prepareLayPreparedLimb(context.body, track);

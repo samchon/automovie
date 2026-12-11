@@ -19,11 +19,11 @@ export function humanValidationFailure(
   return {
     success: false,
     value: null,
-    errors: findings.map((finding) =>
+    errors: findings.map((finding: IHumanMotionAbortProps): IAutoMovieMotionError =>
       toHumanMotionError(
         {
           ...finding,
-          performer: finding.performer ?? context.subject ?? "",
+          performer: finding.performer || context.subject || "",
         },
         context.offset + time,
         point,

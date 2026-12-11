@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
-import { refuseHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
+import { readHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
 import type { IHoldAdmission } from "./IHoldAdmission";
 import type { ITakeover } from "./ITakeover";
 import { cutHolds } from "./cutHolds";
@@ -21,7 +23,7 @@ export function hold(
   segment: Omit<IAutoMovieMotionHumanSegment, "composed">,
   riding: boolean,
   cutEntry?: number,
-): IHoldAdmission {
+): IAutoMovieResult<IHoldAdmission, IAutoMovieMotionError, null> {
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
   const cut: ReturnType<typeof cutHolds> | undefined =
     cutEntry === undefined ? undefined : cutHolds(person, cutEntry, segment.entryTime);
@@ -53,7 +55,7 @@ export function hold(
         ),
       });
     } else if (humanMotionDrives(motion, held.side)) {
-      refuseHumanOccupiedHand(
+      return readHumanOccupiedHand(
         segment.name,
         held.side,
         held.prop,
@@ -61,10 +63,11 @@ export function hold(
         held.source === undefined
           ? "the film's start"
           : `${held.source.name} (${held.source.id})`,
+        segment.entryTime,
       );
     }
   }
-  return { cut: cut?.apply, place };
+  return { success: true, value: { cut: cut?.apply, place } };
 
   function place(placed: IAutoMovieMotionHumanSegment): void {
     for (const { held, end } of takeovers) {
