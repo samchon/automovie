@@ -389,7 +389,7 @@ describe("reach ankle cross", () => {
     assert.equal(rejected.value, null);
     const unreachable = readMotionFinding(rejected);
     assert.ok(unreachable.kind === "reach" && unreachable.path === "target", "a hip locked at its entered angles cannot admit the crossing");
-    assert.equal(unreachable.time, context.offset + contact);
+    assert.equal(unreachable.location?.filmTime, context.offset + contact);
   });
 });
 

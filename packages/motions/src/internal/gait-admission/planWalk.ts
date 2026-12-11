@@ -7,6 +7,7 @@ import type {
 import { walkWalking } from "../locomotion/walkWalking";
 import { WALK_FROUDE } from "./WALK_FROUDE";
 import { planHumanGait } from "./planHumanGait";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Walking to a floor point in whole steps, ending with the feet side by side.
@@ -54,7 +55,7 @@ export function planWalk(
 ): IAutoMovieMotionHumanActionPlan {
   const pace: NonNullable<IAutoMovieMotionHumanWalkParams["pace"]> =
     context.params.pace ?? "normal";
-  return planHumanGait(context, {
+  const planned = planHumanGait(context, {
     gait: walkWalking(
       pace === "slow"
         ? WALK_FROUDE.slow
@@ -64,4 +65,6 @@ export function planWalk(
     ),
     ...(context.params.on === undefined ? {} : { on: context.params.on }),
   });
+  for (const warning of planned.warnings ?? []) context.notice?.(warning);
+  return requireHumanValidation(planned);
 }

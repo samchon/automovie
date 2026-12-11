@@ -122,8 +122,7 @@ export function prepareRimPassage(
     const filmTime = offset + time;
     return { ...result, errors: result.errors.map((finding) => ({
       ...finding,
-      time: finding.time ?? filmTime,
-      location: { filmTime, ...finding.location },
+      location: { ...finding.location, filmTime: finding.location?.filmTime ?? filmTime },
     })) };
   }
 }

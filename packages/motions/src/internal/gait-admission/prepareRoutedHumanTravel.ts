@@ -17,6 +17,7 @@ import { runningHumanTravel as running } from "../locomotion/runningHumanTravel"
 import { walkWalking } from "../locomotion/walkWalking";
 import { WALK_FROUDE } from "./WALK_FROUDE";
 import { planHumanGait } from "./planHumanGait";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { runGait } from "./runGait";
 
 /**
@@ -103,8 +104,7 @@ export function prepareRoutedHumanTravel(
       ? {}
       : { facing }),
   };
-    return planHumanAction(
-      planHumanGait(
+    const planned = planHumanGait(
         {
           ...context,
           ...(stance === undefined ? {} : { entry: stance }),
@@ -115,8 +115,8 @@ export function prepareRoutedHumanTravel(
           gait: { ...gait, ...props.gait },
           ...(props.on === undefined ? {} : { on: props.on }),
         },
-      ),
-      context,
     );
+    for (const warning of planned.warnings ?? []) context.notice?.(warning);
+    return planHumanAction(requireHumanValidation(planned), context);
   };
 }

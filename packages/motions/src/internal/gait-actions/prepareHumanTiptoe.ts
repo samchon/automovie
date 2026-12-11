@@ -1,9 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
@@ -29,19 +30,20 @@ const GAIT: IAutoMovieMotionHumanWalkGait = prepareHumanGaitSneaking({ heels: 14
 /** Prepare the slow stepping gait on its own planted-contact clock. */
 export function prepareHumanTiptoe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const base: IAutoMovieMotionHumanStep.IGaitPart = AutoMovieMotionHumanStep.gait(context, { gait: GAIT });
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const tiptoe = AutoMovieMotionHumanStep.gait(context, { gait: GAIT });
+  if (tiptoe.value === null) return { ...tiptoe, value: null };
+  const base = tiptoe.value;
   const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     family: "walk",
-    interrupts: walkCuts,
-    yields: GAIT_YIELDS,
+    ...(tiptoe.success ? { interrupts: walkCuts, yields: GAIT_YIELDS, decisive: "arrive" } : {}),
     phases,
     base,
     parts: [],
-    decisive: "arrive",
   });
+  return { ...tiptoe, value };
 }

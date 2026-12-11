@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function tiptoe(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGait.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanTiptoe> {
     return prepareHumanTiptoe(context);
   }
 
@@ -141,7 +141,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function jog(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanJog> {
     return prepareHumanJog(context);
   }
 
@@ -155,7 +155,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function sprint(
     context: IAutoMovieMotionHumanActionContext<IRunRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanSprint> {
     return prepareHumanSprint(context);
   }
 
@@ -172,7 +172,7 @@ export namespace AutoMovieMotionHumanGait {
    */
   export function run(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanRunAction> {
     return prepareHumanRunAction(context);
   }
 

@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanGait } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Tiptoe uses the gait's footfall clock and finishes in its forefoot support.
@@ -21,7 +21,7 @@ test("tiptoe plans alternating forefoot strikes and retains both arrival contact
   const body = await humanFixtureBody("m-average");
   const route: IAutoMovieMotionHumanGait.IParams = { to: { x: 0, y: 0, z: 1.1 } };
   const context = motionActionContext(body, route);
-  const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanGait.tiptoe(context);
+  const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanGait.tiptoe(context));
   const landings = plan.events.filter(({ name }) => /ForefootStrike\d+$/.test(name));
   assert.ok(landings.length >= 2);
   assert.ok(plan.events.every(({ name }) => !name.includes("HeelStrike")));
@@ -40,7 +40,7 @@ test("tiptoe plans alternating forefoot strikes and retains both arrival contact
   assert.deepEqual(supports.filter(({ end }) => end === 1).map(({ part, socket }) =>
     `${part}:${socket}`,
   ).sort(), ["leftFoot:toe", "rightFoot:toe"]);
-  assert.equal(captureRefusal(isHumanMotionAbort, () =>
+  assert.equal(readMotionFinding(
     AutoMovieMotionHumanGait.tiptoe({ ...context, params: { ...route, elbows: 31 } }),
-  )?.axis, "elbows");
+  ).axis, "elbows");
 });

@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { planHumanGait } from "../gait-admission/planHumanGait";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
 import { UP } from "../reference-frames/UP";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
@@ -179,7 +180,7 @@ export function humanTravelLeafWalkPlan(
   const hurry: number = paced.hurry;
   // The walk keeps the level its entry stands on (`walkLevelSupport`), a
   // raised sill included.
-  const walked: IWalkStationPlan = planHumanGait(
+  const planned = planHumanGait(
     {
       ...context,
       params: {
@@ -191,6 +192,8 @@ export function humanTravelLeafWalkPlan(
     },
     { gait: paced.gait },
   );
+  for (const warning of planned.warnings ?? []) context.notice?.(warning);
+  const walked: IWalkStationPlan = requireHumanValidation(planned);
   let root: WalkStationHorizontalRoot | undefined = walked.horizontalRoot;
   if (root === undefined) {
     const rootPosture: IAutoMovieMotionHumanActionPlan.Read =

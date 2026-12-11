@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { planHumanGait } from "./planHumanGait";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { runGait } from "./runGait";
 
 /**
@@ -21,7 +22,9 @@ import { runGait } from "./runGait";
 export function planRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRun.IParams>,
 ): IAutoMovieMotionHumanActionPlan {
-  return planHumanGait(context, {
+  const planned = planHumanGait(context, {
     gait: runGait(context.params.pace ?? "run"),
   });
+  for (const warning of planned.warnings ?? []) context.notice?.(warning);
+  return requireHumanValidation(planned);
 }

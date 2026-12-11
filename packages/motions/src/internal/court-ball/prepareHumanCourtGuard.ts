@@ -1,12 +1,13 @@
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieRigidTransform,
@@ -33,7 +34,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 /** Follow the delayed attacker-to-goal line with a crouched stepping plan. */
 export function prepareHumanCourtGuard(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { opponent, protect, gap, seconds, bias = 0, contest } = context.params;
   HumanMotionBound.above("gap", gap, 0, "m");
   HumanMotionBound.above("seconds", seconds, 0, "s");
@@ -130,12 +131,14 @@ export function prepareHumanCourtGuard(
         fix: "turn the defender toward the opponent before the guard or author a stepping approach",
       });
   }
-  const gait: IAutoMovieMotionHumanStep.IGaitPart | undefined = inPlace
+  const route = inPlace
     ? undefined
     : AutoMovieMotionHumanStep.gait(
       { ...context, params },
       { gait: { ...walking, called: true, width: 0.2, lean: 7, bob: { mean: -0.1, amplitude: 0 } } },
     );
+  if (route?.success === false && route.value === null) return { ...route, value: null };
+  const gait = route?.value ?? undefined;
   const duration: number = gait?.end ?? seconds;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
@@ -146,6 +149,12 @@ export function prepareHumanCourtGuard(
   });
   const base: IAutoMovieMotionHumanPreparedPart = gait ??
     AutoMovieMotionHumanBase.entered(context, { phases, standing: true });
+  if (route?.success === false) return {
+    ...route,
+    value: AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] }, base, parts: [],
+    }),
+  };
   const parts: IAutoMovieMotionHumanPreparedPart[] = gait === undefined
     ? [AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
@@ -183,7 +192,7 @@ export function prepareHumanCourtGuard(
       }],
       back: "end",
     }));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
     parts,
@@ -193,4 +202,5 @@ export function prepareHumanCourtGuard(
       ? { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] }
       : walkCuts,
   });
+  return { ...route, success: true, value };
 }

@@ -60,7 +60,7 @@ import { preparePeriod } from "./walk-locomote/preparePeriod";
 import { preparePosture } from "./walk-locomote/preparePosture";
 import { prepareStepped } from "./walk-locomote/prepareStepped";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -76,7 +76,7 @@ export function walkLocomote(
   >,
   gait: IAutoMovieMotionHumanWalkGait,
   lead?: AutoMovieHumanSide,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   // A station is a way read from its slot; without one the context is as given.
   const resolved: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
@@ -98,22 +98,13 @@ export function walkLocomote(
     resolved.params.avoid === undefined ? undefined : prepareHumanTravelAvoidance(resolved, speed);
   const prepare = (context: typeof resolved): IAutoMovieResult<IWalkStationPlan, IAutoMovieMotionError, null> =>
     planWalk(context, gait, lead, manner, speed);
-  const planned = avoidance === undefined
+  return avoidance === undefined
     ? prepare(resolved)
     : avoidance.select(prepare, (plan) => ({
         read: plan.horizontalRoot ?? ((t: number) => plan.posture(t).root),
         end: plan.end,
         knots: plan.events.map(({ time }): number => time),
       }));
-  for (const warning of planned.warnings ?? []) resolved.notice?.(warning);
-  if (planned.success) return planned.value;
-  for (const error of planned.errors) resolved.notice?.(error);
-  return {
-    end: 0,
-    events: [],
-    contacts: [],
-    posture: () => resolved.entry.posture,
-  };
 }
 
 function planWalk(
@@ -133,25 +124,18 @@ function planWalk(
     arms: p.armSwing ?? 1,
   };
   const elbows: number = p.elbows ?? 0;
-  HumanMotionBound.within(
-    "stride",
-    authored.stride,
-    WALK_STRIDE_RANGE.minimum,
-    WALK_STRIDE_RANGE.maximum,
-  );
-  HumanMotionBound.within(
-    "armSwing",
-    authored.arms,
-    WALK_ARM_SWING_RANGE.minimum,
-    WALK_ARM_SWING_RANGE.maximum,
-  );
-  HumanMotionBound.within(
-    "elbows",
-    elbows,
-    WALK_ELBOWS_RANGE.minimum,
-    WALK_ELBOWS_RANGE.maximum,
-    "degrees",
-  );
+  const stepLength = admitHumanNumericRange("stride", authored.stride, {
+    ...WALK_STRIDE_RANGE, kind: "range", unit: "",
+  });
+  if (!stepLength.success) return stepLength;
+  const swingArms = admitHumanNumericRange("armSwing", authored.arms, {
+    ...WALK_ARM_SWING_RANGE, kind: "range", unit: "",
+  });
+  if (!swingArms.success) return swingArms;
+  const flexElbows = admitHumanNumericRange("elbows", elbows, {
+    ...WALK_ELBOWS_RANGE, kind: "range", unit: "degrees",
+  });
+  if (!flexElbows.success) return flexElbows;
   const stride: number = authored.stride * manner.step;
   const arms: number = authored.arms * manner.swing;
   const clear = walkClear(context);

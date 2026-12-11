@@ -33,7 +33,7 @@ export namespace AutoMovieMotionHumanCourt {
    */
   export function guard(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCourtGuard>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanCourtGuard> {
     return prepareHumanCourtGuard(context);
   }
 
