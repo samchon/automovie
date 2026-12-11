@@ -467,9 +467,11 @@ export function stages(
           start: held === undefined ? start : held.end,
           end: reachTime,
         });
-      uses.push(...aimed.uses);
-      variations.push(...aimed.variations);
-      const progress: (ratio: number) => number = aimed.progress;
+      if (aimed.warnings !== undefined) warnings.push(...aimed.warnings);
+      if (!aimed.success) return aimed;
+      uses.push(...aimed.value.uses);
+      variations.push(...aimed.value.variations);
+      const progress: (ratio: number) => number = aimed.value.progress;
       const hold: IHumanReachTrajectoryHold = {
         start: reachTime,
         end: leaveTime,

@@ -312,15 +312,14 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The movement's key, distance, goal width and duration.
-   * @returns The submovements and the progress they add up to.
-   * @throws {Error} `parameter` on a negative distance
+   * @returns The submovements and their progress, or a `parameter` finding on a negative distance
    *   or goal width (axis `distance` or `target`), or a duration that is not
    *   positive (axis `duration`).
    */
   export function submovements(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ISubmovements,
-  ): IAutoMovieMotionHumanVariation.IMovement {
+  ): ReturnType<typeof varyHumanSubmovements> {
     return varyHumanSubmovements(context, props);
   }
 

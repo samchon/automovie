@@ -311,10 +311,10 @@ describe("variation mechanisms", () => {
     let tiled: boolean = true;
     for (const seed of SEEDS)
       (["novice", "elite"] as const).forEach((level, side: number): void => {
-        const movement = AutoMovieMotionHumanVariation.submovements(context(level, seed), {
+        const movement: IAutoMovieMotionHumanVariation.IMovement = requireMotionValue(AutoMovieMotionHumanVariation.submovements(context(level, seed), {
           key: "reach",
           ...REACH,
-        });
+        }));
         counts[side]! += movement.strokes.length;
         costs[side]! += motionSmoothness.jerk(path(movement), 0, 1, 1 / 2000);
         peaks[side]! += motionSmoothness.peaks(path(movement), 0, 1, 0.1, 1 / 2000);
@@ -331,7 +331,10 @@ describe("variation mechanisms", () => {
       });
     assert.ok(tiled, "submovements tile the movement and land on the goal");
     assert.ok(counts[0] > counts[1] && costs[0] > costs[1] && peaks[0] > peaks[1], "the novice corrects more and moves less smoothly than the elite");
-    assert.deepEqual(AutoMovieMotionHumanVariation.submovements(context("novice", "x"), { key: "reach", ...REACH }).strokes, AutoMovieMotionHumanVariation.submovements(context("novice", "x"), { key: "reach", ...REACH }).strokes, "the same seed gives the same submovements");
+    function seededStrokes(): IAutoMovieMotionHumanVariation.IMovement["strokes"] {
+      return requireMotionValue(AutoMovieMotionHumanVariation.submovements(context("novice", "x"), { key: "reach", ...REACH })).strokes;
+    }
+    assert.deepEqual(seededStrokes(), seededStrokes(), "the same seed gives the same submovements");
 
     const chain = (level: "novice" | "elite"): IAutoMovieMotionHumanVariation.ICoordinated =>
       requireMotionValue(AutoMovieMotionHumanVariation.coordination(context(level), {
@@ -404,30 +407,21 @@ describe("variation mechanisms", () => {
           1.2,
         ), "a discipline's range replaces the generic one");
 
-    const refused = (run: () => unknown): string | undefined => {
-      try {
-        run();
-      } catch (error: unknown) {
-        if (isHumanMotionAbort(error)) return error.axis;
-        throw error;
-      }
-      return undefined;
-    };
-    const axes = (seed: string): (string | undefined)[] => [
-      refused(() =>
+    const axes = (seed: string): string[] => [
+      readMotionFinding(
         AutoMovieMotionHumanVariation.submovements(context("novice", seed), {
           key: "reach",
           ...REACH,
           distance: -1,
         }),
-      ),
-      refused(() =>
+      ).path,
+      readMotionFinding(
         AutoMovieMotionHumanVariation.submovements(context("novice", seed), {
           key: "reach",
           ...REACH,
           duration: 0,
         }),
-      ),
+      ).path,
       readMotionFinding(
         AutoMovieMotionHumanVariation.coordination(context("novice", seed), {
           segments: 0,

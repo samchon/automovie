@@ -11,7 +11,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { positiveHumanVariationFinding } from "./requirePositiveHumanVariationValue";
+import { positiveHumanVariationFinding } from "./positiveHumanVariationFinding";
 
 /** Derive coordination parameters from the selected mechanism range. */
 export function varyHumanCoordination(
