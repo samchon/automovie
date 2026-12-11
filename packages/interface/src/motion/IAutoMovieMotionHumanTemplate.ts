@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieMotionHumanActionContext } from "./IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepared";
 
@@ -26,5 +28,3 @@ export type IAutoMovieMotionHumanTemplate<P extends object = object> = (
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrepared | null
 >;
-import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
-import type { IAutoMovieResult } from "../errors/IAutoMovieResult";

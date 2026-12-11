@@ -1,6 +1,6 @@
-import { HUMAN_ARM_PREPARATION_ABORT } from "./HUMAN_ARM_PREPARATION_ABORT";
 import type { IHumanArmPreparationAbort } from "./IHumanArmPreparationAbort";
 import type {
+  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
@@ -41,7 +42,8 @@ import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Arms solved as one trajectory problem over their span
@@ -82,9 +84,7 @@ import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } fro
  * Parameter decision: A choice decided above this plan for its families.
  * Parameter refusal: Where the group whose solve refused is named; absent, none
  * is named.
- * Returns: Each arm's trajectory.
- * When no trajectory meets the constraints
- * (`HumanArmTrajectory.solve`).
+ * Returns: Each arm's admitted trajectory or the planning findings.
  */
 export function humanArmPlannedPlanned(
   body: IAutoMovieMotionHumanBody,
@@ -99,7 +99,8 @@ export function humanArmPlannedPlanned(
   still?: boolean,
   decision?: IHumanArmPlannedDecision,
   refusal?: IHumanArmPlannedRefusal,
-): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+): IAutoMovieResult<readonly IAutoMovieMotionHumanArmTrajectory.Played[], IAutoMovieMotionError, null> {
+  type Result = ReturnType<typeof humanArmPlannedPlanned>;
   const certificateOnly: boolean = decision?.certificateOnly === true;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const prepared: Parameters<typeof motionHumanArmPlannedReads>[1] = {
@@ -287,27 +288,30 @@ export function humanArmPlannedPlanned(
     )
       ? (decided as readonly (readonly number[])[])
       : undefined;
-  if (families.length === 0) {
-    chosen = readAt();
-    if (still === true) {
-      stands(chosen);
-      return [];
-    }
-    laid = lay(chosen);
-  } else {
-    function trial(choice: readonly (readonly number[])[]): ITrial {
-      const reading: IChosen = readAt(choice);
-      try {
-        if (still === true) {
-          stands(reading);
-          return { chosen: reading, laid: undefined };
-        }
-        return { chosen: reading, laid: lay(reading) };
-      } catch (error: unknown) {
-        if (!(isHumanMotionAbort(error))) throw error;
-        return { chosen: reading, laid: undefined, refused: error };
+  function trial(choice?: readonly (readonly number[])[]): ITrial {
+    const reading: IChosen = readAt(choice);
+    try {
+      if (still === true) {
+        stands(reading);
+        return { chosen: reading, laid: undefined };
       }
+      return { chosen: reading, laid: lay(reading) };
+    } catch (error: unknown) {
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
+      return {
+        chosen: reading,
+        laid: undefined,
+        errors: error.findings?.map((finding) =>
+          toHumanMotionError(finding.refusal, finding.time, finding.point)) ?? [error],
+      };
     }
+  }
+  if (families.length === 0) {
+    const taken: ITrial = trial();
+    if (taken.errors !== undefined) return { success: false, value: null, errors: taken.errors };
+    if (still === true) return { success: true, value: [] };
+    ({ chosen, laid } = taken);
+  } else {
     // The trajectory is admitted where it is laid admitted, or where its
     // reading misses no term but its speed past the model's tolerance
     // (`IEvaluation.placement`) and the planner's own retime along its path
@@ -316,7 +320,7 @@ export function humanArmPlannedPlanned(
     // (`planHumanArmTrajectory`). A speed the span cannot give is the
     // choice's to find elsewhere, not a replan's to stretch.
     function admitted(tried: ITrial): boolean {
-      if (still === true) return tried.refused === undefined;
+      if (still === true) return tried.errors === undefined;
       const laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory> =
         tried.laid;
       if (laid === undefined) return false;
@@ -353,21 +357,13 @@ export function humanArmPlannedPlanned(
       if (
         still !== true &&
         !certificateOnly &&
-        preferred.refused === undefined &&
+        preferred.errors === undefined &&
         !preferredAdmitted
       ) {
         // A refused attempt leaves the record of the refusing group as it
         // was: the plan's refusal is the final solve's.
-        const attempt: IHumanArmPlannedRefusal = {};
-        try {
-          return solve(preferred.chosen, preferred.laid, attempt, true);
-        } catch (error: unknown) {
-          if (!(isHumanMotionAbort(error))) {
-            if (attempt.group !== undefined) plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(attempt.group, error);
-            if (refusal !== undefined) Object.assign(refusal, attempt);
-            throw error;
-          }
-        }
+        const attempt: Result = solve(preferred.chosen, preferred.laid, undefined, true);
+        if (attempt.success) return attempt;
       }
       const choice: IHumanArmPlannedChoice<ITrial> = motionHumanArmPlannedChoice(
         families,
@@ -385,7 +381,8 @@ export function humanArmPlannedPlanned(
         if ("choose" in family) family.choose(fixed[place]!);
       taken = trial(fixed);
     }
-    if (taken.refused !== undefined) throw taken.refused;
+    if (taken.errors !== undefined)
+      return { success: false, value: null, errors: taken.errors };
     // A trial of a choice decided above admits this trajectory by the same
     // admission its own search reads, or refuses it, with no solve.
     if (
@@ -394,7 +391,7 @@ export function humanArmPlannedPlanned(
       decision!.trial &&
       !admitted(taken)
     )
-      throw createHumanMotionAbort({
+      return { success: false, value: null, errors: [toHumanMotionError({
         kind: "reach",
         axis: families
           .map(({ key }: IAutoMovieHumanLimbGoal.IFamily): string => key)
@@ -404,15 +401,14 @@ export function humanArmPlannedPlanned(
         reason:
           "the trajectory laid at the plan's choice of its goals is not admitted",
         fix: "choose the plan's goals elsewhere in their families",
-      });
-    if (still === true) return [];
+      })] };
+    if (still === true) return { success: true, value: [] };
     chosen = taken.chosen;
     laid = taken.laid;
   }
-  const played: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
-    solve(chosen, laid, refusal);
-  decision?.transport?.remember?.(played);
-  return played;
+  const result: Result = solve(chosen, laid, refusal);
+  if (result.success) decision?.transport?.remember?.(result.value);
+  return result;
 
   /**
    * The plan solved on a reading and its laid trajectory, naming the group in a
@@ -423,7 +419,7 @@ export function humanArmPlannedPlanned(
     laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>,
     record: IHumanArmPlannedRefusal | undefined,
     tentative: boolean = false,
-  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+  ): Result {
     const { without, read, aimed, fitted, instants }: IHumanArmPlannedReads =
       chosen.reads;
     const { waypoints, problem }: IHumanArmPlannedProblemReaders =
@@ -448,7 +444,8 @@ export function humanArmPlannedPlanned(
       tentative,
       certificateOnly,
     );
-    return played.map((read, a) => {
+    if (!played.success) return played;
+    const value = played.value.map((read, a) => {
       const choice = chosen.choices[a];
       return choice === undefined
         ? read
@@ -457,6 +454,7 @@ export function humanArmPlannedPlanned(
             { choice },
           );
     });
+    return { ...played, value };
   }
 }
 
@@ -496,5 +494,5 @@ interface ITrial {
   /**
    * The refusal laying the trajectory gave, if any.
    */
-  refused?: HumanMotionAbort;
+  errors?: readonly IAutoMovieMotionError[];
 }

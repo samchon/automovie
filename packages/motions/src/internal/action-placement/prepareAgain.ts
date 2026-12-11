@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
@@ -28,18 +29,19 @@ export function prepareAgain(
   located: ReturnType<ReturnType<typeof prepareLocate>>,
   { arms, seats }: IPreparePaceHumanMotionResults,
   attempted: boolean,
+  locateFinding: (finding: IAutoMovieMotionError) => IAutoMovieMotionError,
   notice: (finding: IAutoMovieMotionError) => void,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
-  ): IAutoMovieMotionHumanPrepared => {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> => {
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats });
     const prepared = readAuthoredHumanMotion({
       ...settle(context),
       handover,
-      notice,
+      notice: (finding) => { if (finding.severity === "warning") notice(finding); },
       ...(stops.length === 0 ? {} : { stops }),
     }, template);
     const value = prepared.value ?? original;
@@ -57,6 +59,8 @@ export function prepareAgain(
 
     seats = undefined;
     stationarySeatAdmissionRelease(handover);
-    return motion;
+    return prepared.success
+      ? { ...prepared, value: motion }
+      : { ...prepared, value: motion, errors: prepared.errors.map(locateFinding) };
   };
 }

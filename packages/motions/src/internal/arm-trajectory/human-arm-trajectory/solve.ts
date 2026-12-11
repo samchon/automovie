@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanArmTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import type { IAdmittedHumanArmTrajectory } from "../solver/IAdmittedHumanArmTrajectory";
@@ -6,7 +10,6 @@ import { planHumanArmTrajectory } from "../solver/planHumanArmTrajectory";
 import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "./IMirrorTold";
 import type { IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
 import type { ISolved as IHumanArmTrajectorySolved } from "./ISolved";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Solve and certify the problem at its geometric stations and between them.
@@ -42,21 +45,11 @@ export function solve(
   warm?: IAutoMovieMotionHumanArmTrajectory.IState,
   stretches: boolean = false,
   told: IHumanArmTrajectoryMirrorTold = { flip: false },
-): IHumanArmTrajectorySolved {
+): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {
   // A problem solved in its mirror image refuses in the mirror's names,
   // told here in the author's (`mirrorHumanArmRefusal`).
-  try {
-    return planHumanArmTrajectory(
-      read,
-      times,
-      trajectory,
-      warm,
-      stretches,
-      told,
-    );
-  } catch (error) {
-    if (told.flip && isHumanMotionAbort(error))
-      throw mirrorHumanArmRefusal(error);
-    throw error;
-  }
+  const result = planHumanArmTrajectory(read, times, trajectory, warm, stretches, told);
+  return result.success || !told.flip
+    ? result
+    : { ...result, errors: result.errors.map(mirrorHumanArmRefusal) };
 }

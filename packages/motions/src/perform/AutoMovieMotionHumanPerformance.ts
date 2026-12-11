@@ -156,7 +156,21 @@ export class AutoMovieMotionHumanPerformance
     this.windows = windows ?? [];
     this.resolved = resolved ?? prepareHumanPlaybackState(input);
     this.input = input;
-    this.schedule = this.resolved.schedule;
+    const displayOnly = new Set<number>();
+    for (const person of this.resolved.people)
+      for (const action of [...person.segments, ...person.overlays])
+        if (action.attempted === true) displayOnly.add(action.entry);
+    const schedule: IAutoMovieSchedule = this.resolved.schedule;
+    this.schedule = displayOnly.size === 0 ? schedule : {
+      ...schedule,
+      entries: schedule.entries.flatMap((entry) => {
+        if (displayOnly.has(entry.index)) return [];
+        if (entry.interruptedBy === undefined || !displayOnly.has(entry.interruptedBy))
+          return [entry];
+        const { interruptedBy: _interruptedBy, ...placed } = entry;
+        return [placed];
+      }),
+    };
     this.end = this.resolved.end;
     this.performers = this.resolved.performers;
     const diagnostics: readonly IAutoMovieMotionError[] = [

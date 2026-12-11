@@ -74,7 +74,7 @@ export function resolveHumanPerformanceSchedule(
         readHumanPerformancePerson(self, error.subject);
       const finding: IAutoMovieMotionError | undefined = diagnose(error, site.ordinal);
       if (finding === undefined || self.diagnostics === undefined) return false;
-      addFinding(finding, site.start);
+      addFinding({ ...finding, source: error }, site.start);
       return true;
     },
     timing: (
@@ -105,6 +105,7 @@ export function resolveHumanPerformanceSchedule(
           meetings,
           prefixes,
           context.checkCut,
+          context.reserveEntry,
         )(context.start);
       } finally {
         self.demand = outer;
@@ -213,9 +214,10 @@ export function resolveHumanPerformanceSchedule(
       }
     },
   });
+  for (const warning of result.warnings ?? []) collect(warning);
   if (result.success) return result.value;
   for (const finding of result.errors) collect(finding);
-  return result.value ?? buildFallbackSchedule(self);
+  return result.value ?? { entries: [], end: 0 };
 
   function collect(
     finding: IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
@@ -240,10 +242,11 @@ export function resolveHumanPerformanceSchedule(
         value: stopped,
         reason: finding.reason,
         fix: finding.fix,
-      }, filmTime), filmTime);
+        source: finding,
+      }, filmTime, finding.location?.point, finding.severity), filmTime);
       return;
     }
-    addFinding(diagnose(finding, finding.site.ordinal) ?? toHumanMotionError({
+    const diagnosed: IAutoMovieMotionError = diagnose(finding, finding.site.ordinal) ?? toHumanMotionError({
       kind: "parameter",
       performer: finding.subject,
       act: finding.capability,
@@ -251,7 +254,8 @@ export function resolveHumanPerformanceSchedule(
       value: finding.value,
       reason: finding.reason,
       fix: finding.fix,
-    }, filmTime), filmTime);
+    }, filmTime, finding.location?.point, finding.severity);
+    addFinding({ ...diagnosed, severity: finding.severity, source: finding }, filmTime);
   }
 
   function addFinding(finding: IAutoMovieMotionError, filmTime: number): void {
@@ -281,40 +285,4 @@ export function resolveHumanPerformanceSchedule(
       },
     );
   }
-}
-
-/** Build a valid schedule from already-placed segments if the scheduler refused a node. */
-function buildFallbackSchedule(
-  self: IHumanPerformanceState,
-): IAutoMovieSchedule {
-  const entries: IAutoMovieScheduleEntry[] = [];
-  let end: number = 0;
-  for (const person of self.people) {
-    for (const segment of [...person.segments, ...person.overlays]) {
-      const segmentEnd: number = Number.isFinite(segment.end)
-        ? segment.end
-        : segment.entryTime + segment.motion.end;
-      if (segmentEnd > end) end = segmentEnd;
-      entries.push({
-        index: segment.entry,
-        subject: person.performer.subject,
-        intent: {
-          subject: person.performer.subject,
-          capability: segment.name,
-          ...(segment.id !== segment.name ? { anchor: segment.id } : {}),
-        },
-        start: segment.entryTime,
-        end: segmentEnd,
-        events: segment.motion.events.map((event) => ({
-          name: event.name,
-          time: segment.offset + event.time,
-        })),
-      });
-    }
-  }
-  entries.sort(
-    (a: IAutoMovieScheduleEntry, b: IAutoMovieScheduleEntry): number =>
-      a.index - b.index,
-  );
-  return { entries, end };
 }

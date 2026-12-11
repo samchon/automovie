@@ -61,18 +61,20 @@ describe("AutoMovieMotionHumanVerdicts.partner", () => {
 
   test("reads no contact between people two metres apart", () => {
     assert.deepEqual(AutoMovieMotionHumanVerdicts.partner(motion(() => 2).motion, a, b, 4), {
-      worst: { value: 0, time: 0, where: "none" },
-      pairs: [],
+      success: true,
+      value: { worst: { value: 0, time: 0, where: "none" }, pairs: [] },
     });
   });
 
   test("reads the deepest pass late in an approach to one place, deepest pair first", () => {
-    const met: IAutoMovieMotionHumanAuditPartner.IResult = AutoMovieMotionHumanVerdicts.partner(
+    const result: ReturnType<typeof AutoMovieMotionHumanVerdicts.partner> = AutoMovieMotionHumanVerdicts.partner(
       motion((t: number): number => 1 - t).motion,
       a,
       b,
       4,
     );
+    assert.ok(result.success);
+    const met: IAutoMovieMotionHumanAuditPartner.IResult = result.value;
     // Standing in one place, a trunk's surface probe lies inside the other's
     // trunk by at least half its half-depth.
     assert.ok(met.worst.value > body.measure.chestDepth / 4);

@@ -23,7 +23,7 @@ export function prepare<const Channels extends readonly AutoMovieEngineMotionKey
 ): IAutoMovieResult<
   AutoMovieEngineMotionKeyChannels.IPrepared<Channels>,
   IAutoMovieEngineKernelError<AutoMovieEngineMotionKeyChannels.RefusalKind>,
-  null,
+  null
 > {
   const clock = prepareMotionKeyClock(
     props.times,
@@ -83,7 +83,7 @@ export function prepare<const Channels extends readonly AutoMovieEngineMotionKey
     ): IAutoMovieResult<
       (t: number) => AutoMovieEngineMotionKeyChannels.IReadResult<Channels, Selections>,
       IAutoMovieEngineKernelError<"channel">,
-      null,
+      null
     > => {
       const read = bindKeyChannelReads(locate, channels, selections);
       if (!read.success) return read;

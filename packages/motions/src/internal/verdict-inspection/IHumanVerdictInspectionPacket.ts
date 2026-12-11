@@ -1,5 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
+  IAutoMovieConstraintError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMotionError,
 } from "@automovie/interface";
@@ -8,5 +9,5 @@ import type {
 export interface IHumanVerdictInspectionPacket
   extends Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
   /** Preparation and advisory acting findings for the displayed window. */
-  motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError)[];
+  motionDiagnostics?: readonly (IAutoMovieMotionError | IAutoMovieActingRhythmError | IAutoMovieConstraintError)[];
 }

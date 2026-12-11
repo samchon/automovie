@@ -269,24 +269,48 @@ test("an initial grip naming an unknown holder is a structural authoring error",
 test("plays the motion a failed template actually prepared", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const ball: IAutoMovieMotionHumanProp = stockCourtBall();
+  const track: IAutoMovieMotionHumanPreparedProp = {
+    type: "prop",
+    prop: ball.subject,
+    start: 0,
+    end: 0.5,
+    position: {
+      times: [0, 0.5],
+      width: 3,
+      degree: 0,
+      coefficients: [2, 0, 0],
+    },
+    rotation: {
+      times: [0, 0.5],
+      width: 4,
+      degree: 0,
+      coefficients: [0, 0, 0],
+      origins: [0, 0, 0, 1],
+    },
+  };
   const result = AutoMovieMotionHumanPerformance.prepare({
     seed: "playable authored attempt",
     performers: [performer],
+    props: [ball],
     composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
       name: "supported-attempt",
       anchor: "attempt",
       params: { hold: 0.5, sway: 0 },
-      template: (context) => ({
-        success: false,
-        value: AutoMovieMotionHumanEveryday.stand(context),
-        errors: [toHumanMotionError({
-          kind: "reach",
-          axis: "target",
-          value: 2,
-          reason: "The target is outside the arm's reach.",
-          fix: "Move the target closer.",
-        })],
-      }),
+      template: (context) => {
+        const stand = AutoMovieMotionHumanEveryday.stand(context);
+        return {
+          success: false,
+          value: { ...stand, tracks: [...stand.tracks, track] },
+          errors: [toHumanMotionError({
+            kind: "reach",
+            axis: "target",
+            value: 2,
+            reason: "The target is outside the arm's reach.",
+            fix: "Move the target closer.",
+          })],
+        };
+      },
     }).node,
   });
   assert.ok(!result.success);
@@ -296,8 +320,49 @@ test("plays the motion a failed template actually prepared", async () => {
   const segment = result.value.segments(performer.subject)[0];
   assert.equal(segment?.end, 0.5);
   assert.equal(segment?.motion.events.length, 0);
+  assert.ok(segment?.motion.tracks.every((part) => part.type !== "prop"));
+  assert.deepEqual(result.value.prop(ball.subject)(0.25), ball.frame);
   assert.ok(!result.value.time({ of: "attempt", event: "end" }).success);
   assert.deepEqual(result.value.pose(performer.subject)(0.25), result.value.pose(performer.subject)(0.4));
+});
+
+test("keeps a settled preparation refusal out of the published schedule", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const finding: IAutoMovieMotionError = toHumanMotionError({
+    kind: "reach",
+    axis: "target",
+    value: 2,
+    reason: "The placed target is outside the arm's reach.",
+    fix: "Move the placed target closer.",
+  }, 0.2, { x: 0, y: 1, z: 2 });
+  const result = AutoMovieMotionHumanPerformance.prepare({
+    seed: "settled reach refusal",
+    performers: [performer],
+    composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
+      name: "settled-attempt",
+      anchor: "settled-attempt",
+      params: { hold: 0.5, sway: 0 },
+      template: (context) => {
+        const motion = AutoMovieMotionHumanEveryday.stand(context);
+        return context.settled === true
+          ? { success: false, value: motion, errors: [finding] }
+          : motion;
+      },
+    }).node,
+  });
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map((error) => error.location), [{
+    subject: performer.subject,
+    act: "settled-attempt",
+    instance: 1,
+    filmTime: 0.2,
+    point: { x: 0, y: 1, z: 2 },
+  }]);
+  assert.deepEqual(result.value.schedule.entries, []);
+  assert.equal(result.value.segments(performer.subject)[0]?.end, 0.5);
+  assert.equal(result.value.segments(performer.subject)[0]?.motion.events.length, 0);
+  assert.equal(result.value.time({ of: "settled-attempt", event: "end" }).success, false);
 });
 
 test("collects refusals without publishing an unrealized action or its event", async () => {
@@ -453,6 +518,79 @@ test("collects refusals without publishing an unrealized action or its event", a
     (error: unknown): boolean => isHumanMotionAbort(error) &&
       error.structural && error.performer === "missing" && error.axis === "performer",
   );
+});
+
+test("keeps a playable attempt separate from the following schedule entry", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const chain = AutoMovieMotionHumanChain.subject(performer.subject);
+  const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
+    AutoMovieMotionHumanPerformance.prepare({
+      seed: "attempt and realization",
+      performers: [performer],
+      composition: chain.play({
+        name: "stand",
+        params: { hold: 0.5 },
+        anchor: "attempt",
+        template: (context) => ({
+          success: false,
+          value: AutoMovieMotionHumanEveryday.stand(context),
+          errors: [toHumanMotionError({
+            kind: "reach",
+            axis: "target",
+            value: 2,
+            reason: "The target exceeds the available reach.",
+            fix: "Move the target closer.",
+          })],
+        }),
+      }).play({
+        name: "stand",
+        params: { hold: 0.25 },
+        anchor: "next",
+        template: AutoMovieMotionHumanEveryday.stand,
+      }).node,
+    });
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map(({ axis }) => axis), ["target"]);
+  const [attempt, next] = result.value.segments(performer.subject);
+  assert.equal(attempt?.end, 0.5);
+  assert.notEqual(attempt?.entry, next?.entry);
+  assert.deepEqual(result.value.schedule.entries.map(({ index, start, intent }) => ({ index, start, anchor: intent.anchor })), [
+    { index: next!.entry, start: 0.5, anchor: "next" },
+  ]);
+  assert.equal(result.value.time({ of: "attempt", event: "end" }).success, false);
+});
+
+test("carries an independent warning when the action cannot produce a pose", async () => {
+  const { state } = await standingPerformanceState();
+  const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+  const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
+    AutoMovieMotionHumanPerformance.prepare({
+      seed: "warning beside refusal",
+      performers: [performer],
+      composition: AutoMovieMotionHumanChain.subject(performer.subject).play({
+        name: "stand",
+        params: {},
+        template: () => ({
+          success: false,
+          value: null,
+          errors: [toHumanMotionError({
+            kind: "reach", axis: "target", value: 2,
+            reason: "The target exceeds the available reach.",
+            fix: "Move the target closer.",
+          })],
+          warnings: [toHumanMotionError({
+            kind: "parameter", axis: "sway", value: 0.4,
+            reason: "The requested stance has unusually wide sway.",
+            fix: "Use a smaller sway for a quiet stance.",
+          }, undefined, undefined, "warning")],
+        }),
+      }).node,
+    });
+  assert.equal(result.success, false);
+  assert.deepEqual(result.errors.map(({ axis }) => axis), ["target"]);
+  assert.deepEqual(result.warnings?.map(({ axis }) => axis), ["sway"]);
+  assert.deepEqual(result.value.schedule.entries, []);
 });
 
 /**

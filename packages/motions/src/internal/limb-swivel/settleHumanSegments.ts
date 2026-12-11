@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanComposed,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
+  IAutoMovieResult,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
@@ -22,6 +24,7 @@ import type {
 import { fitHumanSegment } from "../action-placement/fitHumanSegment";
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
 import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
+import { previewHumanMotion } from "../action-placement/previewHumanMotion";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
 import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
@@ -32,6 +35,7 @@ import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
@@ -196,7 +200,12 @@ function solve(
     try {
       const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
-      action.motion = prepareAgain(action, strikes?.get(action));
+      const prepared = prepareAgain(action, strikes?.get(action));
+      action.motion = prepared.value;
+      if (!prepared.success) {
+        action.attempted = true;
+        for (const error of prepared.errors) recordHumanMotionFinding(self, error);
+      }
       placeHumanDrivenProps(self, action, previous);
       return fitHumanSegment(person, action);
     } catch (error) {
@@ -213,8 +222,10 @@ function solve(
           instance,
         }),
       );
-      action.motion = previousMotion;
-      return previousMotion;
+      action.attempted = true;
+      action.motion = previewHumanMotion(action.motion);
+      placeHumanDrivenProps(self, action, previousMotion.tracks);
+      return action.motion;
     }
   }
 }
@@ -228,8 +239,8 @@ type Strike = IAutoMovieMotionHumanPerformanceState.IStrike;
 function prepareAgain(
   segment: IAutoMovieMotionHumanSegment,
   strikes: readonly Strike[] | undefined,
-): IAutoMovieMotionHumanPrepared {
-  if (segment.prepare === undefined) return segment.motion;
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
+  if (segment.prepare === undefined) return { success: true, value: segment.motion };
   const contacts: readonly IAutoMovieMotionWeaponContact[] =
     strikes?.map(
       ({
@@ -242,10 +253,10 @@ function prepareAgain(
         time: seconds,
       }),
     ) ?? [];
-  const motion: IAutoMovieMotionHumanPrepared = segment.prepare(contacts);
-  return contacts.length === 0
-    ? motion
-    : (haltHumanMotion(motion, contacts) ?? motion);
+  const prepared = segment.prepare(contacts);
+  return contacts.length === 0 || !prepared.success || segment.attempted === true
+    ? prepared
+    : { ...prepared, value: haltHumanMotion(prepared.value, contacts) ?? prepared.value };
 }
 
 /**

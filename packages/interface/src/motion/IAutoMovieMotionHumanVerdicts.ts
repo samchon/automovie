@@ -1,4 +1,6 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
 import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
@@ -137,6 +139,9 @@ export namespace IAutoMovieMotionHumanVerdicts {
     /** Whether every bound holds. */
     clean: boolean;
 
+    /** Findings from bounds that could not be certified during sampling. */
+    errors?: readonly IAutoMovieConstraintError[];
+
     /**
      * The bounds that do not hold, performer by performer in the order they
      * were given.
@@ -249,4 +254,3 @@ export namespace IAutoMovieMotionHumanVerdicts {
     rhythm?: IActingRhythmOptions;
   }
 }
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";

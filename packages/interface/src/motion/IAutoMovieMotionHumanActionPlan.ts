@@ -197,7 +197,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   verifyDisplayed?(
     prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
     interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
-  ): readonly IAutoMovieMotionError[] | void;
+  ): readonly IAutoMovieMotionError[] | undefined;
 
   /** Prepare the posture track's writer after the action is placed and composed. */
   preparePlaced?: IAutoMovieMotionHumanPreparedPosture["preparePlaced"];

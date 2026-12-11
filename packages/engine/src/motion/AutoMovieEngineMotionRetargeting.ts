@@ -96,7 +96,7 @@ export namespace AutoMovieEngineMotionRetargeting {
   ): IAutoMovieResult<
     IAutoMovieEngineMotionRetargetChains.IPrepared,
     IAutoMovieEngineKernelError<IAutoMovieEngineMotionRetargetChains.RefusalKind>,
-    null,
+    null
   > {
     return admitKernelResult(prepareRetargetChains(props));
   }

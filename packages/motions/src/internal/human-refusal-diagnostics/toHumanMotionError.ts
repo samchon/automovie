@@ -15,7 +15,7 @@ export function toHumanMotionError(
 ): IAutoMovieMotionError {
   const {
     axis, act = "", feasible = null, fix, group, instance = 0,
-    kind, performer = "", reason, value,
+    kind, performer = "", quadratic, reason, source, value,
   }: IHumanMotionFinding = refusal;
   return {
     domain: "motion",
@@ -32,6 +32,8 @@ export function toHumanMotionError(
     axis,
     feasible,
     ...(group === undefined ? {} : { group }),
+    ...(source === undefined ? {} : { source }),
+    ...(quadratic === undefined ? {} : { quadratic }),
     location: {
       ...(performer === "" ? {} : { subject: performer }),
       ...(act === "" ? {} : { act }),

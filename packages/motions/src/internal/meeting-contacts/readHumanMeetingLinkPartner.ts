@@ -1,22 +1,25 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** Resolve a named partner before planning the holds. */
 export function readHumanMeetingLinkPartner(
   context: IAutoMovieMotionHumanActionContext,
   partner: string,
-): IAutoMovieMotionHumanPerformerReader {
+): IAutoMovieResult<IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionError, null> {
   try {
-    return context.performer(partner);
+    return { success: true, value: context.performer(partner) };
   } catch (error: unknown) {
+    if (isHumanMotionAbort(error))
+      return refuseHumanMotion(error, error.location?.filmTime, error.location?.point);
     if (!(error instanceof Error)) throw error;
-    if (isHumanMotionAbort(error) && error.kind !== "participant")
-      throw error;
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "partner",
       value: partner,

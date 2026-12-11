@@ -224,21 +224,15 @@ export namespace AutoMovieMotionHumanMeeting {
    *
    * @param context The occurrence's context.
    * @param props The partner, the holds, the role and the window.
-   * @returns The part.
-   * @throws {Error} `participant` for an unavailable or
-   *   self partner or missing placed action, `parameter` for invalid timing,
-   *   duplicate or unsupported holds, missing follower anchor, or spring
-   *   compliance without a prepared pair, `base` for a mismatched gait or an
-   *   uncertified placed bearing span,
-   *   `affordance` for an occupied hand, missing site or segment collision, and
-   *   `reach` for a missed key fit or staged contact.
+   * @returns The prepared link and any findings. If hand fitting fails after
+   *   the follower walk was prepared, the result keeps the walk alone.
    */
   export function link<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props:
       | IAutoMovieMotionHumanMeeting.ILink<Instant>
       | IAutoMovieMotionHumanMeeting.ILinkPairPart,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof readHumanMeetingLinkPart<Instant>> {
     return readHumanMeetingLinkPart<Instant>(context, props);
   }
 
@@ -263,7 +257,11 @@ export namespace AutoMovieMotionHumanMeeting {
    */
   export function prepareLinkPair<Instant extends string>(
     props: IAutoMovieMotionHumanMeeting.ILinkPair<Instant>,
-  ): IAutoMovieMotionHumanMeeting.IPreparedLinkPair {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanMeeting.IPreparedLinkPair,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanMeeting.IPreparedLinkPair | null
+  > {
     return prepareHumanMeetingLinkPair(props);
   }
 
@@ -281,13 +279,8 @@ export namespace AutoMovieMotionHumanMeeting {
    * reaction delay in seconds added after it (absent: the performer's draw of
    * the generic reaction range, `AutoMovieMotionHumanVariation.reaction`).
    *
-   * Result: a number, seconds since this action's start (negative when the
-   * event falls before it). It is not a part.
-   *
-   * Refusals: `participant` (axis `partner`) when the partner's action has no
-   * such event (its events are given as the alternatives) or the entity's plan
-   * names no such instant; wait on one it has. It throws an `Error` when the
-   * partner is neither an earlier action nor an entity of the performance.
+   * The result names the partner's available events when the requested event
+   * did not play.
    *
    * Variation: the absent delay is the performer's seeded reaction draw
    * (`AutoMovieMotionHumanVariation.reaction`).
@@ -297,15 +290,12 @@ export namespace AutoMovieMotionHumanMeeting {
    *
    * @param context The occurrence's context.
    * @param props The partner, its event and the delay.
-   * @returns Seconds since this action's start.
-   * @throws {Error} `participant`, as above.
-   * @throws {Error} When the partner is neither an action placed earlier nor an
-   *   entity of the performance.
+   * @returns Seconds since this action's start, or the finding that prevented the wait.
    */
   export function wait(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IWait,
-  ): number {
+  ): ReturnType<typeof readHumanMeetingWaitSecond> {
     return readHumanMeetingWaitSecond(context, props);
   }
 

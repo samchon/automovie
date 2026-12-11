@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "@automovie/interface";
+
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareSeed } from "../clearance/human-arm-seed/prepareSeed";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
@@ -24,10 +26,11 @@ export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
   trajectory: IAdmittedHumanArmTrajectory,
   solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved>,
-): IHumanArmTrajectorySolved | undefined {
+): IRepairOutcome {
   const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
-  if (evaluation === undefined || fine.still || fine.n < 3) return undefined;
+  if (evaluation === undefined || fine.still || fine.n < 3) return {};
   const failed: readonly boolean[] = evaluation.obstructed;
+  let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
 
   type IWindow = { from: number; to: number };
   // Leave one movable station beside a defect before the fixed join, then
@@ -43,7 +46,7 @@ export function repairHumanArmTrajectory(
         windows.push({ from, to });
       else previous.to = to;
     }
-    if (windows.length === 0) return undefined;
+    if (windows.length === 0) return {};
 
     const x: number[][][] = trajectory.read.x.map(
       (arm: number[][]): number[][] => [...arm],
@@ -83,6 +86,7 @@ export function repairHumanArmTrajectory(
       const seed: number[][][] = x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
       const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(local);
       let answer: ReturnType<typeof optimise> = optimise(seed);
+      const originalQuadratic = answer.quadratic;
       // An obstacle can separate the endpoints' clear configurations into
       // different local basins. Try the existing OMPL seed only in a free
       // transport. A hold carries task constraints the sampler cannot change.
@@ -96,6 +100,7 @@ export function repairHumanArmTrajectory(
         answer = optimise(prepareSeed(local, local)(pinned));
       }
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+        quadratic ??= originalQuadratic ?? answer.quadratic;
         complete = false;
         break;
       }
@@ -108,7 +113,13 @@ export function repairHumanArmTrajectory(
       trajectory.read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
     )
       continue;
-    return solvedAt(x);
+    return { trajectory: solvedAt(x) };
   }
-  return undefined;
+  return quadratic === undefined ? {} : { quadratic };
+}
+
+/** A certified repair or the original solver finding if a trial stopped. */
+interface IRepairOutcome {
+  readonly trajectory?: IHumanArmTrajectorySolved;
+  readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 }

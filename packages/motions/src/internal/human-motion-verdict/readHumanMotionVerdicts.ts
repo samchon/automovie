@@ -1,5 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanAuditMeasure,
@@ -204,6 +205,7 @@ export function readHumanMotionVerdicts(
     pose: readCachedPose,
   };
   const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
+  const errors: IAutoMovieConstraintError[] = [];
   function measured(
     subject: string,
     place: (t: number) => HumanVerdictPlace,
@@ -254,6 +256,7 @@ export function readHumanMotionVerdicts(
           ? { floor: null, slip: null, lift: null, balance: null }
           : {},
       });
+    for (const error of report.errors ?? []) placeError(error);
     for (const finding of report.findings)
       findings.push(
         ...measured(who, place, finding.check, finding, finding.limit),
@@ -357,21 +360,20 @@ export function readHumanMotionVerdicts(
     people,
     times,
   );
-  for (const { one, other, meets } of candidates)
+  for (const { one, other, meets } of candidates) {
+    const partner: ReturnType<typeof measureHumanAuditPartnerPair> =
+      measureHumanAuditPartnerPair(placed[one]!, placed[other]!, times, meets);
+    if (!partner.success) for (const error of partner.errors) placeError(error);
     findings.push(
       ...measured(
         `${people[one]!.subject}+${people[other]!.subject}`,
         places[one]!,
         "partner",
-        measureHumanAuditPartnerPair(
-          placed[one]!,
-          placed[other]!,
-          times,
-          meets,
-        ).worst,
+        partner.value.worst,
         AutoMovieEngineFilmTolerance.SELF,
       ),
     );
+  }
 
   // Every launched prop's flights, those still airborne at the end apart.
   const launched: string[] = [];
@@ -400,5 +402,15 @@ export function readHumanMotionVerdicts(
       return bones(onGrid !== undefined && absolute(onGrid) === t ? onGrid : relative);
     };
   });
-  return { clean: findings.length === 0, findings, unended };
+  return {
+    clean: findings.length === 0 && errors.length === 0,
+    findings,
+    unended,
+    ...(errors.length === 0 ? {} : { errors }),
+  };
+
+  function placeError(error: IAutoMovieConstraintError): void {
+    const time: number | undefined = error.location?.filmTime;
+    errors.push(time === undefined ? error : { ...error, location: { ...error.location, filmTime: absolute(time) } });
+  }
 }

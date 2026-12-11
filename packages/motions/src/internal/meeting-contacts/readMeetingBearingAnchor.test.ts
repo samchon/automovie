@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPlacedAction } from "@automovie/interface";
 
-import { captureRefusal } from "../test/motions/captureRefusal";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 
 import { readMeetingBearingAnchor } from "./readMeetingBearingAnchor";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 describe("readMeetingBearingAnchor", () => {
   test("returns the partner's earlier placed action under its anchor", async () => {
@@ -24,21 +22,23 @@ describe("readMeetingBearingAnchor", () => {
       end: 1,
     };
     const context = motionActionContext(body, {}, { actions: { lead: placed } });
-    assert.equal(readMeetingBearingAnchor(context, "lead"), placed);
+    const result: ReturnType<typeof readMeetingBearingAnchor> = readMeetingBearingAnchor(context, "lead");
+    assert.ok(result.success);
+    assert.equal(result.value, placed);
   });
 
   test("refuses a missing anchor and an anchor with no placed action as participant faults", async () => {
     const context = motionActionContext(await humanFixtureBody("m-average"), {});
-    const absent: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
-      readMeetingBearingAnchor(context, undefined),
-    );
-    assert.equal(absent?.kind, "participant");
-    assert.equal(absent?.axis, "anchor");
-    const unknown: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () =>
-      readMeetingBearingAnchor(context, "nobody"),
-    );
-    assert.equal(unknown?.kind, "participant");
-    assert.equal(unknown?.axis, "anchor");
-    assert.equal(unknown?.value, "nobody");
+    const absent: ReturnType<typeof readMeetingBearingAnchor> = readMeetingBearingAnchor(context, undefined);
+    assert.equal(absent.success, false);
+    assert.equal(absent.value, null);
+    assert.equal(absent.errors[0]?.kind, "participant");
+    assert.equal(absent.errors[0]?.axis, "anchor");
+    const unknown: ReturnType<typeof readMeetingBearingAnchor> = readMeetingBearingAnchor(context, "nobody");
+    assert.equal(unknown.success, false);
+    assert.equal(unknown.value, null);
+    assert.equal(unknown.errors[0]?.kind, "participant");
+    assert.equal(unknown.errors[0]?.axis, "anchor");
+    assert.equal(unknown.errors[0]?.value, "nobody");
   });
 });

@@ -25,8 +25,7 @@ describe("span", () => {
   });
 
   test("reads no span from any other failure", () => {
-    assert.equal(span(new Error("plain")), undefined);
-    assert.equal(span("thrown text"), undefined);
+    assert.equal(span(undefined), undefined);
     assert.equal(span(short({ kind: "parameter" })), undefined);
     assert.equal(span(short({ axis: "distance" })), undefined);
     assert.equal(span(short({ feasible: null })), undefined);

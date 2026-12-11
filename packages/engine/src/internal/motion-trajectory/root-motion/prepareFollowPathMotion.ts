@@ -40,9 +40,8 @@ export function prepareFollowPathMotion(
     return refuseTrajectory("turnWindow", turnWindow, "path turn window must be non-negative", "Use a nonnegative turn window.");
 
   const prepared = buildFollowPathSegments(props.waypoints);
+  if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
   const segments: IFollowPathSegment[] = prepared.value;
-  if (!prepared.success && segments.length === 0)
-    return { ...prepared, value: null };
   const last: IFollowPathSegment = segments[segments.length - 1]!;
   const length: number = last.from + last.length;
   const cycles: number = Math.max(

@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
@@ -34,7 +36,7 @@ export interface IAutoMovieMotionHumanSegment {
   /** Order within the person's actions. */
   index: number;
 
-  /** The schedule entry's walk-order index. */
+  /** Walk-order index of the placed action or its displayable attempt. */
   entry: number;
 
   /** The action's stable id: its anchor or its name. */
@@ -51,6 +53,9 @@ export interface IAutoMovieMotionHumanSegment {
 
   /** Its prepared motion, on its own seconds. */
   motion: IAutoMovieMotionHumanPrepared;
+
+  /** Whether the prepared display represents a failed action. */
+  attempted?: true;
 
   /** Film second of its time zero. */
   offset: number;
@@ -72,11 +77,11 @@ export interface IAutoMovieMotionHumanSegment {
    * what it reads of the others is then the whole placed film.
    *
    * @param stops The contacts committed on this action, on the film clock.
-   * @returns The motion, its timing as it was placed.
+   * @returns The settled motion or its displayable fallback and findings.
    */
   prepare?: (
     stops: readonly IAutoMovieMotionWeaponContact[],
-  ) => IAutoMovieMotionHumanPrepared;
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>;
 
   /**
    * The course its carried arms are placed at, solved once on the action as it
@@ -348,10 +353,6 @@ export namespace IAutoMovieMotionHumanSegment {
      * decayed to the seconds elapsed since. It is present after placement for
      * inertialized blends with positive duration.
      */
-    offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
-  }
-}
-  */
     offset?: (elapsed: number, pose: IAutoMoviePose) => IAutoMoviePose;
   }
 }

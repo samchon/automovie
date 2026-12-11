@@ -135,7 +135,7 @@ export interface IAutoMovieMotionHumanPreparedPosture
       window: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
       anchor?: string,
     ) => IAutoMovieMotionHumanPreparedPosture.IRigidTranslation | undefined,
-  ) => readonly IAutoMovieMotionError[] | void;
+  ) => readonly IAutoMovieMotionError[] | undefined;
 }
 
 /** Related types for the prepared posture track. */

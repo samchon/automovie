@@ -3,15 +3,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieEngineSparseQuadratic } from "../../math/AutoMovieEngineSparseQuadratic";
-
 /** Return the solver's termination status and any observed conflicting bounds. */
 export function refuseSparseQuadratic(
-  type: AutoMovieEngineSparseQuadratic.IRefused["type"],
+  quadraticStatus: IAutoMovieConstraintError.QuadraticStatus,
   bounds?: { readonly row: number; readonly lower: number; readonly upper: number },
-): IAutoMovieResult.IFailure<AutoMovieEngineSparseQuadratic.IRefused, IAutoMovieConstraintError> {
+  solverStatus?: number,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError.IQuadratic> {
   const detail: Pick<IAutoMovieConstraintError, "kind" | "path" | "expected" | "reason" | "fix"> =
-    type === "infeasible"
+    quadraticStatus === "infeasible"
       ? {
           kind: "range",
           path: bounds === undefined ? "$input" : `$input.lower[${bounds.row}]`,
@@ -19,7 +18,7 @@ export function refuseSparseQuadratic(
           reason: "The quadratic program has infeasible bounds.",
           fix: "Correct the conflicting lower and upper constraints.",
         }
-      : type === "unbounded"
+      : quadraticStatus === "unbounded"
         ? {
             kind: "range",
             path: "$input",
@@ -36,7 +35,14 @@ export function refuseSparseQuadratic(
           };
   return {
     success: false,
-    value: { type },
-    errors: [{ domain: "constraint", severity: "error", value: bounds ?? type, ...detail }],
+    value: null,
+    errors: [{
+      domain: "constraint",
+      severity: "error",
+      value: bounds ?? quadraticStatus,
+      quadraticStatus,
+      ...(solverStatus === undefined ? {} : { solverStatus }),
+      ...detail,
+    }],
   };
 }

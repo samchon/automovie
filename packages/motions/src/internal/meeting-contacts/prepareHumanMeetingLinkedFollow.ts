@@ -1,16 +1,18 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
 import type { IHumanMeetingLinkedFollow } from "./IHumanMeetingLinkedFollow";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Prepare the follower on a complete leader walk before fitting its hands. */
 export function prepareHumanMeetingLinkedFollow<Instant extends string>(
@@ -18,9 +20,9 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
   props: IAutoMovieMotionHumanMeeting.ILink<Instant>,
   start: number,
   end: number,
-): IHumanMeetingLinkedFollow {
+): IAutoMovieResult<IHumanMeetingLinkedFollow, IAutoMovieMotionError, null> {
   if (props.anchor === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "role",
       value: props.role,
@@ -34,14 +36,14 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
         stimulus: `meeting.link.${props.partner}.${props.anchor}`,
       })
     : undefined;
-  const delay: number = HumanMotionBound.within(
+  const admittedDelay: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "delay",
     props.delay ?? response!.delay,
-    0,
-    Infinity,
-    "s",
+    { kind: "range", minimum: 0, maximum: null, unit: "s" },
   );
-  const part: IAutoMovieMotionHumanPreparedPart = prepareStepFollowWindow(
+  if (!admittedDelay.success) return admittedDelay;
+  const delay: number = admittedDelay.value;
+  const prepared: ReturnType<typeof prepareStepFollowWindow> = prepareStepFollowWindow(
     context,
     {
       partner: props.partner,
@@ -52,15 +54,21 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
       actionEnd: props.phases.end,
     },
   );
+  if (!prepared.success) return prepared;
+  const part: IAutoMovieMotionHumanPreparedPart = prepared.value;
   return {
-    part: {
-      ...part,
-      tracks: part.tracks.map(
-        (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
-          ({ ...track, end: Infinity }),
-      ),
-      variations: [...part.variations, ...(response?.uses ?? [])],
+    success: true,
+    value: {
+      part: {
+        ...part,
+        tracks: part.tracks.map(
+          (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
+            ({ ...track, end: Infinity }),
+        ),
+        variations: [...part.variations, ...(response?.uses ?? [])],
+      },
+      delay,
     },
-    delay,
+    ...(prepared.warnings === undefined ? {} : { warnings: prepared.warnings }),
   };
 }

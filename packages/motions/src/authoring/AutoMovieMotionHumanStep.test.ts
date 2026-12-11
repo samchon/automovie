@@ -223,11 +223,13 @@ describe("actions walk opening turn", () => {
         { offset },
       ),
       attributes: { discipline: 1 },
-      cue: () =>
-        Array.from({ length: 20 }, (_, k) => ({
+      cue: () => ({
+        success: true,
+        value: Array.from({ length: 20 }, (_, k) => ({
           name: "beat",
           time: offset + 0.73 + k * 0.55,
         })),
+      }),
     };
     const gait: IAutoMovieMotionHumanWalkGait = {
       called: true,
@@ -1326,10 +1328,12 @@ describe("step follow", () => {
       start: "following",
       end: "settled",
     } as const;
-    const follow: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.follow(
+    const followed: ReturnType<typeof AutoMovieMotionHumanStep.follow> = AutoMovieMotionHumanStep.follow(
       follower,
       { ...props, anchor: "walk" },
     );
+    assert.ok(followed.success);
+    const follow: IAutoMovieMotionHumanPreparedPart = followed.value;
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(follower, { phases });
     const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
@@ -1366,21 +1370,19 @@ describe("step follow", () => {
           (contact): boolean => contact.part === part && contact.end === 1,
         ),
       ), "both final plants hold through the follower's phase end");
-    const stationary: IAutoMovieMotionHumanPreparedPart =
+    const stationary: ReturnType<typeof AutoMovieMotionHumanStep.follow> =
       AutoMovieMotionHumanStep.follow(follower, { ...props, anchor: "still" });
-    assert.deepEqual(stationary.tracks.length, 0, "a stationary grounded leader needs no new track");
+    assert.ok(stationary.success);
+    assert.deepEqual(stationary.value.tracks.length, 0, "a stationary grounded leader needs no new track");
     for (const anchor of [undefined, "wrong", "cut"]) {
-      let refusal: unknown;
-      try {
-        AutoMovieMotionHumanStep.follow(follower, {
-          ...props,
-          ...(anchor === undefined ? {} : { anchor }),
-        });
-      } catch (error: unknown) {
-        refusal = error;
-      }
-      assert.ok(isHumanMotionAbort(refusal) &&
-        refusal.kind === "participant" && refusal.axis === "anchor", `the ${anchor ?? "missing"} anchor refuses as a participant`);
+      const refused: ReturnType<typeof AutoMovieMotionHumanStep.follow> = AutoMovieMotionHumanStep.follow(follower, {
+        ...props,
+        ...(anchor === undefined ? {} : { anchor }),
+      });
+      assert.equal(refused.success, false, `the ${anchor ?? "missing"} anchor refuses as a participant`);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "participant");
+      assert.equal(refused.errors[0]?.axis, "anchor");
     }
   });
 });
@@ -1538,9 +1540,12 @@ describe("step follow timed link", () => {
         },
       ],
     } as const;
-    const beyond = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMeeting.link(followerAt(0.18, -0.12), props),
-    );
+    const farLink: ReturnType<typeof AutoMovieMotionHumanMeeting.link> =
+      AutoMovieMotionHumanMeeting.link(followerAt(0.18, -0.12), props);
+    assert.equal(farLink.success, false);
+    const beyond = farLink.errors[0];
+    assert.ok(farLink.value !== null && farLink.value.events.length > 0);
+    assert.ok(farLink.value.contacts.every(({ part }) => part === "leftFoot" || part === "rightFoot"));
     const { upperArm, forearm } = body.measure;
     const wristLimit: number = Math.sqrt(
       upperArm ** 2 +
@@ -1572,9 +1577,10 @@ describe("step follow timed link", () => {
     }
     const bentLink: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(follower, [approachAt(bent)]);
-    const missed = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMeeting.link(bentLink, props),
-    );
+    const bentResult: ReturnType<typeof AutoMovieMotionHumanMeeting.link> =
+      AutoMovieMotionHumanMeeting.link(bentLink, props);
+    assert.equal(bentResult.success, false);
+    const missed = bentResult.errors[0];
     const contactTolerance: number = 1e-6;
     assert.ok(missed?.kind === "reach" &&
         missed.axis === "holds[0]" &&
@@ -1592,10 +1598,12 @@ describe("step follow timed link", () => {
       },
     });
     const linked = AutoMovieMotionHumanAuthoring.over(follower, [approach]);
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(
+    const linkedResult: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(
       linked,
       props,
     );
+    assert.ok(linkedResult.success);
+    const part: IAutoMovieMotionHumanPreparedPart = linkedResult.value;
     const base = AutoMovieMotionHumanBase.entered(follower, { phases });
     const motion = AutoMovieMotionHumanAuthoring.prepare(follower, {
       phases,
@@ -1657,9 +1665,10 @@ describe("step follow timed link", () => {
           AutoMovieEngineFilmTolerance.SITE,
         ), `the palm stays on the current leader at ${t} s`);
     }
-    const early = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMeeting.link(linked, { ...props, end: "settle" }),
-    );
+    const prematurelyEnded: ReturnType<typeof AutoMovieMotionHumanMeeting.link> =
+      AutoMovieMotionHumanMeeting.link(linked, { ...props, end: "settle" });
+    assert.equal(prematurelyEnded.success, false);
+    const early = prematurelyEnded.errors[0];
     assert.ok(early?.kind === "parameter" && early.axis === "end", "release must admit the delayed ending plant");
 
     const leaderPairedClock = AutoMovieMotionHumanPhases.sequence(leader, {
@@ -1710,18 +1719,22 @@ describe("step follow timed link", () => {
       compliance: { delay, frequency: 1, damping: 1 },
       restOffset: { x: shift.x + preload, y: 0, z: shift.z },
     };
-    const tooShort = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMeeting.prepareLinkPair({
-        ...pairInput,
-        follower: { ...pairInput.follower, end: "releaseEarly" },
-      }),
-    );
-    assert.ok(tooShort?.kind === "parameter" && tooShort.axis === "end", "compliance refuses a hold shorter than its delayed gait");
+    const tooShort = AutoMovieMotionHumanMeeting.prepareLinkPair({
+      ...pairInput,
+      follower: { ...pairInput.follower, end: "releaseEarly" },
+    });
+    assert.equal(tooShort.success, false);
+    assert.equal(tooShort.value, null);
+    assert.ok(tooShort.errors[0]?.kind === "parameter" && tooShort.errors[0].axis === "end", "compliance refuses a hold shorter than its delayed gait");
 
-    const pair = AutoMovieMotionHumanMeeting.prepareLinkPair(pairInput);
+    const preparedPair = AutoMovieMotionHumanMeeting.prepareLinkPair(pairInput);
+    assert.ok(preparedPair.success);
+    const pair = preparedPair.value;
+    const pairedLeader: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(leader, { pair });
+    assert.ok(pairedLeader.success);
     const coupledLeader = AutoMovieMotionHumanAuthoring.prepare(leader, {
       phases: leaderPairedClock,
-      base: AutoMovieMotionHumanMeeting.link(leader, { pair }),
+      base: pairedLeader.value,
       parts: [],
     });
     const coupledLeaderRead = AutoMovieMotionHumanEvaluator.prepareRead(
@@ -1765,9 +1778,11 @@ describe("step follow timed link", () => {
         ],
       },
     );
+    const pairedFollower: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(pairedContext, { pair });
+    assert.ok(pairedFollower.success);
     const coupledFollower = AutoMovieMotionHumanAuthoring.prepare(pairedContext, {
       phases: followerPairedClock,
-      base: AutoMovieMotionHumanMeeting.link(pairedContext, { pair }),
+      base: pairedFollower.value,
       parts: [],
     });
     const coupledFollowerRead = AutoMovieMotionHumanEvaluator.prepareRead(

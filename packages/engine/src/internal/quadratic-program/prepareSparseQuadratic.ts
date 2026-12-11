@@ -198,6 +198,8 @@ export function prepareSparseQuadratic(
         return { success: true, value: { type: "solved", x: result.primal, cost: result.objective } };
       return refuseSparseQuadratic(
         result.status === 2 ? "infeasible" : result.status === 3 ? "unbounded" : "stalled",
+        undefined,
+        result.status,
       );
     },
   };

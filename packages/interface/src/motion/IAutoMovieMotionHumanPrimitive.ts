@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionError } from "../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
@@ -168,7 +170,11 @@ export namespace IAutoMovieMotionHumanPrimitive {
       solve(
         before: Reader,
         members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
-      ): readonly IAutoMovieMotionHumanArmTrajectory.Played[];
+      ): IAutoMovieResult<
+        readonly IAutoMovieMotionHumanArmTrajectory.Played[],
+        IAutoMovieMotionError,
+        readonly (IAutoMovieMotionHumanArmTrajectory.Played | undefined)[] | null
+      >;
 
       /** Bind this member's played trajectory into its primitive. */
       bind(played: IAutoMovieMotionHumanArmTrajectory.Played): IAutoMovieMotionHumanPrimitive;

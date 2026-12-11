@@ -17,6 +17,9 @@ export interface IAutoMovieScheduleContext {
    */
   entries: readonly IAutoMovieScheduleEntry[];
 
+  /** Reserve the same placement index for the timing reader and the schedule. */
+  reserveEntry?: () => number;
+
   /**
    * Admit a static cut before its placement is published.
    *

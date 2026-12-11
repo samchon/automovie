@@ -1,5 +1,9 @@
+import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
+import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
+import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
+import type { IAutoMovieScheduleError } from "./IAutoMovieScheduleError";
 
 /** An unrealized performer or entity action, or a finding about its motion. */
 export interface IAutoMovieMotionError
@@ -21,10 +25,30 @@ export interface IAutoMovieMotionError
 
   /** Arm group that the law identifies, when applicable. */
   readonly group?: number;
+
+  /** The upstream finding when a placed action inherits a refusal. */
+  readonly source?:
+    | IAutoMovieConstraintError
+    | IAutoMovieMotionError
+    | IAutoMovieRouteError
+    | IAutoMovieScheduleCallbackError
+    | IAutoMovieScheduleError;
+
+  /** Solver termination that prevented a trajectory refinement. */
+  readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 }
 
 /** Categories of a motion finding. */
 export namespace IAutoMovieMotionError {
+  /** The numerical termination and its original diagnostic. */
+  export interface IQuadraticTermination {
+    /** Why no step was returned. */
+    readonly status: IAutoMovieConstraintError.QuadraticStatus;
+
+    /** Findings from the solver or its admitted bounds. */
+    readonly errors: readonly IAutoMovieConstraintError[];
+  }
+
   /**
    * The classes of refusal, each repaired at a different place:
    *

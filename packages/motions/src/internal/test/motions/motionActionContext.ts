@@ -41,6 +41,7 @@ import { prepareSelfAim } from "../../human-performance-aim/prepare-human-aim-ta
 import { readHumanRegionTangent } from "../../human-performance-aim/prepare-human-aim-target/readHumanRegionTangent";
 import { prepareHumanAimPerformer } from "../../human-performance-aim/prepareHumanAimPerformer";
 import { refuseHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Isolate an action from performance placement.
@@ -276,12 +277,20 @@ export function motionActionContext<P extends object>(
     },
     offset,
     prepareAim,
-    action: (anchor: string): IAutoMovieMotionHumanPlacedAction =>
-      options.actions?.[anchor] ?? refuse(`placed action ${anchor}`),
+    action: (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> => {
+      const value: IAutoMovieMotionHumanPlacedAction | undefined = options.actions?.[anchor];
+      return value === undefined ? refuseHumanMotion({
+        kind: "participant",
+        axis: "anchor",
+        value: anchor,
+        reason: `A unit context reads no placed action ${anchor}`,
+        fix: "Supply a placed action for the anchor.",
+      }) : { success: true, value };
+    },
     performer,
     prop,
     meeting,
-    cue: () => [],
+    cue: (): ReturnType<IAutoMovieMotionHumanActionContext["cue"]> => ({ success: true, value: [] }),
     obstacles: () => [],
     random: motionActionContext.random(seed, subject, "unit", 1),
     series: (channel: string): IAutoMovieMotionHumanActionContext.ISeries => ({

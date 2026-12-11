@@ -146,7 +146,7 @@ export function humanArmCarryCarried(
   function solve(
     prefix: IAutoMovieMotionHumanPrimitive.Reader,
     members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
-  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+  ): ArmGroupResult {
     const before: IAutoMovieMotionHumanActionPlan.Read =
       (t, projection, evaluation) => prefix(
         t,
@@ -185,7 +185,7 @@ export function humanArmCarryCarried(
   function besides(
     before: IAutoMovieMotionHumanActionPlan.Read,
     members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
-  ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
+  ): ArmGroupResult {
     const solved: IAutoMovieMotionHumanArmTrajectory.Played[] = [];
     let shown: IAutoMovieMotionHumanActionPlan.Read = before;
     for (const { member, at, own } of members
@@ -203,21 +203,23 @@ export function humanArmCarryCarried(
           (a.member.side === "left" ? 0 : 1) -
             (b.member.side === "left" ? 0 : 1),
       )) {
-      const played: IAutoMovieMotionHumanArmTrajectory.Played =
-        humanArmPlannedPlanned(
-          member.body,
-          own,
-          [motionHumanArmCarryHung(member, own, shown)],
-          shown,
-          group,
-          prepareHumanArmCarryPace([member]),
-          undefined,
-          decision,
-        )[0]!;
+      const result = humanArmPlannedPlanned(
+        member.body,
+        own,
+        [motionHumanArmCarryHung(member, own, shown)],
+        shown,
+        group,
+        prepareHumanArmCarryPace([member]),
+        undefined,
+        decision,
+      );
+      if (!result.success)
+        return { ...result, value: solved.length === 0 ? null : solved };
+      const played: IAutoMovieMotionHumanArmTrajectory.Played = result.value[0]!;
       solved[at] = played;
       shown = prepareShown(shown, member.side, own, played);
     }
-    return solved;
+    return { success: true, value: solved };
   }
   function goaled(
     posture: IAutoMovieMotionHumanPosture,
@@ -498,10 +500,11 @@ function prepareShown(
   };
 }
 
-/**
- * A member beside the others: its carry, its place in the group and the span
- * its plan covers, seconds since the action's start.
- */
+type ArmGroupResult = ReturnType<
+  NonNullable<IAutoMovieMotionHumanPrimitive.IArmPlan["stage"]>["solve"]
+>;
+
+/** A member of a staged arm group at its authored place and time. */
 interface IMember {
   member: IAutoMovieMotionHumanArmCarry.ICarry;
   at: number;

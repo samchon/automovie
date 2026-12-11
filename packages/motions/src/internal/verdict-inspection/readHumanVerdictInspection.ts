@@ -57,7 +57,10 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
     ),
     start,
   );
-  return diagnostics.length === 0 ? packet : { ...packet, motionDiagnostics: diagnostics };
+  return diagnostics.length === 0 ? packet : {
+    ...packet,
+    motionDiagnostics: [...(packet.motionDiagnostics ?? []), ...diagnostics],
+  };
 }
 
 /** Read the prepared findings on the displayed film clock. */

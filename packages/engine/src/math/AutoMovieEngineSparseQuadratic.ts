@@ -78,17 +78,8 @@ export namespace AutoMovieEngineSparseQuadratic {
     cost: number;
   }
 
-  /** A program not solved. */
-  export interface IRefused {
-    /**
-     * Why: `infeasible` bounds, an `unbounded` cost, no convergence within the
-     * iteration limit (`stalled`).
-     */
-    type: "infeasible" | "unbounded" | "stalled";
-  }
-
-  /** A minimizer or the solver's retained termination status. */
-  export type IResult = IAutoMovieResult<ISolved, IAutoMovieConstraintError, IRefused>;
+  /** A minimizer or the findings that prevented one. */
+  export type IResult = IAutoMovieResult<ISolved, IAutoMovieConstraintError.IQuadratic, null>;
 
   /** A sparsity pattern and its most recent conic and numeric bindings. */
   export interface IPrepared {

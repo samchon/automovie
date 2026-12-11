@@ -14,11 +14,11 @@ import type { IFollowPathSegment } from "./IFollowPathSegment";
  */
 export function buildFollowPathSegments(
   waypoints: readonly IAutoMovieVector3[],
-): IAutoMovieResult<IFollowPathSegment[], IAutoMovieMotionTrajectory.IError> {
+): IAutoMovieResult<IFollowPathSegment[], IAutoMovieMotionTrajectory.IError, IFollowPathSegment[] | null> {
   if (waypoints.length < 2)
     return {
       ...refuseTrajectory("waypoints", waypoints.length, "path needs at least two waypoints", "Supply at least two distinct path waypoints."),
-      value: [],
+      value: null,
     };
   const segments: IFollowPathSegment[] = [];
   let from: number = 0;
@@ -37,7 +37,7 @@ export function buildFollowPathSegments(
             : `path stretch ${i} must advance the arc length`,
           "Move the waypoint to advance by a representable distance in XZ.",
         ),
-        value: segments,
+        value: segments.length === 0 ? null : segments,
       };
     segments.push({
       x: waypoints[i]!.x,

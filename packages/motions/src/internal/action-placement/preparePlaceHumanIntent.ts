@@ -33,6 +33,7 @@ import { params as humanPerformanceStyleParams } from "../human-performance-read
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
@@ -81,6 +82,7 @@ export function preparePlaceHumanIntent(
   meetings: HumanMeetingIndex,
   prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
   admitCut?: IAutoMovieScheduleContext["checkCut"],
+  reserveEntry?: IAutoMovieScheduleContext["reserveEntry"],
 ): (start: number) => IAutoMovieResult<
   IAutoMovieIntentTiming,
   IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
@@ -97,7 +99,7 @@ export function preparePlaceHumanIntent(
   );
   const over: boolean = intent.parameters?.over === true;
   const pace: ReturnType<
-    typeof preparePaceHumanMotion<ReturnType<typeof readAuthoredHumanMotion>>
+    typeof preparePaceHumanMotion<IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPrepared | null>
   > = preparePaceHumanMotion((context) => readAuthoredHumanMotion(context, playing.template));
   const locate: ReturnType<typeof prepareLocate> = prepareLocate(self, intent);
   return (start: number) => {
@@ -208,12 +210,14 @@ export function preparePlaceHumanIntent(
       self.timings.length = timings;
       const where = readHumanPerformanceWhere(self, intent);
       const findings: (IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"])[] = [];
+      const warnings: IAutoMovieMotionError[] = [];
       const rejected = new Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]>(errors);
       for (const finding of notices?.values() ?? [])
         if (finding.severity === "error") rejected.add(finding);
+        else warnings.push(locatedNotice(finding, where, point));
       for (const error of rejected)
         findings.push(error.domain === "motion" ? locatedNotice(error, where, point) : error);
-      return { success: false, value: null, errors: findings };
+      return { success: false, value: null, errors: findings, ...(warnings.length === 0 ? {} : { warnings }) };
     }
 
     function locatedNotice(
@@ -235,7 +239,7 @@ export function preparePlaceHumanIntent(
           subject: finding.location?.subject ?? performer,
           act: finding.location?.act ?? act,
           instance: finding.location?.instance ?? instance,
-          filmTime: finding.severity === "error" ? Math.max(start, filmTime) : filmTime,
+          filmTime,
           point: finding.location?.point ?? point,
         },
       };
@@ -251,19 +255,7 @@ export function preparePlaceHumanIntent(
       const at = located.location;
       if (located.severity === "warning" && at?.filmTime !== undefined &&
           (at.filmTime < start || at.filmTime > end)) return;
-      const diagnostics = self.diagnostics;
-      if (diagnostics === undefined) return;
-      if (diagnostics.some((earlier) =>
-        earlier.performer === located.performer && earlier.act === located.act &&
-        earlier.instance === located.instance && earlier.path === located.path &&
-        earlier.kind === located.kind && earlier.reason === located.reason &&
-        earlier.severity === located.severity && Object.is(earlier.value, located.value) &&
-        earlier.location?.filmTime === at?.filmTime &&
-        earlier.location?.point?.x === at?.point?.x &&
-        earlier.location?.point?.y === at?.point?.y &&
-        earlier.location?.point?.z === at?.point?.z
-      )) return;
-      diagnostics.push(located);
+      recordHumanMotionFinding(self, located);
     }
 
     function entering({
@@ -338,7 +330,7 @@ export function preparePlaceHumanIntent(
         );
         const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
           index: person.segments.length,
-          entry: entries.length,
+          entry: reserveEntry?.() ?? entries.length,
           id: intent.anchor ?? name,
           name,
           params,
@@ -356,6 +348,7 @@ export function preparePlaceHumanIntent(
             located,
             saved.results,
             false,
+            (finding) => locatedNotice(finding, occurrence, placedContext.entry.posture.root),
             (finding) => reportNotice(
               finding, occurrence, start + length, placedContext.entry.posture.root,
             ),
@@ -363,7 +356,7 @@ export function preparePlaceHumanIntent(
         };
         const custody: ReturnType<typeof humanPerformanceContactsHold> =
           humanPerformanceContactsHold(person, bare, false, truncated ? previous?.entry : undefined);
-        if (!attempted) placeHumanDrivenProps(self, bare);
+        placeHumanDrivenProps(self, bare);
         if (truncated && previous !== undefined) {
           previous.end = start;
           self.clipped[previous.entry] = start;
@@ -536,12 +529,13 @@ export function preparePlaceHumanIntent(
     );
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
-      entry: entries.length,
+      entry: reserveEntry?.() ?? entries.length,
       id,
       name,
       params,
       context: placedContext,
       motion: located(motion),
+      ...(attempted ? { attempted: true } : {}),
       offset: origin,
       entryTime: start,
       end,
@@ -554,6 +548,7 @@ export function preparePlaceHumanIntent(
         located,
         results,
         attempted,
+        (finding) => locatedNotice(finding, noticePlace, placedContext.entry.posture.root),
         (finding) => reportNotice(finding, noticePlace, end, placedContext.entry.posture.root),
       ),
     };
@@ -561,7 +556,7 @@ export function preparePlaceHumanIntent(
       humanPerformanceContactsHold(person, bare, over, truncated ? previous?.entry : undefined);
     if (!attempted) placeHumanDrivenProps(self, bare);
     if (tracking !== undefined && session?.recorded !== undefined) {
-      if (session.recorded.has(intent) || notices !== undefined)
+      if (attempted || session.recorded.has(intent) || notices !== undefined)
         session.unrecordedSubjects?.add(intent.subject);
       else
         session.recorded.set(intent, {

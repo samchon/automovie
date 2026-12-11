@@ -909,8 +909,10 @@ describe("meeting link", () => {
       grasp,
     ]) {
       const hold: IAutoMovieMotionHumanMeeting.ILinkHold = props.holds[0]!;
-      const part: IAutoMovieMotionHumanPreparedPart =
+      const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> =
         AutoMovieMotionHumanMeeting.link(context, props);
+      assert.ok(linked.success);
+      const part: IAutoMovieMotionHumanPreparedPart = linked.value;
       const motion: IAutoMovieMotionHumanPrepared =
         AutoMovieMotionHumanAuthoring.prepare(context, {
           phases,
@@ -984,12 +986,10 @@ describe("meeting link", () => {
       change: Partial<typeof bear.props>,
       context: IAutoMovieMotionHumanActionContext = bear.context,
     ): void {
-      const result: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanMeeting.link(context, { ...bear.props, ...change }),
-      );
-      assert.ok(result?.kind === kind && result.axis === axis, name);
+      const result: ReturnType<typeof AutoMovieMotionHumanMeeting.link> =
+        AutoMovieMotionHumanMeeting.link(context, { ...bear.props, ...change });
+      assert.equal(result.success, false, name);
+      assert.ok(result.errors.some((error): boolean => error.kind === kind && error.axis === axis), name);
     }
     refused("missing partner", "participant", "partner", { partner: "absent" });
     refused("self partner", "participant", "partner", {
@@ -1344,7 +1344,7 @@ describe("meeting link two hands", () => {
         { name: "settle", length: 0.4, fixed: true },
       ],
     });
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(
+    const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(
       context,
       {
         role: "lead",
@@ -1365,6 +1365,8 @@ describe("meeting link two hands", () => {
         ],
       },
     );
+    assert.ok(linked.success);
+    const part: IAutoMovieMotionHumanPreparedPart = linked.value;
     const expectedReads: readonly number[] = [2, 2.4, 2.8];
     assert.ok(reads.length === expectedReads.length &&
       reads.every((value, index): boolean => nclose(value, expectedReads[index]!, 1e-9)), "both hands share each prepared partner pose");
@@ -1902,19 +1904,23 @@ describe("meeting mixed rig link", () => {
       ...gait,
       lead: "left",
     });
-    const mismatch = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMeeting.prepareLinkPair({
-        ...pairInput,
-        follower: { ...pairInput.follower, walk: wrongFoot },
-      }),
-    );
-    assert.equal(mismatch?.kind, "parameter");
-    assert.equal(mismatch?.axis, "follower.walk");
+    const mismatch = AutoMovieMotionHumanMeeting.prepareLinkPair({
+      ...pairInput,
+      follower: { ...pairInput.follower, walk: wrongFoot },
+    });
+    assert.equal(mismatch.success, false);
+    assert.equal(mismatch.value, null);
+    assert.equal(mismatch.errors[0]?.kind, "parameter");
+    assert.equal(mismatch.errors[0]?.axis, "follower.walk");
 
-    const pair = AutoMovieMotionHumanMeeting.prepareLinkPair(pairInput);
+    const preparedPair = AutoMovieMotionHumanMeeting.prepareLinkPair(pairInput);
+    assert.ok(preparedPair.success);
+    const pair = preparedPair.value;
+    const leaderPart: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(leader, { pair });
+    assert.ok(leaderPart.success);
     const leaderMotion = AutoMovieMotionHumanAuthoring.prepare(leader, {
       phases: leadingClock,
-      base: AutoMovieMotionHumanMeeting.link(leader, { pair }),
+      base: leaderPart.value,
       parts: [],
     });
     const leaderAt = prepareMotion(leader, leaderMotion);
@@ -1941,9 +1947,11 @@ describe("meeting mixed rig link", () => {
         ],
       },
     );
+    const followerPart: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(placedFollower, { pair });
+    assert.ok(followerPart.success);
     const followerMotion = AutoMovieMotionHumanAuthoring.prepare(placedFollower, {
       phases: followingClock,
-      base: AutoMovieMotionHumanMeeting.link(placedFollower, { pair }),
+      base: followerPart.value,
       parts: [],
     });
     const followerAt = prepareMotion(placedFollower, followerMotion);
@@ -2117,8 +2125,9 @@ describe("meeting share", () => {
         events: [{ name: "release", time: 1 }],
       },
     };
+    const authored: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { subject: "a", posture: rest });
     const context: IAutoMovieMotionHumanActionContext<object> = {
-      ...motionActionContext(body, {}, { subject: "a", posture: rest }),
+      ...authored,
       offset: 4,
       meeting: (
         kind: IAutoMovieMotionMeetingKind,
@@ -2134,10 +2143,8 @@ describe("meeting share", () => {
         );
         return { success: true, value: meeting };
       },
-      action: (anchor: string): IAutoMovieMotionHumanPlacedAction => {
-        if (anchor !== "give-1") throw new Error(`no anchor ${anchor}`);
-        return partner;
-      },
+      action: (anchor: string): ReturnType<IAutoMovieMotionHumanActionContext["action"]> =>
+        anchor === "give-1" ? { success: true, value: partner } : authored.action(anchor),
     };
 
     // 1. Share.
@@ -2178,22 +2185,21 @@ describe("meeting share", () => {
         })).axis, "roles", "no role for the acting performer is refused");
 
     // 3. Wait.
-    assert.ok(nclose(
+    const release: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> =
         AutoMovieMotionHumanMeeting.wait(context, {
           partner: "give-1",
           event: "release",
           delay: 0.25,
-        }),
-        0.25,
-        1e-12,
-      ), "wait on the partner's release");
-    assert.ok(refusedOn("partner", (): unknown =>
+        });
+    assert.ok(release.success && nclose(release.value, 0.25, 1e-12), "wait on the partner's release");
+    const graspWait: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> =
         AutoMovieMotionHumanMeeting.wait(context, {
           partner: "give-1",
           event: "grasp",
           delay: 0,
-        }),
-      ), "an unknown event is refused");
+        });
+    assert.equal(graspWait.success, false, "an unknown event is refused");
+    assert.equal(graspWait.errors[0]?.axis, "partner");
 
     // 4. A cue to an entity, and waiting on an entity's instant.
     const cued: IAutoMovieMotionHumanPreparedPart =
@@ -2220,22 +2226,21 @@ describe("meeting share", () => {
         } as unknown as IAutoMovieMotionEntityReader;
       },
     };
-    assert.ok(nclose(
+    const touchdown: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> =
         AutoMovieMotionHumanMeeting.wait(riding, {
           partner: "horse",
           event: "leftForeTouchdown3",
           delay: 0.1,
-        }),
-        6 + 0.1 - 4,
-        1e-12,
-      ) &&
-        refusedOn("partner", (): unknown =>
+        });
+    assert.ok(touchdown.success && nclose(touchdown.value, 6 + 0.1 - 4, 1e-12), "wait on an entity's instant");
+    const missingTouchdown: ReturnType<typeof AutoMovieMotionHumanMeeting.wait> =
           AutoMovieMotionHumanMeeting.wait(riding, {
             partner: "horse",
             event: "rightHindTouchdown9",
             delay: 0,
-          }),
-        ), "wait on an entity's instant");
+          });
+    assert.equal(missingTouchdown.success, false);
+    assert.equal(missingTouchdown.errors[0]?.axis, "partner");
   });
 });
 

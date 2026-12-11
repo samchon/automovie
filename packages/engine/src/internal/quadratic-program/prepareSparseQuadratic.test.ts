@@ -81,7 +81,8 @@ describe("sparse quadratic program", () => {
     data.upper[2] = 0.65;
     const infeasible = solve({ ...data, upper: [1, 0.4, 0.4] });
     assert.ok(!infeasible.success);
-    assert.deepEqual(infeasible.value, { type: "infeasible" });
+    assert.equal(infeasible.value, null);
+    assert.equal(infeasible.errors[0]?.quadraticStatus, "infeasible");
     assert.equal(infeasible.errors[0]?.kind, "range");
 
     // Along (-t,t) the rank-one Hessian vanishes and the objective is -2*t.
@@ -93,7 +94,8 @@ describe("sparse quadratic program", () => {
       upper: [1, 1, Infinity],
     });
     assert.ok(!unbounded.success);
-    assert.deepEqual(unbounded.value, { type: "unbounded" });
+    assert.equal(unbounded.value, null);
+    assert.equal(unbounded.errors[0]?.quadraticStatus, "unbounded");
     assert.equal(unbounded.errors[0]?.kind, "range");
     solved(solve({
       ...data,
@@ -155,7 +157,9 @@ describe("sparse quadratic program", () => {
         for (let i: number = 0; i < got.value.x.length; ++i)
           assert.ok(Object.is(got.value.x[i], fresh.value.x[i]), `x[${i}] mismatch`);
       } else if (!got.success && !fresh.success) {
-        assert.equal(got.value.type, fresh.value.type);
+        assert.equal(got.value, null);
+        assert.equal(fresh.value, null);
+        assert.equal(got.errors[0]?.quadraticStatus, fresh.errors[0]?.quadraticStatus);
       }
     }
   });

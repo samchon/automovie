@@ -1,5 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
+  IAutoMovieConstraintError,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieMotionHumanAuditTangle,
@@ -105,7 +106,7 @@ export namespace AutoMovieMotionHumanVerdicts {
     one: IAutoMovieMotionHumanAuditPartner.IPerson,
     other: IAutoMovieMotionHumanAuditPartner.IPerson,
     rate?: number,
-  ): IAutoMovieMotionHumanAuditPartner.IResult {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAuditPartner.IResult, IAutoMovieConstraintError> {
     return measureHumanAuditPartnerContact(motion, one, other, rate);
   }
 

@@ -73,7 +73,12 @@ export namespace AutoMovieEngineSchedulePlace {
       const occupied: ReturnType<typeof checkAvailableAnchor> = checkAvailableAnchor();
       if (occupied !== undefined) return occupied;
       let checked: ReturnType<typeof cutOf> | undefined;
+      let reserved: number | undefined;
+      function reserveEntry(): number {
+        return (reserved ??= reserveIndex());
+      }
       const context: IAutoMovieScheduleContext = {
+        reserveEntry,
         start,
         entries: walk.entries,
         ...(intent.until === undefined || intent.until.type === "proximity"
@@ -144,7 +149,7 @@ export namespace AutoMovieEngineSchedulePlace {
       // Timing may place dependencies before this draft. Reserve the draft's
       // index before outcome and state, which can place dependencies too.
       const draft: IAutoMovieScheduleEntry = {
-        index: reserveIndex(),
+        index: reserveEntry(),
         subject: intent.subject,
         intent,
         start,

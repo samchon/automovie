@@ -1,4 +1,4 @@
-import { nclose, throwsError } from "@automovie/config";
+import { nclose } from "@automovie/config";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
@@ -18,6 +18,12 @@ import {
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "./motionClock";
+
+function admittedPlan(props: Parameters<typeof composeMotionHumanAction>[0]): IAutoMovieMotionHumanActionPlan {
+  const result = composeMotionHumanAction(props);
+  assert.ok(result.success, result.success ? undefined : result.errors[0]?.reason);
+  return result.value;
+}
 
 describe("composeMotionHumanAction", () => {
   test("shares a prepared prefix within each evaluation scope", () => {
@@ -132,7 +138,7 @@ describe("composeMotionHumanAction", () => {
         };
       },
     };
-    const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    const plan: IAutoMovieMotionHumanActionPlan = admittedPlan({
       base,
       clock: motionClock(1, []),
       primitives: [head, trunk],
@@ -275,7 +281,7 @@ describe("composeMotionHumanAction", () => {
         return writer;
       }
       // Given arm first: the composer writes in channel order.
-      const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      const plan: IAutoMovieMotionHumanActionPlan = admittedPlan({
         base,
         clock: linearMotionClock(2, []),
         primitives: [
@@ -324,28 +330,24 @@ describe("composeMotionHumanAction", () => {
         "the claimed channels",
       );
 
-      assert.ok(
-        throwsError(
-          (): IAutoMovieMotionHumanActionPlan =>
-            composeMotionHumanAction({
-              base,
-              clock: linearMotionClock(2, []),
-              primitives: [
-                primitive("a", "head", 0, 1, "neck"),
-                primitive("b", "head", 0.5, 1.5, "neck"),
-              ],
-            }),
-        ) &&
-        throwsError(
-          (): IAutoMovieMotionHumanActionPlan =>
-            composeMotionHumanAction({
-              base,
-              clock: linearMotionClock(2, []),
-              primitives: [primitive("c", "head", 1, 3, "neck")],
-            }),
-        ),
-        "a shared channel and an outside window are refused",
-      );
+      const overlap = composeMotionHumanAction({
+        base,
+        clock: linearMotionClock(2, []),
+        primitives: [
+          primitive("a", "head", 0, 1, "neck"),
+          primitive("b", "head", 0.5, 1.5, "neck"),
+        ],
+      });
+      assert.equal(overlap.success, false);
+      assert.equal(overlap.value, null);
+      assert.deepEqual(overlap.errors.map((finding) => [finding.kind, finding.axis, finding.value]), [
+        ["channel", "channel", "head"],
+      ]);
+      assert.throws(() => composeMotionHumanAction({
+        base,
+        clock: linearMotionClock(2, []),
+        primitives: [primitive("c", "head", 1, 3, "neck")],
+      }), /window outside its action/);
 
       const demands: (readonly AutoMovieMotionHumanChannel[] | undefined)[] = [];
       const counted: IAutoMovieMotionHumanActionPlan = {
@@ -359,7 +361,7 @@ describe("composeMotionHumanAction", () => {
       function read(
         reads: NonNullable<IAutoMovieMotionHumanPrimitive["reads"]>,
       ): IAutoMovieMotionHumanActionPlan {
-        return composeMotionHumanAction({
+        return admittedPlan({
           base: counted,
           clock: linearMotionClock(2, []),
           primitives: [
@@ -417,12 +419,12 @@ describe("composeMotionHumanAction", () => {
         limbs: {},
       };
       const base: IAutoMovieMotionHumanActionPlan = humanBaseStill(4, posture);
-      const unmarked: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      const unmarked: IAutoMovieMotionHumanActionPlan = admittedPlan({
         base,
         clock,
         primitives: [],
       });
-      const marked: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+      const marked: IAutoMovieMotionHumanActionPlan = admittedPlan({
         base,
         clock,
         primitives: [],

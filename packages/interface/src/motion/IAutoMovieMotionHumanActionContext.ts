@@ -108,11 +108,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * Read another action by its anchor.
    *
    * @param anchor The other intent's anchor id.
-   * @returns Its subject, name, parameters, plan and film times.
-   * @throws {Error} When no action with that anchor was placed earlier in walk
-   *   order.
+   * @returns The placed action or a finding for an unavailable anchor.
    */
-  action(anchor: string): IAutoMovieMotionHumanPlacedAction;
+  action(anchor: string): IAutoMovieResult<IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionError, null>;
 
   /**
    * Read another performer's displayed body and world bones.
@@ -234,10 +232,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    *
    * @param track The track's name.
    * @returns The track's instants, each with its event name and film second.
-   * @throws {AutoMovieMotionHumanRefusal} A `participant` refusal when the
-   *   performance has no such track.
    */
-  cue(track: string): readonly IAutoMovieScheduleCue[];
+  cue(track: string): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null>;
 
   /**
    * What stands in the way in this performance

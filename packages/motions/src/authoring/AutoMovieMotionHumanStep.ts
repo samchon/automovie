@@ -216,7 +216,7 @@ export namespace AutoMovieMotionHumanStep {
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IFollowPartner<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareStepFollow> {
     return prepareStepFollow(context, props);
   }
 

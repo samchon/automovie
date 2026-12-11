@@ -304,6 +304,7 @@ export function prepareHumanArmSeedHold(
       feasible: null,
       reason: `no configuration of the ${problem.arms.map((arm: IHumanArmSeedProblem["arms"][number]): string => arm.side).join(" and ")} arm keeps the hand on its site and the arm clear at ${context.times[k]!.toFixed(3)} s, from its seed; the closest: ${closest!.evaluation.worst.what}`,
       fix: "put the hand on a site its arm reaches with the body clear",
+      ...(closest?.quadratic === undefined ? {} : { quadratic: closest.quadratic }),
     });
 
     // One start's configuration, as it stands or solved with its contact held.
@@ -465,7 +466,7 @@ function readReachEnvelope(
 /**
  * The record of `IInstantAt`'s site.
  */
-type IInstantAt = { x: number[][][]; evaluation: IHumanArmTrajectoryModelEvaluation };
+type IInstantAt = Pick<ReturnType<ReturnType<typeof prepareOptimise>>, "x" | "evaluation" | "quadratic">;
 
 /**
  * Predict the next hold pose using the site and the carried pose in this knot's

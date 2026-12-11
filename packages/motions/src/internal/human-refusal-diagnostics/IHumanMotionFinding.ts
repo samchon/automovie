@@ -20,6 +20,12 @@ export interface IHumanMotionFinding {
   /** The arm group the law identifies, when applicable. */
   group?: number;
 
+  /** The upstream finding when a placed action inherits a refusal. */
+  source?: IAutoMovieMotionError["source"];
+
+  /** Solver termination that prevented a trajectory refinement. */
+  quadratic?: IAutoMovieMotionError.IQuadraticTermination;
+
   /** The authored or measured field. */
   axis: string;
 
