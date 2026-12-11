@@ -11,6 +11,11 @@ import type {
 
 import { prepareRecoveryFeasibleMapWork } from "./prepareRecoveryFeasibleMapWork";
 
+interface ICapacityCase {
+  policy: IAutoMovieRecoveryFeasibleJointOptions;
+  expected: IAutoMovieRecoveryError.IFeasibleCapacityValue;
+}
+
 describe("prepareRecoveryFeasibleMapWork", (): void => {
   /*
    * Two cameras and six landmarks seen twice: 12 observations, 6 * 2 - 7 = 5
@@ -58,7 +63,7 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
   }
   function refusal(
     outcome: ReturnType<typeof prepareRecoveryFeasibleMapWork>,
-  ): IAutoMovieRecoveryError.IFeasibleCapacityValue {
+  ): IAutoMovieRecoveryError.IFeasibleCapacity["value"] {
     assert.ok(!outcome.success);
     assert.equal(outcome.value, null);
     const error: IAutoMovieRecoveryError | undefined = outcome.errors[0];
@@ -113,13 +118,13 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
   });
 
   test("names the first exhausted recoverable capacity", (): void => {
-    const cases: readonly [IAutoMovieRecoveryFeasibleJointOptions, IAutoMovieRecoveryError.IFeasibleCapacityValue][] = [
-      [options(10999, 451, 52202), { resource: "resident", required: 11000, limit: 10999 }],
-      [options(10999, 450, 52201), { resource: "resident", required: 11000, limit: 10999 }],
-      [options(11000, 450, 52201), { resource: "direction-entries", required: 451, limit: 450 }],
-      [options(11000, 451, 52201), { resource: "direction-work", required: 52202, limit: 52201 }],
+    const cases: readonly ICapacityCase[] = [
+      { policy: options(10999, 451, 52202), expected: { resource: "resident", required: 11000, limit: 10999 } },
+      { policy: options(10999, 450, 52201), expected: { resource: "resident", required: 11000, limit: 10999 } },
+      { policy: options(11000, 450, 52201), expected: { resource: "direction-entries", required: 451, limit: 450 } },
+      { policy: options(11000, 451, 52201), expected: { resource: "direction-work", required: 52202, limit: 52201 } },
     ];
-    for (const [policy, expected] of cases)
+    for (const { policy, expected } of cases)
       assert.deepEqual(refusal(prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, budget, policy, (): void => {})), expected);
   });
 

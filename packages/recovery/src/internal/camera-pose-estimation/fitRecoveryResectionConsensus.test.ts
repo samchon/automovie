@@ -9,6 +9,7 @@ import type {
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { fitRecoveryResectionConsensus } from "./fitRecoveryResectionConsensus";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("fitRecoveryResectionConsensus", (): void => {
   const fixture = createRecoveryMapNumericalFixture();
@@ -16,7 +17,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
   const truth: IAutoMovieRecoveryMapPose = fixture.poses[2];
 
   function fit(pixels: [number, number][]): IAutoMovieRecoveryResectionConsensus {
-    return fitRecoveryResectionConsensus(
+    return requireRecoveryValue(fitRecoveryResectionConsensus(
       fixture.points,
       pixels,
       chart.matrix,
@@ -24,7 +25,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
       fixture.input.policy,
       fixture.input.budget,
       (): void => {},
-    );
+    ));
   }
 
   function near(pose: IAutoMovieRecoveryMapPose | null): boolean {
@@ -56,7 +57,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
   test("reports each proposal and checkpoint it spends", (): void => {
     let proposals: number = 0,
       checkpoints: number = 0;
-    const result: IAutoMovieRecoveryResectionConsensus = fitRecoveryResectionConsensus(
+    const result: IAutoMovieRecoveryResectionConsensus = requireRecoveryValue(fitRecoveryResectionConsensus(
       fixture.points,
       fixture.pixels[2],
       chart.matrix,
@@ -69,7 +70,7 @@ describe("fitRecoveryResectionConsensus", (): void => {
       (): void => {
         proposals++;
       },
-    );
+    ));
     assert.equal(proposals, result.trials, "one proposal per trial");
     assert.ok(checkpoints >= result.trials, "at least one checkpoint per trial");
   });

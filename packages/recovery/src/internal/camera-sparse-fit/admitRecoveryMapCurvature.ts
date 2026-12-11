@@ -1,4 +1,9 @@
-import type { IAutoMovieRecoveryCurvatureAdmission } from "@automovie/interface";
+import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryCurvatureAdmission,
+  IAutoMovieRecoveryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /**
  * Check whether requested curvature scratch and retained factors fit
@@ -11,9 +16,10 @@ export function admitRecoveryMapCurvature(
   baseRetained: number,
   maxResidentEntries: number,
   maxLinearEntries: number,
-  charge: (work: number) => void,
-): IAutoMovieRecoveryCurvatureAdmission {
-  charge(512);
+  charge: AutoMovieRecoveryBudgetCallback.Charge,
+): IAutoMovieResult<IAutoMovieRecoveryCurvatureAdmission, IAutoMovieRecoveryError.ISceneBudget, null> {
+  const charged: ReturnType<typeof charge> = charge(512);
+  if (charged?.success === false) return charged;
   if (
     baseRetained < 1 ||
     maxResidentEntries < 1 ||
@@ -66,5 +72,5 @@ export function admitRecoveryMapCurvature(
     throw new Error("camera-curvature: bounded requested metadata required");
   const eligible: boolean =
     complete <= maxResidentEntries && optional <= maxLinearEntries;
-  return { eligible, retainedEntries: eligible ? complete : fixed, work };
+  return { success: true, value: { eligible, retainedEntries: eligible ? complete : fixed, work } };
 }

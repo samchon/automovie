@@ -221,7 +221,7 @@ export function createRecoveryCameraMap(
     result.refusalReasons.push("insufficient-existing-map-observations");
     return result;
   }
-  const resection: IAutoMovieRecoveryResectionConsensus =
+  const resected: ReturnType<typeof fitRecoveryResectionConsensus> =
     fitRecoveryResectionConsensus(
       candidates.map(
         (candidate: (typeof candidates)[number]): [number, number, number] =>
@@ -237,6 +237,7 @@ export function createRecoveryCameraMap(
       input.budget,
       (): void => checkpoint("camera-resection", 0, 1),
     );
+  const resection: IAutoMovieRecoveryResectionConsensus = resected.value;
   result.resection = {
     candidates: candidates.length,
     inliers: resection.indices.length,

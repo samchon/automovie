@@ -3,9 +3,9 @@ import type { IAutoMovieRecoveryError } from "@automovie/interface";
 /** Keep the operator's diagnostic on the typed result. */
 export function recoveryFinding(
   path: string,
-  kind: Exclude<IAutoMovieRecoveryError["kind"], "feasible-capacity">,
+  kind: IAutoMovieRecoveryError.IDiagnostic["kind"],
   reason: string,
-): IAutoMovieRecoveryError {
+): IAutoMovieRecoveryError.IDiagnostic {
   const coverage: boolean = kind === "coverage";
   return {
     domain: "recovery",

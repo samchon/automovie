@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { admitRecoveryMapCurvature } from "./admitRecoveryMapCurvature";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("admitRecoveryMapCurvature", (): void => {
   test("accounts for curvature work before admitting the retained arrays", (): void => {
@@ -10,12 +11,12 @@ describe("admitRecoveryMapCurvature", (): void => {
     function charge(work: number): void {
       charged += work;
     }
-    const roomy = admitRecoveryMapCurvature(6, 2, 4, 100, 100000, 100000, charge);
+    const roomy = requireRecoveryValue(admitRecoveryMapCurvature(6, 2, 4, 100, 100000, 100000, charge));
     assert.equal(roomy.eligible, true, "eligible");
     assert.equal(roomy.retainedEntries, 10060, "retained");
     assert.equal(roomy.work, 718976, "work");
     assert.equal(charged, 512, "charged");
-    const tight = admitRecoveryMapCurvature(6, 2, 4, 100, 5000, 100000, charge);
+    const tight = requireRecoveryValue(admitRecoveryMapCurvature(6, 2, 4, 100, 5000, 100000, charge));
     assert.equal(tight.eligible, false, "not eligible");
     assert.equal(tight.retainedEntries, 356, "fixed only");
   });

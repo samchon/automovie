@@ -12,6 +12,7 @@ import { createRecoverySceneNumericalFixture } from "../test/recovery/createReco
 import { admitRecoveryCameraScene } from "../camera-estimation/admitRecoveryCameraScene";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
+import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("growRecoverySceneLandmarks", (): void => {
   function present<T>(value: T | undefined): T {
@@ -33,13 +34,13 @@ describe("growRecoverySceneLandmarks", (): void => {
     return fixture.identities[first.viewIndex][first.featureIndex];
   }
   function grow(initial: IAutoMovieRecoveryMapLandmark[], work: IAutoMovieRecoverySceneWork = ledger()): IAutoMovieRecoverySceneGrowth {
-    return growRecoverySceneLandmarks(tracks, initial, poses, charts, fixture.input.policy, fixture.input.budget, work, (): void => {});
+    return requireRecoveryValue(growRecoverySceneLandmarks(tracks, initial, poses, charts, fixture.input.policy, fixture.input.budget, work, (): void => {}));
   }
 
   test("triangulates every track with two registered observations at its generating point", (): void => {
     const work: IAutoMovieRecoverySceneWork = ledger();
     let checkpoints: number = 0;
-    const growth: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
+    const growth: IAutoMovieRecoverySceneGrowth = requireRecoveryValue(growRecoverySceneLandmarks(
       tracks,
       [],
       poses,
@@ -50,7 +51,7 @@ describe("growRecoverySceneLandmarks", (): void => {
       (): void => {
         checkpoints++;
       },
-    );
+    ));
     // 24 points with three registered views and 24 with two.
     assert.deepEqual([growth.addedLandmarks, growth.addedObservations], [48, 24 * 3 + 24 * 2]);
     assert.deepEqual([work.triangulations, work.triangulationRefusals], [48, 0]);

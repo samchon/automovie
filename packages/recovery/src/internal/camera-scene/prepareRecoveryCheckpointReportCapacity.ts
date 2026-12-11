@@ -23,7 +23,9 @@ export function prepareRecoveryCheckpointReportCapacity(
   options: IAutoMovieRecoveryFeasibleJointOptions,
   work: IAutoMovieRecoverySceneWork,
 ): IAutoMovieResult<IAutoMovieRecoveryCheckpointReporting, IAutoMovieRecoveryError, null> {
-  spendRecoverySceneWork(work, budget, "linearWork", 256);
+  const charged: ReturnType<typeof spendRecoverySceneWork> =
+    spendRecoverySceneWork(work, budget, "linearWork", 256);
+  if (!charged.success) return charged;
   if (!isRecoveryMapIdentityGauge(pose))
     throw new Error(
       "camera-feasible: bounded full-population identity gauge required",

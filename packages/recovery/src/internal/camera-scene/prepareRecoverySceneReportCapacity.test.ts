@@ -43,7 +43,12 @@ describe("prepareRecoverySceneReportCapacity", (): void => {
 
   test("refuses reporting work beyond the execution budget", (): void => {
     const work: IAutoMovieRecoverySceneWork = { ...ledger(), linearWork: 745 };
-    assert.throws(() => prepareRecoverySceneReportCapacity(routing(1), work), { name: "RecoverySceneBudget" });
+    const result: ReturnType<typeof prepareRecoverySceneReportCapacity> = prepareRecoverySceneReportCapacity(routing(1), work);
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map(({ kind, value }) => [kind, value]),
+      [["scene-budget", { resource: "linearWork", required: 256, limit: 255 }]],
+    );
     assert.equal(work.linearWork, 745);
   });
 });

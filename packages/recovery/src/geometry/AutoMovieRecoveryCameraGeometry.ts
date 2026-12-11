@@ -1,4 +1,6 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
@@ -18,6 +20,7 @@ import type {
   IAutoMovieRecoveryImagePointsNormalization,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionConsensus,
+  IAutoMovieResult,
   IAutoMovieRecoveryResectionDesign,
   IAutoMovieRecoveryResectionDesignTrace,
   IAutoMovieRecoveryResectionRefinement,
@@ -327,10 +330,10 @@ export namespace AutoMovieRecoveryCameraGeometry {
     inverse: readonly number[],
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraMapBudget,
-    checkpoint: () => void,
-    onProposal: (() => void) | undefined = undefined,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    onProposal: AutoMovieRecoveryBudgetCallback.Checkpoint | undefined = undefined,
     onTrace?: ((event: IAutoMovieRecoveryResectionTrace) => void) | undefined,
-  ): IAutoMovieRecoveryResectionConsensus {
+  ): IAutoMovieResult<IAutoMovieRecoveryResectionConsensus, IAutoMovieRecoveryError.ISceneBudget> {
     return fitRecoveryResectionConsensus(
       points,
       pixels,

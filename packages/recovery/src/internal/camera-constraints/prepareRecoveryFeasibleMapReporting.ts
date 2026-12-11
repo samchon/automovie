@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
@@ -25,7 +26,7 @@ export function prepareRecoveryFeasibleMapReporting(
   intrinsics: readonly (readonly number[])[],
   budget: IAutoMovieRecoveryCameraMapBudget,
   options: IAutoMovieRecoveryFeasibleJointOptions,
-  charge: (work: number) => void,
+  charge: AutoMovieRecoveryBudgetCallback.Charge,
   capacity?: IAutoMovieRecoveryFeasibleReportCapacity,
 ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapReporting, IAutoMovieRecoveryError, null> {
   const work: ReturnType<typeof prepareRecoveryFeasibleMapWork> =
@@ -41,7 +42,8 @@ export function prepareRecoveryFeasibleMapReporting(
   let reporting: IAutoMovieRecoveryFeasibleReportCapacity | undefined =
     capacity;
   if (reporting === undefined) {
-    charge(256);
+    const reserved: ReturnType<typeof charge> = charge(256);
+    if (reserved?.success === false) return reserved;
     const prepared: ReturnType<typeof prepareRecoveryFeasibleReportCapacity> = prepareRecoveryFeasibleReportCapacity(
       options.maxResidentLinearEntries,
       options.maxResidentLinearEntries,
@@ -50,7 +52,8 @@ export function prepareRecoveryFeasibleMapReporting(
     if (!prepared.success) return prepared;
     reporting = prepared.value;
   }
-  charge(64);
+  const checked: ReturnType<typeof charge> = charge(64);
+  if (checked?.success === false) return checked;
   if (
     reporting.sceneEntries <= 0 ||
     reporting.fitEntries > reporting.sceneEntries ||
@@ -60,6 +63,7 @@ export function prepareRecoveryFeasibleMapReporting(
     throw new Error("camera-feasible: owned reporting capacity required");
   if (work.value.retained > reporting.fitEntries)
     return refuseRecoveryFeasibleCapacity("resident", "$capacity.fitEntries", work.value.retained, reporting.fitEntries);
-  charge(1984);
+  const transferred: ReturnType<typeof charge> = charge(1984);
+  if (transferred?.success === false) return transferred;
   return { success: true, value: { ...work.value, reporting } };
 }

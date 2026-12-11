@@ -1,3 +1,4 @@
+export type * from "./AutoMovieRecoveryBudgetCallback";
 export type * from "./AutoMovieRecoveryCurveData";
 export type * from "./AutoMovieRecoveryCurveFormat";
 export type * from "./AutoMovieRecoveryOperator";

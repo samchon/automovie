@@ -1,37 +1,64 @@
+import type { AutoMovieRecoverySceneWorkKind } from "../recovery/AutoMovieRecoverySceneWorkKind";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A refusal, interruption or incomplete measurement reported by recovery. */
-export type IAutoMovieRecoveryError = IAutoMovieErrorBase<
-  "recovery",
-  | "coverage"
-  | "refused"
-  | "failed"
-  | "cancelled"
-  | "conic-fit"
-  | "chart-transport"
-  | "saved-section-binding"
-  | "boundary-network-refused"
-  | "chart-fit-refused"
-> | IAutoMovieRecoveryError.IFeasibleCapacity;
+export type IAutoMovieRecoveryError =
+  | IAutoMovieRecoveryError.IDiagnostic
+  | IAutoMovieRecoveryError.IFeasibleCapacity
+  | IAutoMovieRecoveryError.ISceneBudget;
 
-/** Structured findings from bounded recovery operations. */
+/** Recovery findings grouped by the data each one carries. */
 export namespace IAutoMovieRecoveryError {
+  /** A diagnostic whose source reports an explanation without measured resources. */
+  export interface IDiagnostic extends IAutoMovieErrorBase<
+    "recovery",
+    | "coverage"
+    | "refused"
+    | "failed"
+    | "cancelled"
+    | "conic-fit"
+    | "chart-transport"
+    | "saved-section-binding"
+    | "boundary-network-refused"
+    | "chart-fit-refused"
+  > {
+    /** No separate measured datum accompanies the diagnostic. */
+    readonly value: null;
+  }
+
   /** Resource ceiling that prevented admission of a feasible camera fit. */
-  export interface IFeasibleCapacity
-    extends IAutoMovieErrorBase<"recovery", "feasible-capacity"> {
-    /** Measured demand and declared capacity for the same resource. */
+  export interface IFeasibleCapacity extends IAutoMovieErrorBase<"recovery", "feasible-capacity"> {
+    /** Demand and declared capacity for the same resource. */
     readonly value: IFeasibleCapacityValue;
   }
 
-  /** Quantities compared before allocating feasible-fit resources. */
+  /** Numerical resources compared before allocating a feasible fit. */
   export interface IFeasibleCapacityValue {
-    /** Resource being measured. */
+    /** Bounded resource for the requested fit. */
     readonly resource: "resident" | "direction-entries" | "direction-work";
 
     /** Demand in entries or units of numerical work. */
     readonly required: number;
 
-    /** Available capacity in the same units as the demand. */
+    /** Declared capacity in the same units as the demand. */
+    readonly limit: number;
+  }
+
+  /** Scene ledger or resident storage limit that declined a work request. */
+  export interface ISceneBudget extends IAutoMovieErrorBase<"recovery", "scene-budget"> {
+    /** Requested work or retained slots and the remaining capacity. */
+    readonly value: ISceneBudgetValue;
+  }
+
+  /** Quantities compared when acquiring scene work or resident space. */
+  export interface ISceneBudgetValue {
+    /** Ledger category or resident space. */
+    readonly resource: AutoMovieRecoverySceneWorkKind | "resident";
+
+    /** Requested work or retained scalar slots. */
+    readonly required: number;
+
+    /** Remaining work or resident capacity. */
     readonly limit: number;
   }
 }

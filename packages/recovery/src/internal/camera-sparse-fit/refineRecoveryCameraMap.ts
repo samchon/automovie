@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryError,
@@ -34,8 +35,8 @@ export function refineRecoveryCameraMap(
   intrinsics: readonly (readonly number[])[],
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraMapBudget,
-  checkpoint: () => void,
-  charge: ((work: number) => void) | undefined = (): void => {},
+  checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+  charge: AutoMovieRecoveryBudgetCallback.Charge = (): void => {},
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
 ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
@@ -194,7 +195,8 @@ export function refineRecoveryCameraMap(
     }
     return { cost, squared, blocks };
   }
-  charge(2 * observationCount * (cameraWidth + 4) + 512);
+  let charged: ReturnType<typeof charge> = charge(2 * observationCount * (cameraWidth + 4) + 512);
+  if (charged?.success === false) return charged;
   let current: IAutoMovieRecoveryMapEvaluation | null = evaluate(
     poses,
     landmarks,
@@ -211,8 +213,10 @@ export function refineRecoveryCameraMap(
   let termination: IAutoMovieRecoveryMapJointResult["report"]["termination"] =
     "iteration-budget";
   for (; iterations < budget.maxRefinementIterations; iterations++) {
-    checkpoint();
-    charge(sweepWork);
+    const polled: ReturnType<typeof checkpoint> = checkpoint();
+    if (polled?.success === false) return polled;
+    charged = charge(sweepWork);
+    if (charged?.success === false) return charged;
     const solution: IAutoMovieRecoveryMapJointStep = solveRecoveryMapJointStep(
       current.blocks,
       policy.minimumDesignSingularRatio,
@@ -231,7 +235,8 @@ export function refineRecoveryCameraMap(
       termination = "gradient";
       break;
     }
-    charge(256);
+    charged = charge(256);
+    if (charged?.success === false) return charged;
     const trialPoses: IAutoMovieRecoveryMapPose[] = [
       poses[0]!,
       stepRecoveryMapSeedPose(
@@ -265,7 +270,8 @@ export function refineRecoveryCameraMap(
         ],
       }),
     );
-    charge(512);
+    charged = charge(512);
+    if (charged?.success === false) return charged;
     const trial: IAutoMovieRecoveryMapEvaluation | null = evaluate(
       trialPoses,
       trialPoints,

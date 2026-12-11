@@ -93,7 +93,7 @@ export function estimateRecoveryCameraScene(
         (phase: string, completed: number, total: number): void =>
           checkpoint(`scene-${phase}`, completed, total),
       );
-    const value: IAutoMovieRecoveryCameraSceneEstimate =
+    const scene: ReturnType<typeof createRecoveryCameraScene> =
       createRecoveryCameraScene(
         stable,
         observed.features,
@@ -102,6 +102,13 @@ export function estimateRecoveryCameraScene(
         observed.descriptorComparisons,
         checkpoint,
       );
+    if (!scene.success)
+      return {
+        ...scene,
+        operator,
+        type: scene.value?.registeredViews.length ? "partial" : "refused",
+      };
+    const value: IAutoMovieRecoveryCameraSceneEstimate = scene.value;
     checkpoint("camera-scene-ready", 1, 1);
     return completeRecovery(
       operator,

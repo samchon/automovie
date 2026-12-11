@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   AutoMovieRecoverySceneWorkKind,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
@@ -378,7 +379,11 @@ export namespace AutoMovieRecoveryCameraMap {
     descriptorComparisons: number,
     checkpoint: (phase: string, completed: number, total: number) => void,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
-  ): IAutoMovieRecoveryCameraSceneEstimate {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryCameraSceneEstimate,
+    IAutoMovieRecoveryError,
+    IAutoMovieRecoveryCameraSceneEstimate | null
+  > {
     return createRecoveryCameraScene(
       input,
       features,
@@ -475,8 +480,8 @@ export namespace AutoMovieRecoveryCameraMap {
     intrinsics: readonly (readonly number[])[],
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraMapBudget,
-    checkpoint: () => void,
-    charge: ((work: number) => void) | undefined = undefined,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    charge: AutoMovieRecoveryBudgetCallback.Charge | undefined = undefined,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
   ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
@@ -508,8 +513,8 @@ export namespace AutoMovieRecoveryCameraMap {
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraMapBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
-    checkpoint: () => void,
-    charge: (work: number) => void,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity,
   ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
     return refineRecoveryCameraMapFeasible(
@@ -608,13 +613,9 @@ export namespace AutoMovieRecoveryCameraMap {
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraSceneBudget,
     work: IAutoMovieRecoverySceneWork,
-    checkpoint: () => void,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
     onProposal:
-      | ((
-          points: number,
-          observations: number,
-          report: IAutoMovieRecoveryMapJointFit | null,
-        ) => void)
+      | AutoMovieRecoveryBudgetCallback.Proposal
       | undefined = undefined,
     onTrace?:
       | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
@@ -653,7 +654,7 @@ export namespace AutoMovieRecoveryCameraMap {
     target: Pick<IAutoMovieRecoveryCameraSceneEstimate, "refusedSeedJoint">,
     work: IAutoMovieRecoverySceneWork,
     budget: IAutoMovieRecoveryCameraSceneBudget,
-  ): RecoverySceneSeedReportObserver {
+  ): IAutoMovieResult<RecoverySceneSeedReportObserver, IAutoMovieRecoveryError.ISceneBudget, null> {
     return createRecoverySceneSeedReportObserver(target, work, budget);
   }
 
@@ -699,8 +700,8 @@ export namespace AutoMovieRecoveryCameraMap {
     policy: IAutoMovieRecoveryCameraMapPolicy,
     budget: IAutoMovieRecoveryCameraSceneBudget,
     work: IAutoMovieRecoverySceneWork,
-    checkpoint: () => void,
-  ): IAutoMovieRecoverySceneGrowth {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+  ): IAutoMovieResult<IAutoMovieRecoverySceneGrowth, IAutoMovieRecoveryError.ISceneBudget, null> {
     return growRecoverySceneLandmarks(
       tracks,
       initial,
@@ -757,8 +758,8 @@ export namespace AutoMovieRecoveryCameraMap {
     baseRetained: number,
     maxResidentEntries: number,
     maxLinearEntries: number,
-    charge: (work: number) => void,
-  ): IAutoMovieRecoveryCurvatureAdmission {
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
+  ): IAutoMovieResult<IAutoMovieRecoveryCurvatureAdmission, IAutoMovieRecoveryError.ISceneBudget, null> {
     return admitRecoveryMapCurvature(
       cameraWidth,
       points,
@@ -797,8 +798,8 @@ export namespace AutoMovieRecoveryCameraMap {
   /**
    * Check scalar slots for the retained joint design and optional transient
    * work. Require at least two cameras and nonnegative safe integer counts and
-   * capacity. Equality fits. Malformed or oversized totals throw
-   * `RecoverySceneBudget` before allocating the design.
+   * capacity. Equality fits. A refused design reports the slot demand and
+   * available limit before allocation.
    */
   export function assertSceneLinearRetention(
     budget: IAutoMovieRecoveryCameraSceneBudget,
@@ -806,7 +807,7 @@ export namespace AutoMovieRecoveryCameraMap {
     observations: number,
     landmarks: number,
     transientEntries: number = undefined!,
-  ): void {
+  ): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> {
     return assertRecoverySceneLinearRetention(
       budget,
       cameras,
@@ -841,8 +842,8 @@ export namespace AutoMovieRecoveryCameraMap {
     tilted: readonly number[],
     tolerance: number,
     options: IAutoMovieRecoverySqpOptions,
-    charge: (work: number) => void,
-  ): IAutoMovieRecoverySqpArc {
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
+  ): IAutoMovieResult<IAutoMovieRecoverySqpArc, IAutoMovieRecoveryError.ISceneBudget, null> {
     return createRecoveryFeasibleSqpArc(
       model,
       weights,
@@ -1025,7 +1026,7 @@ export namespace AutoMovieRecoveryCameraMap {
     intrinsics: readonly (readonly number[])[],
     budget: IAutoMovieRecoveryCameraMapBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
-    charge: (work: number) => void,
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
     capacity?: IAutoMovieRecoveryFeasibleReportCapacity,
   ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapReporting, IAutoMovieRecoveryError, null> {
     return prepareRecoveryFeasibleMapReporting(
@@ -1052,7 +1053,7 @@ export namespace AutoMovieRecoveryCameraMap {
     intrinsics: readonly (readonly number[])[],
     budget: IAutoMovieRecoveryCameraMapBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
-    charge: (work: number) => void,
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
   ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapWork, IAutoMovieRecoveryError, null> {
     return prepareRecoveryFeasibleMapWork(
       initialPoses,
@@ -1112,7 +1113,7 @@ export namespace AutoMovieRecoveryCameraMap {
     budget: IAutoMovieRecoveryCameraSceneBudget,
     options: IAutoMovieRecoveryFeasibleJointOptions,
     work: IAutoMovieRecoverySceneWork,
-  ): IAutoMovieRecoverySceneFeasibleRouting {
+  ): IAutoMovieResult<IAutoMovieRecoverySceneFeasibleRouting, IAutoMovieRecoveryError.ISceneBudget, null> {
     return prepareRecoverySceneFeasibleRouting(budget, options, work);
   }
 
@@ -1209,8 +1210,8 @@ export namespace AutoMovieRecoveryCameraMap {
     estimate: IAutoMovieRecoveryUntiltedEstimate | null,
     width: number,
     rowCount: number,
-    charge: (work: number) => void,
-  ): IAutoMovieRecoveryUntiltedEstimate | null {
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
+  ): IAutoMovieResult<IAutoMovieRecoveryUntiltedEstimate | null, IAutoMovieRecoveryError.ISceneBudget, null> {
     return copyRecoveryUntiltedEstimate(estimate, width, rowCount, charge);
   }
 
@@ -1260,8 +1261,8 @@ export namespace AutoMovieRecoveryCameraMap {
     rows: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
     budget: IAutoMovieSimplexBudget,
-    charge: (work: number) => void = undefined!,
-  ): IAutoMovieRecoveryFeasibleDirection {
+    charge: AutoMovieRecoveryBudgetCallback.Charge | undefined = undefined,
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleDirection, IAutoMovieRecoveryError.ISceneBudget, null> {
     return solveRecoveryFeasibleDirection(
       width,
       rows,
@@ -1274,15 +1275,15 @@ export namespace AutoMovieRecoveryCameraMap {
   /**
    * Add a nonnegative charge to one scene ledger category. Joint iterations use
    * the product of the nonnegative fit and per-fit iteration limits, capped at
-   * the largest safe integer. Negative or excessive charges throw
-   * `RecoverySceneBudget` and keep the prior ledger.
+   * the largest safe integer. Negative or excessive charges return a refusal
+   * and keep the prior ledger.
    */
   export function spendSceneWork(
     work: IAutoMovieRecoverySceneWork,
     budget: IAutoMovieRecoveryCameraSceneBudget,
     kind: AutoMovieRecoverySceneWorkKind,
     amount: number,
-  ): void {
+  ): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> {
     return spendRecoverySceneWork(work, budget, kind, amount);
   }
 
@@ -1320,10 +1321,10 @@ export namespace AutoMovieRecoveryCameraMap {
     maxTrials: number,
     tolerance: number,
     directionBudget: IAutoMovieSimplexBudget,
-    checkpoint: () => void,
-    charge: (work: number) => void,
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
     acceleration?: IAutoMovieRecoverySqpOptions,
-  ): IAutoMovieRecoveryFeasibleFit<State> {
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleFit<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
     return refineRecoveryFeasibleState<State>(
       problem,
       maxTrials,
@@ -1351,9 +1352,9 @@ export namespace AutoMovieRecoveryCameraMap {
     mixedSlope: number,
     remaining: number,
     trials: IAutoMovieRecoveryFeasibleTrials,
-    checkpoint: () => void,
-    charge: (work: number) => void,
-  ): IAutoMovieRecoveryFeasibleTrialSelection<State> {
+    checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
+    charge: AutoMovieRecoveryBudgetCallback.Charge,
+  ): IAutoMovieResult<IAutoMovieRecoveryFeasibleTrialSelection<State>, IAutoMovieRecoveryError.ISceneBudget, null> {
     return selectRecoveryFeasibleTrial<State>(
       problem,
       state,

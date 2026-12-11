@@ -2,7 +2,7 @@ import type { IAutoMovieRecoveryError, IAutoMovieResult } from "@automovie/inter
 
 /** Report the resource limit that prevented admission of a feasible camera fit. */
 export function refuseRecoveryFeasibleCapacity(
-  resource: IAutoMovieRecoveryError.IFeasibleCapacityValue["resource"],
+  resource: IAutoMovieRecoveryError.IFeasibleCapacity["value"]["resource"],
   path: string,
   required: number,
   limit: number,

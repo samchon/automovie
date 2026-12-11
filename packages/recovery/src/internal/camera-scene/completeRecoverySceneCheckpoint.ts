@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraSceneBudget,
@@ -40,13 +41,9 @@ export function completeRecoverySceneCheckpoint(
   policy: IAutoMovieRecoveryCameraMapPolicy,
   budget: IAutoMovieRecoveryCameraSceneBudget,
   work: IAutoMovieRecoverySceneWork,
-  checkpoint: () => void,
+  checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   onProposal:
-    | ((
-        points: number,
-        observations: number,
-        report: IAutoMovieRecoveryMapJointFit | null,
-      ) => void)
+    | AutoMovieRecoveryBudgetCallback.Proposal
     | undefined = (): void => {},
   onTrace?:
     | ((trace: IAutoMovieRecoverySceneCheckpointTrace) => void)
@@ -100,7 +97,7 @@ export function completeRecoverySceneCheckpoint(
           ...budget,
           maxResidentLinearEntries: reporting.sceneEntries,
         };
-  let proposal: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
+  const grown: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
     tracks,
     initialLandmarks,
     poses,
@@ -110,6 +107,8 @@ export function completeRecoverySceneCheckpoint(
     work,
     checkpoint,
   );
+  if (!grown.success) return grown;
+  let proposal: IAutoMovieRecoverySceneGrowth = grown.value;
   let lastJoint: IAutoMovieRecoveryMapJointFit | null = null;
   let pass: number = 0;
   function refuse(
@@ -133,20 +132,24 @@ export function completeRecoverySceneCheckpoint(
     };
   }
   while (true) {
-    checkpoint();
+    const polled: ReturnType<typeof checkpoint> = checkpoint();
+    if (polled?.success === false) return polled;
     const count: number = proposal.landmarks.reduce(
       (sum: number, landmark: IAutoMovieRecoveryMapLandmark): number =>
         sum + landmark.observations.length,
       0,
     );
-    onProposal(proposal.landmarks.length, count, lastJoint);
-    assertRecoverySceneLinearRetention(
+    const proposed: ReturnType<typeof onProposal> = onProposal(proposal.landmarks.length, count, lastJoint);
+    if (proposed?.success === false) return refuse(proposed.errors, count);
+    const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
       execution,
       active.length,
       count,
       proposal.landmarks.length,
     );
-    spendRecoverySceneWork(work, execution, "jointFits", 1);
+    if (!capacity.success) return refuse(capacity.errors, count);
+    const charged: ReturnType<typeof spendRecoverySceneWork> = spendRecoverySceneWork(work, execution, "jointFits", 1);
+    if (!charged.success) return refuse(charged.errors, count);
     const compact: IAutoMovieRecoveryMapLandmark[] = proposal.landmarks.map(
       (
         landmark: IAutoMovieRecoveryMapLandmark,
@@ -182,11 +185,12 @@ export function completeRecoverySceneCheckpoint(
       active.map((view: number): number[] => charts[view]!.matrix),
       policy,
       execution,
-      (): void => {
-        spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
-        checkpoint();
+      (): ReturnType<typeof checkpoint> => {
+        const iteration: ReturnType<typeof spendRecoverySceneWork> =
+          spendRecoverySceneWork(work, execution, "jointIterationAttempts", 1);
+        return iteration.success ? checkpoint() : iteration;
       },
-      (amount: number): void =>
+      (amount: number): ReturnType<typeof spendRecoverySceneWork> =>
         spendRecoverySceneWork(work, execution, "linearWork", amount),
       method,
       reporting,
@@ -204,7 +208,8 @@ export function completeRecoverySceneCheckpoint(
         joint: lastJoint,
       }),
     );
-    onProposal(proposal.landmarks.length, count, lastJoint);
+    const reported: ReturnType<typeof onProposal> = onProposal(proposal.landmarks.length, count, lastJoint);
+    if (reported?.success === false) return refuse(reported.errors, count);
     const nextPoses: (IAutoMovieRecoveryMapPose | null)[] = poses.map(
       (): null => null,
     );
@@ -272,7 +277,7 @@ export function completeRecoverySceneCheckpoint(
         ),
         count,
       );
-    const completed: IAutoMovieRecoverySceneGrowth = growRecoverySceneLandmarks(
+    const extended: ReturnType<typeof growRecoverySceneLandmarks> = growRecoverySceneLandmarks(
       tracks,
       landmarks,
       nextPoses,
@@ -282,6 +287,8 @@ export function completeRecoverySceneCheckpoint(
       work,
       checkpoint,
     );
+    if (!extended.success) return refuse(extended.errors, count);
+    const completed: IAutoMovieRecoverySceneGrowth = extended.value;
     if (completed.addedLandmarks === 0 && completed.addedObservations === 0)
       return {
         success: true,

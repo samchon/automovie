@@ -15,7 +15,9 @@ export function prepareRecoverySceneReportCapacity(
   routing: IAutoMovieRecoverySceneFeasibleRouting,
   work: IAutoMovieRecoverySceneWork,
 ): IAutoMovieResult<IAutoMovieRecoverySceneFeasibleRouting, IAutoMovieRecoveryError, null> {
-  spendRecoverySceneWork(work, routing.execution, "linearWork", 256);
+  const charged: ReturnType<typeof spendRecoverySceneWork> =
+    spendRecoverySceneWork(work, routing.execution, "linearWork", 256);
+  if (!charged.success) return charged;
   const reporting: ReturnType<typeof prepareRecoveryFeasibleReportCapacity> =
     prepareRecoveryFeasibleReportCapacity(
       routing.execution.maxResidentLinearEntries,

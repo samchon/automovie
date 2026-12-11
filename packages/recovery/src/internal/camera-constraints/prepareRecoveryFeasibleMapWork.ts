@@ -1,4 +1,5 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryFeasibleJointOptions,
@@ -23,13 +24,14 @@ export function prepareRecoveryFeasibleMapWork(
   intrinsics: readonly (readonly number[])[],
   budget: IAutoMovieRecoveryCameraMapBudget,
   options: IAutoMovieRecoveryFeasibleJointOptions,
-  charge: (work: number) => void,
+  charge: AutoMovieRecoveryBudgetCallback.Charge,
 ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapWork, IAutoMovieRecoveryError, null> {
   const cameras: number = initialPoses.length;
   const points: number = initialLandmarks.length;
   if (points < 6 || cameras < 2 || points > budget.maxTracks)
     throw new Error("camera-feasible: bounded landmark metadata required");
-  charge(4 * points);
+  const charged: ReturnType<typeof charge> = charge(4 * points);
+  if (charged?.success === false) return charged;
   const observations: number = initialLandmarks.reduce(
     (sum: number, landmark: IAutoMovieRecoveryMapLandmark): number =>
       sum + landmark.observations.length,
