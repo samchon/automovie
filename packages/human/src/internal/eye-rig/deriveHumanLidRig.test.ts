@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
 import { AutoMovieEngineKinematics, AutoMovieEngineSkinning } from "@automovie/engine";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinHelperBone,
   IAutoMovieBone,
+  IAutoMovieExpressionJoint,
+  IAutoMovieHelperBone,
   IAutoMovieHelperPose,
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -20,6 +23,7 @@ import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
@@ -40,6 +44,7 @@ function syntheticLids(): {
   rig: IHumanDerivedSkinRig;
   restBones: readonly IAutoMovieResolvedBone[];
   lids: IHumanLidRig;
+  input: Parameters<typeof deriveHumanLidRig>[0];
   positions: number[];
 } {
   const frames = createHumanSkinTubeFrames();
@@ -90,25 +95,80 @@ function syntheticLids(): {
       globe,
     };
   });
-  const lids: IHumanLidRig | null = deriveHumanLidRig({
+  const input: Parameters<typeof deriveHumanLidRig>[0] = {
     positions,
     upper: Float64Array.from(upper),
     lower: Float64Array.from(lower),
     eyes,
     head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!
       .worldRotation,
-  });
+  };
+  const lids: IHumanLidRig | null = deriveHumanLidRig(input);
   assert.ok(lids !== null, "the synthetic lids rest on their globes");
-  return { rig, restBones, lids, positions };
+  return { rig, restBones, lids, input, positions };
 }
 
 describe("deriveHumanLidRig", (): void => {
+  test("a missing lid binding leaves the skin without a lid rig", (): void => {
+    const { input } = syntheticLids();
+    const unbound: Float64Array = new Float64Array(input.upper.length);
+    for (const shares of [
+      { upper: unbound },
+      { lower: unbound },
+      { upper: unbound, lower: unbound },
+    ])
+      assert.equal(deriveHumanLidRig({ ...input, ...shares }), null);
+  });
+
+  test("a full blink and squint slide the lid origins by the measured millimetres on a reference-size globe", (): void => {
+    const { rig, restBones, lids } = syntheticLids();
+    const skeleton: IAutoMovieSkeleton = {
+      ...rig.skeleton,
+      helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
+    };
+    const add: ReturnType<typeof AutoMovieEngineKinematics.prepareAddJointMotions> =
+      AutoMovieEngineKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const locals: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
+      AutoMovieEngineSkinning.prepareHelperLocals(lids.helpers);
+    const head: IAutoMovieResolvedBone = restBones.find(
+      (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
+    )!;
+    for (const side of lids.sides) {
+      const left: boolean = side.eye === "leftEye";
+      for (const [channel, bone, row] of [
+        ["eyeBlink", side.upper, HUMAN_LID_LAW.channels.blink.upper],
+        ["eyeSquint", side.lower, HUMAN_LID_LAW.channels.squint.lower],
+      ] as const) {
+        const name: string = channel + (left ? "Left" : "Right");
+        const pose: IAutoMoviePose = add(
+          { skeleton: skeleton.id, root: null, joints: [] },
+          lids.expressionJoints.map(
+            (binding: IAutoMovieExpressionJoint): number => Number(binding.channel === name),
+          ),
+        );
+        const index: number = lids.helpers.findIndex(
+          (helper: IAutoMovieHelperBone): boolean => helper.bone === bone,
+        );
+        const p: IAutoMovieVector3 = world(head, locals(pose)[index]!).position;
+        // A 24 mm globe needs no rescaling. Allow 1 nm of transform roundoff.
+        const slide: IAutoMovieVector3 = row.slide!;
+        const dx: number = 1000 * (p.x - side.centre[0]);
+        const dy: number = 1000 * (p.y - side.centre[1]);
+        const dz: number = 1000 * (p.z - side.centre[2]);
+        assert.ok(nclose(dx, slide.x, 1e-6), `${name} moves ${dx} mm forward, expected ${slide.x}`);
+        assert.ok(nclose(dy, slide.y, 1e-6));
+        assert.ok(nclose(dz, left ? slide.z : -slide.z, 1e-6));
+      }
+    }
+  });
+
   test("each lid helper turns about its globe centre, keeping every point's distance to it", (): void => {
     const { restBones, lids, positions } = syntheticLids();
     const head: IAutoMovieResolvedBone = restBones.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === "head",
     )!;
-    const locals = AutoMovieEngineSkinning.prepareHelperLocals(lids.helpers);
+    const locals: ReturnType<typeof AutoMovieEngineSkinning.prepareHelperLocals> =
+      AutoMovieEngineSkinning.prepareHelperLocals(lids.helpers);
     const angles: readonly number[] = [-30, -7, 0, 11, 25];
     for (const side of lids.sides)
       for (const bone of [side.upper, side.lower]) {
@@ -165,13 +225,48 @@ describe("deriveHumanLidRig", (): void => {
     }
   });
 
+  test("both lids follow the measured upward, downward, inward and outward shares", (): void => {
+    const { rig, lids } = syntheticLids();
+    const follow: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveHelperFollow> =
+      AutoMovieEngineKinematics.prepareResolveHelperFollow(
+        { ...rig.skeleton, helpers: lids.helpers },
+        rig.jointAxes,
+        rig.restFrames,
+      );
+    for (const side of lids.sides) {
+      const mirror: number = side.eye === "leftEye" ? 1 : -1;
+      // A ten-degree turn stays clear of the stops and isolates each sign
+      // of the source axes. Horizontal turns mirror across the face.
+      for (const [flexion, twist, upper, lower] of [
+        [10, 0, 9.77, 5.78],
+        [-10, 0, -7.31, -3.29],
+        [0, 10, -0.18, 0.34],
+        [0, -10, -0.5, 0.03],
+      ] as const) {
+        const pose: IAutoMoviePose = follow({
+          skeleton: rig.skeleton.id,
+          root: null,
+          joints: [{ bone: side.eye, flexion, abduction: null, twist: mirror * twist }],
+        });
+        for (const [bone, expected] of [[side.upper, upper], [side.lower, lower]] as const) {
+          const helper: IAutoMovieHelperPose | undefined = pose.helpers?.find(
+            (h: IAutoMovieHelperPose): boolean => h.bone === bone,
+          );
+          // Only floating-point roundoff separates the product from its decimal.
+          assert.ok(nclose(helper?.flexion ?? 0, expected, 1e-12), bone);
+        }
+      }
+    }
+  });
+
   test("the lids close to the contact and stop there for any sum of channels and gaze", (): void => {
     const { rig, lids } = syntheticLids();
     const skeleton: IAutoMovieSkeleton = {
       ...rig.skeleton,
       helpers: [...(rig.skeleton.helpers ?? []), ...lids.helpers],
     };
-    const add = AutoMovieEngineKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const add: ReturnType<typeof AutoMovieEngineKinematics.prepareAddJointMotions> =
+      AutoMovieEngineKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
     const follow = AutoMovieEngineKinematics.prepareResolveHelperFollow(
       skeleton,
       rig.jointAxes,
@@ -195,7 +290,7 @@ describe("deriveHumanLidRig", (): void => {
               const pose: IAutoMoviePose = follow(
                 add(
                   { skeleton: skeleton.id, root: null, joints },
-                  lids.expressionJoints.map((row) => weight(row.channel)),
+                  lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => weight(row.channel)),
                 ),
               );
               const angle = (bone: AutoMovieSkinHelperBone): number =>

@@ -88,6 +88,8 @@ export function deriveHumanLidRig(input: {
       peakLower = Math.max(peakLower, input.lower[v]!);
     });
 
+    // A zero peak cannot define a margin by a fraction of that peak.
+    if (peakUpper === 0 || peakLower === 0) return null;
     // The margins column by column: the lowest upper-lid and the highest
     // lower-lid vertex near the globe, by angle about the flexion axis.
     const width: number = COLUMN * equator;
@@ -188,14 +190,14 @@ export function deriveHumanLidRig(input: {
     const upper: AutoMovieSkinHelperBone = `${side}UpperLid`;
     const lower: AutoMovieSkinHelperBone = `${side}LowerLid`;
     const angle: number = contact / HUMAN_LID_LAW.contact;
-    // MetaHuman's millimetres onto this globe, in metres.
-    const length: number = (2 * equator * 1000) / HUMAN_LID_LAW.globe / 1000;
+    // The ratio of this globe's diameter in metres to the reference's in millimetres.
+    const metresPerMillimetre: number = (2 * equator) / HUMAN_LID_LAW.globe;
     const mirror = (axis: AutoMovieClinicalAxis): number =>
       left || axis === "flexion" ? 1 : -1;
     const slideRange: IAutoMovieVector3 = {
-      x: SLIDE * length,
-      y: SLIDE * length,
-      z: SLIDE * length,
+      x: SLIDE * metresPerMillimetre,
+      y: SLIDE * metresPerMillimetre,
+      z: SLIDE * metresPerMillimetre,
     };
     const lid = (
       bone: AutoMovieSkinHelperBone,
@@ -260,9 +262,9 @@ export function deriveHumanLidRig(input: {
             ? {}
             : {
                 translation: toParent(input.head, {
-                  x: (length * motion.slide.x) / 1000,
-                  y: (length * motion.slide.y) / 1000,
-                  z: ((left ? 1 : -1) * length * motion.slide.z) / 1000,
+                  x: metresPerMillimetre * motion.slide.x,
+                  y: metresPerMillimetre * motion.slide.y,
+                  z: (left ? 1 : -1) * metresPerMillimetre * motion.slide.z,
                 }),
               }),
         });
