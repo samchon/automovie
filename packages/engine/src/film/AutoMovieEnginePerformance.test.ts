@@ -151,7 +151,7 @@ describe("reference actor synthesis", () => {
       skeleton: () => null,
       previous,
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.equal(result.value.motions.performer?.duration, 3);
     assert.deepEqual(
       result.value.motions.performer?.keyframes.map(

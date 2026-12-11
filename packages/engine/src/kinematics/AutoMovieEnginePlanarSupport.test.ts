@@ -34,7 +34,7 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
     const nominal = Support.close(input);
     assert.ok(!nominal.success && nominal.errors[0]?.cause === "infeasible");
     const result = Support.project(input);
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.deepEqual(result.value.points[4], { x: 2, y: RADIUS, z: 5 });
     assert.equal(result.value.bend, -1);
     assert.notDeepEqual(result.value.directions.slice(2), input.preferred);
@@ -62,7 +62,7 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       terminal: { minimum: 0, maximum: 1, preferred: 0 },
       preferred: [0, 0],
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     near(result.value.points[4].z, Math.sqrt(3) / 2);
     near(result.value.points[4].y, RADIUS);
     near(result.value.directions[0], 2 * Math.PI);
@@ -77,7 +77,7 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       terminal: { minimum: 0, maximum: 0, preferred: 0, lift: 0.25 },
       preferred: [0, Math.PI],
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     near(result.value.points[3].y, 0.25 + RADIUS);
     near(result.value.points[4].y, 1.25 + RADIUS);
   });
@@ -93,7 +93,7 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       preferred: [0, Math.PI / 2],
     };
     const posed = Support.close(input);
-    assert.ok(posed.success);
+    assert.ok(posed.success && posed.value !== null);
     near(posed.value.points[3].y, RADIUS);
     near(posed.value.points[4].y, RADIUS);
     const penetrated = Support.project({ ...input, root: { ...input.root, y: 3 } });
@@ -110,7 +110,7 @@ describe("AutoMovieEnginePlanarSupport", (): void => {
       preferred: [0, 0],
       bend: -1,
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.deepEqual(result.value.points[0], result.value.points[2]);
     near(result.value.points[1].y, 1 + RADIUS);
   });

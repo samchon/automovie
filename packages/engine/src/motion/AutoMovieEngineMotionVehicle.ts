@@ -52,7 +52,7 @@ export namespace AutoMovieEngineMotionVehicle {
     >,
   ): (
     path: Pick<IAutoMovieMotionVehicle.IAckermann, "curvature" | "reverse">,
-  ) => IAutoMovieResult.ISuccess<IAutoMovieMotionVehicle.ISteer, IRadiusError> | IAutoMovieResult.IFailure<null, IRadiusError> {
+  ) => IAutoMovieResult<IAutoMovieMotionVehicle.ISteer | null, IRadiusError> {
     return vehiclePrepareAckermann(props);
   }
 
@@ -310,7 +310,7 @@ export namespace AutoMovieEngineMotionVehicle {
       ISlip,
       "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
     >,
-  ) => IAutoMovieResult.ISuccess<ISlipResult, ISlipError> | IAutoMovieResult.IFailure<null, ISlipError> {
+  ) => IAutoMovieResult<ISlipResult | null, ISlipError> {
     return vehiclePrepareSlip(vehicle);
   }
 }

@@ -10,10 +10,12 @@ export function admitKernelResult<Cause extends string>(
 ): IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>>;
 export function admitKernelResult<T, Cause extends string>(
   result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal<Cause>,
-): IAutoMovieEngineKernelError.IResult<T, Cause>;
+): IAutoMovieResult.ISuccess<T, IAutoMovieEngineKernelError<Cause>>
+  | IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>>;
 export function admitKernelResult<T, Cause extends string>(
   result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal<Cause>,
-): IAutoMovieEngineKernelError.IResult<T, Cause> {
+): IAutoMovieResult.ISuccess<T, IAutoMovieEngineKernelError<Cause>>
+  | IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>> {
   if (result.success) return result;
   return {
     success: false,

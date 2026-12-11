@@ -22,6 +22,5 @@ export namespace IAutoMovieMotionSupport {
 
   /** World point masses or a combined centre, with any authored mass findings. */
   export type IResult<Value> =
-    | IAutoMovieResult.ISuccess<Value, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+    IAutoMovieResult<Value | null, IAutoMovieConstraintError>;
 }

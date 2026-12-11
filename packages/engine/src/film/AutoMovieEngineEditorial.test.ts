@@ -56,6 +56,7 @@ test("assembles playable shot sequences and rejects invalid entries", (): void =
   );
   assert.deepEqual(cut.success, true, "success");
   if (cut.success === true) {
+    assert.ok(cut.value !== null);
     assert.deepEqual(cut.value.sequence.id, "seq-duel", "sequence id");
     assert.deepEqual(cut.value.sequence.fps, 24, "fps");
     assert.deepEqual(
@@ -215,6 +216,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     };
     const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
     if (!cut.success) throw new Error("both symbolic trims must be admitted");
+    assert.ok(cut.value !== null);
     assert.ok(nclose(cut.value.runtime, 1.5), "retimed runtime");
     // The whole entry is compared, so a symbolic `trimByEvents` left on the
     // normalized entry is a difference; every bound is an exact binary fraction.
@@ -323,6 +325,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     );
     if (!boundary.success)
       throw new Error("the exact symbolic end must be retained");
+    assert.ok(boundary.value !== null);
     const lowered: IAutoMovieTrim = boundary.value.sequence.shots[0]!.trim!;
     assert.ok(lowered.duration === 0.007999999999999998 &&
         lowered.start + lowered.duration < short.duration, "lowered duration is the binary64 predecessor of 0.008");
@@ -397,6 +400,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
         [exactShot],
       );
       if (!result.success) throw new Error(label + " span must be admitted");
+      assert.ok(result.value !== null);
       const events: IAutoMoviePlaybackEvent[] =
         AutoMovieEngineEditorial.sequenceEventTimeline(result.value.sequence, [
           exactShot,
@@ -489,6 +493,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
         [seamShot],
       );
       if (!result.success) throw new Error(label + " must be admitted");
+      assert.ok(result.value !== null);
       const events: IAutoMoviePlaybackEvent[] =
         AutoMovieEngineEditorial.sequenceEventTimeline(result.value.sequence, [
           seamShot,
@@ -523,6 +528,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
     );
     if (!decimal.success)
       throw new Error("the decimal hard cut must be admitted");
+    assert.ok(decimal.value !== null);
     assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(decimal.value.sequence, [
         decimalShot,
       ]).map((event): [string, number] => [event.id, event.entry]), [
@@ -590,6 +596,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       shot,
     ]);
     if (!kept.success) throw new Error("the second play must retain the handoff");
+    assert.ok(kept.value !== null);
     const events: IAutoMoviePlaybackEvent[] =
       AutoMovieEngineEditorial.sequenceEventTimeline(kept.value.sequence, [shot]);
     assert.deepEqual(events.map((event: IAutoMoviePlaybackEvent): [string, number] => [
@@ -687,6 +694,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       shot,
     ]);
     if (!decimal.success) throw new Error("the decimal span must be admitted");
+    assert.ok(decimal.value !== null);
     expectEvent("rounded numeric end", decimal, shot, 0.05);
 
     const tiny: IAutoMovieShot = { ...shot, events: [{ ...anchor, time: 1 }] };
@@ -704,6 +712,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       [tiny],
     );
     if (!collapsed.success) throw new Error("the tiny source span must play");
+    assert.ok(collapsed.value !== null);
     assert.ok(collapsed.value.runtime === 1, "retimed output duration");
     expectEvent("opening event in the collapsed source span", collapsed, tiny, 0);
 
@@ -742,6 +751,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
         [repeatedShot],
       );
       if (!repeated.success) throw new Error("the repeated plays must be admitted");
+      assert.ok(repeated.value !== null);
       assert.deepEqual(AutoMovieEngineEditorial.sequenceEventTimeline(repeated.value.sequence, [
           repeatedShot,
         ]).map((event: IAutoMoviePlaybackEvent): number => event.entry), [
@@ -760,6 +770,7 @@ describe("AutoMovieEngineEditorial.cutSequence", (): void => {
       source: IAutoMovieShot,
       time: number,
     ): void {
+      assert.ok(result.value !== null, "missing cut");
       const events: IAutoMoviePlaybackEvent[] =
         AutoMovieEngineEditorial.sequenceEventTimeline(result.value.sequence, [source]);
       assert.ok(events.length === 1 &&
@@ -984,6 +995,7 @@ describe("AutoMovieEngineEditorial.sequenceEditorialMarkerTimeline", (): void =>
         [source],
       );
       if (!cut.success) throw new Error("The marker sequence must admit the cut");
+      assert.ok(cut.value !== null);
       const playback = AutoMovieEnginePlayback.preparePlaybackTimeline(
         cut.value.sequence,
         [source],

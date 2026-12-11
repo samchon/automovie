@@ -104,6 +104,8 @@ export namespace AutoMovieEngineShotContract {
           errors: fromViolations("stage", authoredStage.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
+      if (authoredStage.value === null)
+        throw new Error("The staging phase did not produce a set");
 
       phase = "blocking";
       const blocked: IAutoMovieBlockedBeat = blockBeat(
@@ -120,6 +122,8 @@ export namespace AutoMovieEngineShotContract {
           errors: fromViolations("blocking", blocked.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
+      if (blocked.value === null)
+        throw new Error("The blocking phase did not produce a beat plan");
 
       phase = "stage";
       const prior: IPriorActors | null =
@@ -148,6 +152,8 @@ export namespace AutoMovieEngineShotContract {
           errors: fromViolations("stage", resumedStage.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
+      if (resumedStage.value === null)
+        throw new Error("The resumed staging phase did not produce a set");
       const staged: IAutoMovieStagedSet = resumePoses(
         resumedStage.value,
         prior,
@@ -193,6 +199,8 @@ export namespace AutoMovieEngineShotContract {
           errors: fromViolations("performance", performed.errors),
           ...(warnings.length === 0 ? {} : { warnings }),
         };
+      if (performed.value === null)
+        throw new Error("The performance phase did not produce a shot");
 
       const motions: IAutoMovieMotion[] = Object.values(performed.value.motions);
       const source: IAutoMovieShotSourceOutput = {

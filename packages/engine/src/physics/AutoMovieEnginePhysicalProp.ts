@@ -185,6 +185,8 @@ export namespace AutoMovieEnginePhysicalProp {
 
   /** A planned fall. */
   export interface IFlutterPlan extends IAutoMovieEngineMotionPlan {
+    /** The drop came to ground. */
+    type: "landed";
     /** Visible pitch in the prepared fall: steady, swinging, turning, or mixed. */
     regime: "steady" | "flutter" | "tumble" | "chaotic";
 
@@ -195,10 +197,14 @@ export namespace AutoMovieEnginePhysicalProp {
     rest: IAutoMovieQuaternion;
   }
 
+  /** The playable part of a drop whose landing could not be established. */
+  export interface IFlutterPreview extends IAutoMovieEngineMotionPlan {
+    /** The available motion ends without a confirmed landing. */
+    type: "partial";
+  }
+
   /** A landed drop or playable motion through the available solve window. */
-  export type IFlutterResult =
-    | IAutoMovieResult.ISuccess<IFlutterPlan, IAutoMovieEngineKernelError<RefusalKind>>
-    | IAutoMovieResult.IFailure<IAutoMovieEngineMotionPlan, IAutoMovieEngineKernelError<RefusalKind>>;
+  export type IFlutterResult = IAutoMovieResult<IFlutterPlan | IFlutterPreview, IAutoMovieEngineKernelError<RefusalKind>>;
 
   /** The failed prop or slide clock condition. */
   export type RefusalKind =

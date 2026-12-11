@@ -39,7 +39,7 @@ export function articulationTravel(
         ),
         authored,
       )(requested);
-    if (!resolved.success) return null;
+    if (!resolved.success || resolved.value === null) return null;
     found = true;
     value = resolved.value.travel;
   }

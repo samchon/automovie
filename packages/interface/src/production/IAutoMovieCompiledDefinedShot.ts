@@ -10,9 +10,7 @@ import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
  *
  * Each phase depends on the artifacts produced by the preceding phases.
  */
-export type IAutoMovieCompiledDefinedShot =
-  | IAutoMovieResult.ISuccess<IAutoMovieCompiledDefinedShot.IData, IAutoMovieAuthoringDiagnostic>
-  | IAutoMovieResult.IFailure<null, IAutoMovieAuthoringDiagnostic>;
+export type IAutoMovieCompiledDefinedShot = IAutoMovieResult<IAutoMovieCompiledDefinedShot.IData | null, IAutoMovieAuthoringDiagnostic>;
 
 export namespace IAutoMovieCompiledDefinedShot {
   /** Independently checked shot output and its boundary state. */

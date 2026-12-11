@@ -77,7 +77,7 @@ export namespace AutoMovieEnginePlanarSupport {
    */
   export function project(
     props: IProps,
-  ): IAutoMovieResult.ISuccess<IPose, IError> | IAutoMovieResult.IFailure<null, IError> {
+  ): IAutoMovieResult<IPose | null, IError> {
     return projectPlanarSupport(props);
   }
 
@@ -91,7 +91,7 @@ export namespace AutoMovieEnginePlanarSupport {
    */
   export function close(
     props: IProps,
-  ): IAutoMovieResult.ISuccess<IPose, IError> | IAutoMovieResult.IFailure<null, IError> {
+  ): IAutoMovieResult<IPose | null, IError> {
     return projectPlanarSupport(props, false);
   }
 }

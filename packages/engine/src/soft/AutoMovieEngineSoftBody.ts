@@ -730,7 +730,7 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function prepareIndexedSoftClothDomain(
     domain: IAutoMovieIndexedSoftCloth,
-  ): IAutoMovieResult.ISuccess<IIndexedSoftClothDomain, IAutoMovieConstraintError> | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  ): IAutoMovieResult<IIndexedSoftClothDomain | null, IAutoMovieConstraintError> {
     return prepareIndexedSoftClothDomainInternal(domain);
   }
 

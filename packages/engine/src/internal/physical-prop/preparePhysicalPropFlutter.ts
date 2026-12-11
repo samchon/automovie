@@ -42,7 +42,7 @@ export function preparePhysicalPropFlutter(
     const rotation: IAutoMovieQuaternion = { ...props.from.rotation };
     return {
       success: false,
-      value: { start, end: start, instants: [], at: () => holdPhysicalProp(position, rotation) },
+      value: { type: "partial", start, end: start, instants: [], at: () => holdPhysicalProp(position, rotation) },
       errors: [{
         ...describeKernelRefusal(refusal),
         location: { filmTime: start, point: { ...position } },
@@ -201,6 +201,7 @@ export function preparePhysicalPropFlutter(
     return {
       success: false,
       value: {
+        type: "partial",
         start, end, instants: [],
         at: (t: number): IAutoMovieMotionFrameSample => t < start
           ? holdPhysicalProp(origin, initial)
@@ -220,6 +221,7 @@ export function preparePhysicalPropFlutter(
   return {
     success: true,
     value: {
+      type: "landed",
       start, end, landing: end, rest: { ...rest },
       regime: readPhysicalPropFlutterRegime(trajectory, angle),
       instants: [{ time: end, label: "landing" }],

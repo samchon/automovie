@@ -51,6 +51,7 @@ test("A concave sole leaves an imprint within its outline at pressure-derived de
     contacts: [first, second],
   });
   if (!result.success) throw new Error(result.errors[0]!.fix);
+  assert.ok(result.value !== null);
   const pressed: IAutoMovieMotionGround = result.value.at(1);
   assert.equal(
     (() =>
@@ -124,6 +125,7 @@ describe("AutoMovieEngineGroundImprint contact prints", (): void => {
       ],
     });
     if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
+    assert.ok(prepared.value !== null);
 
     const beforeSharedStart: number = 4.25 - 2 ** -50;
     const points: readonly [
@@ -240,6 +242,7 @@ describe("AutoMovieEngineGroundImprint contact prints", (): void => {
       contacts: [first, second],
     });
     if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
+    assert.ok(prepared.value !== null);
     const { at, prints, sunk }: AutoMovieEngineGroundImprint.IPrepared =
       prepared.value;
     const firstSink: (t: number) => number = sunk(0);
@@ -282,6 +285,7 @@ describe("AutoMovieEngineGroundImprint contact prints", (): void => {
       ],
     });
     if (!rigid.success) throw new Error(rigid.errors[0]!.fix);
+    assert.ok(rigid.value !== null);
     assert.ok(rigid.value.at(1) === ground, "rigid support identity");
     assert.deepEqual([rigid.value.prints.length, rigid.value.sunk(0)(1)], [0, 0], "rigid prints and sink");
 
@@ -438,6 +442,7 @@ describe("AutoMovieEngineGroundImprint outline grid vertices", (): void => {
       ],
     });
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     const pressed: IAutoMovieMotionGround = result.value.at(1);
     const rim: number = -4 * spacing;
     // Dividing this represented vertex by spacing rounds below -3.
@@ -508,6 +513,7 @@ describe("AutoMovieEngineGroundImprint outline slab joins", (): void => {
       ],
     });
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     const pressed: IAutoMovieMotionGround = result.value.at(1);
     const expected: readonly (readonly [number, number, number])[] = [
       [-2, -4, 0.8],
@@ -559,6 +565,7 @@ describe("AutoMovieEngineGroundImprint wheel tracks", (): void => {
       contacts,
     });
     if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
+    assert.ok(prepared.value !== null);
     const { at, prints, sunk }: AutoMovieEngineGroundImprint.IPrepared = prepared.value;
     assert.deepEqual(prints.map(
         (print: AutoMovieEngineGroundImprint.IPrint): number => print.time,
@@ -585,6 +592,7 @@ describe("AutoMovieEngineGroundImprint wheel tracks", (): void => {
       contacts,
     });
     if (!rigid.success) throw new Error(rigid.errors[0]!.fix);
+    assert.ok(rigid.value !== null);
     assert.ok(rigid.value.at(1) === ground &&
       rigid.value.prints.length === 0 &&
       rigid.value.sunk(1)(1) === 0, "rigid ground keeps the original support");
@@ -639,6 +647,7 @@ describe("AutoMovieEngineGroundImprint wheel track extent", (): void => {
       contacts,
     });
     if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
+    assert.ok(prepared.value !== null);
     const { at, prints }: AutoMovieEngineGroundImprint.IPrepared = prepared.value;
     assert.deepEqual(reads, contacts.map(
         ({ start }: AutoMovieEngineGroundImprint.IContact): number => start,

@@ -761,6 +761,7 @@ describe("AutoMovieEngineMotionClip.motionToClip", (): void => {
       makeStagingWrite(),
     );
     if (!staged.success) throw new Error("stage admission failed");
+    assert.ok(staged.value !== null);
     const skeleton = createSkeleton(),
       model = createModel(skeleton);
     const nodes = AutoMovieEngineResolve.sceneToNodes({

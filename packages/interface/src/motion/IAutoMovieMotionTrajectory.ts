@@ -466,7 +466,7 @@ export namespace IAutoMovieMotionTrajectory {
   /**
    * The result of planning a trajectory or reporting its authored defects.
    */
-  export type IResult = IAutoMovieResult.ISuccess<IPlan, IError> | IAutoMovieResult.IFailure<null, IError>;
+  export type IResult = IAutoMovieResult<IPlan | null, IError>;
 
   /** A trajectory constraint and the range of admissible repairs, if known. */
   export interface IError extends IAutoMovieConstraintError {

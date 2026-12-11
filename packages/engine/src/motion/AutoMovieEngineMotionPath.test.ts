@@ -48,6 +48,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
       closed: true,
     });
     if (!open.success || !closed.success) throw new Error("The two paths admit.");
+    assert.ok(open.value !== null && closed.value !== null);
     const links = [
       { link: "first", length: 2, gap: 0.25 },
       { link: "second", length: 0.25 },
@@ -61,6 +62,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     };
     const route = along(args);
     if (!route.success) throw new Error(route.errors[0]!.fix);
+    assert.ok(route.value !== null);
     const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
     const read = (): boolean => {
       const [first, second] = route.value.at(0);
@@ -99,6 +101,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
       head: (t: number): number => t,
     });
     if (!circuit.success) throw new Error(circuit.errors[0]!.fix);
+    assert.ok(circuit.value !== null);
     for (const t of [-7.5, 0.5, 8.5]) {
       const [first, second] = circuit.value.at(t);
       assert.ok(
@@ -157,6 +160,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
     const result: ReturnType<typeof AutoMovieEngineMotionPath.prepare> =
       AutoMovieEngineMotionPath.prepare(props);
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert.ok(result.value !== null);
     return result.value;
   }
 
@@ -397,6 +401,7 @@ describe("AutoMovieEngineMotionPath.prepare", (): void => {
         deceleration: 1,
       });
     if (!plan.success) throw new Error("the route must plan");
+    assert.ok(plan.value !== null);
     const route: AutoMovieEngineMotionPath.IPrepared =
       AutoMovieEngineMotionPath.fromPlan(plan.value);
     const bend: AutoMovieEngineMotionPath.ISample = route.at(5 + Math.PI);

@@ -3,6 +3,4 @@ import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintEr
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Validated stand-in models keyed by cast node, retaining each authored model. */
-export type IAutoMovieForgedCast =
-  | IAutoMovieResult.ISuccess<Record<string, IAutoMovieModel>, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+export type IAutoMovieForgedCast = IAutoMovieResult<Record<string, IAutoMovieModel> | null, IAutoMovieConstraintError>;

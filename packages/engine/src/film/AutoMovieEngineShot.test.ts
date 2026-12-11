@@ -149,6 +149,7 @@ describe("AutoMovieEngineShot.performShot", (): void => {
 
     function intent(result: IAutoMoviePerformedShot): IAutoMovieCameraIntent {
       if (!result.success) throw new Error(JSON.stringify(result.errors));
+      assert.ok(result.value !== null);
       return result.value.shot.cameraIntent![0]!;
     }
 
@@ -226,6 +227,7 @@ describe("AutoMovieEngineShot.performShot", (): void => {
         [createDoorPropSpec()],
       );
       if (!result.success) assert.fail(JSON.stringify(result.errors));
+      assert.ok(result.value !== null);
       const [baked, ...authored]: IAutoMovieClip[] = result.value.shot.objectMotions;
       assert.equal(baked?.id, "attach:tag");
       assert.deepEqual(
@@ -384,6 +386,7 @@ describe("AutoMovieEngineShot.performShot", (): void => {
     const pair: IAutoMoviePerformedShot = perform([first, second]);
     if (!single.success || !pair.success)
       throw new Error(JSON.stringify([single, pair]));
+    assert.ok(pair.value !== null);
     assert.ok(singleReads > 0, "the shot reads the authored motion");
     assert.deepEqual(reads, singleReads, "same authored motion reads for one or two emitters");
     const clips: IAutoMovieClip[] = pair.value.shot.lightMotions ?? [];

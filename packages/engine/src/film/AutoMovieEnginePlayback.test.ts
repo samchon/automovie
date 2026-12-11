@@ -144,6 +144,7 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
 
     const cut: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(plan, [shot]);
     if (!cut.success) throw new Error("both plays must retain the handoff");
+    assert.ok(cut.value !== null);
 
     assert.ok(nclose(cut.value.runtime, 4.5), "retimed cut runtime");
     const [fast, slow] = AutoMovieEngineEditorial.sequenceTimeline(
@@ -179,6 +180,7 @@ describe("AutoMovieEnginePlayback.resolveSequencePlayback", (): void => {
       [shot],
     );
     if (!legacy.success) throw new Error("unit rates must be admitted");
+    assert.ok(legacy.value !== null);
     assert.deepEqual(legacy.value.sequence.shots, [entry, entry], "unit rate preserves the entry shape");
     // The whole placement is compared, so a `playbackRate` field on it is a
     // difference: the two-second trim plays for two seconds from its 0.5 s start.
@@ -268,6 +270,7 @@ describe("AutoMovieEnginePlayback.resolveFromTimeline", (): void => {
     );
     assert.equal(cut.success, true, "continuous cut admitted");
     if (!cut.success) throw new Error("Continuous cut was refused.");
+    assert.ok(cut.value !== null);
 
     const timeline: IAutoMoviePlaybackTimeline = AutoMovieEngineEditorial.sequenceTimeline(
       cut.value.sequence,

@@ -5,9 +5,7 @@ import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintEr
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** A performed shot or findings from the first gate that stopped it. */
-export type IAutoMoviePerformedShot =
-  | IAutoMovieResult.ISuccess<IAutoMoviePerformedShot.IData, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+export type IAutoMoviePerformedShot = IAutoMovieResult<IAutoMoviePerformedShot.IData | null, IAutoMovieConstraintError>;
 
 export namespace IAutoMoviePerformedShot {
   /** Artifacts from the authored performance. */

@@ -28,9 +28,7 @@ export interface IAutoMovieStagedSet {
 /** Data and callback contracts shared by the StagedSet operations. */
 export namespace IAutoMovieStagedSet {
   /** A staged set or the findings that prevent it from being composed. */
-  export type IResult =
-    | IAutoMovieResult.ISuccess<IAutoMovieStagedSet, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+  export type IResult = IAutoMovieResult<IAutoMovieStagedSet | null, IAutoMovieConstraintError>;
 
   /**
    * One rider-to-parent-bone coupling. `performShot` bakes it into the rider's

@@ -3,9 +3,7 @@ import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintEr
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Editorial validation of a cut and its source-shot requirements. */
-export type IAutoMovieCut =
-  | IAutoMovieResult.ISuccess<IAutoMovieCut.IData, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+export type IAutoMovieCut = IAutoMovieResult<IAutoMovieCut.IData | null, IAutoMovieConstraintError>;
 
 export namespace IAutoMovieCut {
   /** Edited timeline ready for playback. */

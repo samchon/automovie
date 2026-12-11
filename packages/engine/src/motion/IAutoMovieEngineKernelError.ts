@@ -23,7 +23,5 @@ export interface IAutoMovieEngineKernelError<Cause extends string = string>
 /** Public results from engine kernels with named constraints. */
 export namespace IAutoMovieEngineKernelError {
   /** A prepared kernel value or explicit absence with its diagnosed errors. */
-  export type IResult<T, Cause extends string> =
-    | IAutoMovieResult.ISuccess<T, IAutoMovieEngineKernelError<Cause>>
-    | IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>>;
+  export type IResult<T, Cause extends string> = IAutoMovieResult<T | null, IAutoMovieEngineKernelError<Cause>>;
 }

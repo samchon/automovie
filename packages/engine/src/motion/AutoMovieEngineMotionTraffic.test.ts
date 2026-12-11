@@ -10,6 +10,7 @@ import {
 function run(props: Traffic.IProps): Traffic.IDrive[] {
   const result = Traffic.prepare(props);
   if (!result.success) throw new Error(`${result.errors[0]!.axis} ${result.errors[0]!.fix}`);
+  assert.ok(result.value !== null);
   return result.value;
 }
 
@@ -22,6 +23,7 @@ function lane(id: string, x: number, z: number, endX: number, endZ: number): Tra
     join: "straight",
   });
   if (!path.success) throw new Error(path.errors[0]!.fix);
+  assert.ok(path.value !== null);
   return { id, path: path.value, width: 3, limit: 20 };
 }
 

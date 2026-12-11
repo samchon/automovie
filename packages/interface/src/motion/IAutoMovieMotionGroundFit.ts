@@ -78,6 +78,5 @@ export namespace IAutoMovieMotionGroundFit {
 
   /** A fitted plane or placed body, with findings on the support inputs. */
   export type IResult<Value> =
-    | IAutoMovieResult.ISuccess<Value, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+    IAutoMovieResult<Value | null, IAutoMovieConstraintError>;
 }

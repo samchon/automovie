@@ -64,8 +64,7 @@ export namespace AutoMovieEngineMotionPlantedSpring {
 
   /** Completed recoil or safely sampled compression before the failure. */
   export type Outcome =
-    | IAutoMovieResult.ISuccess<ISwing, ICompressionError>
-    | IAutoMovieResult.IFailure<ISwing | null, ICompressionError>;
+    IAutoMovieResult<ISwing | null, ICompressionError>;
 
   /** Why the plant could not produce a complete recoil. */
   export interface ICompressionError extends IAutoMovieConstraintError {

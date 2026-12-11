@@ -258,6 +258,5 @@ export namespace IAutoMovieMotionStride {
 
   /** A prepared stride plan or its authored constraints. */
   export type IResult =
-    | IAutoMovieResult.ISuccess<IPlan, IAutoMovieConstraintError>
-    | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+    IAutoMovieResult<IPlan | null, IAutoMovieConstraintError>;
 }

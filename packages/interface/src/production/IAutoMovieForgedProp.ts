@@ -3,6 +3,4 @@ import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintEr
 import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 
 /** Admission of the authored prop spec against its model and articulation rules. */
-export type IAutoMovieForgedProp =
-  | IAutoMovieResult.ISuccess<IAutoMoviePropSpec, IAutoMovieConstraintError>
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>;
+export type IAutoMovieForgedProp = IAutoMovieResult<IAutoMoviePropSpec | null, IAutoMovieConstraintError>;

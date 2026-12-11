@@ -88,7 +88,7 @@ describe("AutoMovieEngineStage.stageScene", (): void => {
         ],
       },
     );
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     const staged = result.value;
 
     function roundModel(

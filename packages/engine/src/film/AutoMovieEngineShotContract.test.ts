@@ -411,6 +411,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
     const first = compileSupport(stageOf(crossing, 0), 0.25);
     if (first.success === false)
       throw new Error(JSON.stringify(first.errors));
+    assert.ok(first.value !== null);
     const lower: IAutoMovieBeatEndActorState =
       first.value.continuity.closing.actors.find(
         (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightA",
@@ -449,6 +450,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
       { previous: first.value.continuity.closing },
     );
     if (next.success === false) throw new Error(JSON.stringify(next.errors));
+    assert.ok(next.value !== null);
     const opening = next.value.continuity.opening.actors.find(
       (actor: IAutoMovieBeatEndActorState): boolean => actor.node === "knightA",
     )!;

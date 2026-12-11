@@ -88,6 +88,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
       [shot, incoming],
     );
     if (!cut.success) throw new Error("the three-entry cut must pass");
+    assert.ok(cut.value !== null);
     const layout: IAutoMoviePreparePlaybackTimeline.IResult =
       AutoMovieEnginePlayback.preparePlaybackTimeline(cut.value.sequence, [
         shot,
@@ -175,6 +176,7 @@ describe("AutoMovieEngineMotionTake.resolveMotionTakeAnchor", (): void => {
       [steady, tiny],
     );
     if (!collapsed.success) throw new Error("default-rate edit must pass");
+    assert.ok(collapsed.value !== null);
     const collapsedLayout: IAutoMoviePreparePlaybackTimeline.IResult =
       AutoMovieEnginePlayback.preparePlaybackTimeline(collapsed.value.sequence, [
         steady,

@@ -369,7 +369,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     const spec: IAutoMoviePropSpec = createDoorPropSpec();
     const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(spec);
     assert.equal(forged.success, true, "articulated prop passes");
-    assert.equal(forged.success === true ? forged.value.node : null, "door", "accepted spec echoed");
+    assert.equal(forged.success === true ? forged.value?.node : null, "door", "accepted spec echoed");
 
     const rigid: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp({
       ...spec,
@@ -495,6 +495,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     );
     assert.equal(forged.success, true, "the door forges");
     if (forged.success !== true) return;
+    assert.ok(forged.value !== null);
 
     const articulation: IAutoMoviePropArticulation = forged.value.articulation!;
     const open: IAutoMovieResolveOutput = AutoMovieEngineResolve.resolveFrame({
@@ -773,7 +774,7 @@ describe("AutoMovieEngineProp.forgeProp", (): void => {
     const forged: IAutoMovieForgedProp = AutoMovieEngineProp.forgeProp(
       createImportedPropSpec(),
     );
-    assert.ok(forged.success === true &&
+    assert.ok(forged.success === true && forged.value !== null &&
         forged.value.node === "chair" &&
         forged.value.modelRef === "chair-model" &&
         forged.value.model.origin === "imported" &&

@@ -48,6 +48,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
       AutoMovieEngineMotionChain.wave;
     const prepared: ReturnType<typeof wave> = wave(course);
     if (!prepared.success) throw new Error(prepared.errors[0]!.fix);
+    assert.ok(prepared.value !== null);
     const { at, rate, stretch, speed, advance } = prepared.value;
     const tolerance: number = 1e-12;
     const initial: number[] = stretch(0);
@@ -140,6 +141,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     const wave = AutoMovieEngineMotionChain.wave;
     const admitted = wave(props);
     if (!admitted.success) throw new Error(admitted.errors[0]!.fix);
+    assert.ok(admitted.value !== null);
     const preview = admitted.value;
     const tolerance: number = 1e-12;
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -245,6 +247,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     };
     const transverseResult = wave(transverse);
     if (!transverseResult.success) throw new Error(transverseResult.errors[0]!.fix);
+    assert.ok(transverseResult.value !== null);
     const fish = transverseResult.value;
     const quarter: number = 1 / 8;
     assert.ok(
@@ -284,6 +287,7 @@ describe("AutoMovieEngineMotionChain.wave", (): void => {
     };
     const serpenoidResult = wave(serpenoid);
     if (!serpenoidResult.success) throw new Error(serpenoidResult.errors[0]!.fix);
+    assert.ok(serpenoidResult.value !== null);
     const snake = serpenoidResult.value;
     const expectedHeading: IAutoMovieVector3 = {
       x: 0.5,
@@ -892,6 +896,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       tilt: [30, 30],
     });
     if (!line.success) throw new Error(line.errors[0]!.fix);
+    assert.ok(line.value !== null);
     const links = [
       { link: "head", length: 1.25 },
       { link: "body", length: 0.5 },
@@ -903,6 +908,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (t: number): number => t,
     });
     if (!chain.success) throw new Error(chain.errors[0]!.fix);
+    assert.ok(chain.value !== null);
     assert.ok(
       nclose(chain.value.length, 2, 1e-12),
       "the trailing gap has no successor",
@@ -956,6 +962,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       closed: true,
     });
     if (!square.success) throw new Error(square.errors[0]!.fix);
+    assert.ok(square.value !== null);
     const lap: number = square.value.length;
     const full = along({
       links: [{ link: "whole", length: lap }],
@@ -975,6 +982,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (t: number): number => t,
     });
     if (!circuit.success) throw new Error(circuit.errors[0]!.fix);
+    assert.ok(circuit.value !== null);
     const [front, back] = circuit.value.at(-lap);
     assert.ok(
       nclose(circuit.value.length, lap, 1e-12) &&
@@ -994,6 +1002,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       join: "straight",
     });
     if (!outAndBack.success) throw new Error(outAndBack.errors[0]!.fix);
+    assert.ok(outAndBack.value !== null);
     const half: number = outAndBack.value.length / 2;
     const returnPath = along({
       links: [{ link: "turn", length: half }],
@@ -1001,6 +1010,7 @@ describe("AutoMovieEngineMotionChain.alongCurve", (): void => {
       head: (t: number): number => t,
     });
     if (!returnPath.success) throw new Error(returnPath.errors[0]!.fix);
+    assert.ok(returnPath.value !== null);
     assert.ok(
       throwsError(() => returnPath.value.at(half), "coincident chord endpoints"),
       "a sampled chord can vanish at a repeated point",

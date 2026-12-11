@@ -59,6 +59,7 @@ describe("preparePhysicalPropFlutter", () => {
     const result: ReturnType<typeof preparePhysicalPropFlutter> =
       preparePhysicalPropFlutter(props);
     if (!result.success) throw new Error(result.errors[0]!.fix);
+    assert(result.value.type === "landed");
     const plan: AutoMovieEnginePhysicalProp.IFlutterPlan = result.value;
     const air: number = 1.225;
     const chord: number = 0.2;
@@ -112,6 +113,7 @@ describe("preparePhysicalPropFlutter", () => {
         spin: 720,
       });
     if (!tumbling.success) throw new Error(tumbling.errors[0]!.fix);
+    assert(tumbling.value.type === "landed");
     // Two turns per second invert the broad face near one quarter second.
     // A dense plate keeps turning through this point despite air resistance.
     const inversion: number = props.start + 0.27;

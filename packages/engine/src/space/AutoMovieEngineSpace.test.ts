@@ -359,7 +359,7 @@ describe("AutoMovieEngineSpace relief height authority", (): void => {
       makeScriptWrite(),
       makeStagingWrite({ space: flat }),
     );
-    assert.ok(staged.success &&
+    assert.ok(staged.success && staged.value !== null &&
         JSON.stringify(staged.value.scene.space) === JSON.stringify(flat), "staging preserves the exact anchored space");
   });
 });
