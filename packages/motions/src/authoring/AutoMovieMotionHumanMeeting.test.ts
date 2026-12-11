@@ -13,6 +13,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -230,7 +231,7 @@ describe("meeting group mesh", () => {
       },
     );
     const result: IAutoMovieMotionHumanMeeting.IMeshed =
-      AutoMovieMotionHumanMeeting.mesh(context, input);
+      requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context, input));
     const expectedLength: number = AutoMovieEngineVector3.distance(
       target.rest[hip]!,
       target.rest[spine]!,
@@ -289,7 +290,7 @@ describe("meeting group mesh", () => {
       { role: "middle", bone: "hips", point: placed.middle! },
     ];
     const fitted: IAutoMovieMotionHumanMeeting.IMeshed =
-      AutoMovieMotionHumanMeeting.mesh(context, {
+      requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context, {
         ...input,
         anchors,
         contacts: contacts.map(({ a, b }) => ({
@@ -300,7 +301,7 @@ describe("meeting group mesh", () => {
             placed[b.role]!,
           ),
         })),
-      });
+      }));
     for (const role of roles) {
       const expected: IAutoMovieVector3 = placed[role]!;
       assert.ok(vclose(
@@ -340,15 +341,9 @@ describe("meeting group mesh", () => {
       );
     }
 
-    function assertParameter(axis: string, run: () => unknown): void {
-      let failure: unknown = undefined;
-      try {
-        run();
-      } catch (error) {
-        failure = error;
-      }
-      assert.ok(isHumanMotionAbort(failure) &&
-          failure.kind === "parameter" &&
+    function assertParameter(axis: string, run: () => ReturnType<typeof AutoMovieMotionHumanMeeting.mesh>): void {
+      const failure: IAutoMovieMotionError = readMotionFinding(run());
+      assert.ok(failure.kind === "parameter" &&
           failure.axis === axis, `refuse malformed geometry on ${axis}`);
     }
   });
@@ -1532,17 +1527,6 @@ describe("meeting mesh", () => {
     );
   }
 
-  /** The refusal a call throws, or null. */
-  function refusal(run: () => unknown): HumanMotionAbort | null {
-    try {
-      run();
-    } catch (error) {
-      if (isHumanMotionAbort(error)) return error;
-      throw error;
-    }
-    return null;
-  }
-
   /** Whether two records hold the same joints, shifts and limb goals exactly. */
   function same(
     x: IAutoMovieMotionHumanMeeting.IMeshed,
@@ -1577,12 +1561,12 @@ describe("meeting mesh", () => {
 
     // 1. The reference bodies keep the key pose, carried by the frame.
     const turned: IAutoMovieMotionHumanMeeting.IMeshed =
-      AutoMovieMotionHumanMeeting.mesh(context("a", { a: lead, b: follow }), {
+      requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context("a", { a: lead, b: follow }), {
         meeting: meeting({ origin: { x: 2, y: 0, z: 1 }, yaw: 90 }),
         roles: ["lead", "follow"],
         pose,
         contacts: CONTACTS,
-      });
+      }));
     for (const role of ["lead", "follow"] as const) {
       const adapted: IAutoMovieMotionHumanMeeting.IMeshRole = turned.roles[role]!;
       assert.ok([...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
@@ -1627,7 +1611,7 @@ describe("meeting mesh", () => {
       contacts: CONTACTS,
     };
     const adapted: IAutoMovieMotionHumanMeeting.IMeshed =
-      AutoMovieMotionHumanMeeting.mesh(context("a", bodies), props);
+      requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context("a", bodies), props));
     for (const [role, body] of [
       ["lead", small],
       ["follow", large],
@@ -1670,11 +1654,11 @@ describe("meeting mesh", () => {
     // 3. Every role reads one record, again on every call.
     assert.ok(same(
         adapted,
-        AutoMovieMotionHumanMeeting.mesh(context("b", bodies), props),
+        requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context("b", bodies), props)),
       ), "the follower's law reads the lead's record");
     assert.ok(same(
         adapted,
-        AutoMovieMotionHumanMeeting.mesh(context("a", bodies), props),
+        requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context("a", bodies), props)),
       ), "a second call returns the same record");
 
     // 4. Refusals.
@@ -1714,14 +1698,13 @@ describe("meeting mesh", () => {
         },
       ],
     ] as const) {
-      const found: HumanMotionAbort | null = refusal(() =>
+      const found: IAutoMovieMotionError = readMotionFinding(
         AutoMovieMotionHumanMeeting.mesh(
           a,
           faulty as IAutoMovieMotionHumanMeeting.IMesh,
         ),
       );
-      assert.ok(found !== null &&
-          found.kind === kind &&
+      assert.ok(found.kind === kind &&
           found.axis === axis &&
           found.fix.length > 0 &&
           found.fix.split(". ").length === 1, `${title} is refused on its axis`);
@@ -2079,19 +2062,6 @@ describe("meeting mixed rig link", () => {
  *    6 + 0.1 - 4; an instant the plan lacks is refused.
  */
 describe("meeting share", () => {
-  function refusedOn(axis: string, run: () => unknown): boolean {
-    try {
-      run();
-      return false;
-    } catch (error: unknown) {
-      return (
-        isHumanMotionAbort(error) &&
-        error.kind === "participant" &&
-        error.axis === axis
-      );
-    }
-  }
-
   test("`AutoMovieMotionHumanMeeting.share` gives every role the context's meeting with each contact's frame and the meeting second; `wait` times a partner's event", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const rest: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(

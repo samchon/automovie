@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingRole,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** Require the performer placed in this mesh role. */
@@ -10,7 +12,7 @@ export function requireHumanMeetingMeshSubject(
   meeting: IAutoMovieMotionMeeting,
   role: string,
   i: number,
-): string {
+): IAutoMovieResult<string, IAutoMovieMotionError, null> {
   const present:
     | Pick<IAutoMovieMotionMeetingRole, "name" | "subject">
     | undefined = meeting.roles.find(
@@ -18,7 +20,7 @@ export function requireHumanMeetingMeshSubject(
       r.name === role,
   );
   if (present === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: `roles[${i}]`,
       value: role,
@@ -32,5 +34,5 @@ export function requireHumanMeetingMeshSubject(
       reason: `the meeting "${meeting.kind}" has no performer in the role "${role}"`,
       fix: "place a performer in every role the key pose adapts",
     });
-  return present.subject;
+  return { success: true, value: present.subject };
 }

@@ -357,8 +357,7 @@ export namespace AutoMovieMotionHumanMeeting {
    *
    * @param context The occurrence's context, which reads each role's body.
    * @param props The meeting, its ordered roles, the key pose, contacts and anchors.
-   * @returns Each role's adapted pose.
-   * @throws {Error} `parameter`, when a role repeats
+   * @returns Each role's adapted pose, or a `parameter` finding when a role repeats
    *   (`roles`), its key pose is absent (`pose.<role>`), a group edge names an
    *   unknown role or joins a role to itself, or an endpoint names an absent
    *   key joint (`contacts[i]` and its fields), or an anchor repeats or names
@@ -371,7 +370,7 @@ export namespace AutoMovieMotionHumanMeeting {
     props:
       | IAutoMovieMotionHumanMeeting.IMesh
       | IAutoMovieMotionHumanMeeting.IGroupMesh,
-  ): IAutoMovieMotionHumanMeeting.IMeshed {
+  ): ReturnType<typeof prepareHumanMeetingMesh> {
     return prepareHumanMeetingMesh(context, props);
   }
 }

@@ -61,7 +61,7 @@ export function motionCoupleContext<P extends object>(
           },
         };
       }),
-    meeting: (kind: IAutoMovieMotionMeetingKind): IAutoMovieMotionMeeting => {
+    meeting: (kind: IAutoMovieMotionMeetingKind): IAutoMovieMotionMeeting.IResult => {
       const members: IAutoMovieMotionMeetingRole[] = kind.roles.map(
         (name: string) =>
           ({
@@ -77,13 +77,16 @@ export function motionCoupleContext<P extends object>(
       });
       solves.push(coupling);
       return {
-        kind: kind.name,
-        frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-        contacts: {},
-        instants: { ready: 0, stroke: 0, relax: 0 },
-        roles: members,
-        solid: true,
-        coupling,
+        success: true,
+        value: {
+          kind: kind.name,
+          frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
+          contacts: {},
+          instants: { ready: 0, stroke: 0, relax: 0 },
+          roles: members,
+          solid: true,
+          coupling,
+        },
       };
     },
   });

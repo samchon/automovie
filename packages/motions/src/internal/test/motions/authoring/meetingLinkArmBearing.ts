@@ -11,6 +11,7 @@ import {
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -386,7 +387,7 @@ export namespace meetingLinkArmBearing {
       const later = AutoMovieMotionHumanChain.subject("actor").play({
         name: "bearingTransport",
         params: {},
-        template(context): IAutoMovieMotionHumanPrepared {
+        template(context): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
           const clock = (departure: number) =>
             AutoMovieMotionHumanPhases.sequence(context, {
               phases: [
@@ -407,7 +408,7 @@ export namespace meetingLinkArmBearing {
             velocity,
             pose,
           );
-          const link: IAutoMovieMotionHumanPreparedPart | undefined = bearing
+          const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> | undefined = bearing
             ? AutoMovieMotionHumanMeeting.link(
                 change === "missing"
                   ? context
@@ -431,6 +432,7 @@ export namespace meetingLinkArmBearing {
                 },
               )
             : undefined;
+          const link: IAutoMovieMotionHumanPreparedPart | undefined = linked?.value ?? undefined;
           const parts: readonly IAutoMovieMotionHumanPreparedPart[] = link === undefined
             ? []
             : change === "placedWriter"
@@ -462,13 +464,22 @@ export namespace meetingLinkArmBearing {
                   },
                 ]
               : [link];
-          return AutoMovieMotionHumanAuthoring.prepare(context, {
+          const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
             phases: change === "retimed" ? clock(1.25) : phases,
             base: change === "replaced"
               ? transport(context, phases, 0.5, velocity, pose)
               : base,
             parts,
           });
+          if (linked === undefined) return prepared;
+          const warnings: IAutoMovieMotionError[] = [...(linked.warnings ?? []), ...(prepared.warnings ?? [])];
+          const notices: Pick<typeof prepared, "warnings"> = warnings.length === 0 ? {} : { warnings };
+          return linked.success ? { ...prepared, ...notices } : {
+            success: false,
+            value: prepared.value,
+            errors: prepared.success ? linked.errors : [...linked.errors, ...prepared.errors],
+            ...notices,
+          };
         },
       });
       const cut = change === "cut"
@@ -818,18 +829,24 @@ export namespace meetingLinkArmBearing {
             },
           }).play({
             name: "bearing", params: {},
-            template(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
+            template(context: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
               const phases = AutoMovieMotionHumanPhases.sequence(context, { phases: [
                 { name: "approach", length: opens, fixed: true },
                 { name: "bearing", length: closes - opens, fixed: true },
                 { name: "depart", length: 0.25, fixed: true },
               ] });
               const base: IAutoMovieMotionHumanPreparedPart = stance(context, phases, actorAt.y);
-              const link: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanMeeting.link(
+              const link: ReturnType<typeof AutoMovieMotionHumanMeeting.link> = AutoMovieMotionHumanMeeting.link(
                 placeBase ? AutoMovieMotionHumanAuthoring.over(context, [base]) : context,
                 { role: "lead", partner: "partner", anchor: "partner-standing", holds: [hold], phases, start: "bearing", end: "depart" },
               );
-              return AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [link] });
+              if (!link.success) return { ...link, value: null };
+              const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+                AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [link.value] });
+              return link.warnings === undefined ? prepared : {
+                ...prepared,
+                warnings: [...link.warnings, ...(prepared.warnings ?? [])],
+              };
             },
           }).node,
         ),

@@ -1,6 +1,8 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanInteractionMesh,
+  IAutoMovieResult,
   IAutoMovieTetrahedralizedMesh,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -31,23 +33,29 @@ import { prepareInteractionMeshBone } from "./prepareInteractionMeshBone";
 import { prepareInteractionMeshCoordinate } from "./prepareInteractionMeshCoordinate";
 import { prepareInteractionMeshEvaluate } from "./prepareInteractionMeshEvaluate";
 import { prepareInteractionMeshPoints } from "./prepareInteractionMeshPoints";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Adapt a key pose.
  *
  * @param props The key pose's points, the target bones and contacts, and the
  *   start.
- * @returns The adapted points and the mesh.
- * @throws When fewer than four points are given, an index is out of range, a
- *   bone's length is not positive, or the solve cannot meet the bones and
- *   contacts while preserving the recorded sides.
+ * @returns The adapted points and mesh, or a finding for too few points or
+ *   constraints that cannot be met while preserving the recorded sides.
+ * @throws When a prepared index is out of range or a bone length is nonpositive.
  */
 export function humanInteractionMeshAdapt(
   props: IAutoMovieMotionHumanInteractionMesh.IProps,
-): IAutoMovieMotionHumanInteractionMesh.IResult {
+): IAutoMovieResult<IAutoMovieMotionHumanInteractionMesh.IResult, IAutoMovieMotionError, null> {
   const n: number = props.reference.length;
-  if (n < 4) throw new Error("An interaction mesh needs at least four points");
+  if (n < 4)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "pose",
+      value: n,
+      reason: "an interaction mesh needs at least four points",
+      fix: "give the key poses at least four resolved joints in total",
+    });
   function inside(index: number): boolean {
     return index >= 0 && index < n;
   }
@@ -299,12 +307,12 @@ export function humanInteractionMeshAdapt(
     }
   }
   if (!feasible(current))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "pose",
       value: { residual: current.worst, inverted: current.flipped },
       reason: `the interaction mesh could not fit the contacts, anchors and bone lengths (${current.worst} m residual, ${current.flipped} inverted tetrahedra)`,
       fix: "bring the key pose closer to the requested contacts and anchors",
     });
-  return { points: points(x), mesh };
+  return { success: true, value: { points: points(x), mesh } };
 }

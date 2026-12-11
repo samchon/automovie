@@ -1,10 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 
 /** Require a contact joint in the role's resolved key pose. */
@@ -13,9 +15,9 @@ export function requireHumanMeetingMeshBone(
   bone: AutoMovieHumanoidBone,
   axis: string,
   role: string,
-): void {
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (key.bones[AutoMovieEngineBoneIndex[bone]] === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis,
       value: bone,
@@ -26,4 +28,5 @@ export function requireHumanMeetingMeshBone(
       reason: `the key pose of the role "${role}" has no joint ${bone}`,
       fix: "name a joint the role's key pose resolves",
     });
+  return { success: true, value: undefined };
 }
