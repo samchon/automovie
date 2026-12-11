@@ -44,7 +44,7 @@ export namespace AutoMovieMotionHumanStageFight {
    */
   export function stageProp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof HumanStageProp> {
     return HumanStageProp(context);
   }
 
