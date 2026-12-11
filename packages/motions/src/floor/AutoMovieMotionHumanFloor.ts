@@ -264,6 +264,8 @@ export namespace AutoMovieMotionHumanFloor {
    * half-kneel and stand. An entry on hands and knees starts at the half kneel.
    * From the back, the default is to sit and squat. Set `pattern` to `rotation`
    * to roll onto the front and rise through the same route.
+   * From a seat on the floor, plant both feet and press through the hands
+   * before lifting into the squat.
    *
    * VanSant (1988, Phys Ther 68:185) describes the two patterns. Ulbrich et al.
    * (2000, J Am Geriatr Soc 48:1626) measured 2.6 s for young adults rising

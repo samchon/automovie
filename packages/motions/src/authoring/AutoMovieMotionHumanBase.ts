@@ -1486,7 +1486,8 @@ export namespace AutoMovieMotionHumanBase {
    *
    * The back-facing half of a lying turn is supine. A lying posture at or
    * beyond a quarter turn from the back uses the prone route. Low entries
-   * join it after the hands and knees stance.
+   * join it after the hands and knees stance. The seated route starts with a
+   * seat bearing on the floor and brings both feet into support.
    *
    * @param context The occurrence's displayed entry.
    * @returns The route's starting posture.
@@ -1499,9 +1500,8 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * A transition from the floor to standing: the body rises from lying,
-   * kneeling or crouched through stances at the act's instants and stands at
-   * the act's end.
+   * A transition from the floor to standing. The body rises through stances
+   * at the act's instants from lying, kneeling, crouched or floor-seated.
    *
    * Use it as the base of an act that gets up off the floor. Name the stances
    * the way adults rise (VanSant 1988, Phys Ther 68:185): symmetrically from
@@ -1530,9 +1530,9 @@ export namespace AutoMovieMotionHumanBase {
    * The contact windows are the stances' supports. The plan's `base` is
    * standing. No event, no defaults.
    *
-   * Refusals: `base` (axis `base`) when the body enters standing, seated,
-   * hanging or leaning; `parameter` (axis `route`) for a route that does not
-   * end `stood`; and what the support planner refuses.
+   * Refusals: `base` (axis `base`) when the entry is outside the supported floor
+   * stances, including a seat on a prop; `parameter` (axis `route`) for a route
+   * that does not end `stood`; and what the support planner refuses.
    *
    * Variation: none of its own; the phases time the stances.
    *

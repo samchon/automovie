@@ -728,8 +728,8 @@ export namespace IAutoMovieMotionHumanBase {
    */
   export type RiseStage = IAutoMovieMotionHumanGetUp.Stage | "palmsDown";
 
-  /** The floor-rise route's starting posture, as shown at entry. */
-  export type RiseEntry = "supine" | "prone" | "low";
+  /** The entered floor stance. `seated` has a seat contact on the floor. */
+  export type RiseEntry = "supine" | "prone" | "low" | "seated";
 
   /**
    * One stage of a rise: the stance the body arrives in at an instant.

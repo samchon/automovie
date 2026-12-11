@@ -52,9 +52,9 @@ import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
  * Parameter context: The occurrence's context.
  * Parameter props: The phases, the start, the route and the leading foot.
  * Returns: The base plan, ending standing.
- * `base` when the body already stands, sits on a seat or hangs; `parameter`
- * on `route` for an empty route or one not ending standing; and what the
- * support planner refuses.
+ * `base` on entry outside the supported floor stances, including a seat on a
+ * prop; `parameter` on `route` for an empty route or one not ending standing;
+ * and what the support planner refuses.
  */
 export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

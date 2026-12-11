@@ -110,6 +110,41 @@ describe("floor historical rows plan", () => {
     }
   });
 
+  test("Rising from a crossed floor seat gains foot support before the seat lifts", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const seated = AutoMovieMotionHumanFloor.sitCrossLegged(motionActionContext(body, {}));
+    const down = seated.tracks.find(
+      (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture" && !track.over,
+    );
+    assert.ok(down !== undefined && seated.ends?.kind === "seated");
+    const entry = down.read(seated.end);
+    const context = motionActionContext(body, {}, {
+      posture: entry,
+      base: seated.ends,
+      supports: seated.contacts.filter(({ end }) => end === 1),
+    });
+    const plan = AutoMovieMotionHumanFloor.getUp(context);
+    const up = plan.tracks.find(
+      (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture" && !track.over,
+    );
+    assert.ok(up !== undefined && plan.ends?.kind === "standing");
+    assert.ok(up.read(plan.end).root.y > entry.root.y);
+    const loading: number = cue(plan, "seated") / plan.end;
+    for (const part of ["seat", "leftFoot", "rightFoot"] as const)
+      assert.ok(plan.contacts.some((contact) =>
+        contact.part === part && contact.support.kind === "ground" &&
+        contact.start <= loading && loading <= contact.end,
+      ), part);
+
+    assert.throws(() => AutoMovieMotionHumanFloor.getUp({
+      ...context,
+      entry: {
+        ...context.entry,
+        supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "chair" } }],
+      },
+    }), (error: unknown) => error instanceof AutoMovieMotionHumanRefusal && error.axis === "base");
+  });
+
   /** The two roll rows use the same cuts and travel in opposite directions. */
   test("The two roll rows use the same cuts and travel in opposite directions", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

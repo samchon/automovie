@@ -21,12 +21,14 @@ export function floorGetUp(
   const entry: IAutoMovieMotionHumanBase.RiseEntry =
     AutoMovieMotionHumanBase.floorRiseEntry(context);
   const supine: boolean = entry === "supine";
-  const pattern: IAutoMovieMotionHumanGetUp.Pattern = supine
-    ? (context.params.pattern ?? "symmetric")
-    : "rotation";
+  const pattern: IAutoMovieMotionHumanGetUp.Pattern = entry === "seated"
+    ? "symmetric"
+    : supine ? (context.params.pattern ?? "symmetric") : "rotation";
   const whole: readonly IRiseStageInternal[] = RISE_ROUTES[pattern];
+  // The floor-seated actor plants both feet in the first loaded stance before
+  // lifting the seat. The entered leg placement can be long, crossed or folded.
   const route: readonly IRiseStageInternal[] =
-    entry === "low" ? whole.slice(3) : supine ? whole : whole.slice(1);
+    entry === "low" ? whole.slice(3) : entry === "prone" ? whole.slice(1) : whole;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(context.params.manner === undefined

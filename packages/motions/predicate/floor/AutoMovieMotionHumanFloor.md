@@ -25,3 +25,9 @@ Quarter-turn keys keep the entry's pelvis point. The support is the floor or the
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The floor law prepares its timed keys and support tracks before playback.
+
+# src/floor/AutoMovieMotionHumanFloor.ts#AutoMovieMotionHumanFloor.getUp
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The entered contact identifies a material seat on the floor. The first loaded stance uses the existing symmetric floor rise and acquires both foot supports before releasing the seat into the squat. A seat on a prop uses the separate raised-seat rise.

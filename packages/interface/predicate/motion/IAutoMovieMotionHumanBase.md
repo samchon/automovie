@@ -12,6 +12,12 @@ The held sites bind a stationary hinge at the entered grips. The planner admits 
 
 The single-call swing accepts both stages to keep existing callers on one command. A period-driven template uses the same separated measurement inputs and placement window.
 
+# src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.RiseEntry
+
+## @evidence contracts/development/design.md#principled-representation
+
+The seated entry is derived from the bearing seat's ground support. It joins the shared symmetric floor rise while the seat is still loaded. Low standing transitions and the two lying orientations retain their own entry points.
+
 # src/motion/IAutoMovieMotionHumanBase.ts#IAutoMovieMotionHumanBase.ISwingWindow
 
 ## @evidence contracts/development/common.md#meaningful-documentation

@@ -5,12 +5,18 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/** Refuse entries that already stand, sit on a seat, hang or lean. */
+/** Admit floor stances, including a seat bearing on the floor plane. */
 export function requireFloorRiseEntry(
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanBase.Kind {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
-  if (kind !== "standing" && kind !== "seated" && kind !== "hanging" && kind !== "leaning")
+  if (
+    kind === "lying" || kind === "kneeling" || kind === "crouched" ||
+    (kind === "seated" && context.entry.supports.some(({ part, kind, support }) =>
+      part === "seat" && kind === "seat" && support.kind === "ground" &&
+      (support.height ?? 0) === 0,
+    ))
+  )
     return kind;
   throw new AutoMovieMotionHumanRefusal({
     kind: "base",
@@ -18,7 +24,7 @@ export function requireFloorRiseEntry(
     value: kind,
     feasible: {
       kind: "alternatives",
-      values: ["lying", "kneeling", "crouched"],
+      values: ["lying", "kneeling", "crouched", "seated on the floor"],
     },
     reason: `getUp rises from the floor, and the body is ${kind} where it starts`,
     fix:
