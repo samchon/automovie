@@ -9,6 +9,7 @@ export const checkSledEffort: readonly checkSceneTakes.IReader[] = [
   { scene: "stuck-sled", takes: [0, 2], read: press },
   { scene: "trailing-sled", takes: [0, 2], read: drag },
   { scene: "sled-and-carry", takes: [0, 2], read: workout },
+  { scene: "heavy-push", takes: [0, 2], read: heavyHaul },
 ];
 
 function press({ performance }: checkSceneTakes.IPlayed): void {
@@ -58,12 +59,52 @@ function drag({ performance }: checkSceneTakes.IPlayed): void {
   assert.deepEqual(sled(performance.end), sled(release), "the floor load rests at release");
 }
 
-function handPair(action: IAutoMovieMotionHumanSegment, at: number, expected: "bear" | "grip"): void {
+function handPair(
+  action: IAutoMovieMotionHumanSegment,
+  at: number,
+  expected: "bear" | "grip",
+  prop: string = "sled",
+): void {
   const share = (at - action.offset) / action.motion.end;
   const hands = action.motion.contacts.filter(({ start, end, kind, support }) =>
-    start <= share && share < end && kind === expected && support.kind === "prop" && support.subject === "sled",
+    start <= share && share < end && kind === expected && support.kind === "prop" && support.subject === prop,
   );
   assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+}
+
+/** The load follows the trolley through both workers' pushes and follows the skid. */
+function heavyHaul({ performance }: checkSceneTakes.IPlayed): void {
+  const time = (of: string, event: string): number => performance.time({ of, event });
+  const cart = performance.prop("cart");
+  const cargo = performance.prop("cart-crate");
+  const basket = performance.site("cart", "load");
+  for (const [actor, anchor] of [["ivy", "cart-first"], ["mel", "cart-second"]] as const) {
+    const roll = time(anchor, "roll");
+    const stop = time(anchor, "stop");
+    const action = performance.segments(actor).find(({ name }) => name === "pushCart");
+    assert(action);
+    const middle = (roll + stop) / 2;
+    handPair(action, middle, "grip", "cart");
+    assert(cart(stop).position.z - cart(roll).position.z >= 0.75);
+    for (const second of [roll, middle, stop])
+      assert(AutoMovieEngineVector3.distance(cargo(second).position, basket(second).position) <=
+        AutoMovieEngineFilmTolerance.SITE);
+  }
+  const start = time("crate-drag", "roll");
+  const end = time("crate-drag", "release");
+  const crate = performance.prop("skid-crate");
+  const deck = performance.site("skid", "deck");
+  assert(crate(end).position.z - crate(start).position.z > 1);
+  for (const second of [start, end])
+    assert(AutoMovieEngineVector3.distance(crate(second).position, deck(second).position) <=
+      AutoMovieEngineFilmTolerance.SITE);
+  const hinge = performance.state("door");
+  assert.deepEqual(
+    hinge(time("door-hinge", "strokeEnd")),
+    hinge(performance.end),
+    "the driven leaf remains open after release",
+  );
+  assert.notDeepEqual(hinge(0), hinge(performance.end), "the door's native hinge moves");
 }
 
 function workout({ performance }: checkSceneTakes.IPlayed): void {

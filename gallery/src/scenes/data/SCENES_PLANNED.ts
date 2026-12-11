@@ -1001,20 +1001,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       }),
     ],
   ),
-  planned(
-    {
-      id: "heavy-push",
-      title: "Pushing a heavy cart",
-      summary:
-        "Two people push a loaded cart, drag a crate and open a heavy door, each moved by the force applied.",
-      setting: "work",
-      needs: [4944],
-    },
-    {
-      cast: "two people; a cart, a crate, a heavy door",
-      pieces: "props with mass and friction moved by the hands' force",
-    },
-  ),
+  heavyHaul(),
   scene(
     {
       id: "diving",
@@ -1230,20 +1217,30 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ),
     ],
   ),
-  planned(
+  scene(
     {
       id: "grappling",
-      title: "Grappling",
+      title: "Grappling rehearsal",
       summary:
-        "A judo throw carried through by force exchange, a takedown and a tug of war.",
+        "Two actors rehearse matched reaction cues. Each turns, crouches or settles to the floor on their own mark.",
       setting: "partner",
+      roles: { ari: "actor", bez: "actor" },
       needs: [4942],
     },
-    {
-      cast: "pairs; a rope",
-      pieces:
-        "force exchange through grips: off-balancing, resisting and throwing",
-    },
+    "grappling-rehearsal",
+    [
+      person("ari", "m1", -1.45, 0, 20, [act("stand", { hold: 0.4, sway: 0 })]),
+      person("bez", "m2", 1.45, 0, -20, [act("stand", { hold: 0.4, sway: 0 })]),
+    ],
+    [],
+    [
+      mutual("grappling", { initiator: "ari", receiver: "bez" }, {
+        kind: "singleLeg", outcome: "denied", blocking: { initiator: "hold", receiver: "turn" },
+      }),
+      mutual("grappling", { initiator: "ari", receiver: "bez" }, {
+        kind: "seoiNage", outcome: "complete", blocking: { initiator: "crouch", receiver: "side" },
+      }),
+    ],
   ),
   SCENE_FINGERS,
   planned(
@@ -1262,6 +1259,68 @@ export const SCENES_PLANNED: readonly IScene[] = [
     },
   ),
 ];
+
+/** Two workers hand off a loaded cart and use the crate skid and door. */
+function heavyHaul(): IScene {
+  const load = 12;
+  const cargo = ArchetypeRegistry.build("createBox", { load });
+  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley" });
+  const door = ArchetypeRegistry.build("createDoor", { kind: "hinged" });
+  const handle = door.affordance("pull").frame.translation;
+  const doorX = -2.65;
+  const doorZ = 2.9;
+  const rotation = { x: 0, y: 0, z: 0, w: 1 };
+  const handles = [
+    { side: "left", site: "leftHandle" },
+    { side: "right", site: "rightHandle" },
+  ] as const;
+  function push(z: number) {
+    return {
+      carrier: "cart",
+      handles,
+      resistance: { type: "weight", coefficient: 0.02, load: trolley.dimensions.mass! + cargo.dimensions.mass! + load } as const,
+      arrival: { position: to(0, z), rotation },
+    };
+  }
+  const mount = (prop: string, point: string) => ({
+    prop, point, offset: { position: to(0, 0), rotation },
+  });
+  return scene(
+    {
+      id: "heavy-push",
+      title: "Moving a loaded cart",
+      summary: "Two workers take turns at a loaded trolley. One drags a crated load on a skid while the other pulls open a hinged door.",
+      setting: "work",
+      roles: { ivy: "worker", mel: "worker" },
+      needs: [4944],
+    },
+    "cart-and-cargo",
+    [
+      person("ivy", "f1", 0, -0.92, 0, [
+        act("approachCart", { cart: "cart" }),
+        act("pushCart", push(0.82), { anchor: "cart-first" }),
+        act("walk", { to: to(2.05, 0), face: 0 }),
+        act("stand", { hold: 0.2, sway: 0 }, { anchor: "cart-clear" }),
+        act("pushPull", { prop: "skid", way: "drag", left: "right", right: "left", load: "light", to: to(2.05, 1.3) }, { anchor: "crate-drag" }),
+      ]),
+      person("mel", "m1", -1.25, 0.05, 90, [
+        act("stand", { hold: 0.4, sway: 0 }),
+        act("walk", { to: to(0, 0), face: 0 }, { sync: { of: "cart-clear", event: "start" } }),
+        act("approachCart", { cart: "cart" }),
+        act("pushCart", push(1.62), { anchor: "cart-second" }),
+        act("walk", { to: to(doorX + handle.x - 0.17, doorZ + handle.z + 0.37), face: 180 }),
+        act("operate", { kind: { kind: "hinge", at: { kind: "prop", subject: "door", point: "pull" }, swing: 20 } }, { anchor: "door-hinge" }),
+      ]),
+    ],
+    [
+      object("cart", "createCart", "trolley", 0, 0),
+      { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
+      object("skid", "createSled", undefined, 2.05, -0.08, 180, 0, { model: "Slice", spacing: 0.45 }),
+      { ...object("skid-crate", "createBox", undefined, 2.05, -0.08), mounted: mount("skid", "deck") },
+      { ...object("door", "createDoor", "hinged", doorX, doorZ), fixed: true },
+    ],
+  );
+}
 
 /** Two separately supported rowers ride the same hull and stroke. */
 function rowing(): IScene {

@@ -187,8 +187,7 @@ function ocean(
     ...law.params,
     level: (object.y ?? 0) + law.params.level,
   });
-  if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-  return result.value;
+  return PlaygroundConstraintRefusal.read(result, object.subject);
 }
 
 /** Signed zero has one geometry value in the baked JSON header. */

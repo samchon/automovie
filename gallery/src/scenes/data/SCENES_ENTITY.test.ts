@@ -6,7 +6,9 @@ import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
+import type { ITakeRequest } from "../../takes/structures/ITakeRequest";
 import { SCENES } from "../SCENES";
+import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
 import { UNSTAGED_ENTITY_LAWS } from "./UNSTAGED_ENTITY_LAWS";
 
@@ -130,6 +132,51 @@ test("a malformed road names its car and both authored constraints", (): void =>
       ["constraint", "$input.trajectory.cruise", 0],
     ],
   );
+});
+
+/** Authoring still draws the certified first flight leg and reports its stop. */
+test("a refused aircraft course plays its reachable prefix only in preview", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-aircraft-climb")?.composition;
+  const law = composition?.entityMotion?.laws[0];
+  assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
+  const request: Extract<ITakeRequest, { kind: "take" }> = {
+    kind: "take",
+    id: 39,
+    fps: 12,
+    composition: {
+      ...composition,
+      entityMotion: {
+        end: 3,
+        laws: [{
+          ...law,
+          params: {
+            ...law.params,
+            course: {
+              start: { time: 0, position: { x: 0, y: 2, z: 0 }, heading: 0, climb: 0, speed: 4 },
+              legs: [
+                { type: "climb", length: 8, angle: 0, speed: 4 },
+                { type: "climb", length: 1, angle: 0, speed: 100 },
+              ],
+              acceleration: 2,
+              deceleration: 2,
+            },
+          },
+        }],
+      },
+    },
+  };
+  const strict = TakeCompute.answer(request).response;
+  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  assert(strict.kind === "refusal" && strict.value === null);
+  assert(preview.kind === "refusal" && preview.value !== null);
+  assert.deepEqual(preview.refusal, strict.refusal);
+  const [finding] = preview.refusal.errors ?? [];
+  assert.equal(finding?.path, "$input.course.legs[1].speed");
+  assert.deepEqual(finding?.location?.point, { x: 0, y: 2, z: 8 });
+  const track = preview.value.track;
+  assert.equal(SceneTrack.sample(track, 1)[0]![0]!.position[2], 4);
+  assert.equal(SceneTrack.sample(track, 2.5)[0]![0]!.position[2], 8);
+  assert.deepEqual(transfer, [track.values.buffer]);
 });
 
 /** Each prepared composition can be sampled through the actual take entry point. */

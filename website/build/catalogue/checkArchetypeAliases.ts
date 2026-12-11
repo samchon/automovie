@@ -460,10 +460,9 @@ export function checkArchetypeAliases(): void {
     ],
   };
   assert.deepEqual(SceneStatus.lacks(savedVehicles), []);
-  assert.deepEqual(
-    SceneArchetype.model(savedVehicles.objects![0]!),
-    AutoMovieArchetypeBicycle.create({}, 3),
-  );
+  const bicycle = AutoMovieArchetypeBicycle.create({}, 3);
+  assert(bicycle.success);
+  assert.deepEqual(SceneArchetype.model(savedVehicles.objects![0]!), bicycle.value);
   assert.deepEqual(
     SceneArchetype.model(savedVehicles.objects![1]!),
     AutoMovieArchetypeMotorcycle.create({ kind: "motorcycle" }, 5),

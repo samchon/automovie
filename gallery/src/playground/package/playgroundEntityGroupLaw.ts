@@ -7,7 +7,7 @@ import {
   AutoMovieEngineRigidTransform,
   type IAutoMovieEngineMotionPlan,
 } from "@automovie/engine";
-import type { IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionError, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
@@ -48,27 +48,41 @@ export function playgroundEntityGroupLaw(
         ...params,
         ...(goal === undefined ? {} : { goal: () => goal }),
       });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      return result.value.agents.map((plan) => fromFrame(plan));
+      const admitted = PlaygroundConstraintRefusal.read(result, law.subjects[0] ?? "flock");
+      return admitted.agents.map((plan) => fromFrame(plan));
     }
     case "AutoMovieMotionFlock.birds": {
       const { guide, ...params } = law.params;
       const course = AutoMovieEngineMotionFlight.prepare(guide);
-      if (!course.success)
-        throw new PlaygroundConstraintRefusal(law.subjects[0] ?? "flock", course.errors);
       const result = AutoMovieMotionFlock.birds({ ...params, guide: course.value });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      return result.value.agents.map((plan) => fromFrame(plan));
+      const subject = law.subjects[0] ?? "flock";
+      if (!result.success)
+        throw new PlaygroundConstraintRefusal(subject,
+          course.success ? result.errors : [...course.errors, ...result.errors]);
+      const prepared = result.value.agents.map((plan) => fromFrame(plan));
+      if (!course.success && prepared[0] !== undefined) {
+        const errors = course.errors.map((error): IAutoMovieMotionError => ({
+          ...error,
+          domain: "motion",
+          kind: "reach",
+          performer: subject,
+          act: law.name,
+          instance: 0,
+          location: { ...error.location, subject },
+        }));
+        prepared[0] = { ...prepared[0], errors };
+      }
+      return prepared;
     }
     case "AutoMovieMotionFlock.school": {
       const result = AutoMovieMotionFlock.school(law.params);
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      return result.value.agents.map((plan) => fromFrame(plan));
+      const admitted = PlaygroundConstraintRefusal.read(result, law.subjects[0] ?? "school");
+      return admitted.agents.map((plan) => fromFrame(plan));
     }
     case "AutoMovieMotionFlock.swarm": {
       const result = AutoMovieMotionFlock.swarm(law.params);
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      return result.value.agents.map((plan) => fromFrame(plan));
+      const admitted = PlaygroundConstraintRefusal.read(result, law.subjects[0] ?? "swarm");
+      return admitted.agents.map((plan) => fromFrame(plan));
     }
     case "AutoMovieMotionRail.train": {
       const { cars, path, run } = law.params;
@@ -123,8 +137,8 @@ export function playgroundEntityGroupLaw(
           ),
         })),
       });
-      if (!result.success) throw new Error(`${result.axis}: ${result.fix}`);
-      return result.value.map((plan, index) => fromFrame(plan, {
+      const admitted = PlaygroundConstraintRefusal.read(result, law.subjects[0] ?? "traffic");
+      return admitted.map((plan, index) => fromFrame(plan, {
         position: { x: 0, y: 0, z: -vehicles[index]!.length / 2 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       }));

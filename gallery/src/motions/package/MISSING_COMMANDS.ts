@@ -10,13 +10,7 @@
  */
 export const MISSING_COMMANDS = {
   // Exercise and stretch.
-  aSkip: 4924,
   jumpRope: 4924,
   burpee: 4924,
   benchPress: 4926,
-  rowing: 4926,
-  cycling: 4926,
-  seatedFold: 4929,
-  hurdlerStretch: 4929,
-  pnfHamstring: 4929,
 } as const satisfies Readonly<Record<string, number>>;

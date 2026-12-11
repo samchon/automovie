@@ -606,6 +606,7 @@ export namespace MotionInventory {
       knockdown: "knockdown",
       flinch: "flinch",
       perturb: "perturb",
+      slipOnIce: "slipOnIce",
       give: "give",
       slapped: "slapped",
       grabbed: "grabbed",
@@ -689,6 +690,16 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanStretching: {
       stretch: "stretch",
+      seatedFold: "seatedFold",
+      hurdlerStretch: "hurdlerStretch",
+      pnfHamstring: "pnfHamstring",
+    },
+    AutoMovieMotionHumanTextile: {
+      foldTowel: "foldTowel",
+      waveFlag: "waveFlag",
+      shakeSheet: "shakeSheet",
+      pullRope: "pullRope",
+      tieShoelace: "tieShoelace",
     },
     AutoMovieMotionHumanStrike: {
       stageBladeFootwork: "stageBladeFootwork",
@@ -842,6 +853,9 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanWorkout: {
       dance: "dance",
+      aSkip: "aSkip",
+      cycling: "cycling",
+      rowing: "rowing",
       mountainPose: "mountainPose",
       workout: "workout",
       floorHold: "floorHold",
