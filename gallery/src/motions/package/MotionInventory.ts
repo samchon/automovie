@@ -663,6 +663,7 @@ export namespace MotionInventory {
       goalkeeperDive: "goalkeeperDive",
       slidingTackle: "slidingTackle",
       fosburyFlop: "fosburyFlop",
+      hammerTurn: "hammerTurn",
       implementHit: "implementHit",
     },
     AutoMovieMotionHumanStageFight: {

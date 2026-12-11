@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanHammerTurn,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -126,6 +128,41 @@ function spot(
       position: { x, y: 0, z },
       rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
     },
+  };
+}
+
+/** The planted circle mark and accelerating heel-ball turns for each throw. */
+function hammerTurn(count: number, release: boolean): IAutoMovieMotionHumanHammerTurn {
+  const posture = (yaw: number, pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
+    yaw, pitch, roll: 0, lift: 0,
+    joints: {
+      leftUpperArm: [47, 7, 0], rightUpperArm: [50, -7, 0],
+      leftLowerArm: [8, 0, 0], rightLowerArm: [12, 0, 0],
+      leftUpperLeg: [13, 0, 0], rightUpperLeg: [16, 0, 0],
+      leftLowerLeg: [23, 0, 0], rightLowerLeg: [26, 0, 0],
+      leftFoot: [10, 0, 0], rightFoot: [10, 0, 0],
+    },
+  });
+  return {
+    pivot: "left",
+    windup: { seconds: 0.62, posture: posture(0, 14) },
+    turns: Array.from({ length: count }, (_, index) => {
+      const yaw: number = -360 * index;
+      const pace: number = release ? 1 - index * 0.12 : 1;
+      return {
+        heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(0.13, -0.07, yaw - 65) },
+        ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(0.13, 0.06, yaw - 242) },
+        plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(-0.17, -0.03, yaw - 360) },
+      };
+    }),
+    release,
+    recovery: { seconds: 0.68, posture: posture(-360 * count - (release ? 36 : 0), 6) },
+    ...(release ? {
+      implement: {
+        prop: "hammer", hand: "right", support: "handle",
+        freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+      },
+    } : {}),
   };
 }
 
@@ -304,7 +341,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("cat", "f2", 0, 0, 0, [
         act("catcherCrouch", { hold: 4, glove: CATCHER_GLOVE }),
       ]),
-      person("fie", "f1", -3, 10, 200, [
+      person("fie", "f1", -2.36, 10.86, 190, [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
@@ -317,7 +354,8 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
     ],
     [
-      object("baseball", "createBall", "baseball", 0.22, 5.8),
+      // The staged turf gives the batted ball a low hop for the fielder.
+      object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
       object("bat", "createBaseballBat", undefined, 1.2, 0.95),
     ],
   ),
@@ -1019,11 +1057,9 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "throwing-circle",
-      // The hammer turn has no public template until #4931.
-      refusedUntil: 4931,
       title: "Throwing circle",
       summary:
-        "A hammer thrower rehearses two turns, throws with three and watches the mimed hammer.",
+        "A hammer thrower rehearses two turns, picks up the hammer and releases it after three turns.",
       setting: "sport",
       roles: { thr: "hammer thrower" },
       needs: [],
@@ -1033,15 +1069,17 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("thr", "m2", 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
         act("workout", { kind: "armCircles", count: 2 }),
-        act("hammerTurn", { count: 2 }),
+        act("hammerTurn", hammerTurn(2, false)),
         act("stand", { hold: 0.6 }),
-        act("hammerTurn", { count: 3 }),
+        act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08 }),
+        act("hammerTurn", hammerTurn(3, true), { anchor: "hammer-release" }),
         act("look", {
-          target: { kind: "point", frame: "world", at: { x: 0, y: 3, z: 30 } },
+          target: { kind: "prop", subject: "hammer", point: "head" },
           duration: 1.2,
         }),
         act("gesture", { kind: "fistPump", count: 3, pump: FIST_PUMP }),
       ]),
     ],
+    [object("hammer", "createHammerThrow", "men", -0.35, 0.32)],
   ),
 ];

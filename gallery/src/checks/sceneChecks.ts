@@ -82,7 +82,7 @@ export namespace sceneChecks {
       readers: checkLowTableScramble.READERS,
       probe: null,
     },
-    { name: "Golf and baseball impacts", readers: checkSportImpacts.READERS, probe: null },
+    { name: "Golf, baseball and hammer releases", readers: checkSportImpacts.READERS, probe: null },
     { name: "Wheel service", readers: [checkWheelService], probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },

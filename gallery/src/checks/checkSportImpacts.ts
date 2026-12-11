@@ -12,10 +12,11 @@ const CONTACT_POINT: number = 0.001;
 
 /** The normal scene job reads actual material contact and ball ownership. */
 export namespace checkSportImpacts {
-  /** The authored first takes of the two public sports scenes. */
+  /** The authored first takes of the public sports scenes. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
     { scene: "at-bat", takes: [0], read: atBat },
     { scene: "golf", takes: [0], read: golf },
+    { scene: "throwing-circle", takes: [0], read: hammer },
   ];
 }
 
@@ -55,6 +56,18 @@ function golf(played: checkSceneTakes.IPlayed): void {
     Math.hypot(ball.x - cup.x, ball.z - cup.z) < AutoMovieArchetypePuttingGreen.CUP_DIAMETER / 2 && ball.y < cup.y,
     "the displayed ball finishes inside the cup",
   );
+}
+
+function hammer(played: checkSceneTakes.IPlayed): void {
+  const flights = played.performance.flights("hammer");
+  assert.equal(flights.length, 1, "the held hammer launches once after the rehearsal");
+  const flight = flights[0]!;
+  assert.equal(flight.source.subject, "thr");
+  assert.equal(flight.launch, played.performance.time({ of: "hammer-release", event: "release" }));
+  assert(flight.end > flight.launch, "the released hammer has an independent flight");
+  assert(AutoMovieEngineVector3.length(flight.published.velocity) > 0, "the held implement gives the release a tangent");
+  const attitude = flight.published.attitude;
+  assert(attitude?.kind === "spin" && attitude.rate > 0, "the released implement carries its spin into flight");
 }
 
 function contact(

@@ -25,7 +25,6 @@ export const MISSING_COMMANDS = {
   sledPush: 4944,
 
   // Sport.
-  hammerTurn: 4931,
 
   // Fight and combat.
   armWrestle: 4945,
