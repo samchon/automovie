@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -35,8 +36,8 @@ export function prepareHumanSewStitch(
         { name: "drawn", length: 0, fixed: true },
       ],
     });
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const working = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: needle,
     sides: [side],

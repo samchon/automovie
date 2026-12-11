@@ -62,7 +62,7 @@ export function prepareHumanTraceTimed(
       reason: "authored beats time the points of a polyline",
       fix: "give a polyline or omit ratios to time the circle by the hand's limits",
     }, context.offset + start);
-  const layout = humanTracePathLayout(
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
     context,
     props.path,
     props.frame,
@@ -76,7 +76,7 @@ export function prepareHumanTraceTimed(
     readHumanNumericDefault(context, "contact.touch");
   const length: number = end - start;
   if (props.ratios !== undefined) {
-    const clock = humanTraceRatioTimes(
+    const clock: ReturnType<typeof humanTraceRatioTimes> = humanTraceRatioTimes(
       props.ratios,
       points.length,
       start,

@@ -17,6 +17,7 @@ import {
 import { AutoMovieMotionHumanFrame } from "../../index";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
+import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
 import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeSide } from "./humanStrokeSide";
@@ -50,7 +51,7 @@ describe("humanStrokeArm", () => {
       rotation: identity,
       bend: { x: -0.35, y: 0.9, z: 0.15 },
     };
-    const meetingStroked = requireMotionValue(humanStrokeArm(ctx, {
+    const meetingStroked: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(ctx, {
       stroke: { type: "meeting", meeting: shared, amplitude: 0.1 },
       effector: { type: "hand", side: "right", surface: "palm" },
       count: 2,
@@ -226,7 +227,7 @@ describe("repeated between stroke", () => {
       from: { effector: { type: "hand", side: "right" }, target: world(A) },
       to: { effector: { type: "hand", side: "right" }, target: world(B) },
     };
-    const stroked = requireMotionValue(humanStrokeArm(elite, {
+    const stroked: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(elite, {
       stroke: between,
       count: COUNT,
       start: AT,
@@ -251,7 +252,7 @@ describe("repeated between stroke", () => {
       ) &&
         stroked.hold.start === AT &&
         stroked.hold.end === UNTIL, "a between stroke moves the wrist from A toward B by the swing");
-    const slid = requireMotionValue(humanStrokeArm(elite, {
+    const slid: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(elite, {
       stroke: {
         type: "slide",
         goal: world(A),
@@ -291,7 +292,7 @@ describe("repeated between stroke", () => {
     const forward: string[] = times.map((t: number) =>
       JSON.stringify(stroked.hold.read(posture, t)),
     );
-    const again = requireMotionValue(humanStrokeArm(elite, {
+    const again: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(elite, {
       stroke: between,
       count: COUNT,
       start: AT,
@@ -311,7 +312,7 @@ describe("repeated between stroke", () => {
       from: { effector: left, target: world(A) },
       to: { effector: left, target: world(B) },
     };
-    const footed = requireMotionValue(humanStrokeArm(elite, {
+    const footed: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(elite, {
       stroke: kicked,
       count: COUNT,
       start: AT,
@@ -442,8 +443,8 @@ describe("repeated trace stroke", () => {
         end: until,
         reader,
       });
-    const straight = requireMotionValue(prepare(identity));
-    const turned = requireMotionValue(prepare(turn));
+    const straight: IHumanStrokeStroked = requireMotionValue(prepare(identity));
+    const turned: IHumanStrokeStroked = requireMotionValue(prepare(turn));
     const clock: IHumanStrokeClock = humanStrokeClock(context, {
       count: COUNT,
       start: AT,
@@ -529,7 +530,7 @@ describe("repeated trace stroke", () => {
     const forward: string[] = times.map((t: number) =>
       JSON.stringify(straight.hold.read(posture, t)),
     );
-    const again = requireMotionValue(prepare(identity));
+    const again: IHumanStrokeStroked = requireMotionValue(prepare(identity));
     const backward: string[] = [...times]
       .reverse()
       .map((t: number) => JSON.stringify(again.hold.read(posture, t)))

@@ -61,12 +61,12 @@ export function humanTracePathLayout(
   if (path.type === "circle") {
     if (typeof path.radius === "number") radius = path.radius;
     else {
-      const opening = aperture(context, path.radius.site);
+      const opening: ReturnType<typeof aperture> = aperture(context, path.radius.site);
       if (!opening.success) return opening;
       radius = opening.value / 2;
     }
     if (path.start === undefined || path.start === "near") {
-      const heading = nearest(context, frame);
+      const heading: ReturnType<typeof nearest> = nearest(context, frame);
       if (!heading.success) return heading;
       start = heading.value;
     } else start = (path.start * Math.PI) / 180;

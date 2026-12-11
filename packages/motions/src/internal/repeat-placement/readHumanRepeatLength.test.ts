@@ -2,7 +2,10 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanRepeat } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanRepeat,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -29,7 +32,7 @@ describe("readHumanRepeatLength", async () => {
 
   test("refuses a pace of no speed or a backward one", () => {
     for (const speed of [0, -0.2]) {
-      const finding = readMotionFinding(readHumanRepeatLength(context, length({ count: 2, speed })));
+      const finding: IAutoMovieMotionError = readMotionFinding(readHumanRepeatLength(context, length({ count: 2, speed })));
       assert.ok(finding.kind === "parameter" &&
           finding.axis === "speed" &&
           finding.value === speed &&

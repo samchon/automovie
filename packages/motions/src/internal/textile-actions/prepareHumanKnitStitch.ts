@@ -1,5 +1,6 @@
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -37,8 +38,8 @@ export function prepareHumanKnitStitch(
         { name: "slipped", length: 0, fixed: true },
       ],
     });
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const working = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: needle,
     sides: [side],
@@ -47,7 +48,7 @@ export function prepareHumanKnitStitch(
   });
   const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [working];
   if (restingNeedle.type === "held") {
-    const support = readHumanValidation(context, () => humanStrokeSideOf(context, restingNeedle));
+    const support: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, restingNeedle));
     carried.push(support.success
       ? AutoMovieMotionHumanCustody.prepareCarry(context, {
           phases,
@@ -58,7 +59,7 @@ export function prepareHumanKnitStitch(
         })
       : support);
   }
-  const resting = carried[1];
+  const resting: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> | undefined = carried[1];
   if (!working.success || resting?.success === false)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,

@@ -1,5 +1,6 @@
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
@@ -37,11 +38,11 @@ export function prepareHumanBandageWrap(
     prop: roll,
     site,
   };
-  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector));
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
+  const holder: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, effector));
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   if (!holder.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
-  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: roll,
     sides: [holder.value],

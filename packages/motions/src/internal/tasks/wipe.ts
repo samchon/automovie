@@ -71,12 +71,12 @@ export function wipe(
     AutoMovieMotionHumanDefaults.number(context, { key });
   const counted: IAutoMovieMotionHumanDefault.INumbered | undefined =
     params.count === undefined ? defaulted("wipe.count") : undefined;
-  const turns = readHumanValidation(context, () =>
+  const turns: ReturnType<typeof readHumanValidation<number>> = readHumanValidation(context, (): number =>
     HumanMotionBound.integer("count", params.count ?? counted!.value),
   );
   if (!turns.success) return turns;
   // The circles lie on the aimed surface point, yawed to the entry heading.
-  const placement = readHumanValidation(context, () =>
+  const placement: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanFrame.of>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanFrame.of> =>
     AutoMovieMotionHumanFrame.of(context, {
       target: {
         kind: "point",
@@ -97,13 +97,13 @@ export function wipe(
     turns: turns.value,
   };
   const palm = { type: "hand", side, surface: "palm" } as const;
-  const opening = AutoMovieMotionHumanTrace.start(
+  const opening: ReturnType<typeof AutoMovieMotionHumanTrace.start> = AutoMovieMotionHumanTrace.start(
     context,
     { path, frame },
   );
   if (!opening.success) return opening;
   const start: IAutoMovieMotionFrameTarget = opening.value;
-  const measured = readHumanValidation(context, () =>
+  const measured: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure> =>
     AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: `${side}Arm`,
       side,
@@ -115,7 +115,7 @@ export function wipe(
   const travel: number = measured.value;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
-  const length = AutoMovieMotionHumanTrace.length(context, { path, frame, speed: speed.value });
+  const length: ReturnType<typeof AutoMovieMotionHumanTrace.length> = AutoMovieMotionHumanTrace.length(context, { path, frame, speed: speed.value });
   if (!length.success) return length;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -138,7 +138,7 @@ export function wipe(
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  const stroke = AutoMovieMotionHumanReach.prepareArm(
+  const stroke: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
     context,
     {
       phases,
@@ -170,7 +170,7 @@ export function wipe(
   const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...stroke.value.base, stroke.value.part]);
   const strokeStart: number = phases.time("strokeStart");
   const strokeEnd: number = phases.time("strokeEnd");
-  const approach = readHumanValidation(context, () =>
+  const approach: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanReach.trajectory>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
     AutoMovieMotionHumanReach.trajectory(context, {
       part: traced,
       side,
@@ -185,7 +185,7 @@ export function wipe(
   if (!approach.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [approach] });
   const approached: IAutoMovieMotionHumanPreparedPart = approach.value;
-  const withdrawal = readHumanValidation(context, () =>
+  const withdrawal: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanReach.trajectory>>> = readHumanValidation(context, (): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
     AutoMovieMotionHumanReach.trajectory(context, {
       part: approached,
       side,
@@ -201,7 +201,7 @@ export function wipe(
   if (!withdrawal.success)
     return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [withdrawal] });
   const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.value;
-  const balance = readHumanValidation(context, () => balanced(context, phases, arm));
+  const balance: ReturnType<typeof readHumanValidation<ReturnType<typeof balanced>>> = readHumanValidation(context, (): ReturnType<typeof balanced> => balanced(context, phases, arm));
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,

@@ -28,13 +28,13 @@ export function prepareScreen(
   context: IAutoMovieMotionHumanActionContext,
   props: ISwipe,
 ): IAutoMovieResult<IScreen, IAutoMovieMotionError, null> {
-  const firstShare = readHumanValidation(context, () => HumanMotionBound.within(
+  const firstShare: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.within(
     "from",
     props.from,
     -0.5,
     0.5,
   ), props.start);
-  const lastShare = readHumanValidation(context, () => HumanMotionBound.within(
+  const lastShare: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.within(
     "to",
     props.to,
     -0.5,
@@ -47,7 +47,7 @@ export function prepareScreen(
   const from: number = firstShare.value;
   const to: number = lastShare.value;
   const { entity, site }: ISwipe["screen"] = props.screen;
-  const prop = readHumanValidation(context, () => context.prop(entity), props.start);
+  const prop: ReturnType<typeof readHumanValidation<ReturnType<typeof context.prop>>> = readHumanValidation(context, (): ReturnType<typeof context.prop> => context.prop(entity), props.start);
   if (!prop.success) return prop;
   const read: IAutoMovieMotionHumanPropReader = prop.value;
   const screen: IAutoMovieAffordance | undefined = read.prop.affordances?.find(
@@ -77,7 +77,7 @@ export function prepareScreen(
     }, context.offset + props.start);
   const first: number = from * screen.width;
   const last: number = to * screen.width;
-  const extent = readHumanValidation(context, () => HumanMotionBound.above(
+  const extent: IAutoMovieResult<number, IAutoMovieMotionError, null> = readHumanValidation(context, (): number => HumanMotionBound.above(
     "swipe distance",
     Math.abs(last - first),
     0,

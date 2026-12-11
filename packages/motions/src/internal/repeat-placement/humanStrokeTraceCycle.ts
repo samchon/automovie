@@ -20,7 +20,7 @@ export function humanStrokeTraceCycle(
   stroke: IAutoMovieMotionHumanRepeatTrace,
   speed: number,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const layout = humanStrokeTraceLoop(context, stroke);
+  const layout: ReturnType<typeof humanStrokeTraceLoop> = humanStrokeTraceLoop(context, stroke);
   if (!layout.success) return layout;
   const closed: IAutoMovieVector3[] = layout.value;
   return { ...layout, value: Math.max(

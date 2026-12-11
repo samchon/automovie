@@ -234,7 +234,7 @@ export function prepareStrokeRead(
       // it, on the trace owner's minimum-jerk path and time-optimal timing
       // stretched over the cycle, scaled about the first point by the
       // cycle's amplitude.
-      const layout = humanStrokeTraceLoop(context, stroke);
+      const layout: ReturnType<typeof humanStrokeTraceLoop> = humanStrokeTraceLoop(context, stroke);
       if (!layout.success) return layout;
       const closed: IAutoMovieVector3[] = layout.value;
       const first: IAutoMovieVector3 = closed[0]!;

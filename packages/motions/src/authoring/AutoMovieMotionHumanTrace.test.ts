@@ -507,8 +507,9 @@ describe("trace amplitude", () => {
       });
     const size = (part: IAutoMovieMotionHumanPreparedPart): number =>
       part.variations!.find((u) => u.key === "trace.amplitude")!.value;
-    const refusal = (make: () => IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError | undefined =>
-      traceRefusal(make()) ?? undefined;
+    function refusal(make: () => IAutoMovieResult<unknown, IAutoMovieMotionError, null>): IAutoMovieMotionError | undefined {
+      return traceRefusal(make()) ?? undefined;
+    }
 
     const near: IAutoMovieVector3[] = [
       { x: 0, y: 0, z: 0.2 },
@@ -558,15 +559,19 @@ describe("trace amplitude", () => {
       { x: 0, y: 0, z: 0.15 },
       { x: 0, y: 0, z: 0.15 + (span - 0.15) / 1.2 },
     ];
-    const findings = (level: "novice" | "elite"): (IAutoMovieMotionError | undefined)[] =>
-      SEEDS.map((seed) => refusal(() => along(context(level, seed), border)));
-    const verdicts = (results: readonly (IAutoMovieMotionError | undefined)[]): (string | undefined)[] =>
-      results.map((finding) => finding === undefined ? undefined : `${finding.kind}:${finding.axis}`);
-    const novice = findings("novice");
-    const elite = findings("elite");
+    function findings(level: "novice" | "elite"): (IAutoMovieMotionError | undefined)[] {
+      return SEEDS.map((seed: string): IAutoMovieMotionError | undefined =>
+        refusal((): ReturnType<typeof along> => along(context(level, seed), border)));
+    }
+    function verdicts(results: readonly (IAutoMovieMotionError | undefined)[]): (string | undefined)[] {
+      return results.map((finding: IAutoMovieMotionError | undefined): string | undefined =>
+        finding === undefined ? undefined : `${finding.kind}:${finding.axis}`);
+    }
+    const novice: (IAutoMovieMotionError | undefined)[] = findings("novice");
+    const elite: (IAutoMovieMotionError | undefined)[] = findings("elite");
     assert.deepEqual(verdicts(novice), SEEDS.map((): string => "reach:path.points[1]"), "a borderline path is refused for the novice at every seed");
     assert.deepEqual(verdicts(elite), SEEDS.map((): undefined => undefined),
-      `and admitted for the elite at every seed${elite.flatMap((finding, i) =>
+      `and admitted for the elite at every seed${elite.flatMap((finding: IAutoMovieMotionError | undefined, i: number): string[] =>
         finding === undefined ? [] : [`\n${SEEDS[i]}: ${finding.reason}`],
       ).join("")}`);
   });
@@ -776,7 +781,7 @@ describe("trace surface", () => {
       type: "world",
       transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     };
-    const part = requireMotionValue(AutoMovieMotionHumanTrace.along(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrace.along(context, {
       phases,
       effector: { type: "hand", side: "right", surface: "indexTip" },
       path: { type: "polyline", points: LIFTED },
@@ -1158,11 +1163,11 @@ describe("trace swipe", () => {
         ],
       },
     );
-    const missed = AutoMovieMotionHumanTrace.swipe(distant, request);
-    const unreachable = traceRefusal(missed);
+    const missed: ReturnType<typeof AutoMovieMotionHumanTrace.swipe> = AutoMovieMotionHumanTrace.swipe(distant, request);
+    const unreachable: IAutoMovieMotionError | null = traceRefusal(missed);
     assert.ok(unreachable?.kind === "reach" && unreachable.axis === "screen", "an unreachable glass refuses to publish contact");
     assert.equal(unreachable.source?.domain, "motion");
-    const partial = AutoMovieMotionHumanAuthoring.prepareResult(distant, {
+    const partial: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(distant, {
       phases,
       base: preparedMotion.part(),
       parts: [missed],
@@ -1173,10 +1178,10 @@ describe("trace swipe", () => {
     assert.deepEqual(partial.value.contacts, []);
     assert.deepEqual(partial.value.events, []);
     assert.equal(partial.value.decisive, undefined);
-    const outside = AutoMovieMotionHumanTrace.swipe(context, { ...request, from: -0.51, to: 0.51 });
+    const outside: ReturnType<typeof AutoMovieMotionHumanTrace.swipe> = AutoMovieMotionHumanTrace.swipe(context, { ...request, from: -0.51, to: 0.51 });
     assert.ok(!outside.success);
     assert.equal(outside.value, null);
-    assert.deepEqual(outside.errors.map(({ path }) => path), ["from", "to"]);
+    assert.deepEqual(outside.errors.map(({ path }: IAutoMovieMotionError): string => path), ["from", "to"]);
   });
 });
 
@@ -1295,8 +1300,9 @@ describe("trace tool", () => {
     assert.deepEqual(trunkPlacements, 1, "backward reads use the prepared strain keys");
     assert.deepEqual(wristFits, path.points.length, "backward reads add no wrist key fit");
 
-    const refuse = (speed: number): IAutoMovieMotionError | null =>
-      traceRefusal(AutoMovieMotionHumanTrace.tool(context, { ...request, speed }));
+    function refuse(speed: number): IAutoMovieMotionError | null {
+      return traceRefusal(AutoMovieMotionHumanTrace.tool(context, { ...request, speed }));
+    }
     assert.deepEqual(refuse(0)?.axis, "speed", "a nonpositive speed is refused");
     assert.deepEqual(refuse(0.01)?.axis, "end", "a stroke longer than the action is refused");
     assert.deepEqual(traceRefusal(AutoMovieMotionHumanTrace.tool(context, {

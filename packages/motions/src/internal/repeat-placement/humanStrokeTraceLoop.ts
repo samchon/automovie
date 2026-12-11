@@ -17,7 +17,7 @@ export function humanStrokeTraceLoop(
   context: IAutoMovieMotionHumanActionContext,
   stroke: IAutoMovieMotionHumanRepeatTrace,
 ): IAutoMovieResult<IAutoMovieVector3[], IAutoMovieMotionError, null> {
-  const layout = humanTracePathLayout(
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
     context,
     stroke.path,
     stroke.frame,

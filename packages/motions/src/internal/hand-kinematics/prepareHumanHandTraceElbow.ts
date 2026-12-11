@@ -98,14 +98,19 @@ export function prepareHumanHandTraceElbow(
     }
     return {
       bend,
-      fit(pose, wrist, branch, lay): IAutoMovieResult<ITraceArmTrial, IAutoMovieMotionError, null> {
-        const desired = readHumanValidation(context, () => bend(wrist), time);
+      fit(
+        pose: IAutoMoviePose,
+        wrist: IAutoMovieRigidTransform,
+        branch: number | undefined,
+        lay: (seed: IAutoMovieSwivelSeed) => IAutoMovieMotionHumanPosture,
+      ): IAutoMovieResult<ITraceArmTrial, IAutoMovieMotionError, null> {
+        const desired: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieVector3 => bend(wrist), time);
         if (!desired.success) return desired;
-        const trial = at(desired.value);
+        const trial: ReturnType<typeof at> = at(desired.value);
         if (!trial.success || hint !== undefined) return trial;
         // A projected hand can give way in rotation. Refit the elbow under
         // the attained turn before the caller measures the material point.
-        const reached = readHumanValidation(context, () => bend({
+        const reached: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieVector3 => bend({
           position: wrist.position,
           rotation: trial.value.shown.wrist.rotation,
         }), time);
@@ -121,7 +126,7 @@ export function prepareHumanHandTraceElbow(
             operation: "fitHumanLimb",
             command: "AutoMovieMotionHumanTrace.along",
           });
-          const fitted = readHumanValidation(context, () => fitWrist(
+          const fitted: ReturnType<typeof readHumanValidation<ReturnType<typeof fitWrist>>> = readHumanValidation(context, (): ReturnType<typeof fitWrist> => fitWrist(
             pose,
             { point: wrist.position, rotation: wrist.rotation, bend, elbow: "placed" },
             [],
@@ -142,7 +147,10 @@ export function prepareHumanHandTraceElbow(
         }
       },
       read,
-      problem(laid, { bones, wrist }): IAutoMovieResult<string | undefined, IAutoMovieMotionError, null> {
+      problem(
+        laid: IAutoMovieMotionHumanPosture,
+        { bones, wrist }: ITraceArmRead,
+      ): IAutoMovieResult<string | undefined, IAutoMovieMotionError, null> {
         if (ranges.some(([bone, range]) =>
           range(laid.joints[bone]!) > AutoMovieEngineRomTolerance,
         ))
@@ -153,11 +161,11 @@ export function prepareHumanHandTraceElbow(
         if (hint !== undefined)
           gap = poleGap(shoulder, wrist.position, elbow, hint);
         else {
-          const placed = readHumanValidation(context, () => bend(wrist), time);
+          const placed: IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieVector3 => bend(wrist), time);
           if (!placed.success) {
-            if (placed.errors.some(({ kind }) => kind !== "reach")) return placed;
+            if (placed.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")) return placed;
             // The caller can refine an intermediate pose before refusing the course.
-            return { success: true, value: placed.errors.map(({ reason }) => reason).join(" ") };
+            return { success: true, value: placed.errors.map(({ reason }: IAutoMovieMotionError): string => reason).join(" ") };
           }
           gap = AutoMovieEngineVector3.distance(elbow, placed.value);
         }

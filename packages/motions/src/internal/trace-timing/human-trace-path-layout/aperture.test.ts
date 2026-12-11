@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -46,8 +47,8 @@ describe("human-trace-path-layout/aperture", async () => {
       { type: "site" as const, entity: "pot", site: "handle" },
       { type: "site" as const, site: "rim" },
     ]) {
-      const result = aperture(context, site);
-      const finding = readMotionFinding(result);
+      const result: ReturnType<typeof aperture> = aperture(context, site);
+      const finding: IAutoMovieMotionError = readMotionFinding(result);
       assert.equal(result.value, null);
       assert.equal(finding.kind, "affordance");
       assert.equal(finding.path, "path.radius.site");

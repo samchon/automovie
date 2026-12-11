@@ -33,7 +33,7 @@ export function prepareHumanRepeatedStroke<Instant extends string>(
       fix: "name an end instant after the start instant",
     }, context.offset + begins);
   if (props.stroke.type === "joint")
-    return readHumanValidation(context, () =>
+    return readHumanValidation(context, (): ReturnType<typeof prepareHumanRepeatedJoints> =>
       prepareHumanRepeatedJoints(context, props, begins, ends), begins);
   return prepareHumanRepeatedArm(context, props, begins, ends);
 }

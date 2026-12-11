@@ -1,3 +1,4 @@
+import type { IHumanStrokeStroked } from "../internal/repeat-placement/IHumanStrokeStroked";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -10,6 +11,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -201,7 +203,7 @@ describe("repeat arm", () => {
     const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
 
     // 1. A between stroke over the hold.
-    const between = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
+    const between: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: {
         type: "between",
@@ -356,7 +358,7 @@ describe("repeat joint", () => {
           { name: "rest", length: 0.4, fixed: true },
         ],
       });
-    const part = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
       phases,
       stroke: { type: "joint", angles: { neck: [NOD, 0, 0] } },
       count: 3,
@@ -447,8 +449,9 @@ describe("repeat joint", () => {
         ) === JSON.stringify(world(0.1)), "a stroke starts at its first goal");
 
     // 4. Refusals.
-    const refused = (axis: string, run: () => Parameters<typeof readMotionFinding>[0]): boolean =>
-      readMotionFinding(run())?.axis === axis;
+    function refused(axis: string, run: () => Parameters<typeof readMotionFinding>[0]): boolean {
+      return readMotionFinding(run()).axis === axis;
+    }
     const twist = {
       type: "twist",
       effector: { type: "hand", side: "right" },
@@ -729,7 +732,7 @@ describe("repeat meeting", () => {
       assert.deepEqual(amplitude, meeting.amplitude, "the meeting gives each role the 25 mm pump reserve");
       const start: number = meeting.time;
       const end: number = meeting.meeting.instants.relax;
-      const { hold } = requireMotionValue(humanStrokeArm(own.context, {
+      const { hold }: IHumanStrokeStroked = requireMotionValue(humanStrokeArm(own.context, {
         stroke: { type: "meeting", meeting, amplitude: -meeting.amplitude! },
         effector: { type: "hand", side: "right" },
         count: 1,
@@ -830,8 +833,8 @@ describe("repeat meeting", () => {
         events: "pump",
         reader: reader(context),
       });
-    const a = requireMotionValue(prepare(giver));
-    const b = requireMotionValue(prepare(taker));
+    const a: IHumanStrokeStroked = requireMotionValue(prepare(giver));
+    const b: IHumanStrokeStroked = requireMotionValue(prepare(taker));
     const lift = (
       stroked: typeof a,
       context: IAutoMovieMotionHumanActionContext<object>,
@@ -905,7 +908,7 @@ describe("repeat meeting", () => {
 
     // 5. Refusals.
     const stranger = contextOf("c", "elite");
-    const outside = readMotionFinding(prepare(stranger));
+    const outside: IAutoMovieMotionError = readMotionFinding(prepare(stranger));
     assert.ok(outside?.kind === "participant" &&
         outside.axis === "stroke.meeting" &&
         readMotionFinding(humanStrokeArm(giver, {

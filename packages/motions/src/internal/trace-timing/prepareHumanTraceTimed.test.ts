@@ -10,6 +10,7 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
+import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 import { prepareHumanTraceTimed } from "./prepareHumanTraceTimed";
 
 describe("prepareHumanTraceTimed", async () => {
@@ -20,7 +21,7 @@ describe("prepareHumanTraceTimed", async () => {
 
   test("keeps a circle on its rim at the pass's size, in the frame's plane, closing where it began", () => {
     const radius: number = 0.06;
-    const traced = requireMotionValue(prepareHumanTraceTimed(context, {
+    const traced: IHumanTraceTimed = requireMotionValue(prepareHumanTraceTimed(context, {
       path: { type: "circle", radius },
       frame: {
         type: "world",

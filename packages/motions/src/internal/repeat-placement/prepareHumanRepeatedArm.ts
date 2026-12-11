@@ -26,6 +26,7 @@ import { prepareHumanReachPath } from "../reach-placement/prepareHumanReachPath"
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IStrokeTime } from "./IStrokeTime";
+import type { IHumanStrokeStroked } from "./IHumanStrokeStroked";
 import { humanStrokeArm } from "./humanStrokeArm";
 import { humanStrokeSide } from "./humanStrokeSide";
 import { prepareHeld } from "./prepareHeld";
@@ -41,7 +42,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedPart | null
 > {
-  const admitted = readHumanValidation(context, () =>
+  const admitted: IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> = readHumanValidation(context, (): AutoMovieHumanSide =>
     humanStrokeSide(context, props.stroke, props.effector), start);
   if (!admitted.success) return admitted;
   const side: AutoMovieHumanSide = admitted.value;
@@ -52,7 +53,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   // The draws a goal's reaching reads (a partner's reaction time).
   const reactions: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const prepared = humanStrokeArm(context, {
+  const prepared: ReturnType<typeof humanStrokeArm> = humanStrokeArm(context, {
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
     count: props.count,
@@ -74,7 +75,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
       }),
   });
   if (!prepared.success) return prepared;
-  const stroked = prepared.value;
+  const stroked: IHumanStrokeStroked = prepared.value;
   const under: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
   const path: (t: number) => IAutoMovieRigidTransform = prepareHumanReachPath(
@@ -82,7 +83,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     under,
     held(context.entry.posture).rotation!,
   );
-  const keyed = prepareHumanPathKeys(
+  const keyed: ReturnType<typeof prepareHumanPathKeys> = prepareHumanPathKeys(
     path,
     stroked.stops,
   );
@@ -96,7 +97,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   const admittedEnd: number = keyed.success ? end : times.at(-1)!.time;
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context);
-  const track = readHumanValidation(context, () => prepareHumanLimbTrack({
+  const track: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanLimbTrack>>> = readHumanValidation(context, (): ReturnType<typeof prepareHumanLimbTrack> => prepareHumanLimbTrack({
         start,
         end: admittedEnd,
         body: context.body,
@@ -138,7 +139,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     tracks: [track.value],
     events: keyed.success
       ? stroked.events
-      : stroked.events.filter(({ time }) => time <= admittedEnd),
+      : stroked.events.filter(({ time }: IHumanStrokeStroked["events"][number]): boolean => time <= admittedEnd),
     defaults: [...stroked.uses, ...uses],
     variations: [...stroked.variations, ...reactions],
   });

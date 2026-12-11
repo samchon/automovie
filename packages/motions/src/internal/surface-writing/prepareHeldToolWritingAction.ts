@@ -1,5 +1,8 @@
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieVector3,
@@ -32,13 +35,16 @@ export function prepareHeldToolWritingAction(
     approach,
     lift,
   } = context.params;
-  const admitted = [
-    readHumanValidation(context, () => HumanMotionBound.above("ready.y", ready.y, 0, "m")),
-    readHumanValidation(context, () => HumanMotionBound.above("lifted.y", lifted.y, 0, "m")),
-    readHumanValidation(context, () => HumanMotionBound.above("approach", approach, 0, "s")),
-    readHumanValidation(context, () => HumanMotionBound.above("lift", lift, 0, "s")),
+  const admitted: readonly IAutoMovieResult<number, IAutoMovieMotionError, null>[] = [
+    readHumanValidation(context, (): number => HumanMotionBound.above("ready.y", ready.y, 0, "m")),
+    readHumanValidation(context, (): number => HumanMotionBound.above("lifted.y", lifted.y, 0, "m")),
+    readHumanValidation(context, (): number => HumanMotionBound.above("approach", approach, 0, "s")),
+    readHumanValidation(context, (): number => HumanMotionBound.above("lift", lift, 0, "s")),
   ];
-  const errors = admitted.flatMap((finding) => finding.success ? [] : finding.errors);
+  const errors: IAutoMovieMotionError[] = admitted.flatMap(
+    (finding: IAutoMovieResult<number, IAutoMovieMotionError, null>): readonly IAutoMovieMotionError[] =>
+      finding.success ? [] : finding.errors,
+  );
   if (errors.length !== 0) return { success: false, value: null, errors };
   const stroke: readonly IAutoMovieMotionHumanPhases.IPhase[] = segments.map(
     (
@@ -69,8 +75,8 @@ export function prepareHeldToolWritingAction(
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("start", "end");
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: tool,
     sides: [side],

@@ -75,14 +75,14 @@ export function prepareHumanToolTrace(
       reason: "a held-tool course uses straight segments",
       fix: "give the course as a polyline",
     }, context.offset + start);
-  const layout = humanTracePathLayout(
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
     context,
     props.path,
     frame,
   );
   if (!layout.success) return layout;
   const points: readonly IAutoMovieVector3[] = layout.value;
-  const clock = prepareToolTraceTimes(
+  const clock: ReturnType<typeof prepareToolTraceTimes> = prepareToolTraceTimes(
     context,
     points,
     start,
@@ -92,7 +92,7 @@ export function prepareHumanToolTrace(
   const times: readonly number[] = clock.value;
   const end: number = times[times.length - 1]!;
 
-  const holder = readHumanValidation(context, () => humanStrokeSideOf(context, effector), start);
+  const holder: ReturnType<typeof readHumanValidation<ReturnType<typeof humanStrokeSideOf>>> = readHumanValidation(context, (): ReturnType<typeof humanStrokeSideOf> => humanStrokeSideOf(context, effector), start);
   if (!holder.success) return holder;
   const side: AutoMovieHumanSide = holder.value;
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
@@ -128,7 +128,7 @@ export function prepareHumanToolTrace(
     position: entryHandBone.worldPosition,
     rotation: entryHandBone.worldRotation,
   };
-  const tip = heldTip(context, effector);
+  const tip: ReturnType<typeof heldTip> = heldTip(context, effector);
   if (!tip.success) return tip;
   const localTip: IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(entryHand)(tip.value);
@@ -136,7 +136,7 @@ export function prepareHumanToolTrace(
   const openingPose: IAutoMoviePose = assemble?.(posture).pose ?? context.entry.pose;
   const openingBones: IAutoMovieResolvedBones =
     assemble === undefined ? entryBones : posed(openingPose);
-  const placed = readHumanValidation(context, () => readFrame.at(() => posture, start), start);
+  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => readFrame.at((): IAutoMovieMotionHumanPosture => posture, start), start);
   if (!placed.success) return placed;
   const opening: IAutoMovieRigidTransform = placed.value;
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -159,16 +159,16 @@ export function prepareHumanToolTrace(
       const time: number = times[i]!;
       const under: IAutoMovieMotionHumanPosture =
         i === 0 ? posture : beneath(time);
-      const targetResult = i === 0
+      const targetResult: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = i === 0
         ? placed
-        : readHumanValidation(context, () => readFrame.at(() => under, time), time);
+        : readHumanValidation(context, (): IAutoMovieRigidTransform => readFrame.at((): IAutoMovieMotionHumanPosture => under, time), time);
       if (!targetResult.success) return targetResult;
       const target: IAutoMovieRigidTransform = targetResult.value;
       const goal: IToolTraceGoal = {
         point: AutoMovieEngineVector3.subtract(tip, lever),
         rotation,
       };
-      const bend = readHumanValidation(context, () =>
+      const bend: ReturnType<typeof readHumanValidation<ReturnType<typeof bindElbow>>> = readHumanValidation(context, (): ReturnType<typeof bindElbow> =>
         bindElbow(under, time, target, goal, openingBend), time);
       if (!bend.success) return bend;
       keys.push({
@@ -184,7 +184,7 @@ export function prepareHumanToolTrace(
         },
       });
   }
-  const track = readHumanValidation(context, () =>
+  const track: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanLimbTrack>>> = readHumanValidation(context, (): ReturnType<typeof prepareHumanLimbTrack> =>
     prepareHumanLimbTrack({
         start,
         end,

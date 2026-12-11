@@ -33,7 +33,7 @@ export function traceLength(
       reason: `a path is traced at a positive pace, and this one is ${props.speed} m/s`,
       fix: "give the pace in metres per second",
     }, context.offset);
-  const layout = humanTracePathLayout(
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
     context,
     props.path,
     props.frame,

@@ -15,7 +15,7 @@ export function traceWristAim(
   let gap: number = Infinity;
   // Same pass budget as the generic contact re-aim in fitHumanLimbContact.
   for (let pass: number = 0; pass < 16; ++pass) {
-    const placed = aim(point);
+    const placed: ReturnType<typeof aim> = aim(point);
     if (!placed.success) return placed;
     const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(target, placed.value);
     const miss: number = AutoMovieEngineVector3.length(error);
@@ -30,7 +30,7 @@ export function traceWristAim(
   // local derivative of the same laid point. Accept only a decreasing miss.
   point = closest;
   for (let pass: number = 0; pass < 4 && gap > tolerance; ++pass) {
-    const placed = aim(point);
+    const placed: ReturnType<typeof aim> = aim(point);
     if (!placed.success) return placed;
     const shown: IAutoMovieVector3 = placed.value;
     const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -38,13 +38,13 @@ export function traceWristAim(
       shown,
     );
     const step: number = 8 * tolerance;
-    const xDerivative = aimDerivative("x");
+    const xDerivative: ReturnType<typeof aimDerivative> = aimDerivative("x");
     if (!xDerivative.success) return xDerivative;
     const x: IAutoMovieVector3 = xDerivative.value;
-    const yDerivative = aimDerivative("y");
+    const yDerivative: ReturnType<typeof aimDerivative> = aimDerivative("y");
     if (!yDerivative.success) return yDerivative;
     const y: IAutoMovieVector3 = yDerivative.value;
-    const zDerivative = aimDerivative("z");
+    const zDerivative: ReturnType<typeof aimDerivative> = aimDerivative("z");
     if (!zDerivative.success) return zDerivative;
     const z: IAutoMovieVector3 = zDerivative.value;
     const yz: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
@@ -56,7 +56,7 @@ export function traceWristAim(
       z: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(x, y)) / determinant,
     };
     const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, update);
-    const advanced = aim(next);
+    const advanced: ReturnType<typeof aim> = aim(next);
     if (!advanced.success) return advanced;
     const miss: number = AutoMovieEngineVector3.distance(advanced.value, target);
     if (miss >= gap) break;
@@ -64,7 +64,7 @@ export function traceWristAim(
     gap = miss;
 
     function aimDerivative(axis: keyof IAutoMovieVector3): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-      const mapped = aim({
+      const mapped: ReturnType<typeof aim> = aim({
         ...point,
         [axis]: point[axis] + step,
       });

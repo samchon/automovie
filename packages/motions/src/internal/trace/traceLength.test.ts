@@ -3,6 +3,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieQuaternion,
@@ -31,7 +32,7 @@ describe("traceLength", async () => {
 
   test("refuses zero or negative tracing speed on the speed axis", () => {
     for (const speed of [0, -0.5]) {
-      const finding = readMotionFinding(traceLength(context, { path, frame, speed }));
+      const finding: IAutoMovieMotionError = readMotionFinding(traceLength(context, { path, frame, speed }));
       assert.ok(finding.kind === "parameter" &&
           finding.axis === "speed" &&
           finding.value === speed);

@@ -21,7 +21,7 @@ export function humanStrokeArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
 ): IAutoMovieResult<IHumanStrokeStroked, IAutoMovieMotionError, null> {
-  const clock = readHumanValidation(context, () =>
+  const clock: IAutoMovieResult<IHumanStrokeClock, IAutoMovieMotionError, null> = readHumanValidation(context, (): IHumanStrokeClock =>
     props.stroke.type === "meeting" ||
     (props.stroke.type === "aim" && props.stroke.mode === "centered" && !props.stroke.vary)
       ? humanStrokeShared(props)
@@ -30,10 +30,10 @@ export function humanStrokeArm(
   );
   if (!clock.success) return clock;
   const timing: IHumanStrokeClock = clock.value;
-  const readStage = readHumanValidation(context, () =>
+  const readStage: IAutoMovieResult<ReturnType<typeof prepareStrokeRead>, IAutoMovieMotionError, null> = readHumanValidation(context, (): ReturnType<typeof prepareStrokeRead> =>
     prepareStrokeRead(context, props, timing), props.start);
   if (!readStage.success) return readStage;
-  const stroke = readStage.value;
+  const stroke: ReturnType<typeof prepareStrokeRead> = readStage.value;
   if (!stroke.success) return stroke;
   const { read, uses, rests }: IStrokeRead = stroke.value;
   const events: IHumanStrokeStroked["events"] =

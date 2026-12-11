@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -38,8 +39,8 @@ export function prepareHumanDrill(
       ],
     });
   const ratio: (seconds: number) => number = phases.linear("feed", "withdrawn");
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: tool,
     sides: [side],
@@ -52,7 +53,7 @@ export function prepareHumanDrill(
       base,
       parts: [held],
     });
-  const drive = AutoMovieMotionHumanHand.driveHeld(context, {
+  const drive: ReturnType<typeof AutoMovieMotionHumanHand.driveHeld> = AutoMovieMotionHumanHand.driveHeld(context, {
     phases,
     prop: tool,
     side,

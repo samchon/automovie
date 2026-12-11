@@ -8,6 +8,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { local } from "./local";
+import type { IStrokeRead } from "./IStrokeRead";
 import { prepareCarried } from "./prepareCarried";
 import { prepareStrokeRead } from "./prepareStrokeRead";
 
@@ -34,7 +35,7 @@ describe("prepareStrokeRead", () => {
 
     const bend = { x: -0.35, y: 0.9, z: 0.1 };
     const baseGoal = { point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity, bend };
-    const betweenRead = requireMotionValue(prepareStrokeRead(
+    const betweenRead: IStrokeRead = requireMotionValue(prepareStrokeRead(
       ctx,
       {
         stroke: {
@@ -77,7 +78,7 @@ describe("prepareStrokeRead", () => {
       ),
     );
 
-    const twistRead = requireMotionValue(prepareStrokeRead(
+    const twistRead: IStrokeRead = requireMotionValue(prepareStrokeRead(
       ctx,
       {
         stroke: { type: "twist", effector: palm, angle: 90 },

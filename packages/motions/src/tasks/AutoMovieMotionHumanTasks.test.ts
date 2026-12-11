@@ -10,6 +10,7 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
@@ -284,25 +285,25 @@ describe("tasks work craft plans", () => {
     const repeat = paintPlan.interrupts.paintStroke?.[0];
     assert.ok(repeat?.window.start === 1 && repeat.window.end === 1 &&
       repeat.keep?.includes("grip") === true, "the paint cut opens at the end and carries the grip");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.paintStroke> =>
         AutoMovieMotionHumanTasks.paintStroke({
           ...context,
           params: { ...paint, brush: "unheld" },
         }),
       ), ["affordance", "effector.prop"], "an unheld brush refuses");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.wrapBandage> =>
         AutoMovieMotionHumanTasks.wrapBandage({
           ...context,
           params: { ...bandage, site: "absent" },
         }),
       ), ["affordance", "effector.site"], "an unavailable roll site refuses");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.hoeBed> =>
         AutoMovieMotionHumanTasks.hoeBed({
           ...context,
           params: { ...hoe, pullSeconds: 0 },
         }),
       ), ["parameter", "ratios"], "a zero-length pull would place two waypoints at one instant");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.sewStitch> =>
         AutoMovieMotionHumanTasks.sewStitch({
           ...context,
           params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
@@ -338,7 +339,7 @@ describe("tasks work craft plans", () => {
         part === "rightHand" && kind === "grip" && support.kind === "prop" &&
         support.subject === params.brick && nclose(start, 0, 1e-12) &&
         nclose(end, 0.75, 1e-12)), "the laying hand releases the named brick at the end of the dwell");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.setBrick> =>
         AutoMovieMotionHumanTasks.setBrick({
           ...context,
           params: { ...params, side: "left" },
@@ -467,7 +468,7 @@ describe("tasks work craft plans", () => {
     assert.ok(walking.events.some(
         ({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5,
       ), "a carrier given a floor route takes a step before the shared arrival");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.carryWorkLoad> =>
         AutoMovieMotionHumanTasks.carryWorkLoad({
           ...rear,
           params: {
@@ -479,7 +480,7 @@ describe("tasks work craft plans", () => {
           },
         }),
       ), ["affordance", "holders[1].site"], "the carry refuses an unavailable site on the rear role");
-    assert.deepEqual(resultRefusal(() =>
+    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.carryWorkLoad> =>
         AutoMovieMotionHumanTasks.carryWorkLoad({
           ...front,
           params: { ...params, travelSeconds: 0 },
@@ -759,7 +760,7 @@ describe("tasks work craft plans", () => {
   }
 
   function resultRefusal(read: () => Parameters<typeof readMotionFinding>[0]): readonly string[] {
-    const finding = readMotionFinding(read());
+    const finding: IAutoMovieMotionError = readMotionFinding(read());
     return [finding.kind, finding.axis];
   }
 

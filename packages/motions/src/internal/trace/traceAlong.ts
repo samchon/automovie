@@ -63,14 +63,14 @@ export function traceAlong<Instant extends string>(
       command: "AutoMovieMotionHumanTrace.along",
     });
   }
-  const effector = handOf(context, props.effector);
+  const effector: ReturnType<typeof handOf> = handOf(context, props.effector);
   if (!effector.success) return effector;
   const hand: IAutoMovieMotionHumanEffectorHand = effector.value;
   const side: AutoMovieHumanSide = hand.side;
   const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
-  const timing = prepareHumanTraceTimed(context, {
+  const timing: ReturnType<typeof prepareHumanTraceTimed> = prepareHumanTraceTimed(context, {
     path: props.path,
     frame: props.frame,
     start: begins,
@@ -99,17 +99,17 @@ export function traceAlong<Instant extends string>(
   function poseAt(time: number): IAutoMoviePose {
     return assemble?.(beneath(time)).pose ?? context.entry.pose;
   }
-  const bound = readHumanValidation(context, () => prepareHumanFrame(
+  const bound: ReturnType<typeof readHumanValidation<ReturnType<ReturnType<typeof prepareHumanFrame>>>> = readHumanValidation(context, (): ReturnType<ReturnType<typeof prepareHumanFrame>> => prepareHumanFrame(
     context,
     props.frame,
   )(beneath), begins);
   if (!bound.success) return bound;
   const frame: (t: number) => IAutoMovieRigidTransform = bound.value.at;
-  const placed = readHumanValidation(context, () => frame(begins), begins);
+  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(context, (): IAutoMovieRigidTransform => frame(begins), begins);
   if (!placed.success) return placed;
   const opening: IAutoMovieRigidTransform = placed.value;
   const opened: IAutoMoviePose = poseAt(begins);
-  const holding = holdAt(
+  const holding: ReturnType<typeof holdAt> = holdAt(
     context,
     opened,
     opening,
@@ -126,7 +126,7 @@ export function traceAlong<Instant extends string>(
     ends,
   );
   const input: string = side === "left" ? "trace.left" : "trace.right";
-  const track = prepareHumanHandTraceTrack(context, {
+  const track: ReturnType<typeof prepareHumanHandTraceTrack> = prepareHumanHandTraceTrack(context, {
         side,
         surface,
         ...(props.elbow === undefined ? {} : { elbow: props.elbow }),

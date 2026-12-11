@@ -28,6 +28,7 @@ import { humanTraceLimits } from "./humanTraceLimits";
 import type { IScreen } from "./prepare-human-trace-swipe/IScreen";
 import type { ISwipe } from "./prepare-human-trace-swipe/ISwipe";
 import { prepareScreen } from "./prepare-human-trace-swipe/prepareScreen";
+import type { ISwipeTracks } from "./prepare-human-trace-swipe/ISwipeTracks";
 import { prepareSwipeTracks } from "./prepare-human-trace-swipe/prepareSwipeTracks";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -54,7 +55,7 @@ export function prepareHumanTraceSwipe(
       fix: "free the hand or choose the other side",
     }, context.offset + start);
 
-  const glass = prepareScreen(context, props);
+  const glass: ReturnType<typeof prepareScreen> = prepareScreen(context, props);
   if (!glass.success) return glass;
   const screen: IScreen = glass.value;
   const kinetics: IHumanTraceLimits = humanTraceLimits(context);
@@ -123,7 +124,7 @@ export function prepareHumanTraceSwipe(
     inverse,
     surface.normal,
   );
-  const tracks = prepareSwipeTracks(context, props, screen, {
+  const tracks: ReturnType<typeof prepareSwipeTracks> = prepareSwipeTracks(context, props, screen, {
     pad,
     digits,
     offset,
@@ -131,7 +132,7 @@ export function prepareHumanTraceSwipe(
     readPad,
   });
   if (!tracks.success) return tracks;
-  const { arm, fingers } = tracks.value;
+  const { arm, fingers }: ISwipeTracks = tracks.value;
   return { ...tracks, value: prepareHumanPart({
     tracks: [arm, ...fingers],
     contacts: [

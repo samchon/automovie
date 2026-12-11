@@ -19,7 +19,7 @@ export function traceStart(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.IStart,
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-  const layout = humanTracePathLayout(context, props.path, props.frame);
+  const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(context, props.path, props.frame);
   if (!layout.success) return layout;
   const first: IAutoMovieVector3 = layout.value[0]!;
   return { success: true, value: {

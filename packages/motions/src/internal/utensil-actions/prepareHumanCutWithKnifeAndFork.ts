@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
@@ -32,15 +33,15 @@ export function prepareHumanCutWithKnifeAndFork(
         { name: "cutEnd", length: 0, fixed: true },
       ],
     });
-  const base = AutoMovieMotionHumanBase.entered(context, { phases });
-  const steady = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const steady: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: fork,
     sides: [forkSide],
     start: "start",
     end: "end",
   });
-  const held = AutoMovieMotionHumanCustody.prepareCarry(context, {
+  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(context, {
     phases,
     prop: knife,
     sides: [knifeSide],

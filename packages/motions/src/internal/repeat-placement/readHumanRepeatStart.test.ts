@@ -3,6 +3,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
@@ -47,7 +48,7 @@ describe("readHumanRepeatStart", () => {
       targetB,
     );
 
-    const traceStart = requireMotionValue(readHumanRepeatStart(ctx, {
+    const traceStart: IAutoMovieMotionFrameTarget = requireMotionValue(readHumanRepeatStart(ctx, {
       stroke: {
         type: "trace",
         effector: palm,

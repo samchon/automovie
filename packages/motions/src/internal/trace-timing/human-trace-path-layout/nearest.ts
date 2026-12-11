@@ -23,7 +23,7 @@ export function nearest(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  const placed = readHumanValidation(
+  const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = readHumanValidation(
     context,
     (): IAutoMovieRigidTransform =>
       target.type === "world"

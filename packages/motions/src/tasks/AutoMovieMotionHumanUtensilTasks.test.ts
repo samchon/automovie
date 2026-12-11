@@ -12,6 +12,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanPreparedInput,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetWorld,
@@ -177,8 +180,9 @@ describe("tasks utensil template plan", () => {
       motionActionContext(body, params, {
         posture, props: [wrench, fastener], holds: { right: wrench.subject },
       });
-    const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanUtensilTasks.turnFastener(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanUtensilTasks.turnFastener(context),
+    );
     assertEvents(plan, "turned", [["engaged", 0.625], ["turned", 1.375], ["returned", 2]]);
     assertGrip(plan, wrench.subject, "right");
     assert.equal(plan.drives.length, 1);
@@ -186,7 +190,7 @@ describe("tasks utensil template plan", () => {
     assert.equal(plan.drives[0]!.articulation, "turn");
     assert.deepEqual(plan.drives[0]!.travel.times, [0.625, 1.375]);
     assert.deepEqual(plan.drives[0]!.travel.stops, [0, 90]);
-    assertRefusal(
+    assertResultRefusal(
       () => AutoMovieMotionHumanUtensilTasks.turnFastener({
         ...context,
         params: { ...params, angle: 270 },
@@ -521,16 +525,16 @@ describe("tasks utensil template plan", () => {
       [{ squeezeSeconds: 0 }, "parameter", "at", 0],
       [{ depth: drill.ready }, "parameter", "path.points[1]", 1],
     ] as const) {
-      const refused = AutoMovieMotionHumanUtensilTasks.drill({
+      const refused: ReturnType<typeof AutoMovieMotionHumanUtensilTasks.drill> = AutoMovieMotionHumanUtensilTasks.drill({
         ...entered,
         params: { ...drill, ...change },
       });
-      const finding = readMotionFinding(refused);
+      const finding: IAutoMovieMotionError = readMotionFinding(refused);
       assert.deepEqual([finding.kind, finding.path], [kind, path]);
       assert.ok(refused.value !== null);
       assert.equal(refused.value.drives.length, drives);
-      assert.ok(!refused.value.inputs.some(({ name }) => name === "trace.right"));
-      assert.ok(!refused.value.events.some(({ name }) => name === "fed"));
+      assert.ok(!refused.value.inputs.some(({ name }: IAutoMovieMotionHumanPreparedInput): boolean => name === "trace.right"));
+      assert.ok(!refused.value.events.some(({ name }: IAutoMovieMotionEvent): boolean => name === "fed"));
       if (kind === "parameter") assertGrip(refused.value, right.subject, "right");
     }
   }
@@ -671,16 +675,16 @@ describe("tasks utensil template plan", () => {
       if (row.steady) assertGrip(row.plan, left.subject, "left");
     }
     assertRepeat(rows[0]!.plan, "cutWithKnifeAndFork");
-    const unsupported = AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
+    const unsupported: ReturnType<typeof AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork> = AutoMovieMotionHumanUtensilTasks.cutWithKnifeAndFork({
       ...entered,
       params: { ...cutlery, forkSide: "right" },
     });
-    const missingFork = readMotionFinding(unsupported);
+    const missingFork: IAutoMovieMotionError = readMotionFinding(unsupported);
     assert.deepEqual([missingFork.kind, missingFork.path], ["affordance", "prop"]);
     assert.ok(unsupported.value !== null);
     assertGrip(unsupported.value, right.subject, "right");
-    assert.ok(!unsupported.value.inputs.some(({ name }) => name === "trace.right"));
-    assert.ok(!unsupported.value.events.some(({ name }) => name === "cutEnd"));
+    assert.ok(!unsupported.value.inputs.some(({ name }: IAutoMovieMotionHumanPreparedInput): boolean => name === "trace.right"));
+    assert.ok(!unsupported.value.events.some(({ name }: IAutoMovieMotionEvent): boolean => name === "cutEnd"));
     assertResultRefusal(
       () =>
         AutoMovieMotionHumanUtensilTasks.openBottle({
@@ -990,7 +994,7 @@ describe("tasks utensil template plan", () => {
     kind: HumanMotionAbort["kind"],
     axis: string,
   ): void {
-    const finding = readMotionFinding(read());
+    const finding: IAutoMovieMotionError = readMotionFinding(read());
     assert.deepEqual([finding.kind, finding.axis], [kind, axis], `refusal on ${axis}`);
   }
 

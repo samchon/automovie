@@ -50,13 +50,13 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * wrench through `returned`.
    *
    * @param context The mating sites, entered hand and authored turn.
-   * @returns The prepared turn, decisive at `turned`.
-   * @throws {Error} If custody, travel, timing or reach refuses.
+   * @returns The prepared turn, decisive at `turned`, or the retained preparation and its findings.
+   * Reports custody, travel, timing or reach refusals.
    * @mechanics delegated
    */
   export function turnFastener(
     context: IAutoMovieMotionHumanActionContext<IFastenerTurn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanFastenerTurn> {
     return prepareHumanFastenerTurn(context);
   }
 

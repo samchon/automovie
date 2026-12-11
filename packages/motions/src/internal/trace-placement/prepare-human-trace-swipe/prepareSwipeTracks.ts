@@ -201,7 +201,7 @@ export function prepareSwipeTracks(
         },
       }),
     );
-    const prepared = readHumanValidation(context, () => prepareHumanLimbTrack({
+    const prepared: ReturnType<typeof readHumanValidation<ReturnType<typeof prepareHumanLimbTrack>>> = readHumanValidation(context, (): ReturnType<typeof prepareHumanLimbTrack> => prepareHumanLimbTrack({
         body,
         limb,
         start: from,
@@ -214,7 +214,7 @@ export function prepareSwipeTracks(
         ...(context.work === undefined ? {} : { work: context.work }),
     }), start);
     if (!prepared.success) {
-      if (prepared.errors.some(({ kind }) => kind !== "reach")) return prepared;
+      if (prepared.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")) return prepared;
       rejected ??= prepared;
       continue;
     }
