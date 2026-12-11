@@ -116,7 +116,10 @@ export function planSelectiveSetDown(
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const { body, entry, offset: start } = context;
   const warnings: IAutoMovieMotionError[] = [];
-  function geometry(source: IAutoMovieGeometryError, at: number = start): IAutoMovieMotionError {
+  function geometry(source: IAutoMovieGeometryError | IAutoMovieMotionError, at: number = start): IAutoMovieMotionError {
+    if (source.domain === "motion") return source.location?.filmTime === undefined
+      ? { ...source, location: { ...source.location, filmTime: context.offset + at } }
+      : source;
     return mapHumanGripGeometryFinding(source, at, context.subject);
   }
   function decline(axis: string, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {

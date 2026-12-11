@@ -13,6 +13,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanDigitGoal,
   IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMoviePhysicalShapeBox,
@@ -75,12 +76,14 @@ export function opposedPads(
   side: AutoMovieHumanSide,
   selected: IAutoMoviePhysicalShapeBox,
   flat: IAutoMoviePose,
-): IAutoMovieResult<IPinch | undefined, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<IPinch | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
   const kit: IKit = prepareKit(body, side, selected);
-  const seed: IAutoMovieMotionHumanHand.IPinched = prepareSolveHumanPinch(
+  const admitted: ReturnType<ReturnType<typeof prepareSolveHumanPinch>> = prepareSolveHumanPinch(
     body,
     side,
   )({ type: "width", width: kit.width });
+  if (!admitted.success) return admitted;
+  const seed: IAutoMovieMotionHumanHand.IPinched = admitted.value;
   const first: ReturnType<typeof fitOpposed> = fitOpposed(
     kit,
     body,
@@ -89,8 +92,8 @@ export function opposedPads(
     flat,
     seed,
   );
-  if (!first.success || first.value !== undefined) return first;
-  const warnings: IAutoMovieGeometryError[] = [...(first.warnings ?? [])];
+  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [...(admitted.warnings ?? []), ...(first.warnings ?? [])];
+  if (!first.success || first.value !== undefined) return { ...first, warnings };
 
   // A tightly folded index can occlude the faces its distal pad reaches.
   // Anchor the index at another legal bend and fit the thumb opposite it.

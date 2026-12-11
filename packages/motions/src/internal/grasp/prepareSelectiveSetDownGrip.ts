@@ -14,6 +14,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieGeometryError,
+  IAutoMovieMotionError,
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieJointPose,
@@ -113,7 +114,7 @@ export function prepareSelectiveSetDownGrip(
   side: AutoMovieHumanSide,
   selected: IAutoMoviePhysicalShapeBox,
   retained: IAutoMoviePhysicalShapeBox,
-): IAutoMovieResult<ISelectiveSetDownGrip | undefined, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<ISelectiveSetDownGrip | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
   const wristName: AutoMovieHumanoidBone = `${side}Hand`;
   const neutral: IAutoMoviePose = {
     skeleton: body.skeleton.id,
@@ -145,7 +146,7 @@ export function prepareSelectiveSetDownGrip(
   if (!opposed.success || opposed.value === undefined)
     return opposed.success ? { ...opposed, value: undefined } : opposed;
   const pinch: IPinch = opposed.value;
-  const warnings: IAutoMovieGeometryError[] = [...(opposed.warnings ?? [])];
+  const warnings: (IAutoMovieGeometryError | IAutoMovieMotionError)[] = [...(opposed.warnings ?? [])];
   const pinchedPose: IAutoMoviePose = pinch.pose;
   // While the pinch works alone, the fingers that do not pinch tuck out of its
   // way into the fist, as a tip pinch keeps them: only the thumb and the index
@@ -288,7 +289,7 @@ export function prepareSelectiveSetDownGrip(
   function storedAt(
     depth: number,
     acrossPalm: number,
-  ): IAutoMovieResult<ISelectiveSetDownGrip | undefined, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<ISelectiveSetDownGrip | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
     const stored: IAutoMovieVector3 = alongPalm(depth);
     const pocket: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       stored,

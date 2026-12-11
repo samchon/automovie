@@ -113,8 +113,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The keyboard, text, clock and optional hand, pause and placement.
-   * @returns The prepared part on the action clock.
-   * @throws {Error} `affordance` on `keyboard` for
+   * @returns The prepared part on the action clock, or `affordance` on `keyboard` for
    *   missing key sites, a narrow field or an obstructing cover. `reach` on
    *   `keyboard` when its home row is out of reach or too high or low.
    *   `parameter` on `text` for empty text or a character with no key, on
@@ -124,7 +123,7 @@ export namespace AutoMovieMotionHumanHand {
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IType<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof handType<Instant>> {
     return handType<Instant>(context, props);
   }
 
@@ -142,7 +141,7 @@ export namespace AutoMovieMotionHumanHand {
   export function prepareTyping(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPrepareTyping,
-  ): IAutoMovieMotionHumanHand.IPreparedTyping {
+  ): ReturnType<typeof humanTypingPassagePrepare> {
     return humanTypingPassagePrepare(context, props);
   }
 
@@ -227,8 +226,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The hand, the fastener, its direction and the instants.
-   * @returns The part.
-   * @throws {Error} `affordance` on `fastener.button`,
+   * @returns The part or findings, including `affordance` on `fastener.button`,
    *   `fastener.opening`, `fastener.pull`, `fastener.articulation` or `steady`
    *   for incompatible geometry or facing. `reach` on `fastener` when the
    *   hand cannot make the pinch or reach the stroke. `parameter` on `at`
@@ -239,7 +237,7 @@ export namespace AutoMovieMotionHumanHand {
   export function fasten<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFasten<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanHandFasten<Instant>> {
     return prepareHumanHandFasten(context, props);
   }
 
@@ -253,15 +251,14 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence with both hands free and the fixture placed.
    * @param props The two sliders, the retainer guide and the ordered clock.
-   * @returns Two persistent slider drives and their displayed pinch contacts.
-   * @throws {Error} For unordered times, occupied hands,
-   *   incompatible guide or slider geometry, invalid entry state or unreachable pinches.
+   * @returns The completed slider drives and pinch contacts, with findings for
+   *   unordered times, occupied hands, geometry, entry state or reach.
    * @see https://www.ykkkorea.com/eng/support/caution/3cf
    */
   export function separatingZip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISeparatingZip<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanSeparatingZip<Instant>> {
     return prepareHumanSeparatingZip(context, props);
   }
 
@@ -364,13 +361,12 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The text and optional pause.
-   * @returns The keystroke times and the whole length.
-   * @throws {Error} When the pause has an invalid key or length.
+   * @returns The keystroke times and total duration, or a finding for an invalid pause.
    */
   export function measureType(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IMeasureType,
-  ): IAutoMovieMotionHumanHand.ITypeMeasure {
+  ): ReturnType<typeof handMeasureType> {
     return handMeasureType(context, props);
   }
 

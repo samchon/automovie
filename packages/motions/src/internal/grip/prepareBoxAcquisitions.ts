@@ -18,7 +18,6 @@ import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
 import { readGripSocket } from "./readGripSocket";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
@@ -39,23 +38,18 @@ export function prepareBoxAcquisitions<Instant extends string>(
   )
     return { success: true, value: [] };
   const shape = collider.shape;
-  let fitted: ReturnType<typeof prepareSelectiveSetDownPinch>;
-  try {
-    fitted = prepareSelectiveSetDownPinch(context.body, props.side, shape);
-  } catch (error) {
-    if (
-      isHumanMotionAbort(error) &&
-      error.kind === "affordance" &&
-      error.axis === "item"
-    )
-      return { success: true, value: [] };
-    throw error;
+  const fitted: ReturnType<typeof prepareSelectiveSetDownPinch> = prepareSelectiveSetDownPinch(context.body, props.side, shape);
+  function finding(source: NonNullable<typeof fitted.warnings>[number]): IAutoMovieMotionError {
+    return source.domain === "motion" ? source : mapHumanGripGeometryFinding(source, context.offset + closed, context.subject);
   }
-  const warnings: readonly IAutoMovieMotionError[] | undefined = fitted.warnings?.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject));
+  const warnings: readonly IAutoMovieMotionError[] | undefined = fitted.warnings?.map(finding);
   const findings: Pick<IAutoMovieResult.ISuccess<readonly IGrasp[], IAutoMovieMotionError>, "warnings"> =
     warnings === undefined ? {} : { warnings };
-  if (!fitted.success)
-    return { success: false, value: null, errors: fitted.errors.map((source) => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), ...findings };
+  if (!fitted.success) {
+    if (fitted.errors.every((error) => error.domain === "motion" && error.kind === "affordance" && error.axis === "item"))
+      return { success: true, value: [], ...findings };
+    return { success: false, value: null, errors: fitted.errors.map(finding), ...findings };
+  }
   const pinch: typeof fitted.value = fitted.value;
   if (pinch?.item === undefined) return { success: true, value: [], ...findings };
   const wristAt = AutoMovieEngineRigidTransform.prepareParent(pinch.item);

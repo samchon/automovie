@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieGeometryError,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
@@ -24,7 +25,7 @@ export function prepareSelectiveSetDownPinch(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   shape: IAutoMoviePhysicalShapeBox,
-): IAutoMovieResult<Pick<IAutoMovieMotionHumanHand.IPinched, "joints" | "item"> | undefined, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<Pick<IAutoMovieMotionHumanHand.IPinched, "joints" | "item"> | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
   const fitted: ReturnType<typeof opposedPads> = opposedPads(body, side, shape, {
     skeleton: body.skeleton.id,
     root: null,

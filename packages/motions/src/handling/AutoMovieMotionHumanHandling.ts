@@ -237,8 +237,7 @@ export namespace AutoMovieMotionHumanHandling {
    *
    * @param context The occurrence, with the fastener, the steadying site, the
    *   stroke and the hand bound.
-   * @returns The prepared stroke.
-   * @throws {Error} Each refusal of
+   * @returns The prepared stroke or the findings of
    *   `AutoMovieMotionHumanHand.fasten`: `affordance` (axis `fastener.pull`)
    *   for pull faces that are not opposed, (axis `fastener.button`) for a
    *   button that faces away, (axis `fastener.opening`) for an opening
@@ -249,7 +248,7 @@ export namespace AutoMovieMotionHumanHandling {
    */
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareFastenAction> {
     return prepareFastenAction(context);
   }
 

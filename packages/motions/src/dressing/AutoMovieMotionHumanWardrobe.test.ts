@@ -106,11 +106,11 @@ describe("dressing fasten plan", () => {
         ...context.prop(FIXTURE),
         state: () => initial,
       };
-      const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanDressing.fasten({
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanDressing.fasten({
         ...context,
         prop: (subject: string): IAutoMovieMotionHumanPropReader =>
           subject === FIXTURE ? hardware : context.prop(subject),
-      });
+      }));
       const label: string = `${row.name} ${row.direction ?? "close"} to ${row.to}`;
       const stroke: number = eventTime(motion, "stroke");
       const release: number = eventTime(motion, "relax");
