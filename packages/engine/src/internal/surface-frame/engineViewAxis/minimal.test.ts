@@ -23,6 +23,33 @@ void test("carries the chart axis unturned along a straight axis", (): void => {
   assert.ok(near(frame.v, [0, 0, 1]));
 });
 
+/**
+ * A step longer than the spline must still finish at the last knot.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Compare both straight tails with their endpoints on a nonplanar spline.
+ * @evidence contracts/development/testing.md#behavioral-verification The public frame reader receives stations on and beyond each end knot.
+ * @evidence contracts/development/testing.md#independent-expectations A straight extension has zero curvature. Its transported axes must stay fixed to roundoff while its origin changes.
+ */
+void test("a fractional last step fixes the frame on the straight extension", (): void => {
+  const axis: IAutoMovieViewAxis.IAxis = minimal(
+    [
+      { station: 1, point: [0, 0, 0] },
+      { station: 2, point: [1, 1, 0] },
+      { station: 3, point: [0, 2, 1] },
+      { station: 4, point: [-1, 2, 2] },
+    ],
+    [1, 0, 0],
+    5,
+  );
+  for (const [end, outside] of [[1, -100], [4, 100]] as const) {
+    const edge: IAutoMovieLoftSectionFrame = axis.at(end);
+    const beyond: IAutoMovieLoftSectionFrame = axis.at(outside);
+    assert.ok(near(beyond.u, edge.u));
+    assert.ok(near(beyond.v, edge.v));
+    assert.ok(!near(beyond.origin, edge.origin));
+  }
+});
+
 void test("keeps every plane square to the curve's tangent", (): void => {
   const axis = minimal(
     [

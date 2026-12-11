@@ -90,34 +90,26 @@ export function minimal(
     return AutoMovieEngineAxisDirection.reflect(rL, v2, c2);
   }
 
-  // The chart axis carried to the first knot's station plus (`ahead`) and
-  // minus (`behind`) whole steps, each node once from the one before it as
-  // stations reach it.
-  const ahead: AutoMovieVector3Tuple[] = [u0];
-  const behind: AutoMovieVector3Tuple[] = [u0];
-  function node(k: number, sign: 1 | -1): AutoMovieVector3Tuple {
-    const nodes: AutoMovieVector3Tuple[] = sign > 0 ? ahead : behind;
-    while (nodes.length <= k) {
-      const i: number = nodes.length - 1;
-      nodes.push(reflect(s0 + sign * i * step, nodes[i]!, sign * step));
-    }
-    return nodes[k]!;
+  // Carry through the finite spline once. Its straight extensions keep the
+  // endpoint frames, even when the last station lies between whole steps.
+  const end: number = stations.at(-1)!;
+  const count: number = Math.floor((end - s0) / step);
+  const nodes: AutoMovieVector3Tuple[] = [u0];
+  for (let i: number = 0; i < count; ++i)
+    nodes.push(reflect(s0 + i * step, nodes[i]!, step));
+
+  function inside(station: number): AutoMovieVector3Tuple {
+    const k: number = Math.floor((station - s0) / step);
+    const start: number = s0 + k * step;
+    return station === start
+      ? nodes[k]!
+      : reflect(start, nodes[k]!, station - start);
   }
+  const last: AutoMovieVector3Tuple = inside(end);
 
   function at(station: number): IAutoMovieLoftSectionFrame {
-    // One partial step from the last whole step on the first knot's side, so
-    // a station's frame depends on the station alone and meets the next
-    // node's.
-    const span: number = station - s0;
-    const sign: 1 | -1 = span < 0 ? -1 : 1;
-    const k: number = Number.isFinite(span)
-      ? Math.floor(Math.abs(span) / step)
-      : 0;
-    const r: AutoMovieVector3Tuple = reflect(
-      s0 + sign * k * step,
-      node(k, sign),
-      span - sign * k * step,
-    );
+    const r: AutoMovieVector3Tuple =
+      station <= s0 ? u0 : station >= end ? last : inside(station);
     const t: AutoMovieVector3Tuple = tangent(station);
     const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
     return {
