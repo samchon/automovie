@@ -47,7 +47,6 @@ import {
 import {
   AutoMovieMotionHumanPhases,
 } from "./AutoMovieMotionHumanPhases";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanVariation.strike", () => {
@@ -230,13 +229,13 @@ describe("variation fault", () => {
         { name: "swing", length: { type: "transport", reach: 0.5 }, fixed: true },
       ],
     });
-    const transport: number = AutoMovieMotionHumanVariation.transport(
+    const transport: number = requireMotionValue(AutoMovieMotionHumanVariation.transport(
       context(0),
       {
         distance: 0.5,
         target: 0,
       },
-    ).duration;
+    )).duration;
     assert.ok(nclose(phases.time("swing") - phases.time("hold"), 0.6) &&
         nclose(phases.end - phases.time("swing"), transport) &&
         phases.uses?.some((u) => u.key === "hold.seconds" && nclose(u.value, 0.6)) === true &&
@@ -352,11 +351,11 @@ describe("variation mechanisms", () => {
         ) &&
         nclose(elite.coupling, 0.3), "the novice freezes and couples; the elite releases and sequences");
 
-    const aim = (level: "novice" | "elite", target: number = REACH.target) =>
-      AutoMovieMotionHumanVariation.accuracy(context(level), {
+    const aim = (level: "novice" | "elite", target: number = REACH.target): IAutoMovieMotionHumanVariation.IAccurate =>
+      requireMotionValue(AutoMovieMotionHumanVariation.accuracy(context(level), {
         distance: REACH.distance,
         target,
-      });
+      }));
     const noviceAim = aim("novice");
     const eliteAim = aim("elite");
     assert.ok(eliteAim.duration < noviceAim.duration &&
@@ -469,7 +468,7 @@ describe("variation offset", () => {
     const draw = (
       seed: string,
       props: Partial<IAutoMovieMotionHumanVariation.IOffset>,
-    ): IAutoMovieMotionHumanVariation.IOffsetted =>
+    ): ReturnType<typeof AutoMovieMotionHumanVariation.offset> =>
       AutoMovieMotionHumanVariation.offset(context(seed), {
         key: "reach.endpoint",
         deviation: 0.02,
@@ -477,9 +476,12 @@ describe("variation offset", () => {
         dimensions: 2,
         ...props,
       });
+    function offset(seed: string, props: Partial<IAutoMovieMotionHumanVariation.IOffset>): IAutoMovieMotionHumanVariation.IOffsetted {
+      return requireMotionValue(draw(seed, props));
+    }
 
     assert.ok(SEEDS.every((seed: string): boolean => {
-        const drawn = draw(seed, {});
+        const drawn = offset(seed, {});
         const size: number = Math.hypot(...drawn.offset);
         return (
           drawn.offset.length === 2 &&
@@ -490,7 +492,7 @@ describe("variation offset", () => {
 
     const values: number[] = SEEDS.map(
       (seed: string): number =>
-        draw(seed, { dimensions: 1, bound: 1 }).offset[0]!,
+        offset(seed, { dimensions: 1, bound: 1 }).offset[0]!,
     );
     const mean: number = values.reduce((s: number, v: number) => s + v, 0) / values.length;
     const deviation: number = Math.sqrt(
@@ -499,22 +501,12 @@ describe("variation offset", () => {
     );
     assert.ok(Math.abs(deviation / 0.02 - 0.88) < 0.25, "a wide bound keeps the deviation's spread");
 
-    assert.ok(JSON.stringify(draw("x", {}).offset) === JSON.stringify(draw("x", {}).offset) &&
-        draw("x", { deviation: 0 }).offset.every((c: number): boolean => c === 0), "the same seed repeats; no deviation gives zeros");
+    assert.ok(JSON.stringify(offset("x", {}).offset) === JSON.stringify(offset("x", {}).offset) &&
+        offset("x", { deviation: 0 }).offset.every((c: number): boolean => c === 0), "the same seed repeats; no deviation gives zeros");
 
-    const refused = (run: () => unknown): string | undefined => {
-      try {
-        run();
-      } catch (error: unknown) {
-        if (isHumanMotionAbort(error))
-          return (error as HumanMotionAbort).axis;
-        throw error;
-      }
-      return undefined;
-    };
     assert.deepEqual([
-        refused(() => draw("a", { deviation: -1 })),
-        refused(() => draw("a", { bound: -1 })),
+        readMotionFinding(draw("a", { deviation: -1 })).path,
+        readMotionFinding(draw("a", { bound: -1 })).path,
       ], ["deviation", "bound"], "negative deviations and bounds are refused");
   });
 });

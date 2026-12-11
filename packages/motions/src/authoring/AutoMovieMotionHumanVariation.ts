@@ -239,7 +239,7 @@ export namespace AutoMovieMotionHumanVariation {
    * hand's endpoint error, a released prop's scatter, a landing's spread.
    *
    * Use it wherever an owner varies a place or an amount by a deviation it has
-   * read (`accuracy(...).scatter`), so no owner draws randomness itself. Each
+   * read from an admitted {@link accuracy} result, so no owner draws randomness itself. Each
    * component is a standard normal truncated at two spreads, drawn once per
    * instance and keyed by `key`; the deviation is shrunk by one factor of at
    * most 1 until the largest offset the truncation allows fits `bound`, so no
@@ -248,14 +248,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context, whose draws apply.
    * @param props The key, the deviation, the bound and the dimensions.
-   * @returns The offset and its report entry.
-   * @throws {Error} `parameter` on a negative deviation
+   * @returns The offset and its report entry, or a `parameter` finding on a negative deviation
    *   or bound (axis `deviation` or `bound`); give 0 or more.
    */
   export function offset(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IOffset,
-  ): IAutoMovieMotionHumanVariation.IOffsetted {
+  ): ReturnType<typeof varyHumanOffset> {
     return varyHumanOffset(context, props);
   }
 
@@ -362,14 +361,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The distance and the goal's width.
-   * @returns The time, the scatter and the ranges read.
-   * @throws {Error} `parameter` on a negative distance
+   * @returns The time, scatter and ranges read, or a `parameter` finding on a negative distance
    *   or goal width (axis `distance` or `target`); give 0 or more metres.
    */
   export function accuracy(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IAccuracy,
-  ): IAutoMovieMotionHumanVariation.IAccurate {
+  ): ReturnType<typeof varyHumanAccuracy> {
     return varyHumanAccuracy(context, props);
   }
 
@@ -383,14 +381,13 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * @param context The occurrence's context.
    * @param props The distance; the goal's width is ignored.
-   * @returns The time, no scatter, and the ranges read.
-   * @throws {Error} `parameter` on a negative distance
+   * @returns The time, no scatter, and ranges read, or a `parameter` finding on a negative distance
    *   (axis `distance`); give 0 or more metres.
    */
   export function transport(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IAccuracy,
-  ): IAutoMovieMotionHumanVariation.IAccurate {
+  ): ReturnType<typeof varyHumanTransport> {
     return varyHumanTransport(context, props);
   }
 

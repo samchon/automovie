@@ -18,7 +18,7 @@ import { prepareHumanVariationInstance as prepareInstance } from "./prepareHuman
 import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
-import { nonnegativeHumanVariationFinding } from "./requireNonnegativeHumanVariationValue";
+import { nonnegativeHumanVariationFinding } from "./nonnegativeHumanVariationFinding";
 
 /** Partition an admitted movement into timed correction strokes. */
 export function varyHumanSubmovements(

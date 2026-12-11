@@ -445,10 +445,8 @@ export function stages(
           AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" })
             .use,
         );
-      const scattered: { offset: IAutoMovieVector3 } & {
-        variations: readonly IAutoMovieMotionHumanVariation.IUse[];
-      } = touch
-        ? { offset: { x: 0, y: 0, z: 0 }, variations: [] }
+      const scattered: ReturnType<typeof humanReachVariationScatter> | undefined = touch
+        ? undefined
         : humanReachVariationScatter(context, {
             goal: stage.goal,
             rotation,
@@ -456,8 +454,10 @@ export function stages(
             to: arrival,
             channel: `${side}/${i}`,
           });
-      variations.push(...scattered.variations);
-      const shift: IAutoMovieVector3 = scattered.offset;
+      if (scattered?.warnings !== undefined) warnings.push(...scattered.warnings);
+      if (scattered?.success === false) return scattered;
+      if (scattered !== undefined) variations.push(...scattered.value.variations);
+      const shift: IAutoMovieVector3 = scattered?.value.offset ?? { x: 0, y: 0, z: 0 };
       const aimed: ReturnType<typeof prepareHumanReachVariationAimed> =
         prepareHumanReachVariationAimed(context, {
           goal: stage.goal,

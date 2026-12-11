@@ -65,10 +65,11 @@ export function humanCoupledSupportedWalk(
   };
   const left = drawn("left", helper);
   const right = drawn("right", second);
-  const need: number = AutoMovieMotionHumanVariation.transport(context, {
+  const transport: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
     distance: Math.max(left.travel, right.travel),
     target: 0,
-  }).duration;
+  });
+  if (!transport.success) return transport;
   const support: ReturnType<typeof prepareSupportWalk> = prepareSupportWalk(
     context,
     "helped",
@@ -76,7 +77,7 @@ export function humanCoupledSupportedWalk(
       { role: "helper", subject: helper },
       { role: "second", subject: second },
     ],
-    need,
+    transport.value.duration,
   );
   if (!support.success && support.value === null) return { ...support, value: null };
   const { phases, walk }: NonNullable<typeof support.value> = support.value!;
