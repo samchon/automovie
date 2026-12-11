@@ -58,8 +58,8 @@ const BODIES: readonly number[] = [0, 2];
  * 4. Dinner's food stays on the spoon from its loading cue to the mouth.
  * 5. Ike advances on the forefeet, with each heel clear at its landing.
  * 6. Both wrestlers sustain a common clasp and bearings on the table.
- * 7. The pianist depresses a real key and the writer contacts the paper
- *    and the moving phone screen at the scheduled instants.
+ * 7. The pianist depresses a real key. The guitarist keeps the instrument on
+ *    the thigh while playing. The writer contacts the paper and held screen.
  * 8. A push far beyond the feet's capture range refuses on the impulse.
  *
  * The filmed scenarios read the office's first take and the two cast
@@ -201,12 +201,23 @@ function checkFingers({ performance }: checkSceneTakes.IPlayed): void {
   const before = prop(start).rotation;
   const after = prop(turned).rotation;
   assert(
-    Math.abs(before.x * after.x + before.y * after.y + before.z * after.z + before.w * after.w) < 1 - 1e-6,
+    Math.abs(AutoMovieEngineQuaternion.dot(before, after)) < 1 - 1e-6,
     "the held pen changes its displayed orientation during the regrasp",
   );
 
   const note = performance.time({ of: "piano-phrase", event: "note1" });
   assert(performance.state("piano")(note + 0.125).key40! > 0, "the stock middle C key moves");
+  const guitar = named(performance.segments("gui"), "play");
+  const phrase = cue(guitar, "note1");
+  const thigh = guitar.context.body.surfaces.regions.thighFrontLeft;
+  const thighPoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(thigh);
+  const thighBone = AutoMovieEngineBoneIndex[thigh.bone];
+  const lap = performance.site("guitar", "lap")(phrase);
+  const posedThigh = performance.bones("gui")(phrase)[thighBone]!;
+  assert(
+    AutoMovieEngineVector3.distance(lap.position, thighPoint(posedThigh)) <= AutoMovieEngineFilmTolerance.SITE,
+    "the displayed guitar rim rests on the playing actor's thigh",
+  );
   const thumb = AutoMovieMotionHumanHandFrame.prepareAt(performance, "wri", "right", "thumbPad");
   const screen = performance.site("phone", "screen");
   for (const event of ["tap1", "tap2", "tap3"]) {

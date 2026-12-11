@@ -17,6 +17,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { TAKE_OFF } from "./TAKE_OFF";
@@ -1230,21 +1231,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
   ),
   SCENE_FINGERS,
-  planned(
-    {
-      id: "cloth-and-rope",
-      title: "Cloth and rope",
-      summary:
-        "A towel folded, a flag waved, a sheet shaken out, a rope pulled and a shoelace tied.",
-      setting: "work",
-      needs: [4964],
-    },
-    {
-      cast: "four people; a towel, a flag, a sheet, a rope",
-      pieces:
-        "soft props in the performance, gripped and loaded by the hands, cords with bending and self-contact",
-    },
-  ),
+  SCENE_CLOTH_AND_ROPE,
 ];
 
 /** Two workers hand off a loaded cart and use the crate skid and door. */
