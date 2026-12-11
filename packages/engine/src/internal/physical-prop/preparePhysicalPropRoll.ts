@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieMotionTrajectory,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
@@ -24,8 +24,8 @@ import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 export function preparePhysicalPropRoll(
   props: AutoMovieEnginePhysicalProp.IRoll,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.IRollPlan>
-  | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEnginePhysicalProp.IRollPlan, never>
+  | IKernelRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
   const { radius, gyration, surface, start, end } = props;
   if (radius <= 0)
     return refuseKernel("size", "radius", radius, "give a positive radius");

@@ -1,12 +1,12 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
 import { admitKernelResult } from "../validation-shared/admitKernelResult";
 import { prepareTimeOfImpact } from "../motion-speed-bounds/prepareTimeOfImpact";
@@ -21,8 +21,8 @@ import { refuseContinuousContact } from "./refuseContinuousContact";
 export function prepareContinuousContact(
   props: AutoMovieEngineCompositionContact.IContinuousProps,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineCompositionContact.IContinuousBinding>
-  | IAutoMovieEngineRefusal<"pair" | "times"> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineCompositionContact.IContinuousBinding, never>
+  | IKernelRefusal<"pair" | "times"> {
   const count: number = props.shapes.length;
   const pairs: IContinuousContactPair[] = [];
   const activity: IContinuousContactActiveWindow[] = [];

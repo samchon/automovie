@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { preparePhysicalPropSlide } from "../physical-prop/preparePhysicalPropSlide";
 import { refuseKernel } from "../motion-validation/refuseKernel";
@@ -15,8 +15,8 @@ import { refuseKernel } from "../motion-validation/refuseKernel";
 export function footholdPrepareSlide(
   props: AutoMovieEngineMotionFoothold.ISlide,
 ):
-  | IAutoMovieMotionPreparationSuccess<(t: number) => IAutoMovieVector3>
-  | IAutoMovieEngineRefusal<
+  | IAutoMovieResult.ISuccess<(t: number) => IAutoMovieVector3, never>
+  | IKernelRefusal<
       AutoMovieEnginePhysicalProp.RefusalKind | "duration"
     > {
   const { foothold, duration, friction, velocity }: AutoMovieEngineMotionFoothold.ISlide = props;

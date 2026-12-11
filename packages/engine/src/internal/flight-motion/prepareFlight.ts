@@ -6,7 +6,7 @@ import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyfram
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionFlight as Flight } from "../../motion/AutoMovieEngineMotionFlight";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
@@ -29,7 +29,7 @@ export function prepareFlight(
   const startHeading: number = props.start.heading;
   let time: number = startTime;
   let distance = 0;
-  let failure: IAutoMovieEngineRefusal<Flight.RefusalKind> | undefined;
+  let failure: IKernelRefusal<Flight.RefusalKind> | undefined;
   let axis = "";
   let trim = props.incidence ?? 0;
   function phase(

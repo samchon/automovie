@@ -1,11 +1,11 @@
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 /** Translate a kernel refusal while retaining its observed input and repair. */
 export function describeKernelRefusal<Cause extends string>(
-  result: IAutoMovieEngineRefusal<Cause>,
+  result: IKernelRefusal<Cause>,
 ): IAutoMovieEngineKernelError<Cause> {
-  const { type: cause, axis, value, feasible, fix }: IAutoMovieEngineRefusal<Cause> = result;
+  const { type: cause, axis, value, feasible, fix }: IKernelRefusal<Cause> = result;
   return {
     domain: "constraint",
     kind: feasible === null ? "physics" : "range",

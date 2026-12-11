@@ -1,21 +1,18 @@
-import type {
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { IAutoMovieEngineKernelError } from "../../motion/IAutoMovieEngineKernelError";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "./describeKernelRefusal";
 
 /** Carry a numerical kernel's finding through the public result boundary. */
 export function admitKernelResult<Cause extends string>(
-  result: IAutoMovieEngineRefusal<Cause>,
+  result: IKernelRefusal<Cause>,
 ): IAutoMovieResult.IFailure<null, IAutoMovieEngineKernelError<Cause>>;
 export function admitKernelResult<T, Cause extends string>(
-  result: IAutoMovieMotionPreparationSuccess<T> | IAutoMovieEngineRefusal<Cause>,
+  result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal<Cause>,
 ): IAutoMovieEngineKernelError.IResult<T, Cause>;
 export function admitKernelResult<T, Cause extends string>(
-  result: IAutoMovieMotionPreparationSuccess<T> | IAutoMovieEngineRefusal<Cause>,
+  result: IAutoMovieResult.ISuccess<T, never> | IKernelRefusal<Cause>,
 ): IAutoMovieEngineKernelError.IResult<T, Cause> {
   if (result.success) return result;
   return {

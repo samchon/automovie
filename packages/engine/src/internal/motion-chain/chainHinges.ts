@@ -3,7 +3,7 @@ import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieJointContinuous,
   IAutoMovieJointRevolute,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -13,7 +13,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineMotionChainHinges } from "../../motion/IAutoMovieEngineMotionChainHinges";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { prepareArticulatedRig } from "../articulated-rig/prepareArticulatedRig";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
@@ -35,14 +35,15 @@ import { chainWave } from "./chainWave";
 export function chainHinges<Link extends string>(
   props: IAutoMovieEngineMotionChainHinges<Link>,
 ):
-  | IAutoMovieMotionPreparationSuccess<
-      IAutoMovieEngineMotionChainHinges.IPrepared<Link>
+  | IAutoMovieResult.ISuccess<
+      IAutoMovieEngineMotionChainHinges.IPrepared<Link>,
+      never
     >
-  | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainHinges.RefusalKind> {
+  | IKernelRefusal<IAutoMovieEngineMotionChainHinges.RefusalKind> {
   const { rig, hinges, wave } = props;
   const prepared:
-    | IAutoMovieMotionPreparationSuccess<IAutoMovieEngineMotionChainWave.IPrepared>
-    | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> =
+    | IAutoMovieResult.ISuccess<IAutoMovieEngineMotionChainWave.IPrepared, never>
+    | IKernelRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> =
     chainWave(wave);
   if (!prepared.success) return prepared;
   if (hinges.length !== wave.links.length - 1)

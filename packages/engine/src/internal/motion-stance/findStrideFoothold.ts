@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMotionGround,
-  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieResult,
   IAutoMovieMotionStride,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -29,7 +29,7 @@ export function findStrideFoothold(
   heading: number,
   contains?: (position: IAutoMovieVector3) => boolean,
 ):
-  | IAutoMovieMotionPreparationSuccess<IContact>
+  | IAutoMovieResult.ISuccess<IContact, never>
   | { success: false; reason: string } {
   const { radius }: IAutoMovieMotionStride.IFootholdSearch = search;
   const prepared: ReturnType<typeof prepareFootholdAtPoint> =

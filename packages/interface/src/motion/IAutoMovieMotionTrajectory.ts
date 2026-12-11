@@ -474,18 +474,4 @@ export namespace IAutoMovieMotionTrajectory {
     readonly feasible: IAutoMovieErrorRange | null;
   }
 
-  /** A range of values a refused field may take. */
-  export interface IRange {
-    /** The discriminator. */
-    type: "range";
-
-    /** The least value, or null for none. */
-    minimum: number | null;
-
-    /** The greatest value, or null for none. */
-    maximum: number | null;
-
-    /** The unit, such as `m` or `m/s`. */
-    unit: string;
-  }
 }

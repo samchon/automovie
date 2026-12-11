@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
-import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 import { refused } from "./refused";
 import { sailSteady } from "./sailSteady";
@@ -15,8 +15,8 @@ import { wrap } from "./wrap";
 export function sailTurn(
   props: AutoMovieEngineMotionSail.ITurn,
 ):
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSail.ITurnPlan>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionSail.RefusalKind> {
+  | IAutoMovieResult.ISuccess<AutoMovieEngineMotionSail.ITurnPlan, never>
+  | IKernelRefusal<AutoMovieEngineMotionSail.RefusalKind> {
   const { before, heading, start, rate, acceleration } = props;
   if (rate <= 0) return refused("size", "rate", rate);
   if (acceleration <= 0) return refused("size", "acceleration", acceleration);
