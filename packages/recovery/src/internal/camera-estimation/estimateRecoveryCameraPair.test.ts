@@ -133,6 +133,12 @@ test("refuses malformed identity, rasters and numerical policy before emitting p
       },
     });
     assert.equal(outcome.type, "refused", label);
+    assert.ok(!outcome.success, label);
+    assert.equal(outcome.errors[0]!.kind, "admission", label);
+    if (label === "duplicate view ID") {
+      assert.equal(outcome.errors[0]!.path, "$input.views[1].id");
+      assert.equal(outcome.errors[0]!.value, input.views[0]!.id);
+    }
     assert.equal(outcome.value, null, label);
     assert.equal(reported, false, label);
   }

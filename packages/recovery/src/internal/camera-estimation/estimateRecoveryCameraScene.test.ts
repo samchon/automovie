@@ -99,6 +99,8 @@ describe("estimateRecoveryCameraScene", (): void => {
         },
       });
       assert.deepEqual([outcome.success, outcome.type, outcome.value, observed], [false, "refused", null, false], label);
+      assert.ok(!outcome.success, label);
+      assert.equal(outcome.errors[0]!.kind, "admission", label);
     }
   });
 

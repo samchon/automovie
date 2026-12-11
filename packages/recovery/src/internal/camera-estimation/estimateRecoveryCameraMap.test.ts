@@ -121,6 +121,8 @@ describe("estimateRecoveryCameraMap", (): void => {
         },
       });
       assert.deepEqual([refused.success, refused.type, refused.value, called], [false, "refused", null, false], label);
+      assert.ok(!refused.success, label);
+      assert.equal(refused.errors[0]!.kind, "admission", label);
     }
   });
 
