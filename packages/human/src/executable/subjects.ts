@@ -8,6 +8,7 @@ import type {
   AutoMovieViseme,
   IAutoMovieConstructionRealization,
   IAutoMovieHumanF1,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieHumanVisemeWeights,
@@ -81,19 +82,18 @@ export function subjects(): Readonly<
 
 const RASTER: number = 960;
 
-async function buildPoseMatrix(
+/**
+ * Release the construction and its intermediate surfaces before assembling
+ * render geometry. Only the loader needs the realized mesh and frames.
+ */
+function loadMatrixInputs(
   person: string,
   pose: string,
-): Promise<IAutoMovieRenderDrawScene> {
-  const start: number = performance.now();
-  // Realization runs before both cold and cached skin loads. Mark phase
-  // entry so a timeout still identifies the last operation that started.
-  function phase(name: string): void {
-    console.info("human.skin.stage " + JSON.stringify({
-      phase: name,
-      subjectElapsedMs: performance.now() - start,
-    }));
-  }
+  phase: (name: string) => void,
+): {
+  skin: Promise<IAutoMovieHumanPreparedSkin>;
+  mouth: IAutoMovieHumanOralAnatomy;
+} {
   phase("construction");
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
   const declared: IAutoMovieHumanF1.IConstruction =
@@ -115,8 +115,10 @@ async function buildPoseMatrix(
   const correctives: boolean = pose !== "pose-matrix-nocorrective";
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
-  const prepared: IAutoMovieHumanPreparedSkin =
-    await loadHumanCaptureSkin(real.mesh, placed.frames, {
+  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  return {
+    mouth,
+    skin: loadHumanCaptureSkin(real.mesh, placed.frames, {
       revision: person,
       method,
       correctives,
@@ -128,9 +130,27 @@ async function buildPoseMatrix(
         console.info("human.skin.stage " + JSON.stringify(stage)),
       eyePieces: eyes,
       mouthPieces: AutoMovieHumanF1.mouthPieces(declared),
-      mouth: declared.mouth.mouth,
+      mouth,
       faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
-    });
+    }),
+  };
+}
+
+async function buildPoseMatrix(
+  person: string,
+  pose: string,
+): Promise<IAutoMovieRenderDrawScene> {
+  const start: number = performance.now();
+  // Realization runs before both cold and cached skin loads. Mark phase
+  // entry so a timeout still identifies the last operation that started.
+  function phase(name: string): void {
+    console.info("human.skin.stage " + JSON.stringify({
+      phase: name,
+      subjectElapsedMs: performance.now() - start,
+    }));
+  }
+  const { skin, mouth } = loadMatrixInputs(person, pose, phase);
+  const prepared: IAutoMovieHumanPreparedSkin = await skin;
   phase("render");
   const template: IAutoMovieRenderPreparedModel =
     AutoMovieRenderPreparedModel.prepare(prepared.model);
@@ -199,7 +219,7 @@ async function buildPoseMatrix(
     };
     try {
       return pose === "viseme-matrix"
-        ? buildHumanCaptureVisemeMatrix({ ...input, mouth: declared.mouth.mouth })
+        ? buildHumanCaptureVisemeMatrix({ ...input, mouth })
         : buildHumanCaptureContactMatrix(input);
     } catch (error) {
       dispose();
