@@ -73,8 +73,8 @@ export async function samplePlayedTrails(
             });
           return (
             relation.success &&
-            (relation.boundary === "discontinuity" ||
-              relation.boundary === "cut")
+            (relation.value.boundary === "discontinuity" ||
+              relation.value.boundary === "cut")
           );
         };
   let time: IAutoMovieInspectionDiagnostics.ITime;

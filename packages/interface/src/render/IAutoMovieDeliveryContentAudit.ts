@@ -1,11 +1,8 @@
 import type { IAutoMovieLoudnessIntent } from "../production/IAutoMovieLoudnessIntent";
 import type { IAutoMovieDeliveryContentAuditContentFinding } from "./IAutoMovieDeliveryContentAuditContentFinding";
-import type { IAutoMovieDeliveryContentAuditDecodedStream } from "./IAutoMovieDeliveryContentAuditDecodedStream";
 import type { IAutoMovieDeliveryContentAuditLoudnessFinding } from "./IAutoMovieDeliveryContentAuditLoudnessFinding";
-import type { IAutoMovieDeliveryContentAuditMissingStream } from "./IAutoMovieDeliveryContentAuditMissingStream";
 import type { IAutoMovieDeliveryContentAuditStreamFinding } from "./IAutoMovieDeliveryContentAuditStreamFinding";
 import type { IAutoMovieDeliveryContentAuditTruePeakFinding } from "./IAutoMovieDeliveryContentAuditTruePeakFinding";
-import type { IAutoMovieDeliveryContentAuditUncoveredStream } from "./IAutoMovieDeliveryContentAuditUncoveredStream";
 
 /** Timing and content evidence from decoding one hashed delivery artifact. */
 export namespace IAutoMovieDeliveryContentAudit {
@@ -119,10 +116,65 @@ export namespace IAutoMovieDeliveryContentAudit {
    * stream with incomplete evidence records the reason instead of supplying
    * inferred ends.
    */
-  export type IStream =
-    | IAutoMovieDeliveryContentAuditMissingStream
-    | IAutoMovieDeliveryContentAuditUncoveredStream
-    | IAutoMovieDeliveryContentAuditDecodedStream;
+  export type IStream = IMissingStream | IUncoveredStream | IDecodedStream;
+
+  /** The file has no stream of the chosen medium. */
+  export interface IMissingStream {
+    /** The stream gave no evidence. */
+    success: false;
+
+    /** There is no such stream. */
+    type: "missing";
+  }
+
+  /** The stream exists, but its coverage could not be established. */
+  export interface IUncoveredStream {
+    /** The stream gave no complete evidence. */
+    success: false;
+
+    /** The decoder could not establish coverage. */
+    type: "uncovered";
+
+    /** Why coverage could not be established. */
+    reason: string;
+  }
+
+  /** The stream decoded in full, with its detectors' observations. */
+  export interface IDecodedStream {
+    /** The stream's coverage was established. */
+    success: true;
+
+    /** The stream's index in the file. */
+    index: number;
+
+    /** The first decoded frame or sample. */
+    start: ITimestamp;
+
+    /** The end of the last decoded frame or sample. */
+    end: ITimestamp;
+
+    /** Whether the decoded presentation grid or sample coverage has no gap from start to end. */
+    continuous: boolean;
+
+    /** Decoded audio sample rate in Hz. Required for audio. */
+    sampleRate?: number;
+
+    /**
+     * Audio samples after the container's presentation, within its final
+     * codec frame. They are excluded from the end and the observations.
+     */
+    trailingPadding?: number;
+
+    /**
+     * For audio, BS.1770-5 integrated loudness in LUFS and true peak in dBTP
+     * from the presented samples, measured by the engine's `createLoudnessMeter`.
+     * Either value is null when the samples have none. Absent when unmeasured.
+     */
+    loudness?: IDecodedLoudness;
+
+    /** Every interval the detectors reported, in time order. */
+    observations: readonly IObservation[];
+  }
 
   /**
    * SHA-256 of the exact encoded file handed to the decoder and its identifying

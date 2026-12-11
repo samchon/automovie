@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieCaptureFindingDiff,
-  IAutoMovieCaptureFindingDiffCompared,
-  IAutoMovieCaptureFindingDiffOmitted,
-} from "@automovie/interface";
+import type { IAutoMovieCaptureFindingDiff } from "@automovie/interface";
 
 /**
  * The finding outcome, then each fixed, new, worse or unmatched finding, one
@@ -10,8 +6,8 @@ import type {
  */
 export function describeCaptureFindings(
   diff:
-    | IAutoMovieCaptureFindingDiffOmitted
-    | (Pick<IAutoMovieCaptureFindingDiffCompared, "success" | "outcome"> & {
+    | IAutoMovieCaptureFindingDiff.IOmitted
+    | (Pick<IAutoMovieCaptureFindingDiff.ICompared, "success" | "outcome"> & {
         entries: readonly (Pick<
           IAutoMovieCaptureFindingDiff.IIdentity,
           "category" | "check" | "code" | "key" | "scope"

@@ -54,7 +54,7 @@ export function prepareFilmCollisionMotion(
     classified === null
       ? "continuous"
       : classified.success
-        ? classified.boundary
+        ? classified.value.boundary
         : "unavailable";
   return {
     time: sample.time,

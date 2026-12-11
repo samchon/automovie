@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCaptureRecord,
-  IAutoMovieCaptureRecordObservationError,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -68,17 +67,17 @@ export function readCaptureObservation(
 
   function malformed(
     path: string, observed: unknown, reason: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecordObservationError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecord.IObservationError> {
     return refuse("malformed", path, observed, reason, "Regenerate the capture record with readable observations.");
   }
 
   function refuse(
-    cause: IAutoMovieCaptureRecordObservationError["cause"],
+    cause: IAutoMovieCaptureRecord.IObservationError["cause"],
     path: string,
     observed: unknown,
     reason: string,
     fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecordObservationError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCaptureRecord.IObservationError> {
     return {
       success: false,
       value: null,

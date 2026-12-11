@@ -1,8 +1,8 @@
 import { Box3, BufferAttribute, Vector3 } from "three";
 
+import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import type { CameraFrameEdgeSurface } from "./CameraFrameEdgeSurface";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceCut } from "./IMeasureCameraFrameEdgeSurfaceCut";
 import type { IMeasureCameraFrameEdgeSurfaceProps } from "./IMeasureCameraFrameEdgeSurfaceProps";
@@ -38,7 +38,7 @@ import { refuseCameraMeasurement } from "./refuseCameraMeasurement";
 export function measureCameraFrameEdgeSurface(
   props: IMeasureCameraFrameEdgeSurfaceProps,
   shareVertices?: Parameters<typeof prepareCameraWorldVertices>[2],
-): CameraFrameEdgeSurface {
+): AutoMovieRenderInspectionCamera.IFrameEdgeSurfaceResult {
   const { meshes, sides, near, projection, triangleBudget }: IMeasureCameraFrameEdgeSurfaceProps = props;
   if (triangleBudget < 0)
     return refuseCameraMeasurement(

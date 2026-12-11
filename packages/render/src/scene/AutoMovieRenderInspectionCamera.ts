@@ -24,7 +24,6 @@ import type {
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderFilm } from "../film/IAutoMovieRenderFilm";
-import type { CameraFrameEdgeSurface } from "../internal/camera-inspection/CameraFrameEdgeSurface";
 import { createInspectionProjectionKey } from "../internal/camera-inspection/createInspectionProjectionKey";
 import { createRecordedInspectionProjectionKey } from "../internal/camera-inspection/createRecordedInspectionProjectionKey";
 import { decodeRecordedInspectionCamera } from "../internal/camera-inspection/decodeRecordedInspectionCamera";
@@ -486,9 +485,37 @@ export namespace AutoMovieRenderInspectionCamera {
     /** Largest number of drawn triangles this call may examine. */
     triangleBudget: number;
   }
-  /** Outcome of one camera frame-edge surface check. */
+  /** The measured surface or the finding that prevented its measurement. */
   export type IFrameEdgeSurfaceResult =
-    CameraFrameEdgeSurface;
+    | IAutoMovieResult.ISuccess<IFrameEdgeSurfaceClear | IFrameEdgeSurfaceCut, IMeasurementError<"frame-edge">>
+    | IAutoMovieResult.IFailure<null, IMeasurementError<"frame-edge">>;
+
+  /** The drawn surface beyond the near plane stays within the frame. */
+  export interface IFrameEdgeSurfaceClear {
+    /** Every examined triangle stays inside all four side planes. */
+    type: "clear";
+
+    /** Drawn triangles examined. */
+    triangles: number;
+  }
+
+  /** Some drawn surface beyond the near plane crosses a frame edge. */
+  export interface IFrameEdgeSurfaceCut {
+    /** At least one drawn triangle reaches outside a side plane. */
+    type: "cut";
+
+    /** Drawn triangles examined. */
+    triangles: number;
+
+    /** Whether a cut vertex lies on an opaque stock surface. */
+    opaque: boolean;
+
+    /**
+     * Projected surface area inside the frame, as a share in [0, 1]. Absent
+     * when the surface projects to no area.
+     */
+    fraction?: number;
+  }
   /**
    * Check the required subject's drawn surface against the frustum sides.
    *
