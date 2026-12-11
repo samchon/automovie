@@ -1,0 +1,67 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+
+/** Fit the spoon's course in the authored frame while holding the entry base. */
+export function prepareHumanScoop(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IScoop>,
+): IAutoMovieMotionHumanPrepared {
+  const {
+    spoon,
+    side,
+    frame,
+    ready,
+    loaded,
+    lifted,
+    scoopSeconds,
+    liftSeconds,
+  }: AutoMovieMotionHumanUtensilTasks.IScoop = context.params;
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "loading" | "scooped" | "lifted" | "end"
+  > =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "loading",
+          length: AutoMovieMotionHumanRefusal.Bound.above("scoopSeconds", scoopSeconds, 0, "s"),
+          fixed: true,
+        },
+        {
+          name: "scooped",
+          length: AutoMovieMotionHumanRefusal.Bound.above("liftSeconds", liftSeconds, 0, "s"),
+          fixed: true,
+        },
+        { name: "lifted", length: 0, fixed: true },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.move(context, {
+        phases,
+        prop: spoon,
+        lead: side,
+        frame,
+        path: [
+          { time: "start", pose: ready },
+          { time: "scooped", pose: loaded },
+          { time: "lifted", pose: lifted },
+        ],
+      }),
+    ],
+    decisive: "scooped",
+    family: "scoop",
+  });
+}

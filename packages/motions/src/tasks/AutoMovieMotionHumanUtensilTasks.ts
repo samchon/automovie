@@ -25,6 +25,7 @@ import {
   prepareHumanCutWithKnifeAndFork,
 } from "../internal/utensil-actions/prepareHumanCutWithKnifeAndFork";
 import { prepareHumanSnip } from "../internal/utensil-actions/prepareHumanSnip";
+import { prepareHumanScoop } from "../internal/utensil-actions/prepareHumanScoop";
 import { prepareHumanDrill } from "../internal/workshop-actions/prepareHumanDrill";
 import {
   prepareHumanWrenchTurn,
@@ -94,6 +95,51 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     context: IAutoMovieMotionHumanActionContext<ICutWithKnifeAndFork>,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanCutWithKnifeAndFork(context);
+  }
+
+  /**
+   * Scoop and lift with a spoon held at entry.
+   *
+   * Give the spoon's entry, loading and lifted poses in the dish's frame.
+   * The utensil keeps its entry grip. The scene can place food on the spoon
+   * at `scooped`, then bring its bowl to the mouth with `Face.handToFace`.
+   *
+   * @param context The held spoon, course frame, poses and phase lengths.
+   * @returns The prepared scoop, decisive at `scooped`.
+   * @throws {AutoMovieMotionHumanRefusal} If the named hand lacks custody or the clock or reach refuses the course.
+   * @mechanics delegated
+   */
+  export function scoop(
+    context: IAutoMovieMotionHumanActionContext<IScoop>,
+  ): IAutoMovieMotionHumanPrepared {
+    return prepareHumanScoop(context);
+  }
+
+  /** One scoop and lift of a held spoon. */
+  export interface IScoop {
+    /** The held spoon's subject ID. */
+    spoon: string;
+
+    /** The hand already holding the spoon. */
+    side: AutoMovieHumanSide;
+
+    /** An independent frame, such as a serving dish's frame. */
+    frame: IAutoMovieMotionFrameTarget;
+
+    /** The spoon's entry pose in the course frame. */
+    ready: IAutoMovieRigidTransform;
+
+    /** The spoon's loading pose in the course frame. */
+    loaded: IAutoMovieRigidTransform;
+
+    /** The spoon's lifted pose in the course frame. */
+    lifted: IAutoMovieRigidTransform;
+
+    /** Seconds from entry to the loading pose, positive. */
+    scoopSeconds: number;
+
+    /** Seconds from the loading pose to the lifted pose, positive. */
+    liftSeconds: number;
   }
 
   /**
