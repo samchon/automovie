@@ -7,6 +7,7 @@ import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "../towing-geometry/towedRideArchetype";
 import { prepareDriverTowedCartDriverArchetype } from "./prepareDriverTowedCartDriverArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
+import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
@@ -40,7 +41,7 @@ const LINES: AutoMovieArchetypeRide.ILine[] = ["left", "right"].map(
 const RIDE = towedRideArchetype(LEADER, "coupling", CART, "coupling", { lines: LINES });
 
 test("moves the driver's carrier with the towed cart's placement", (): void => {
-  const binding = requireArchetypeFixture(prepareDriverTowedCartDriverArchetype(CART, RIDE));
+  const binding = prepareDriverTowedCartDriverArchetype(CART, RIDE);
   for (const t of [0, RIDE.duration / 2, RIDE.duration]) {
     const placement = RIDE.geometry(t).placement;
     near(binding.motion(t).position, placement.translation, `${t} s`);
@@ -48,21 +49,18 @@ test("moves the driver's carrier with the towed cart's placement", (): void => {
 });
 
 test("reads the seat and footboard at the towed cart's frames", (): void => {
-  const binding = requireArchetypeFixture(prepareDriverTowedCartDriverArchetype(CART, RIDE));
-  const t: number = RIDE.duration / 2;
+  const withoutLines = towedRideArchetype(LEADER, "coupling", CART, "coupling");
+  const binding = prepareDriverTowedCartDriverArchetype(CART, withoutLines);
+  const t: number = withoutLines.duration / 2;
   for (const id of ["seat", "footboard"] satisfies AutoMovieArchetypeCart.Affordance[])
-    near(binding.point(id)(t, {}).translation, RIDE.geometry(t).frame(id).translation, id);
+    near(requireArchetypeFixture(binding.point(id))(t, {}).translation, withoutLines.geometry(t).frame(id).translation, id);
 });
 
 test("refuses a contact the cart cannot have and a line grip on a tow without lines", (): void => {
-  const binding = requireArchetypeFixture(prepareDriverTowedCartDriverArchetype(CART, RIDE));
-  assert.throws(() => binding.point("mast")(0, {}), RangeError);
+  const binding = prepareDriverTowedCartDriverArchetype(CART, RIDE);
+  assertArchetypeRefused(binding.point("mast"), { axis: "affordance", value: "mast" });
   const withoutLines = towedRideArchetype(LEADER, "coupling", CART, "coupling");
-  const refused = prepareDriverTowedCartDriverArchetype(CART, withoutLines);
-  assert.equal(refused.success, false);
-  assert.equal(refused.value, null);
-  assert.deepEqual(refused.errors.map(({ axis, value }) => ({ axis, value })), [
-    { axis: "lines", value: "line-left" },
-    { axis: "lines", value: "line-right" },
-  ]);
+  const seated = prepareDriverTowedCartDriverArchetype(CART, withoutLines);
+  assertArchetypeRefused(seated.point("leftLineGrip"), { axis: "lines", value: "line-left" });
+  assertArchetypeRefused(seated.point("rightLineGrip"), { axis: "lines", value: "line-right" });
 });
