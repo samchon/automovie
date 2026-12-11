@@ -93,7 +93,7 @@ export function checkSnapshotCamera(): void {
  * surfaces.
  */
 function checkGripAt(
-  performance: ReturnType<typeof PlaygroundPerformance.build>["performance"],
+  performance: PlaygroundPerformance.IBuilt["performance"],
   photo: IAutoMovieMotionHumanSegment,
   seconds: number,
 ): void {

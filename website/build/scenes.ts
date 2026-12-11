@@ -317,7 +317,7 @@ async function main(): Promise<void> {
         subject: scene.id, field: "refusedUntil mark", issue: scene.refusedUntil,
       }];
     }),
-    ...Object.entries(MISSING_COMMANDS).map(([subject, issue]) => ({
+    ...Object.entries<number>(MISSING_COMMANDS).map(([subject, issue]) => ({
       subject, field: "missing command", issue,
     })),
   ];

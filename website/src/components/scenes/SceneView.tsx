@@ -87,7 +87,10 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             return;
           }
           unwatch();
-          if (!result.success && result.value === null) {
+          let loaded: IScenePlayer;
+          if (result.success) loaded = result.value;
+          else if (result.value !== null) loaded = result.value;
+          else {
             const known: boolean = scene.refusedUntil !== undefined;
             setPhase(known ? "refused" : "failed");
             setNotice({
@@ -97,7 +100,6 @@ export function SceneView(props: SceneView.IProps): ReactElement {
             });
             return;
           }
-          const loaded: IScenePlayer = result.value;
           player = loaded;
 
           // Frame the action for the canvas's own shape, which the shared

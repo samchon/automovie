@@ -316,9 +316,11 @@ export namespace GalleryStage {
         await new Promise((resolve: (value: void) => void): void => {
           setTimeout(resolve, 30);
         });
-        const prepared = archetype(request);
-        if (prepared.value === null) return prepared;
-        const made = prepared.value;
+        const prepared: ReturnType<typeof archetype> = archetype(request);
+        let made: IArchetypeView;
+        if (prepared.success) made = prepared.value;
+        else if (prepared.value !== null) made = prepared.value;
+        else return { ...prepared, value: null };
         clear();
         content = made.content;
         scene.add(content.object);
@@ -372,9 +374,11 @@ export namespace GalleryStage {
 
   /** Build an archetype and its affordance marks. */
   function archetype(request: IGalleryRequest): IAutoMovieResult<IArchetypeView, IAutoMovieArchetypeError, IArchetypeView | null> {
-    const prepared = GalleryArchetype.build(request);
-    if (!prepared.success) return prepared;
-    const built = prepared.value;
+    const prepared: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request);
+    let built: GalleryArchetype.IBuilt;
+    if (prepared.success) built = prepared.value;
+    else if (prepared.value !== null) built = prepared.value;
+    else return { ...prepared, value: null };
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";

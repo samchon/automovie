@@ -67,6 +67,11 @@ const SAVED_LINK: string =
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
+  function checkedArchetype(request: Parameters<typeof GalleryArchetype.build>[0]): GalleryCatalogue.Model {
+    const built: ReturnType<typeof GalleryArchetype.build> = GalleryArchetype.build(request);
+    assert(built.success, request.subject);
+    return built.value.archetype;
+  }
   const families: readonly ArchetypeRegistry.IFamily[] =
     ArchetypeRegistry.families();
   const registeredRoots: ArchetypeRegistry.IFactory[] = families.flatMap(
@@ -803,12 +808,12 @@ export function checkArchetypeAliases(): void {
       assert.equal(request.variant, replacement.variant);
       assert.equal(request.seed, 7);
       assert.equal(request.affordances, false);
-      const original = GalleryArchetype.build({
+      const original: GalleryCatalogue.Model = checkedArchetype({
         ...request,
         subject: legacy,
         variant: replacement.id,
-      }).archetype;
-      const named = GalleryArchetype.build(request).archetype;
+      });
+      const named: GalleryCatalogue.Model = checkedArchetype(request);
       const label = `${legacy}/${replacement.id}`;
       // A named form keeps the legacy geometry and every legacy affordance; it
       // may add affordances, as the cargo pod adds its mount.
@@ -817,7 +822,7 @@ export function checkArchetypeAliases(): void {
       assert.deepEqual(model, originalModel, `${label} retains its geometry`);
       for (const contact of originalContacts ?? [])
         assert.deepEqual(
-          affordances?.find((each) => each.id === contact.id),
+          affordances?.find((each: GalleryCatalogue.Model["affordances"][number]): boolean => each.id === contact.id),
           contact,
           `${label} retains its ${contact.id} affordance`,
         );
@@ -849,8 +854,8 @@ export function checkArchetypeAliases(): void {
     );
     assert.deepEqual(request, { ...oldRequest, subject, variant });
     assert.deepEqual(
-      GalleryArchetype.build(request).archetype,
-      GalleryArchetype.build(oldRequest).archetype,
+      checkedArchetype(request),
+      checkedArchetype(oldRequest),
       `${legacy}/${kind} retains its displayed geometry`,
     );
   }
@@ -933,12 +938,12 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(mountedCode, /cues\["h0:gaits"\] = h0Gaits/);
   assert.match(mountedCode, /^\s+cues,$/m);
-  const fitted = GalleryArchetype.build(
+  const fitted: GalleryCatalogue.Model = checkedArchetype(
     GalleryAddress.decode(
       "?subject=createStageFittedCarrier&seed=7",
       catalogue,
     ),
-  ).archetype;
+  );
   assert(fitted.affordance("mouth"));
   assert(fitted.affordance("seated"));
 
@@ -953,10 +958,10 @@ export function checkArchetypeAliases(): void {
       state: {},
       affordances: true,
     };
-    const legacy = GalleryArchetype.build(request).archetype;
-    const named = GalleryArchetype.build(
+    const legacy: GalleryCatalogue.Model = checkedArchetype(request);
+    const named: GalleryCatalogue.Model = checkedArchetype(
       GalleryAddress.decode(GalleryAddress.encode(request), catalogue),
-    ).archetype;
+    );
     assert.deepEqual(
       named.dimensions,
       legacy.dimensions,
