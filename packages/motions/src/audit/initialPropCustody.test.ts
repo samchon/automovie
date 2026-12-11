@@ -143,7 +143,7 @@ test("guards the initial carry pose and the two full takes that use it", async (
     const pan: IAutoMovieMotionHumanProp = {
       ...AutoMovieMotionHumanObject.prop(
         "pan",
-        AutoMovieArchetypeCookingPot.create({ kind: "saucepan" }),
+        requireArchetypeFixture(AutoMovieArchetypeCookingPot.create({ kind: "saucepan" })),
         { type: "floor", at: { x: 0, y: 0.9, z: 0.45 }, yaw: 0 },
       ),
       held: { subject: "cook", side: "right", site: "handle" },

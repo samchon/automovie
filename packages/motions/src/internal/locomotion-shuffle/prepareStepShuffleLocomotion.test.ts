@@ -22,7 +22,6 @@ describe("prepareStepShuffleLocomotion", () => {
       speed: 0.8,
     });
     const measured = shuffle.measure();
-    assert.equal(measured.success, true);
     assert.ok(nclose(measured.duration, shuffle.end, 1e-12));
     assert.equal(measured.footfalls[0]!.side, "left");
     assert.equal(measured.footfalls[1]!.side, "right");

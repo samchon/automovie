@@ -88,7 +88,7 @@ describe("indexSharedCarry", () => {
  */
 test("performance collects separate group and shared-role refusals without playing rejected carries", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const performers: readonly IAutoMovieMotionHumanPerformer[] = ["a", "b"].map(
+  const performers: IAutoMovieMotionHumanPerformer[] = ["a", "b"].map(
     (subject: string, i: number): IAutoMovieMotionHumanPerformer => ({
       subject, body, at: { x: i * 2, y: 0, z: 0 }, yaw: 0,
       proficiency: { type: "level", level: "trained" },

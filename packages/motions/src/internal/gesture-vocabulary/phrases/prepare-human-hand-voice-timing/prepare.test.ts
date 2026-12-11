@@ -6,7 +6,7 @@ import { captureRefusal } from "../../../test/motions/captureRefusal";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import type { Note } from "./Note";
-import { prepare } from "./prepare";
+import { prepare as prepareAt } from "./prepare";
 
 const KEYS: IAutoMovieMotionHumanHand.IVoiceInstrument = { type: "keys", prop: "piano", travel: 0.01 };
 const PLUCKED: IAutoMovieMotionHumanHand.IVoiceInstrument = {
@@ -16,6 +16,10 @@ const MUTED: IAutoMovieMotionHumanHand.IVoiceInstrument = { ...PLUCKED, sound: "
 
 /** A quarter-second note at half a second. */
 const NOTE: Note = { pitch: 60, time: 0.5, duration: 0.25 };
+
+function prepare(instrument: IAutoMovieMotionHumanHand.IVoiceInstrument, notes: readonly Note[]) {
+  return prepareAt(instrument, notes, 0);
+}
 
 function refusal(instrument: IAutoMovieMotionHumanHand.IVoiceInstrument, notes: Note[]): AutoMovieMotionHumanRefusal | null {
   return captureRefusal(AutoMovieMotionHumanRefusal, () => prepare(instrument, notes));

@@ -94,11 +94,13 @@ export function readHumanFrameBeyond(
   const errors: IAutoMovieMotionError[] = [];
   if (!from.success) errors.push(...from.errors);
   if (!to.success) errors.push(...to.errors);
+  const departureDeck = from.value;
+  const landingDeck = to.value;
   const foot: number = context.body.measure.footLength;
-  const maximum: number | null = to.success ? to.value.far - to.value.near - foot : null;
+  const maximum: number | null = landingDeck === null ? null : landingDeck.far - landingDeck.near - foot;
   const findings: IAutoMovieMotionHumanRefusal.IProps[] = [];
-  if (from.success && to.success &&
-    (from.value.far >= to.value.near - HUMAN_FRAME_BEYOND_GAP || to.value.near <= 0))
+  if (departureDeck !== null && landingDeck !== null &&
+    (departureDeck.far >= landingDeck.near - HUMAN_FRAME_BEYOND_GAP || landingDeck.near <= 0))
     findings.push({
       kind: "reach",
       axis: "landing",
@@ -110,7 +112,7 @@ export function readHumanFrameBeyond(
   if (clearance < 0 || (maximum !== null && clearance > maximum))
     findings.push(badHumanFrameBeyondClearance(clearance, maximum));
   const margin: number = HUMAN_FRAME_BEYOND_LANE_MARGIN * foot;
-  if (to.success && to.value.right - to.value.left < 2 * margin)
+  if (landingDeck !== null && landingDeck.right - landingDeck.left < 2 * margin)
     findings.push({
       kind: "reach",
       axis: "landing",
@@ -121,14 +123,16 @@ export function readHumanFrameBeyond(
     });
   if (findings.length !== 0) errors.push(...humanValidationFailure(context, findings).errors);
   if (!from.success || !to.success || errors.length !== 0) return { success: false, value: null, errors };
+  if (landingDeck === null || departureDeck === null)
+    throw new Error("Admitted crossing decks must provide their surface extents.");
   const lane: number = Math.max(
-    to.value.left + margin,
-    Math.min(0, to.value.right - margin),
+    landingDeck.left + margin,
+    Math.min(0, landingDeck.right - margin),
   );
   return {
     success: true,
     value: {
-      position: frame.point({ x: lane, y: to.value.height, z: to.value.near + clearance }),
+      position: frame.point({ x: lane, y: landingDeck.height, z: landingDeck.near + clearance }),
       rotation,
     },
   };

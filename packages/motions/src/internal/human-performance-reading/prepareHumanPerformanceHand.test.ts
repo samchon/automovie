@@ -23,7 +23,7 @@ describe("prepareHumanPerformanceHand", () => {
     const { state: standing } = await standingPerformanceState();
     const state = new HumanPerformanceState({
       seed: "displayed grip through gesture",
-      performers: standing.performers,
+      performers: [...standing.performers],
       composition: AutoMovieMotionHumanChain.subject("actor").play({
         name: "gesture", template: AutoMovieMotionHumanEveryday.gesture,
         params: { kind: "shrug", count: 1 },
