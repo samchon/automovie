@@ -24,7 +24,7 @@ describe("observeRecoveryImages", (): void => {
       "complete",
       "supported image observation completes",
     );
-    assert.equal(result.success, true);
+    assert.ok(result.success && result.value !== null);
     for (const view of result.value.views) {
       assert.equal(view.rows.length, 400, "every occupied row retained");
       assert.equal(

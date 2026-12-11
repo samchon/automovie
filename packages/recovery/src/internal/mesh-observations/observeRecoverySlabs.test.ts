@@ -50,7 +50,7 @@ describe("observeRecoverySlabs", (): void => {
         phases.push(`${phase} ${done}/${total}`);
       },
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.deepEqual([result.operator, result.type], ["source-slabs-v1", "complete"]);
     assert.deepEqual(phases, ["source-slab-cuts 0/1", "source-slab-cuts 1/1", "source-slabs 0/0"]);
     assert.deepEqual(result.value.frame, saved.frame);

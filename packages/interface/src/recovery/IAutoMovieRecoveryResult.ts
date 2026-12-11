@@ -2,28 +2,23 @@ import type { IAutoMovieResult } from "../core/IAutoMovieResult";
 import type { IAutoMovieRecoveryError } from "../validation/IAutoMovieRecoveryError";
 import type { AutoMovieRecoveryOperator } from "./AutoMovieRecoveryOperator";
 
-/** Completed recovery or an explicit null value with termination findings. */
-export type IAutoMovieRecoveryResult<T> =
-  | IAutoMovieRecoveryResult.ICompleted<T>
-  | IAutoMovieRecoveryResult.ITerminated;
+/** A recovery operation's output, with null when no usable output was produced. */
+export type IAutoMovieRecoveryResult<T> = IAutoMovieResult<
+  T | null,
+  IAutoMovieRecoveryError
+> & {
+  /** Operation that produced the result. */
+  readonly operator: AutoMovieRecoveryOperator;
 
-/** Operation identity and coverage on the shared result branches. */
+  /** Reported domain coverage or the way the operation terminated. */
+  readonly type: IAutoMovieRecoveryResult.Coverage | IAutoMovieRecoveryResult.Termination;
+};
+
+/** Recovery status carried with the result. */
 export namespace IAutoMovieRecoveryResult {
-  /** Usable recovery output, including output with partial coverage. */
-  export interface ICompleted<T> extends IAutoMovieResult.ISuccess<T, IAutoMovieRecoveryError> {
-    /** Operation that produced the output. */
-    operator: AutoMovieRecoveryOperator;
+  /** Whether the usable output covers the requested domain. */
+  export type Coverage = "complete" | "partial";
 
-    /** Whether the operation covered the requested domain. */
-    type: "complete" | "partial";
-  }
-
-  /** An operation that stopped before it produced usable output. */
-  export interface ITerminated extends IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError> {
-    /** Operation that stopped. */
-    operator: AutoMovieRecoveryOperator;
-
-    /** Whether the input was refused, the operation failed, or the caller cancelled it. */
-    type: "refused" | "failed" | "cancelled";
-  }
+  /** Why an operation stopped before it produced usable output. */
+  export type Termination = "refused" | "failed" | "cancelled";
 }

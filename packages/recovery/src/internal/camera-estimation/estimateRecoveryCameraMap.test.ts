@@ -17,7 +17,8 @@ describe("estimateRecoveryCameraMap", (): void => {
     return createRecoveryMapInput(1, 1);
   }
   function value(result: IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate>): IAutoMovieRecoveryCameraMapEstimate {
-    if (!result.success || result.type !== "partial") throw new Error(`completed partial value required: ${recoveryReasons(result).join()}`);
+    if (!result.success || result.type !== "partial" || result.value === null)
+      throw new Error(`completed partial value required: ${recoveryReasons(result).join()}`);
     return result.value;
   }
 

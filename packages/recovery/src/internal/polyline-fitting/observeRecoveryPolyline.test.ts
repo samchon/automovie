@@ -38,7 +38,7 @@ describe("observeRecoveryPolyline", (): void => {
         progress.push([stage, done, total]);
       },
     });
-    assert.ok(bezier.success);
+    assert.ok(bezier.success && bezier.value !== null);
     assert.equal(bezier.type, "complete");
     assert.equal(bezier.operator, "ordered-polyline-v1");
     assert.deepEqual(recoveryReasons(bezier), []);
@@ -48,7 +48,7 @@ describe("observeRecoveryPolyline", (): void => {
       ["polyline-fit", 1, 1],
     ]);
     const hermite = observeRecoveryPolyline(path(line), { curveFormat: "hermite" });
-    assert.ok(hermite.success);
+    assert.ok(hermite.success && hermite.value !== null);
     assert.equal(hermite.value.curve.type, "cubicHermite");
   });
 
@@ -73,27 +73,23 @@ describe("observeRecoveryPolyline", (): void => {
   });
 
   test("refuses an unnamed polyline and turns a fitting refusal into a failure", (): void => {
+    const refused = observeRecoveryPolyline(path(line, { name: "  " }), { curveFormat: "bezier" });
     assert.deepEqual(
-      observeRecoveryPolyline(path(line, { name: "  " }), { curveFormat: "bezier" }),
-      {
-        operator: "ordered-polyline-v1",
-        success: false,
-        type: "refused",
-        diagnostics: [
+      [refused.operator, refused.success, refused.type, refused.value, recoveryReasons(refused)],
+      [
+        "ordered-polyline-v1",
+        false,
+        "refused",
+        null,
+        [
           "A named ordered physical polyline, declared closure/corners and supported coefficient basis are required",
         ],
-      },
+      ],
     );
+    const failed = observeRecoveryPolyline(path(line, { maxSpans: 0 }), { curveFormat: "bezier" });
     assert.deepEqual(
-      observeRecoveryPolyline(path(line, { maxSpans: 0 }), { curveFormat: "bezier" }),
-      {
-        operator: "ordered-polyline-v1",
-        success: false,
-        type: "failed",
-        diagnostics: [
-          "Fitting needs a positive tolerance and a span budget of at least one",
-        ],
-      },
+      [failed.operator, failed.success, failed.type, failed.value, recoveryReasons(failed)],
+      ["ordered-polyline-v1", false, "failed", null, ["Fitting needs a positive tolerance and a span budget of at least one"]],
     );
   });
 

@@ -37,7 +37,7 @@ describe("bindRecoverySavedFits", (): void => {
       lineage.push(record);
     },
   });
-  assert.ok(observed.success);
+  assert.ok(observed.success && observed.value !== null);
   const saved: IAutoMovieCubicBezierCurve64 | undefined = observed.value.sections[0]?.loops[0]?.curve;
   assert.ok(saved !== undefined);
   const curve: IAutoMovieCubicBezierCurve64 = saved;

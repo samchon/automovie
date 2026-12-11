@@ -14,7 +14,7 @@ test("completes singleton observations with explicit camera refusal and no fabri
   });
 
   // A singleton has no corners to describe or correspondences to solve.
-  assert.ok(outcome.success && outcome.type === "partial");
+  assert.ok(outcome.success && outcome.type === "partial" && outcome.value !== null);
   assert.equal(outcome.value.success, false);
   assert.equal(outcome.value.pose, null);
   assert.equal(outcome.value.consensus, null);
@@ -39,7 +39,7 @@ test("publishes owned view metadata, policy and budgets across caller mutations"
   });
   input.views[0]!.id = "later-change";
 
-  assert.ok(outcome.success && outcome.type === "partial");
+  assert.ok(outcome.success && outcome.type === "partial" && outcome.value !== null);
   assert.equal(outcome.value.objectId, "analytic-singletons");
   assert.equal(outcome.value.policy.minimumCornerResponse, 10);
   assert.equal(outcome.value.budget.maxPixels, 2);
@@ -155,7 +155,7 @@ test("admits borrowed cross-realm RGB bytes under exact low positive limits", ()
   });
 
   const outcome = estimateRecoveryCameraPair(input);
-  assert.ok(outcome.success && outcome.type === "partial");
+  assert.ok(outcome.success && outcome.type === "partial" && outcome.value !== null);
   assert.equal(outcome.value.success, false);
   assert.deepStrictEqual(outcome.value.sources.map((source) => source.id), ["first", "second"]);
   assert.equal(outcome.value.features.length, 2);

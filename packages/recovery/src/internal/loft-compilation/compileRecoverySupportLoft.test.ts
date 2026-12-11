@@ -56,7 +56,7 @@ describe("compileRecoverySupportLoft", (): void => {
 
   test("retains the lower anchor and scales the support interval", (): void => {
     const outcome = compileRecoverySupportLoft(supportLoft(), budget);
-    assert.ok(outcome.success, recoveryReasons(outcome).join(" "));
+    assert.ok(outcome.success && outcome.value !== null, recoveryReasons(outcome).join(" "));
     assert.equal(outcome.operator, "image-support-loft-v1");
     const heights: number[] = outcome.value.construction.flatMap((line) => line.points.map((point): number => point[1]));
     // A 1.5 height scale on [1, 3] keeps the lower metre and produces [1, 4].

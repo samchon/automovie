@@ -66,14 +66,15 @@ describe("observeRecoverySections", (): void => {
       },
     });
     if (
-      (!observed.success || observed.type !== "complete") &&
-      (!observed.success || observed.type !== "partial")
+      !observed.success ||
+      observed.value === null ||
+      (observed.type !== "complete" && observed.type !== "partial")
     )
       throw new Error("Named tetrahedron cuts must retain observations");
     assert.equal(observed.type, "partial", "selected contact remains partial");
     assert.deepStrictEqual(
       observed.value.sections.map(
-        (section: (typeof observed.value.sections)[number]): number =>
+        (section: NonNullable<typeof observed.value>["sections"][number]): number =>
           section.coordinateMm,
       ),
       [...input.coordinatesMm],
@@ -81,7 +82,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.deepStrictEqual(
       observed.value.sections.map(
-        (section: (typeof observed.value.sections)[number]): number =>
+        (section: NonNullable<typeof observed.value>["sections"][number]): number =>
           section.loops.length,
       ),
       [2, 2, 0, 0],
@@ -189,10 +190,12 @@ describe("observeRecoverySections", (): void => {
       },
     );
     if (
-      ((!curveOnly.success || curveOnly.type !== "complete") &&
-        (!curveOnly.success || curveOnly.type !== "partial")) ||
-      ((!exact.success || exact.type !== "complete") &&
-        (!exact.success || exact.type !== "partial"))
+      !curveOnly.success ||
+      curveOnly.value === null ||
+      (curveOnly.type !== "complete" && curveOnly.type !== "partial") ||
+      !exact.success ||
+      exact.value === null ||
+      (exact.type !== "complete" && exact.type !== "partial")
     )
       throw new Error(
         "Single-plane exact lineage must retain its coefficient publication",
@@ -223,8 +226,9 @@ describe("observeRecoverySections", (): void => {
       { curveFormat: "hermite" },
     );
     if (
-      (!reversed.success || reversed.type !== "complete") &&
-      (!reversed.success || reversed.type !== "partial")
+      !reversed.success ||
+      reversed.value === null ||
+      (reversed.type !== "complete" && reversed.type !== "partial")
     )
       throw new Error("Reversed physical frame must remain supported");
     const reversedNormal = reversed.value.frame.n;
@@ -239,7 +243,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.deepStrictEqual(
       reversed.value.sections.map(
-        (section: (typeof reversed.value.sections)[number]): number =>
+        (section: NonNullable<typeof reversed.value>["sections"][number]): number =>
           section.loops.length,
       ),
       [2, 2, 0, 0],
@@ -266,8 +270,9 @@ describe("observeRecoverySections", (): void => {
       },
     );
     if (
-      (!opened.success || opened.type !== "complete") &&
-      (!opened.success || opened.type !== "partial")
+      !opened.success ||
+      opened.value === null ||
+      (opened.type !== "complete" && opened.type !== "partial")
     )
       throw new Error("Open plane observation must retain partial coefficients");
     assert.equal(
@@ -335,7 +340,7 @@ describe("observeRecoverySections", (): void => {
       "lineage error retained",
     );
     assert.equal(failed.success, false);
-    assert.equal(failed.success, false, "observer failure publishes no value");
+    assert.equal(failed.value, null, "observer failure publishes no value");
     const controller: AbortController = new AbortController();
     let delivered: number = 0;
     const cancelled: ReturnType<
@@ -367,8 +372,9 @@ describe("observeRecoverySections", (): void => {
       { curveFormat: "hermite" },
     );
     if (
-      (!terminal.success || terminal.type !== "complete") &&
-      (!terminal.success || terminal.type !== "partial")
+      !terminal.success ||
+      terminal.value === null ||
+      (terminal.type !== "complete" && terminal.type !== "partial")
     )
       throw new Error("A closed source seed must publish distal observations");
     assert.equal(
@@ -394,7 +400,7 @@ describe("observeRecoverySections", (): void => {
       terminal.value.sections.length === 4 &&
         terminal.value.sections[0].coordinateMm === 0.5 &&
         terminal.value.sections.some(
-          (section: (typeof terminal.value.sections)[number]): boolean =>
+          (section: NonNullable<typeof terminal.value>["sections"][number]): boolean =>
             section.coordinateMm === 3,
         ),
       true,
@@ -402,7 +408,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.equal(
       terminal.value.sections.some(
-        (section: (typeof terminal.value.sections)[number]): boolean =>
+        (section: NonNullable<typeof terminal.value>["sections"][number]): boolean =>
           section.coordinateMm > 0.5 &&
           section.coordinateMm < 3 &&
           section.loops.length === 2,
@@ -441,8 +447,9 @@ describe("observeRecoverySections", (): void => {
       curveFormat: "hermite",
     });
     if (
-      (!unqualified.success || unqualified.type !== "complete") &&
-      (!unqualified.success || unqualified.type !== "partial")
+      !unqualified.success ||
+      unqualified.value === null ||
+      (unqualified.type !== "complete" && unqualified.type !== "partial")
     )
       throw new Error(
         "Open distal source must retain explicit unsupported observations",
@@ -528,10 +535,12 @@ describe("observeRecoverySections", (): void => {
       },
     );
     if (
-      ((!observed.success || observed.type !== "complete") &&
-        (!observed.success || observed.type !== "partial")) ||
-      ((!baseline.success || baseline.type !== "complete") &&
-        (!baseline.success || baseline.type !== "partial"))
+      !observed.success ||
+      observed.value === null ||
+      (observed.type !== "complete" && observed.type !== "partial") ||
+      !baseline.success ||
+      baseline.value === null ||
+      (baseline.type !== "complete" && baseline.type !== "partial")
     )
       throw new Error("A closed generic branch must retain fitted curves");
     assert.deepStrictEqual(
@@ -541,7 +550,7 @@ describe("observeRecoverySections", (): void => {
     );
     assert.deepStrictEqual(
       observed.value.sections.map(
-        (section: (typeof observed.value.sections)[number]): number =>
+        (section: NonNullable<typeof observed.value>["sections"][number]): number =>
           section.loops.length,
       ),
       [1, 2],
@@ -653,8 +662,9 @@ describe("observeRecoverySections", (): void => {
       },
     });
     if (
-      (!contacted.success || contacted.type !== "complete") &&
-      (!contacted.success || contacted.type !== "partial")
+      !contacted.success ||
+      contacted.value === null ||
+      (contacted.type !== "complete" && contacted.type !== "partial")
     )
       throw new Error(
         "A point-contact source must retain its partial observations",
@@ -719,7 +729,7 @@ describe("observeRecoverySections", (): void => {
       "slab observer failure remains visible",
     );
     assert.equal(failed.success, false);
-    assert.equal(failed.success, false, "observer failure publishes no value");
+    assert.equal(failed.value, null, "observer failure publishes no value");
     const controller: AbortController = new AbortController();
     let delivered: number = 0;
     const cancelled: ReturnType<

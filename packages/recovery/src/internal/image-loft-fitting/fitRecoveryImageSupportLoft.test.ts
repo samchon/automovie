@@ -83,29 +83,25 @@ describe("fitRecoveryImageSupportLoft", (): void => {
 
   test("returns cancelled before fitting and failed when the probe throws", (): void => {
     const cancelled = fitRecoveryImageSupportLoft(measuredSections(), support, { cancelled: (): boolean => true });
-    assert.deepEqual(cancelled, {
-      operator: "image-support-loft-v1",
-      success: false,
-      type: "cancelled",
-      diagnostics: ["Cancelled before support fitting"],
-    });
+    assert.deepEqual(
+      [cancelled.operator, cancelled.success, cancelled.type, cancelled.value, recoveryReasons(cancelled)],
+      ["image-support-loft-v1", false, "cancelled", null, ["Cancelled before support fitting"]],
+    );
     const failed = fitRecoveryImageSupportLoft(measuredSections(), support, {
       cancelled: (): boolean => {
         throw new Error("probe broke");
       },
     });
-    assert.deepEqual(failed, {
-      operator: "image-support-loft-v1",
-      success: false,
-      type: "failed",
-      diagnostics: ["probe broke"],
-    });
+    assert.deepEqual(
+      [failed.operator, failed.success, failed.type, failed.value, recoveryReasons(failed)],
+      ["image-support-loft-v1", false, "failed", null, ["probe broke"]],
+    );
   });
 
   function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
     assert.equal(result.type, "refused", label);
     assert.equal(result.success, false, label);
-    assert.equal(result.success, false, label);
+    assert.equal(result.value, null, label);
     assert.match(recoveryReasons(result).join(" "), diagnostic, label);
   }
 

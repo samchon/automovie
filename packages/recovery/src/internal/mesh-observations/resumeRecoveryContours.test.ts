@@ -60,7 +60,7 @@ describe("resumeRecoveryContours", (): void => {
         phases.push(`${phase} ${done}/${total}`);
       },
     });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.deepEqual([result.operator, result.type], ["contour-resume-v1", "complete"]);
     assert.deepEqual(phases, ["contour-resume-cuts 0/1", "contour-resume-cuts 1/1", "contour-resume-fit 0/1", "contour-resume-fit 1/1"]);
     const [target] = result.value.targets;
@@ -79,7 +79,7 @@ describe("resumeRecoveryContours", (): void => {
 
   test("preserves an untargeted original publication", (): void => {
     const result = resumeRecoveryContours({ ...input, fitPolicies: [], targets: [] }, { curveFormat: "bezier" });
-    assert.ok(result.success);
+    assert.ok(result.success && result.value !== null);
     assert.deepEqual(result.value.preservedOriginals, [
       { coordinateMm: 1, originalRawContourIndex: 0, observationIdentity: "observation", publication: failed.publication },
     ]);

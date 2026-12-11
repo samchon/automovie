@@ -76,10 +76,12 @@ describe("observeRecoveryOrderedCuts", (): void => {
       },
     );
     if (
-      ((!curveOnly.success || curveOnly.type !== "complete") &&
-        (!curveOnly.success || curveOnly.type !== "partial")) ||
-      ((!exact.success || exact.type !== "complete") &&
-        (!exact.success || exact.type !== "partial"))
+      !curveOnly.success ||
+      curveOnly.value === null ||
+      (curveOnly.type !== "complete" && curveOnly.type !== "partial") ||
+      !exact.success ||
+      exact.value === null ||
+      (exact.type !== "complete" && exact.type !== "partial")
     )
       throw new Error(
         "Single-plane exact lineage must retain its coefficient publication",

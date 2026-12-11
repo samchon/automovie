@@ -43,7 +43,7 @@ describe("compileRecoveryImageLoft", (): void => {
 
   test("retains the lower anchor and scales the ellipse interval", (): void => {
     const outcome = compileRecoveryImageLoft(imageLoft(), budget);
-    assert.ok(outcome.success, recoveryReasons(outcome).join(" "));
+    assert.ok(outcome.success && outcome.value !== null, recoveryReasons(outcome).join(" "));
     const heights: number[] = outcome.value.construction.flatMap((line) => line.points.map((point): number => point[1]));
     // A 1.5 height scale on [1, 3] keeps the lower metre and produces [1, 4].
     assert.ok(Math.abs(Math.min(...heights) - 1) <= 1e-12);
@@ -53,7 +53,7 @@ describe("compileRecoveryImageLoft", (): void => {
   test("refuses invalid elliptic atlas controls without returning geometry", (): void => {
     for (const invalid of [{ tolerance: 0 }, { maxCells: 0 }, { maxVertices: 2 }]) {
       const refusal = compileRecoveryImageLoft(imageLoft(), { ...budget, ...invalid });
-      assert.equal(refusal.success, false);
+      assert.equal(refusal.value, null);
       assert.equal(refusal.type, "refused");
       assert.equal(refusal.success, false);
       assert.ok(
@@ -74,7 +74,7 @@ describe("compileRecoveryImageLoft", (): void => {
       },
     };
     const result = compileRecoveryImageLoft(recipe, conflicting);
-    assert.ok(result.success, recoveryReasons(result).join(" "));
+    assert.ok(result.success && result.value !== null, recoveryReasons(result).join(" "));
     assert.equal(result.type, "partial");
     const atlas = result.value.model.parts[0]?.geometry;
     assert.ok(atlas?.type === "bicubic-atlas");

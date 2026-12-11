@@ -9,10 +9,10 @@ import { recoveryFinding } from "./recoveryFinding";
 /** Report usable recovery output and retain the coverage diagnostics. */
 export function completeRecovery<T>(
   operator: AutoMovieRecoveryOperator,
-  type: IAutoMovieRecoveryResult.ICompleted<T>["type"],
+  type: IAutoMovieRecoveryResult.Coverage,
   value: T,
   diagnostics: readonly string[],
-): IAutoMovieRecoveryResult.ICompleted<T> {
+): IAutoMovieRecoveryResult<T> {
   const warnings: IAutoMovieRecoveryError[] = diagnostics.map(
     (reason: string): IAutoMovieRecoveryError =>
       recoveryFinding(operator, "coverage", reason),

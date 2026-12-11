@@ -32,7 +32,7 @@ describe("reconstructRecoveryModel", (): void => {
 
   test("retains valid geometry and reports the unsupported disjoint domain", (): void => {
     const result = reconstructWithoutChanging(prism.makeInput(true));
-    assert.ok(result.success && result.type === "partial");
+    assert.ok(result.success && result.type === "partial" && result.value !== null);
     prism.measure(result);
     assert.ok(
       result.value.unresolved.some(
@@ -65,12 +65,11 @@ describe("reconstructRecoveryModel", (): void => {
   test("refuses a bundle without interval incidence", (): void => {
     const input: prism.Input = prism.makeInput(false);
     const { intervals: _intervals, ...loft } = input.loft;
-    assert.deepEqual(reconstructWithoutChanging({ ...input, loft }), {
-      operator: "contour-v1",
-      success: false,
-      type: "refused",
-      diagnostics: ["A saved cubic bundle with explicit interval incidence is required"],
-    });
+    const refused = reconstructWithoutChanging({ ...input, loft });
+    assert.deepEqual(
+      [refused.operator, refused.success, refused.type, refused.value, recoveryReasons(refused)],
+      ["contour-v1", false, "refused", null, ["A saved cubic bundle with explicit interval incidence is required"]],
+    );
   });
 
   test("names the stage a cancellation stopped", (): void => {

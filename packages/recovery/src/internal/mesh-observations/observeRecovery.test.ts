@@ -46,10 +46,12 @@ describe("observeRecovery", (): void => {
         },
       });
     if (
-      ((!baseline.success || baseline.type !== "complete") &&
-        (!baseline.success || baseline.type !== "partial")) ||
-      ((!observed.success || observed.type !== "complete") &&
-        (!observed.success || observed.type !== "partial"))
+      !baseline.success ||
+      baseline.value === null ||
+      (baseline.type !== "complete" && baseline.type !== "partial") ||
+      !observed.success ||
+      observed.value === null ||
+      (observed.type !== "complete" && observed.type !== "partial")
     )
       throw new Error(
         "Generic tetrahedron observation must publish coefficients",
@@ -86,9 +88,9 @@ describe("observeRecovery", (): void => {
       );
       if (!record.publication.success || record.publication.type !== "closed")
         throw new Error("Closed tetrahedron cut expected");
-      const section: (typeof observed.value.loft.sections)[number] | undefined =
+      const section: NonNullable<typeof observed.value>["loft"]["sections"][number] | undefined =
         observed.value.loft.sections.find(
-          (candidate: (typeof observed.value.loft.sections)[number]): boolean =>
+          (candidate: NonNullable<typeof observed.value>["loft"]["sections"][number]): boolean =>
             candidate.coordinateMm === record.coordinateMm,
         );
       assert.deepStrictEqual(
@@ -114,8 +116,9 @@ describe("observeRecovery", (): void => {
         },
       });
     if (
-      (!opened.success || opened.type !== "complete") &&
-      (!opened.success || opened.type !== "partial")
+      !opened.success ||
+      opened.value === null ||
+      (opened.type !== "complete" && opened.type !== "partial")
     )
       throw new Error("Open triangle must retain its partial observation");
     assert.equal(
@@ -134,9 +137,9 @@ describe("observeRecovery", (): void => {
         [0],
         "open source face ordinal",
       );
-      const report: (typeof opened.value.reports)[number] | undefined =
+      const report: NonNullable<typeof opened.value>["reports"][number] | undefined =
         opened.value.reports.find(
-          (candidate: (typeof opened.value.reports)[number]): boolean =>
+          (candidate: NonNullable<typeof opened.value>["reports"][number]): boolean =>
             candidate.coordinateMm === record.coordinateMm,
         );
       assert.deepStrictEqual(
@@ -184,7 +187,7 @@ describe("observeRecovery", (): void => {
     );
     assert.equal(delivered, 1, "failed callback stops delivery");
     assert.equal(failed.success, false);
-    assert.equal(failed.success, false, "failed observer publishes no value");
+    assert.equal(failed.value, null, "failed observer publishes no value");
     const during: AbortController = new AbortController();
     const cancelled: ReturnType<typeof observeRecovery> =
       observeRecovery(input, {
