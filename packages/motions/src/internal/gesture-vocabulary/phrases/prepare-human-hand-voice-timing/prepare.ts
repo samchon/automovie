@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
+import { HumanMotionRefusals } from "../../../human-refusal-diagnostics/HumanMotionRefusals";
 import type { IHumanVoiceTiming as IPrepareHumanHandVoiceTimingHumanVoiceTiming } from "./IHumanVoiceTiming";
 import type { Note as PrepareHumanHandVoiceTimingNote } from "./Note";
 import { badTiming as prepareHumanHandVoiceTimingBadTiming } from "./badTiming";
@@ -9,8 +10,25 @@ import { badTiming as prepareHumanHandVoiceTimingBadTiming } from "./badTiming";
 export function prepare(
   instrument: IAutoMovieMotionHumanHand.IVoiceInstrument,
   notes: readonly PrepareHumanHandVoiceTimingNote[],
+  offset: number,
 ): IPrepareHumanHandVoiceTimingHumanVoiceTiming[] {
-  return notes.map((note: PrepareHumanHandVoiceTimingNote, index: number): IPrepareHumanHandVoiceTimingHumanVoiceTiming => {
+  const timings: IPrepareHumanHandVoiceTimingHumanVoiceTiming[] = [];
+  const findings: HumanMotionRefusals.IFinding[] = [];
+  for (const [index, note] of notes.entries()) {
+    try {
+      timings.push(prepareNote(note, index));
+    } catch (error) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal) || error.structural) throw error;
+      findings.push({ refusal: error, time: offset + Math.max(0, note.time) });
+    }
+  }
+  if (findings.length !== 0) throw new HumanMotionRefusals(findings);
+  return timings;
+
+  function prepareNote(
+    note: PrepareHumanHandVoiceTimingNote,
+    index: number,
+  ): IPrepareHumanHandVoiceTimingHumanVoiceTiming {
     const path: string = `notes[${index}]`;
     const at: number = AutoMovieMotionHumanRefusal.Bound.least(`${path}.time`, note.time, notes[index - 1]?.time ?? 0, "s");
     const { duration, keyTiming, fretTiming } = note;
@@ -47,5 +65,5 @@ export function prepare(
       };
     }
     return { at, release, contact: at, clear: release };
-  });
+  }
 }

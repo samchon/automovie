@@ -1,12 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandVoiced,
-  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/phrases/measure-human-hand-voice/measure";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Read how notes are played without playing them: each note's hand, digit and
@@ -15,14 +16,8 @@ import { measure as measureHumanHandVoiceMeasure } from "../gesture-vocabulary/p
 export function handMeasureVoice(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IMeasureVoice,
-):
-  | IAutoMovieMotionHumanHandVoiced
-  | IAutoMovieMotionHumanMeasureFailure {
-  try {
-    return measureHumanHandVoiceMeasure(context, props).result;
-  } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    const { kind, axis, value, feasible, reason, fix } = error;
-    return { success: false, kind, axis, value, feasible, reason, fix };
-  }
+): IAutoMovieValidation<IAutoMovieMotionHumanHandVoiced, IAutoMovieMotionError> {
+  return readHumanValidation(context, () =>
+    measureHumanHandVoiceMeasure(context, props).result,
+  );
 }

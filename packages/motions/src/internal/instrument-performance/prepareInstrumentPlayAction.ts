@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /** Voice the notes and reserve the performing hands and optional pedal across the passage. */
 export function prepareInstrumentPlayAction(
@@ -23,7 +24,7 @@ export function prepareInstrumentPlayAction(
 ): IAutoMovieMotionHumanPrepared {
   const { instrument, notes, sides, duration, pedal } = context.params;
   const voiced: IAutoMovieMotionHumanHandVoiced =
-    AutoMovieMotionHumanRefusal.unwrap(
+    requireHumanValidation(
       AutoMovieMotionHumanHand.measureVoice(context, {
         instrument,
         notes,
