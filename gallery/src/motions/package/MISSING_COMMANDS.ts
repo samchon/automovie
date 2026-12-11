@@ -30,7 +30,6 @@ export const MISSING_COMMANDS = {
   goalkeeperDiveLeft: 4965,
   goalkeeperDiveRight: 4965,
   slidingTackle: 4965,
-  fosburyFlop: 4931,
   hammerTurn: 4931,
   golfDrive: 4933,
   golfPutt: 4933,

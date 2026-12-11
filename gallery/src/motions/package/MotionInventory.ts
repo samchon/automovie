@@ -659,6 +659,7 @@ export namespace MotionInventory {
       header: "header",
       parkourVault: "parkourVault",
       chestTrap: "chestTrap",
+      fosburyFlop: "fosburyFlop",
     },
     AutoMovieMotionHumanStageFight: {
       slap: "slap",

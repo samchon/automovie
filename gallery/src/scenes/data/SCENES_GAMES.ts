@@ -641,8 +641,6 @@ export const SCENES_GAMES: readonly IScene[] = [
   scene(
     {
       id: "high-jump",
-      // The Fosbury flop has no public template until #4931.
-      refusedUntil: 4931,
       title: "High jump and sprint",
       summary:
         "A jumper warms up and clears the bar with a Fosbury flop; a sprinter dashes and cheers.",
@@ -663,7 +661,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "run",
           {
-            to: to(0.8, 0.57),
+            to: to(-0.62, 0.3),
             via: [to(-3.2, -1.25), to(-2.1, -0.86), to(-1.35, -0.28)],
             pace: "run",
           },
@@ -672,11 +670,17 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "fosburyFlop",
           {
-            to: { x: 1.2, y: 0.7, z: 0 },
-            bar: "bar",
-            on: "mat",
-            apexReserve: 0.35,
             takeoffFoot: "right",
+            // This athlete's authored launch and the mat's response. The
+            // flight solver fits the arrival against the real receiving face.
+            push: 0.16,
+            velocity: { x: 3.8, y: 4.15, z: 0.15 },
+            twists: 0,
+            bar: "bar",
+            mat: { type: "site", entity: "mat", site: "surface" },
+            frequency: 5,
+            travel: 0.3,
+            absorb: 0.45,
           },
           { anchor: "hj-flop" },
         ),
@@ -697,9 +701,12 @@ export const SCENES_GAMES: readonly IScene[] = [
     ],
     // The +X flight reaches the crossbar near its apex, just ahead of the mat.
     [
-      object("bar", "createHighJump", "highJump", 0, 0, 90, 0, {
-        height: 1.4,
-      }),
+      {
+        ...object("bar", "createHighJump", "highJump", 0, 0, 90, 0, {
+          height: 1.4,
+        }),
+        fixed: true,
+      },
       object("mat", "createLandingMat", "highJump", 2.2, 0, 90),
     ],
   ),
