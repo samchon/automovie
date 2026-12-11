@@ -82,7 +82,6 @@ import {
 import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -93,7 +92,7 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 /**
@@ -148,7 +147,9 @@ describe("custody bend", () => {
       end: "end",
       plant: { type: "world", transform: plant },
     } as const;
-    const part = AutoMovieMotionHumanCustody.bend(context, props);
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      AutoMovieMotionHumanCustody.bend(context, props),
+    );
     const state = Object.fromEntries(part.drives.map(({ articulation, travel }) =>
       [articulation, travel.coefficients[0]!],
     ));
@@ -189,7 +190,7 @@ describe("custody bend", () => {
         AutoMovieEngineVector3.distance(point({ x: 0, y: top, z: 0 }), grip.position) <= AutoMovieEngineFilmTolerance.SITE,
       );
     }
-    const refused = captureRefusal(isHumanMotionAbort, () =>
+    const refused: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanCustody.bend(context, {
         ...props,
         plant: {
@@ -201,7 +202,7 @@ describe("custody bend", () => {
         },
       }),
     );
-    assert.ok(refused?.kind === "reach" && refused.axis === "plant");
+    assert.ok(refused.kind === "reach" && refused.axis === "plant");
   });
 });
 

@@ -195,7 +195,7 @@ export function carry(
           share: load,
           at: holds.map((hold: ICarryHold): IAutoMovieMotionFrameTarget => hold.target),
         };
-  const leaned: IAutoMovieMotionHumanPreparedPart =
+  const leaned: ReturnType<typeof AutoMovieMotionHumanBalance.leanInto<CarryInstant>> =
     AutoMovieMotionHumanBalance.leanInto(walking, {
       phases,
       force,
@@ -205,20 +205,25 @@ export function carry(
     });
   // The travelling base owns the footfalls. Keep the trunk tilt and leave
   // the stance command's ankle tracks to stationary bracing.
-  const lean: IAutoMovieMotionHumanPreparedPart = {
-    ...leaned,
-    tracks: leaned.tracks.filter((track) => track.type !== "limb"),
-  };
-  const loadedBody: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(walking, [lean]);
-  // Two loaded hands reach together (left first, as `carryPlaces` lists them).
-  const reach: IAutoMovieMotionHumanAuthoring.IPartOutcome =
-    arms.length === 2
-      ? AutoMovieMotionHumanReach.both(loadedBody, {
-          left: arms[0]!,
-          right: arms[1]!,
-        })
-      : AutoMovieMotionHumanReach.prepareArm(loadedBody, arms[0]!);
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
+  if (leaned.success) {
+    const lean: IAutoMovieMotionHumanPreparedPart = {
+      ...leaned.value,
+      tracks: leaned.value.tracks.filter((track) => track.type !== "limb"),
+    };
+    const loadedBody: IAutoMovieMotionHumanActionContext =
+      AutoMovieMotionHumanAuthoring.over(walking, [lean]);
+    // Two loaded hands reach together (left first, as `carryPlaces` lists them).
+    parts.push(
+      arms.length === 2
+        ? AutoMovieMotionHumanReach.both(loadedBody, {
+            left: arms[0]!,
+            right: arms[1]!,
+          })
+        : AutoMovieMotionHumanReach.prepareArm(loadedBody, arms[0]!),
+      { ...leaned, value: lean },
+    );
+  } else parts.push(leaned);
 
   // The head and an arm no load holds are the walk's to yield, as a walk's
   // own are: a one-hand or hip load leaves the other arm free.
@@ -231,8 +236,7 @@ export function carry(
     base,
     interrupts: CARRY_INTERRUPTS,
     parts: [
-      reach,
-      lean,
+      ...parts,
       prepareHumanPart({
         defaults: [
           ramped.use,

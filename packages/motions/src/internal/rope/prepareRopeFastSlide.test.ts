@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -100,7 +101,9 @@ describe("prepareRopeFastSlide", () => {
       ),
     );
 
-    const slide = requireMotionValue(prepareRopeFastSlide(slideCtx, slideCtx.params));
+    const slide: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      prepareRopeFastSlide(slideCtx, slideCtx.params),
+    );
     assert.ok(nclose(slide.end, (0.06 / 0.4) * (15 / 8), 1e-12));
     assert.equal(slide.ends?.kind, "hanging");
     assert.deepEqual(

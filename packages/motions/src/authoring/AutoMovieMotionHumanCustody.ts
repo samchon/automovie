@@ -305,15 +305,13 @@ export namespace AutoMovieMotionHumanCustody {
    *
    * @param context The occurrence's context.
    * @param props The phases, prop, plant, top hand and window.
-   * @returns The part.
-   * @throws {Error} `affordance` (axis `prop`) for a prop
-   *   with no hinges: give it a hinged rig; `reach` (axis `plant`) when the
-   *   chord exceeds the pole's length: plant nearer.
+   * @returns The bend or the finding for a prop with no hinges or a plant
+   *   outside the pole's usable span.
    */
   export function bend<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IBendPole<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareCustodyBend<Instant>> {
     return prepareCustodyBend(context, props);
   }
 
