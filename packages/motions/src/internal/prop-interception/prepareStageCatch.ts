@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
-import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import type { IStagedCatchRead } from "./IStagedCatchRead";
@@ -86,7 +86,7 @@ export function prepareStageCatch(
     launch.sphere !== undefined &&
     context.params.glove === undefined &&
     context.params.hands !== "one";
-  let placedBall: IHumanBallPlaced | undefined;
+  let shape: ReturnType<typeof prepareHumanBall>;
   let interception: ICatchObjectInterception | undefined;
   let approach: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined;
   let pinned: number | undefined;
@@ -119,11 +119,9 @@ export function prepareStageCatch(
         reason: "the anchored launch must own the prop at interception",
         fix: "place the catch before another grip or launch takes the prop",
       }, at), anchor);
-    const shape: ReturnType<typeof readHumanValidation<IHumanBallPlaced>> =
-      readHumanValidation(context, () => humanBallPreparePlaced(reader.prop, "ball"), at - context.offset);
+    shape = prepareHumanBall(context, reader, "ball", at);
     if (!shape.success) return withContactWarnings(shape, anchor);
-    const geometry: IHumanBallPlaced = shape.value;
-    placedBall = geometry;
+    const geometry: IHumanBallPlaced = shape.value.geometry;
     const expected: IAutoMovieVector3 = geometry.read(reading.frame).centre;
     const movement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       expected,
@@ -140,7 +138,6 @@ export function prepareStageCatch(
     const contact: number = staged?.time ?? at - context.offset;
     interception = {
       contact,
-      radius: geometry.radius,
       ...(sphereHands ? { sphereHands: true } : {}),
       ...(staged === undefined ? {} : { posture: staged.posture }),
       speed: AutoMovieEngineVector3.scale(movement, 1 / (at - previous)),
@@ -151,9 +148,13 @@ export function prepareStageCatch(
             ).centre
           : expected,
     };
+  } else {
+    shape = prepareHumanBall(context, reader, "ball");
+    if (!shape.success) return withContactWarnings(shape, anchor);
   }
+  const preparedBall: typeof shape.value = shape.value;
   const fitted: ReturnType<typeof readHumanValidation<ReturnType<typeof planCatchObject>>> =
-    readHumanValidation(context, () => planCatchObject(context, interception), interception?.contact ?? 0);
+    readHumanValidation(context, () => planCatchObject(context, source, preparedBall, interception), interception?.contact ?? 0);
   if (!fitted.success) return withContactWarnings(fitted, anchor);
   const planned: ReturnType<typeof planCatchObject> = fitted.value;
   if (!planned.success) return withContactWarnings(planned, anchor);
@@ -177,7 +178,7 @@ export function prepareStageCatch(
   type Flight = readonly [IAutoMovieMotionHumanPropReader.IFlightApproach | undefined, IAutoMovieMotionPropLaunch | undefined];
   const published: ReturnType<typeof readHumanValidation<Flight>> = readHumanValidation(context, (): Flight => {
     const approached: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined = approach ?? reader.flightApproach?.(placedAt, placedAt);
-    return [approached, approached === undefined ? reader.launchAt?.(placedAt) : approached.launch];
+    return [approached, reader.flightApproach === undefined ? reader.launchAt?.(placedAt) : approached?.launch];
   }, placedAt - context.offset);
   if (!published.success) return withContactWarnings(published, anchor, planned);
   const [approached, active]: Flight = published.value;
@@ -206,9 +207,6 @@ export function prepareStageCatch(
   // palms and every digit at that instant.
   const reception: IAutoMovieMotionPropHold.Reception | undefined =
     sphereHands ? "palms" : undefined;
-  const geometry: ReturnType<typeof readHumanValidation<IHumanBallPlaced>> =
-    readHumanValidation(context, () => placedBall ?? humanBallPreparePlaced(reader.prop, "ball"), contact);
-  if (!geometry.success) return withContactWarnings(geometry, anchor, planned);
   const capture: NonNullable<IAutoMovieMotionPropHold["capture"]> = {
     launch,
     ...(pinned === undefined ? {} : { at: pinned }),
@@ -222,7 +220,7 @@ export function prepareStageCatch(
     ...(reception === undefined ? {} : { reception }),
     matches: (frame: IAutoMovieRigidTransform): boolean =>
       AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(geometry.value.read(frame).centre, expected.value),
+        AutoMovieEngineVector3.subtract(preparedBall.geometry.read(frame).centre, expected.value),
       ) <= flightParity,
   };
   const displayed: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =

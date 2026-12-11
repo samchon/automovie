@@ -14,7 +14,8 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanMeeting } from "../../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 type ContactInstant = "firstReach" | "contact" | "contactRelease";
 
@@ -23,7 +24,7 @@ interface IStageGrappleContact {
   prepare(
     phases: IAutoMovieMotionHumanPhases<ContactInstant | "prepare">,
     base: IAutoMovieMotionHumanPreparedPart,
-  ): IAutoMovieMotionHumanPreparedPart;
+  ): ReturnType<typeof AutoMovieMotionHumanReach.arm<ContactInstant | "prepare">>;
 }
 
 /** Lay the two flat palms on the shared picture mark and return them to rest. */
@@ -43,9 +44,18 @@ export function prepareStageGrappleContact(
       reason: `the selected palm is holding "${held}"`,
       fix: "choose a free hand for the open-palm cue",
     }, context.offset);
-  const recover: number = HumanMotionBound.above(
-    "contact.recover", contact.recover, 0, "s",
-  );
+  const bounds: readonly (readonly [string, number | undefined])[] = [
+    ["contact.recover", contact.recover],
+    ["contact.approach", contact.approach],
+    ["contact.hold", contact.hold],
+  ];
+  for (const [axis, seconds] of bounds) {
+    if (seconds === undefined) continue;
+    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, seconds, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    });
+    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+  }
   const met: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {
       kind: "highFive",
@@ -62,12 +72,10 @@ export function prepareStageGrappleContact(
         },
       ],
       ...(contact.approach === undefined ? {} : {
-        time: context.offset + HumanMotionBound.above(
-          "contact.approach", contact.approach, 0, "s",
-        ),
+        time: context.offset + contact.approach,
       }),
       ...(contact.hold === undefined ? {} : {
-        hold: HumanMotionBound.above("contact.hold", contact.hold, 0, "s"),
+        hold: contact.hold,
       }),
     });
   if (!met.success) return met;
@@ -80,9 +88,12 @@ export function prepareStageGrappleContact(
     phases: [
       { name: "firstReach", length: shared.time, fixed: true, event: false },
       { name: "contact", length: AutoMovieMotionHumanMeeting.dwell(shared), fixed: true },
-      { name: "contactRelease", length: recover, fixed: true },
+      { name: "contactRelease", length: contact.recover, fixed: true },
     ],
-    prepare: (phases, base): IAutoMovieMotionHumanPreparedPart =>
+    prepare: (
+      phases: IAutoMovieMotionHumanPhases<ContactInstant | "prepare">,
+      base: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<IStageGrappleContact["prepare"]> =>
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,

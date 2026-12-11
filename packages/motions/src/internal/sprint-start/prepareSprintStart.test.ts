@@ -1,3 +1,4 @@
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
@@ -20,7 +21,6 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareSprintStart } from "./prepareSprintStart";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 test("prepares the sprint set with four load-bearing contacts through the gun", async () => {
@@ -75,7 +75,7 @@ test("lowers the hands to the line without swinging the arms out", async () => {
     motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
       hold: 0.7,
     });
-  const prepared = requireMotionValue(prepareSprintStart(context));
+  const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareSprintStart(context));
   const set: number = prepared.events.find((event) => event.name === "set")!
     .time;
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
@@ -129,20 +129,14 @@ test("refuses invalid set and drive durations before trying to read blocks", asy
   for (const [params, axis] of [
     [{ hold: -0.01, drive: 0, on: "unplaced" }, "hold"],
     [{ hold: 0, drive: 0, on: "unplaced" }, "drive"],
-  ] as const)
-    assert.throws(
-      () =>
-        prepareSprintStart(
-          motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(
-            body,
-            params,
-          ),
-        ),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === axis,
+  ] as const) {
+    const result: ReturnType<typeof prepareSprintStart> = prepareSprintStart(
+      motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, params),
     );
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
+  }
 });
 
 test("crouches in the runner's own seconds, slower and less regular as a novice", async () => {

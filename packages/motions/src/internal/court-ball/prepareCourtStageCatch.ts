@@ -18,6 +18,7 @@ import type {
 import { CATCH_ACCEPTS } from "./prepare-court-stage-catch/CATCH_ACCEPTS";
 import { CATCH_INTERRUPTS } from "./prepare-court-stage-catch/CATCH_INTERRUPTS";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import {
   PAIRED_CATCH_INTERRUPTS,
 } from "./prepare-court-stage-catch/PAIRED_CATCH_INTERRUPTS";
@@ -35,7 +36,7 @@ export function prepareCourtStageCatch(
         anticipation: 0.1,
         recovery: 1.15,
       });
-  if (received.value === null) return { ...received, value: null };
+  if (received.value === null) return noHumanMotionValue(received);
   const { phases, base }: typeof received.value = received.value;
   const part: IAutoMovieMotionHumanAuthoring.IPartOutcome = received.success
     ? received.value.part

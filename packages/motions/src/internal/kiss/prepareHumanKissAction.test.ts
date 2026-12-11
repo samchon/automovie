@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -16,7 +15,6 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanKissAction } from "./prepareHumanKissAction";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 /** How far the partner stands ahead of the kisser, metres. */
 const AHEAD: number = 0.6;
@@ -69,7 +67,7 @@ function legs(
 function unaided(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
   act: Exclude<ReturnType<typeof prepareHumanKissAction>["value"], null>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanTrunk.head> {
   return AutoMovieMotionHumanTrunk.head(context, {
     phases: act.phases,
     goal: {
@@ -90,13 +88,9 @@ test("sinks the knees to a forehead below what the lean, spine and neck reach", 
   // contact; the kiss closes the miss on its knees.
   const { context, act: result } = await kiss(0.25);
   const act = requireMotionValue(result);
-  assert.throws(
-    () => unaided(context, act),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.axis === "goal.target" &&
-      error.message.includes("the spine and the neck bring the head point no nearer"),
-  );
+  const miss: ReturnType<typeof readMotionFinding> = readMotionFinding(unaided(context, act));
+  assert.equal(miss.axis, "goal.target");
+  assert.ok(miss.reason.includes("the spine and the neck bring the head point no nearer"));
   // The knees sink; the heels stay down.
   const { knee, ankle } = legs(context, act);
   assert.ok(knee > 5 && ankle > 0, `knee ${knee}, ankle ${ankle}`);
@@ -105,7 +99,7 @@ test("sinks the knees to a forehead below what the lean, spine and neck reach", 
 test("keeps a forehead the lean reaches exactly as the head command alone writes it", async () => {
   const { context, act: result } = await kiss(0.2);
   const act = requireMotionValue(result);
-  assert.deepEqual(act.parts[0], unaided(context, act));
+  assert.deepEqual(act.parts[0], requireMotionValue(unaided(context, act)));
 });
 
 test("rises on the heels to a forehead above what the lean, spine and neck reach", async () => {
@@ -114,13 +108,9 @@ test("rises on the heels to a forehead above what the lean, spine and neck reach
   // on its toes.
   const { context, act: result } = await kiss(-0.02, 0.55);
   const act = requireMotionValue(result);
-  assert.throws(
-    () => unaided(context, act),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.axis === "goal.target" &&
-      error.message.includes("the spine and the neck bring the head point no nearer"),
-  );
+  const miss: ReturnType<typeof readMotionFinding> = readMotionFinding(unaided(context, act));
+  assert.equal(miss.axis, "goal.target");
+  assert.ok(miss.reason.includes("the spine and the neck bring the head point no nearer"));
   // The heels rise; the knees keep their entry bend.
   const { knee, ankle } = legs(context, act);
   assert.ok(Math.abs(knee) < 0.1 && ankle < -10, `knee ${knee}, ankle ${ankle}`);

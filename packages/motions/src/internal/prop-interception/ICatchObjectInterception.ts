@@ -19,9 +19,6 @@ export interface ICatchObjectInterception {
    */
   before(t: number): IAutoMovieVector3;
 
-  /** The radius already admitted from the staged ball's grip. */
-  radius?: number;
-
   /**
    * The explicit ungloved two-hand sphere uses its fitted palm material.
    */

@@ -55,9 +55,6 @@ import {
   ballPossessions,
 } from "../internal/test/motions/authoring/ballPossessions";
 import {
-  captureRefusal,
-} from "../internal/test/motions/captureRefusal";
-import {
   stockCourtPassFixture,
 } from "../internal/test/motions/fixtures/stockCourtPassFixture";
 import {
@@ -72,7 +69,6 @@ import {
 import {
   stockCourtBall,
 } from "../internal/test/motions/stockCourtBall";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 
 const RADIUS: number = 0.085;
@@ -968,12 +964,12 @@ describe("sport throwing template plan", () => {
       ball: "ball",
     };
     const { pass } = AutoMovieMotionHumanThrowing;
-    const plan: IAutoMovieMotionHumanPrepared = pass(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(pass(
       motionActionContext(body, actual, held),
-    );
-    const rehearsal: IAutoMovieMotionHumanPrepared = pass(
+    ));
+    const rehearsal: IAutoMovieMotionHumanPrepared = requireMotionValue(pass(
       motionActionContext(body, implied, options),
-    );
+    ));
     for (const delivery of [plan, rehearsal]) {
       assert.ok(nclose(delivery.end, 1, 1e-9), "one-second action");
       assert.deepStrictEqual(delivery.decisive, "release", "release is decisive");
@@ -1033,15 +1029,12 @@ describe("sport throwing template plan", () => {
       },
     ] as const;
     for (const { params, fixture, kind, axis } of cases) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => pass(motionActionContext(body, params, fixture)),
+      const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(
+        pass(motionActionContext(body, params, fixture)),
       );
       assert.deepStrictEqual([refusal?.kind, refusal?.axis], [kind, axis], axis);
     }
-    const overlay: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
+    const overlay: ReturnType<typeof readMotionFinding> = readMotionFinding(
         pass({
           ...motionActionContext(body, implied, options),
           carrier: {
@@ -1057,7 +1050,7 @@ describe("sport throwing template plan", () => {
     );
     assert.deepStrictEqual([overlay?.kind, overlay?.axis], ["base", "over"], "carrier");
 
-    const replay = pass(motionActionContext(body, actual, held));
+    const replay: IAutoMovieMotionHumanPrepared = requireMotionValue(pass(motionActionContext(body, actual, held)));
     assert.ok(vclose(replay.launches[0]!.point, launch.point), "seeded release repeats");
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const first = read(0.4, [], ["rightArm"]).joints.rightUpperArm!;

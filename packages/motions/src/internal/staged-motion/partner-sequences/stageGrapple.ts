@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionError,
   IAutoMovieMotionPhases,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -18,8 +16,8 @@ import {
 } from "../../../authoring/index";
 import { isPerformer } from "../../bearing/isPerformer";
 import { prepareStageGrappleContact } from "./prepareStageGrappleContact";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 
 type Instant =
   | "start"
@@ -36,25 +34,30 @@ type Instant =
 /** Play one actor's independent posture cue on the scene clock. */
 export function stageGrapple(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const params: IAutoMovieMotionHumanGrapple.IParams = context.params;
   if (params.partner === context.subject || !isPerformer(context, params.partner))
-    throw createHumanMotionAbort({
+    return humanValidationFailure(context, [{
       kind: "participant",
       axis: "partner",
       value: params.partner,
       reason: "the paired cue requires two performers",
       fix: "cast a distinct performer as the other role",
-    });
-  const blocking: IAutoMovieMotionHumanGrapple.IStageBlocking =
+    }]);
+  const blocking: IAutoMovieMotionHumanGrapple.IStageBlocking | undefined =
     params.blocking ?? rehearsedBlocking(params);
+  if (blocking === undefined)
+    return humanValidationFailure(context, [{
+      kind: "parameter", axis: "blocking", value: params.kind,
+      reason: "this story beat needs a posture cue for each actor",
+      fix: "author the initiator and receiver cues with blocking",
+    }]);
   const cue: IAutoMovieMotionHumanGrapple.Blocking = blocking[params.role];
-  const duration: number = HumanMotionBound.above(
-    "duration",
-    params.duration ?? SECONDS[params.kind],
-    0,
-    "s",
-  );
+  const timed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("duration", params.duration ?? SECONDS[params.kind], {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!timed.success) return humanValidationFailure(context, timed.errors);
+  const duration: number = timed.value;
   // Provisional screen timing: the two roles share the quarter-point accent
   // and the final eighth of the scene displays the settled pose.
   const quarter: number = duration / 4;
@@ -62,9 +65,9 @@ export function stageGrapple(
   const met: ReturnType<typeof prepareStageGrappleContact> | undefined =
     params.contact === undefined ? undefined : prepareStageGrappleContact(context, params.contact);
   if (met?.success === false) return met;
-  const contact = met?.value;
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const contact: NonNullable<typeof met>["value"] | undefined = met?.value;
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         ...(contact?.phases ?? []),
         { name: "prepare", length: quarter, fixed: true, event: false },
@@ -74,6 +77,9 @@ export function stageGrapple(
         { name: "settled", length: eighth, fixed: true },
       ],
     });
+  const warnings: IAutoMovieMotionError[] = [...(met?.warnings ?? []), ...(clock.warnings ?? [])];
+  if (!clock.success) return { ...clock, ...notices() };
+  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   const route: IAutoMovieMotionHumanBase.IFloorStage<Instant>[] = [];
   if (cue === "sit" || cue === "back" || cue === "side") {
     route.push({ posture: "sit", time: "seat" });
@@ -95,9 +101,10 @@ export function stageGrapple(
     route.length === 0
       ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
       : AutoMovieMotionHumanBase.lieDown(context, { phases, start: "accent", route });
-  if (!prepared.success) return prepared;
+  if (!prepared.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: prepared, parts: [] });
   const base: IAutoMovieMotionHumanPreparedPart = prepared.value;
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+  const parts: Array<Parameters<typeof AutoMovieMotionHumanAuthoring.prepareResult>[1]["parts"][number]> = [];
   if (contact !== undefined) parts.push(contact.prepare(phases, base));
   if (cue === "turn" || cue === "crouch") {
     const posed: IAutoMovieMotionHumanActionContext =
@@ -128,38 +135,35 @@ export function stageGrapple(
         }),
       );
   }
-  return { success: true, ...(met?.warnings === undefined ? {} : { warnings: met.warnings }), value: AutoMovieMotionHumanAuthoring.prepare(context, {
+  const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts,
     decisive: "accent",
-  }) };
+  });
+  warnings.push(...(prepared.warnings ?? []), ...(displayed.warnings ?? []));
+  return { ...displayed, ...notices() };
+
+  function notices(): Pick<ReturnType<typeof stageGrapple>, "warnings"> {
+    return warnings.length === 0 ? {} : { warnings };
+  }
 }
 
 /** The stock cues used by the two rehearsed screen beats. */
 function rehearsedBlocking(
   params: IAutoMovieMotionHumanGrapple.IScene,
-): IAutoMovieMotionHumanGrapple.IStageBlocking {
-  switch (params.kind) {
-    case "seoiNage":
+): IAutoMovieMotionHumanGrapple.IStageBlocking | undefined {
+  if (params.kind === "seoiNage")
       return {
         initiator: "turn",
         receiver: params.outcome === "denied" ? "crouch" : "back",
       };
-    case "singleLeg":
+  if (params.kind === "singleLeg")
       return {
         initiator: "crouch",
         receiver: params.outcome === "denied" ? "turn" : "side",
       };
-    default:
-      throw createHumanMotionAbort({
-        kind: "parameter",
-        axis: "blocking",
-        value: params.kind,
-        reason: "this story beat needs a posture cue for each actor",
-        fix: "author the initiator and receiver cues with blocking",
-      });
-  }
+  return undefined;
 }
 
 /** Provisional seconds of screen time for the existing story beats. */

@@ -16,7 +16,6 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import type { HumanKissInstant } from "./HumanKissInstant";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -95,7 +94,7 @@ export function prepareHumanKissHand(
     decisive: "contact",
     parts: [
       kisses
-        ? readHumanValidation(context, () => AutoMovieMotionHumanTrunk.head(context, {
+        ? AutoMovieMotionHumanTrunk.head(context, {
             phases,
             goal: {
               effector: { type: "head", point: "mouth" },
@@ -108,7 +107,7 @@ export function prepareHumanKissHand(
             end: "end",
             lean: true,
             ...(turn === 0 ? {} : { turn }),
-          }), phases.time("contact"))
+          })
         : AutoMovieMotionHumanReach.arm(context, {
             phases,
             side,

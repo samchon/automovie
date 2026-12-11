@@ -19,7 +19,6 @@ import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
 import { HUMAN_KISS_TURNED } from "./HUMAN_KISS_TURNED";
 import type { HumanKissInstant } from "./HumanKissInstant";
 import { kissRegionRefusal } from "./kissRegionRefusal";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanKissHand } from "./prepareHumanKissHand";
 
@@ -45,13 +44,13 @@ export function prepareHumanKissRegion(
     entity: p.partner,
     site: p.region,
   };
-  const frames: ReturnType<typeof readHumanValidation<readonly [IAutoMovieVector3, IAutoMovieVector3]>> =
-    readHumanValidation(context, (): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: HUMAN_KISS_MOUTH })(0).position,
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position,
-    ]);
-  if (!frames.success) return frames;
-  const [mouth, region]: typeof frames.value = frames.value;
+  type Frame = ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAtResult>>;
+  const origin: Frame = AutoMovieMotionHumanFrame.prepareAtResult(context, { target: HUMAN_KISS_MOUTH })(0);
+  if (!origin.success) return origin;
+  const destination: Frame = AutoMovieMotionHumanFrame.prepareAtResult(context, { target })(0);
+  if (!destination.success) return withContactWarnings(destination, origin);
+  const mouth: IAutoMovieVector3 = origin.value.position;
+  const region: IAutoMovieVector3 = destination.value.position;
   const travel: number = AutoMovieEngineVector3.distance(mouth, region);
   // What the lean, the spine and the neck leave short, the legs close: the
   // knees sink toward a region below the standing mouth and the heels rise
@@ -72,15 +71,15 @@ export function prepareHumanKissRegion(
       names: { contact: "ready", part: "relax" },
       ...(p.manner === undefined ? {} : { manner: p.manner }),
     });
-  if (!clock.success) return clock;
+  if (!clock.success) return withContactWarnings(clock, origin, destination);
   const phases: IAutoMovieMotionHumanPhases<HumanKissInstant> = clock.value;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "head", point: "mouth" },
     target,
     align: "contact",
   };
-  const head: ReturnType<typeof readHumanValidation<ReturnType<typeof AutoMovieMotionHumanTrunk.head>>> =
-    readHumanValidation(context, () => AutoMovieMotionHumanTrunk.head(context, {
+  const head: ReturnType<typeof AutoMovieMotionHumanTrunk.head> =
+    AutoMovieMotionHumanTrunk.head(context, {
       phases,
       goal,
       start: "start",
@@ -90,15 +89,15 @@ export function prepareHumanKissRegion(
       lean: true,
       recourse,
       ...(turn === 0 ? {} : { turn }),
-    }));
+    });
   if (!head.success) return withContactWarnings({
     ...head,
     errors: head.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => kissRegionRefusal(error, p.region)),
-  }, clock);
+  }, origin, destination, clock);
   return withContactWarnings({ success: true, value: {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "contact",
     parts: [head.value],
-  } }, clock);
+  } }, origin, destination, clock, head);
 }

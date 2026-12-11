@@ -59,8 +59,8 @@ export namespace AutoMovieMotionHumanStageFight {
    *
    * @param context The occurrence, already holding the prop in the named hand.
    * @returns The prepared upper-body overlay, with `accent` decisive.
-   * @throws {Error} For a nonpositive phase, a missing
-   *   or second grip, or a pose that the holding arm cannot reach.
+   *   A nonpositive phase, a missing or second grip, or an unreachable
+   *   pose returns findings with any admitted motion.
    * @mechanics delegated
    */
   export function propCue(

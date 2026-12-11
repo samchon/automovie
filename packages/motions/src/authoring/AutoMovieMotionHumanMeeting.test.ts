@@ -1,3 +1,4 @@
+import type { IAutoMovieResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
@@ -65,7 +66,6 @@ import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import {
   syntheticHumanPlan,
 } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * Fit an authored clasp for two standing partners 0.75 m apart.
@@ -411,20 +411,6 @@ describe("meeting kinds", () => {
     second: IAutoMovieMotionMeetingRole;
   }
 
-  /*
-   * The refusal a call throws, if any.
-   */
-  function refusal(
-    call: () => unknown,
-  ): HumanMotionAbort | undefined {
-    try {
-      call();
-    } catch (error: unknown) {
-      if (isHumanMotionAbort(error)) return error;
-      throw error;
-    }
-    return undefined;
-  }
 
   test("`AutoMovieMotionHumanMeeting.KINDS` entries evaluated by `share`: one contact both performers read, placed by the entry-independent rule, whichever plans first", async () => {
     const tall: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -453,14 +439,14 @@ describe("meeting kinds", () => {
       };
     }
     // Both performers' reads of one meeting, the tall one first.
-    function reads(
+    function prepareReads(
       kind: IAutoMovieMotionHumanMeeting.IShareOrdinary["kind"],
       names: readonly [string, string],
       gap: number,
       hold?: number,
       side: AutoMovieHumanSide = "right",
       responderFirst: boolean = false,
-    ): IReads {
+    ): IAutoMovieResult<IReads, IAutoMovieMotionError, null> {
       const yaw: number = kind === "backToBack" ? 180 : 0;
       const ra: IAutoMovieMotionMeetingRole = role(names[0], "a", tall, 0, yaw);
       const rb: IAutoMovieMotionMeetingRole = role(
@@ -506,17 +492,26 @@ describe("meeting kinds", () => {
           },
         );
       }
-      const a = () => requireMotionValue(AutoMovieMotionHumanMeeting.share(
-        context(tall, "a", 0, yaw),
-        props,
-      ));
-      const b = () => requireMotionValue(AutoMovieMotionHumanMeeting.share(
-        context(small, "b", gap, 180 - yaw),
-        props,
-      ));
-      const reading = responderFirst ? { b: b(), a: a() } : { a: a(), b: b() };
-      assert.deepEqual(1, preparations, "one preparation supplies both reads");
-      return { ...reading, first: ra, second: rb };
+      type Share = ReturnType<typeof AutoMovieMotionHumanMeeting.share>;
+      function a(): Share {
+        return AutoMovieMotionHumanMeeting.share(context(tall, "a", 0, yaw), props);
+      }
+      function b(): Share {
+        return AutoMovieMotionHumanMeeting.share(context(small, "b", gap, 180 - yaw), props);
+      }
+      const first: Share = responderFirst ? b() : a();
+      if (!first.success) return first;
+      const second: Share = responderFirst ? a() : b();
+      if (!second.success) return second;
+      assert.equal(preparations, 1, "one preparation supplies both reads");
+      return { success: true, value: {
+        a: responderFirst ? second.value : first.value,
+        b: responderFirst ? first.value : second.value,
+        first: ra, second: rb,
+      } };
+    }
+    function reads(...args: Parameters<typeof prepareReads>): IReads {
+      return requireMotionValue(prepareReads(...args));
     }
     function shoulder(r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
       return r.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
@@ -688,16 +683,16 @@ describe("meeting kinds", () => {
         sum + Math.sqrt(handshakeReach(r) ** 2 - (band - shoulder(r).y) ** 2),
       0,
     );
-    const far: HumanMotionAbort | undefined = refusal((): unknown =>
-      reads("handshake", ["initiator", "responder"], 3),
+    const far: IAutoMovieMotionError = readMotionFinding(
+      prepareReads("handshake", ["initiator", "responder"], 3),
     );
     assert.ok(far?.kind === "reach" &&
         far.axis === "roles" &&
         far.feasible?.kind === "range" &&
         far.feasible.maximum !== null &&
         nclose(far.feasible.maximum, widest, 1e-9), `a handshake 3 m apart is refused with reach on roles, within ${widest.toFixed(3)} m`);
-    const unnamed: HumanMotionAbort | undefined = refusal(
-      (): unknown => reads("handshake", ["giver", "responder"], 0.9),
+    const unnamed: IAutoMovieMotionError = readMotionFinding(
+      prepareReads("handshake", ["giver", "responder"], 0.9),
     );
     assert.ok(unnamed?.kind === "parameter" && unnamed.axis === "roles[0].name", "a role the entry does not declare is refused with parameter");
   });
@@ -975,7 +970,7 @@ describe("meeting link", () => {
     const stride = linked("palm", "footfall");
     function refused(
       name: string,
-      kind: HumanMotionAbort["kind"],
+      kind: IAutoMovieMotionError["kind"],
       axis: string,
       change: Partial<typeof bear.props>,
       context: IAutoMovieMotionHumanActionContext = bear.context,
@@ -1494,15 +1489,15 @@ describe("meeting mesh", () => {
       { name: "lead", subject: "a" },
       { name: "follow", subject: "b" },
     ],
-  ): IAutoMovieMotionMeeting.IResult {
-    return { success: true, value: {
+  ): IAutoMovieMotionMeeting {
+    return {
       kind: "hold",
       frame,
       contacts: {},
       instants: { ready: 0, stroke: 0, relax: 0 },
       roles,
       solid: true,
-    } };
+    };
   }
 
   /** The context of one performer, the other read as a partner. */

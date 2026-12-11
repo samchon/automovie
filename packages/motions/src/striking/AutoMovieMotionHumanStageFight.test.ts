@@ -24,7 +24,7 @@ import {
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { syntheticHumanPlan } from "../internal/test/motions/synthetic/syntheticHumanPlan";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
@@ -79,13 +79,11 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
         props: [prop],
         holds: { left: prop.subject, right: prop.subject },
       });
-    assert.throws(
-      () => AutoMovieMotionHumanStageFight.propCue(context),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" &&
-        error.axis === "hand",
-    );
+    const result: ReturnType<typeof AutoMovieMotionHumanStageFight.propCue> =
+      AutoMovieMotionHumanStageFight.propCue(context);
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual([error.kind, error.axis, error.value], ["affordance", "hand", params.hand]);
   });
 
   test("refuses a cue whose prop is held only by the other hand", async () => {
@@ -95,13 +93,11 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
         props: [prop],
         holds: { left: prop.subject },
       });
-    assert.throws(
-      () => AutoMovieMotionHumanStageFight.propCue(context),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" &&
-        error.axis === "hand",
-    );
+    const result: ReturnType<typeof AutoMovieMotionHumanStageFight.propCue> =
+      AutoMovieMotionHumanStageFight.propCue(context);
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual([error.kind, error.axis, error.value], ["affordance", "hand", params.hand]);
   });
 });
 

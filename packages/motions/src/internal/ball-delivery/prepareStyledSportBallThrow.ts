@@ -1,9 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
@@ -13,8 +10,10 @@ import {
   AutoMovieMotionHumanDominance,
 } from "../../authoring";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
+import type { IHeldThrow } from "./IHeldThrow";
 import { prepareHeldThrow } from "./prepareHeldThrow";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /**
  * Compose a planted sport-ball delivery from a style and an aim point: the
@@ -23,13 +22,16 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function prepareStyledSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IStyledSportBallThrow>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof prepareHeldThrow> {
   const { ball, style, target }: IStyledSportBallThrow = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
     context,
     context.params.side,
   );
-  const prop: IAutoMovieMotionHumanPropReader = context.prop(ball);
+  const found: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, () => context.prop(ball));
+  if (!found.success) return found;
+  const prop: IAutoMovieMotionHumanPropReader = found.value;
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     AutoMovieMotionHumanCustody.rigidSphere(prop.prop);
   if (sphere === undefined)
@@ -45,6 +47,6 @@ export function prepareStyledSportBallThrow(
     prop: ball,
     point: sphere.transform.position,
     style,
-    target: () => target,
+    target: (): ReturnType<IHeldThrow["target"]> => ({ success: true, value: target }),
   });
 }

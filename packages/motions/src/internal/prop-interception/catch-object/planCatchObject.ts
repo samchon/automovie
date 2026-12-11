@@ -21,6 +21,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -40,7 +41,8 @@ import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArm
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { trajectoryArmAtPace } from "../../arm-trajectory/trajectoryArmAtPace";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
-import { prepareHumanBall } from "../../ballStrike/prepareHumanBall";
+import type { IPreparedBall } from "../../ballStrike/human-ball/IPreparedBall";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
@@ -87,15 +89,14 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
  */
 export function planCatchObject(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IParams>,
+  source: IAutoMovieMotionHumanPlacedAction,
+  preparedBall: IPreparedBall,
   interception?: ICatchObjectInterception,
 ): IAutoMovieResult<IAutoMovieMotionHumanCatchObject.IPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const arm: number = m.upperArm + m.forearm;
-  const radius: number =
-    interception?.radius ??
-    prepareHumanBall(context, context.params.ball, "ball")(context.offset)
-      .radius;
+  const radius: number = preparedBall.geometry.radius;
   const neutral: IAutoMovieMotionHumanPosture =
     AutoMovieMotionHumanBase.standEntry(context);
   const frame: IAutoMovieMotionHumanFrame = {
@@ -103,8 +104,8 @@ export function planCatchObject(
     yaw: neutral.yaw,
   };
 
-  const approached = interception === undefined
-    ? catchObjectApproach(context, frame, arm)
+  const approached: ReturnType<typeof catchObjectApproach> = interception === undefined
+    ? catchObjectApproach(context, frame, arm, preparedBall, source)
     : { success: true as const, value: interception };
   if (!approached.success) return approached;
   const timing: ICatchObjectInterception = approached.value;
@@ -204,7 +205,7 @@ export function planCatchObject(
     AutoMovieMotionHumanVariation.quantity(context, { range: CATCH_GIVE });
   const giveTime: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: CATCH_GIVE_TIME });
-  const timed = prepareCatchClock(
+  const timed: ReturnType<typeof prepareCatchClock> = prepareCatchClock(
     contact,
     travel,
     context.tempo ?? 1,
@@ -915,7 +916,7 @@ export function planCatchObject(
       },
     };
   }
-  const ball = prepareCatchBall(context.params.ball, radius);
+  const ball: ReturnType<typeof prepareCatchBall> = prepareCatchBall(context.params.ball, radius);
 
   const base: IAutoMovieMotionHumanActionPlan = prepared === undefined
     ? humanBaseUnder(context, duration)
@@ -959,15 +960,15 @@ export function planCatchObject(
     end: duration,
     knots,
   };
-  const assembled = composeMotionHumanAction({
+  const assembled: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction({
     base,
     clock,
     contact: "contact",
     // Each arm's move owns its hand channel and shapes its palm.
     primitives: palms.map(hand),
   });
-  if (!assembled.success) return assembled;
-  const goals = assembled.value;
+  if (!assembled.success) return withContactWarnings(assembled, approached, timed, pocketRead);
+  const goals: IAutoMovieMotionHumanActionPlan = assembled.value;
   const composed: IAutoMovieMotionHumanActionPlan = spherical
     ? trajectoryArmAtPace(
         { body, entry: context.entry },
@@ -1005,5 +1006,5 @@ export function planCatchObject(
     variations: [...(composed.variations ?? []), giveLength.use, giveTime.use],
     object: path,
   };
-  return { ...approached, value };
+  return withContactWarnings({ ...assembled, value }, approached, timed, pocketRead);
 }

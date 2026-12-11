@@ -254,8 +254,8 @@ export namespace AutoMovieMotionHumanSport {
    *
    * @param context The occurrence, with the feet, blocks, hold and drive
    *   bound.
-   * @returns The prepared sprint start.
-   * @throws {Error} `parameter` on a negative hold, a
+   * @returns The prepared sprint start or its admitted motion and findings.
+   *   `parameter` on a negative hold, a
    *   drive that is not positive, or a `front` foot the blocks cannot take;
    *   `affordance` on `on` when the named blocks cannot support the feet;
    *   `reach` on `set` when the body cannot reach the set over the blocks;

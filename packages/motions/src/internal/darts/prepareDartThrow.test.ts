@@ -1,3 +1,5 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
@@ -6,7 +8,6 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { AutoMovieMotionHumanDarts } from "../../sport/AutoMovieMotionHumanDarts";
 import { prepareDartThrow } from "./prepareDartThrow";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 
 function dartParams(): AutoMovieMotionHumanDarts.IThrow {
   return {
@@ -59,7 +60,7 @@ describe("prepareDartThrow", () => {
         ],
       },
     );
-    const prepared: IAutoMovieMotionHumanPrepared = prepareDartThrow(context);
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareDartThrow(context));
 
     assert.ok(Math.abs(prepared.end - 1.2) <= 1e-12);
     assert.equal(prepared.decisive, "release");
@@ -81,24 +82,14 @@ describe("prepareDartThrow", () => {
 
   test("refuses a seated performer or an unheld dart", async () => {
     const body = await humanFixtureBody("m-average");
-    assert.throws(
-      () =>
-        prepareDartThrow(
+    assert.equal(readMotionFinding(prepareDartThrow(
           motionActionContext<AutoMovieMotionHumanDarts.IThrow>(body, dartParams()),
-        ),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.axis === "dart",
-    );
-    assert.throws(
-      () =>
-        prepareDartThrow(
+        )).axis, "dart");
+    assert.equal(readMotionFinding(prepareDartThrow(
           motionActionContext<AutoMovieMotionHumanDarts.IThrow>(body, dartParams(), {
             base: { kind: "seated" },
             holds: { right: "dart" },
           }),
-        ),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.kind === "base",
-    );
+        )).kind, "base");
   });
 });

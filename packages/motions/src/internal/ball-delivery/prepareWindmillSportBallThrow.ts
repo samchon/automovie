@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -36,8 +37,14 @@ import type {
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
 import type { Instant } from "./prepare-windmill-sport-ball-throw/Instant";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Compose a one-revolution delivery, lead-foot loading and a shallow launch.
@@ -52,55 +59,64 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 export function prepareWindmillSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IWindmillSportBallThrow>,
 ): ReturnType<typeof prepareHumanSupportedAction> {
-  const { side, ball, stride, target } = context.params;
+  const { side, ball, stride, target }: IWindmillSportBallThrow = context.params;
   if (context.carrier !== undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "over",
       value: context.carrier.name,
       reason: "the windmill delivery needs ground contact for its stride",
       fix: "start the delivery from two planted feet on the ground",
-    });
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+    }, context.offset);
+  const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(context, ["standing"]);
+  if (!standing.success) return standing;
+  const planted: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const lead: AutoMovieHumanSide = side === "left" ? "right" : "left";
   if (AutoMovieMotionHumanEntry.support(context, `${side}Foot`)?.support.kind !== "ground" ||
       AutoMovieMotionHumanEntry.support(context, `${lead}Foot`)?.support.kind !== "ground")
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "base",
       value: context.entry.base.kind,
       reason: "the drive and stride feet need stationary ground plants at entry",
       fix: "enter from a two-foot ground stand",
-    });
-  AutoMovieMotionHumanEntry.held(context, { prop: ball, side, axis: "ball" });
-  const { prop } = context.prop(ball);
+    }, context.offset);
+  const held: ReturnType<typeof admitHumanEntryHeld> = admitHumanEntryHeld(context, { prop: ball, side, axis: "ball" });
+  if (!held.success) return held;
+  const found: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPropReader>> =
+    readHumanValidation(context, () => context.prop(ball));
+  if (!found.success) return found;
+  const { prop }: IAutoMovieMotionHumanPropReader = found.value;
   if (portableHumanPropSphere(prop) === undefined || prop.soft !== undefined ||
       AutoMovieMotionHumanEntry.holding(context, ball).length !== 1)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "ball",
       value: ball,
       reason: "the pitch needs one rigid portable sphere held only in the throwing hand",
       fix: `enter holding a spherical sports ball solely in the ${side} hand`,
-    });
-  HumanMotionBound.above("stride", stride, 0, "m");
+    }, context.offset);
+  const distance: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("stride", stride, {
+    kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
+  });
+  if (!distance.success) return distance;
 
-  const { yaw, root } = context.entry.posture;
+  const { yaw, root }: typeof context.entry.posture = context.entry.posture;
   const floor: IAutoMovieMotionHumanFrame.IFloor = AutoMovieMotionHumanFrame.floor(
     root,
     yaw,
   );
   if (floor.local(target).z <= stride)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "target",
       value: target,
       reason: "the aim point must lie ahead of the advancing pitcher",
       fix: "place the aim point ahead of the stride",
-    });
+    }, context.offset, target);
 
-  const phases: IAutoMovieMotionHumanPhases<Instant> = AutoMovieMotionHumanPhases.sequence(
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Instant>> = AutoMovieMotionHumanPhases.sequenceResult<Instant>(
     context,
     {
       phases: [
@@ -116,7 +132,9 @@ export function prepareWindmillSportBallThrow(
       ],
     },
   );
-  const support = AutoMovieMotionHumanBase.footwork(
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
+  const support: ReturnType<typeof AutoMovieMotionHumanBase.footwork<Instant>> = AutoMovieMotionHumanBase.footwork(
     context,
     {
       phases,
@@ -142,7 +160,7 @@ export function prepareWindmillSportBallThrow(
       sink: [{ time: "plant", depth: 0.02 * context.body.measure.stature }],
     },
   );
-  return prepareHumanSupportedAction(context, phases, support, (base) => {
+  return prepareHumanSupportedAction(context, phases, withContactWarnings(support, clock), (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,
     [base],
@@ -150,7 +168,7 @@ export function prepareWindmillSportBallThrow(
   const mirror: number = side === "left" ? 1 : -1;
   // Open toward the throwing arm at plant and unwind toward the target
   // before release while the stride foot still bears.
-  const trunk: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanTrunk.turn(
+  const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.turn<Instant>> = AutoMovieMotionHumanTrunk.turn(
     based,
     {
       phases,
@@ -162,6 +180,8 @@ export function prepareWindmillSportBallThrow(
       righting: true,
     },
   );
+  if (!trunk.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [trunk] });
 
   const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
   const chestAtEntry: IAutoMovieRigidTransform = entry(chest);
@@ -200,8 +220,8 @@ export function prepareWindmillSportBallThrow(
     ["through", { ...point(0.25, 0, 0.20), y: hip.y - 0.035 * arm }],
     ["follow", point(0.40, -0.44, 0.56)],
   ];
-  const delivery: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
-    AutoMovieMotionHumanAuthoring.over(based, [trunk]),
+  const delivery: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = AutoMovieMotionHumanReach.arm(
+    AutoMovieMotionHumanAuthoring.over(based, [trunk.value]),
     {
       phases,
       side,
@@ -226,6 +246,8 @@ export function prepareWindmillSportBallThrow(
       ),
     },
   );
+  if (!delivery.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [trunk, delivery] });
   // The free arm opens with the turn so the advancing thigh clears its hand.
   const balance: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.add(
     context,
@@ -238,8 +260,8 @@ export function prepareWindmillSportBallThrow(
       angles: { [`${lead}UpperArm`]: [0, 12, 0] },
     },
   );
-  const launch: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanCustody.launch(
-    AutoMovieMotionHumanAuthoring.over(based, [trunk, delivery]),
+  const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch<Instant>> = AutoMovieMotionHumanCustody.prepareLaunch(
+    AutoMovieMotionHumanAuthoring.over(based, [trunk.value, delivery.value]),
     {
       phases,
       prop: ball,
@@ -256,14 +278,18 @@ export function prepareWindmillSportBallThrow(
       },
     },
   );
-  if (AutoMovieEngineVector3.dot(launch.launches[0]!.velocity, floor.forward) <= 0)
-    throw createHumanMotionAbort({
+  if (!launch.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [trunk, delivery, balance, launch] });
+  if (AutoMovieEngineVector3.dot(launch.value.launches[0]!.velocity, floor.forward) <= 0) {
+    const refused: ReturnType<typeof humanValidationFailure> = humanValidationFailure(context, [{
       kind: "reach",
       axis: "target",
       value: target,
       reason: "the aimed flight must travel forward from the ball's release",
       fix: "place the aim farther ahead of the pitcher",
-    });
+    }], phases.time("release"), target);
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [trunk, delivery, balance, refused] });
+  }
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,

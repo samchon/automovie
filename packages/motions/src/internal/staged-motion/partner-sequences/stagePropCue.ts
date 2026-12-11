@@ -15,8 +15,10 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../../authoring/index";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 /** Stage a held prop's cue as a movement of the gripping arm. */
 export function stagePropCue(
@@ -25,47 +27,59 @@ export function stagePropCue(
   const { approach, hand, hold, pose, prop, recover }: IAutoMovieMotionHumanStageProp.ICue =
     context.params;
   if (context.entry.holds[hand] !== prop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "hand",
       value: hand,
       reason: "the named hand does not hold the cue prop at entry",
       fix: "enter after taking the prop in the named hand",
-    });
+    }, context.offset);
   if (context.entry.holds[AutoMovieMotionHumanDominance.other(hand)] === prop)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "hand",
       value: hand,
       reason: "a prop cue keeps one grip, but both hands hold this prop",
       fix: "enter the cue with only the named hand holding the prop",
+    }, context.offset);
+  for (const axis of ["approach", "hold", "recover"] as const) {
+    const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, context.params[axis], {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
     });
-  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "accent" | "restore" | "end"> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+    if (!duration.success) return duration;
+  }
+  type Phase = "approach" | "accent" | "restore";
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase>> =
+    AutoMovieMotionHumanPhases.sequenceResult<Phase>(context, {
       phases: [
         {
           name: "approach",
-          length: HumanMotionBound.above("approach", approach, 0, "s"),
+          length: approach,
           fixed: true,
           event: false,
         },
         {
           name: "accent",
-          length: HumanMotionBound.above("hold", hold, 0, "s"),
+          length: hold,
           fixed: true,
         },
         {
           name: "restore",
-          length: HumanMotionBound.above("recover", recover, 0, "s"),
+          length: recover,
           fixed: true,
         },
       ],
     });
+  if (!clock.success) return clock;
+  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = clock.value;
   const frame: IAutoMovieMotionFrameTargetRoot = { type: "root" };
-  const entry: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareRelative(
+  const origin: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
+    readHumanValidation(context, () => AutoMovieMotionHumanFrame.prepareRelative(
     context,
     { target: { type: "root", entity: prop }, in: frame },
-  )(0);
+    )(0));
+  if (!origin.success) return withContactWarnings(origin, clock);
+  const entry: IAutoMovieRigidTransform = origin.value;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
   const display: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
@@ -85,7 +99,7 @@ export function stagePropCue(
   );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base,
+    base: { ...clock, value: base },
     parts: [display],
     overlay: true,
     decisive: "accent",

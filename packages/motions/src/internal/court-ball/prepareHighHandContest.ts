@@ -59,7 +59,7 @@ export function prepareHighHandContest(
   const phases: IAutoMovieMotionHumanPhases<ContestInstant> = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const crouch: IAutoMovieMotionHumanPreparedPart =
+  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "start",
@@ -69,8 +69,12 @@ export function prepareHighHandContest(
       depth: AutoMovieMotionHumanFrame.distance(context, "stature", 0.05),
       pitch: 7,
     });
+  if (!crouch.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases, base: { ...clock, value: base }, parts: [crouch],
+    });
   const crouched: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value]);
   const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> | undefined = at === undefined ? undefined : AutoMovieMotionHumanLook.at(crouched, {
     phases,
     start: "start",

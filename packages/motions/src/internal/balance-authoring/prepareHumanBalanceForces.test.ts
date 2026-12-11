@@ -1,3 +1,5 @@
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -17,7 +19,7 @@ describe("prepareHumanBalanceForces", () => {
     const context = motionActionContext(body, {});
     const stance = () => context.entry.posture;
 
-    const direct = prepareHumanBalanceForces(
+    const direct: IHumanBalanceAppliedForce[] = requireMotionValue(requireMotionValue(prepareHumanBalanceForces(
       context,
       {
         type: "force",
@@ -25,12 +27,12 @@ describe("prepareHumanBalanceForces", () => {
         at: { type: "world", transform: { position: { x: 0, y: 1.2, z: 0.3 }, rotation: ID } },
       },
       stance,
-    )(0);
+    ))(0));
     assert.equal(direct.length, 1);
     assert.ok(vclose(direct[0]!.force, { x: 0, y: 0, z: 80 }, 1e-12));
     assert.ok(vclose(direct[0]!.at, { x: 0, y: 1.2, z: 0.3 }, 1e-12));
 
-    const weighted = prepareHumanBalanceForces(
+    const weighted: IHumanBalanceAppliedForce[] = requireMotionValue(requireMotionValue(prepareHumanBalanceForces(
       context,
       {
         type: "weight",
@@ -41,7 +43,7 @@ describe("prepareHumanBalanceForces", () => {
         ],
       },
       stance,
-    )(0);
+    ))(0));
     assert.equal(weighted.length, 2);
     const expectedEach: number =
       (0.5 * body.massModel.mass * AutoMovieEngineGravity.STANDARD) / 2;

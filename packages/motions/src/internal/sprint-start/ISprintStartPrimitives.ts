@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { SprintStartFlexedBone } from "./SprintStartFlexedBone";
-import { sprintStartSet } from "./sprintStartSet";
+import type { ISprintSetFit } from "./ISprintSetFit";
 
 /** The clock and placement readers for the sprint set primitives. */
 export interface ISprintStartPrimitives {
@@ -33,7 +33,7 @@ export interface ISprintStartPrimitives {
   /**
    * The `target` `athletics.plan` prepared.
    */
-  target: ReturnType<typeof sprintStartSet>;
+  target: ISprintSetFit;
 
   /**
    * The `flexed` `athletics.plan` prepared, by trunk joint.

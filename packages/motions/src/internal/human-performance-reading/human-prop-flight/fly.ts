@@ -114,8 +114,6 @@ export function fly(
       projectile,
       at: AutoMovieEngineAir.prepareProjectile(projectile),
       end: Infinity,
-      ...(supersededAt === undefined ? {} : { supersededAt }),
-      ...(capturedAt === undefined ? {} : { capturedAt }),
     };
   }
   if (through <= 0) {
@@ -198,7 +196,7 @@ export function fly(
     humanPropOutcomePrepareDecide(outcomeProp, launch.sphere?.radius)(first.struck, end);
   warnings.push(...(decided.warnings ?? []));
   if (!decided.success)
-    return { ...decided, value: drawable({ ...flight, end }), ...notices() };
+    return { ...decided, value: drawable({ ...flight, end }, false), ...notices() };
   const legs: ReturnType<typeof humanPropOutcomeLegs> = humanPropOutcomeLegs(
     {
       prop: outcomeProp,
@@ -221,10 +219,19 @@ export function fly(
     contact: settle(first, projectile, 0, decided.value),
     ...(legs.value.length === 0 ? {} : { legs: legs.value }),
   };
-  return { ...legs, value: drawable(landed), ...notices() };
+  return { ...legs, value: drawable(landed, legs.success), ...notices() };
 
-  function drawable(flight: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame">): IAutoMovieMotionHumanPropFlight.IFlight {
-    return { ...flight, frame: humanPropFlightFramePrepareSample(self, flight) };
+  function drawable(
+    flight: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame">,
+    complete: boolean = true,
+  ): IAutoMovieMotionHumanPropFlight.IFlight {
+    // A refused contact ends the drawable prefix before the planned handover.
+    const shown: typeof flight = {
+      ...flight,
+      ...(complete && supersededAt !== undefined ? { supersededAt } : {}),
+      ...(complete && capturedAt !== undefined ? { capturedAt } : {}),
+    };
+    return { ...shown, frame: humanPropFlightFramePrepareSample(self, shown) };
   }
 
   function notices(): Pick<ReturnType<typeof fly>, "warnings"> {

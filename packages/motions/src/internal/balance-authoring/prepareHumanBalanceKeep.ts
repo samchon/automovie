@@ -1,16 +1,19 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBalanceWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionInfluence,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareGroundedBalance } from "../balance-reading/prepareGroundedBalance";
 import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
@@ -45,8 +48,7 @@ import { prepareAdmitHumanBalanceKeep } from "./prepareAdmitHumanBalanceKeep";
  *
  * @param context The occurrence's context.
  * @param props The window: two instants of the phases or a declared window.
- * @returns The part.
- * @throws {Error} `base` on `by` when the centre lies
+ * @returns The part or `base` findings on `by` when the centre lies
  *   more than the shift range, 0.4 m, off the support
  *   at the window's opening, middle or close (fix: step under the load, or
  *   reach less).
@@ -56,11 +58,16 @@ export function prepareHumanBalanceKeep<Instant extends string>(
   props:
     | IAutoMovieMotionHumanBalance.IKeep<Instant>
     | IAutoMovieMotionHumanBalance.IKeepWindow,
-): IAutoMovieMotionHumanPreparedPart {
-  if (props.window === null) return prepareHumanPart({});
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  if (props.window === null) return { success: true, value: prepareHumanPart({}) };
   const instants: IAutoMovieMotionHumanBalance.IKeep<Instant> | undefined =
     isHumanBalanceKeepBetweenInstants(props) ? props : undefined;
-  const window: IAutoMovieMotionHumanBalanceWindow =
+  interface ITiming {
+    window: IAutoMovieMotionHumanBalanceWindow;
+    influence: IAutoMovieMotionInfluence;
+  }
+  const timed: ReturnType<typeof readHumanValidation<ITiming>> = readHumanValidation(context, (): ITiming => {
+    const window: IAutoMovieMotionHumanBalanceWindow =
     instants === undefined
       ? props.window!
       : {
@@ -70,7 +77,7 @@ export function prepareHumanBalanceKeep<Instant extends string>(
           weight: 1,
           ramp: { in: 0, out: 0 },
         };
-  const influence: IAutoMovieMotionInfluence =
+    const influence: IAutoMovieMotionInfluence =
     instants === undefined
       ? {
           start: window.start,
@@ -83,15 +90,21 @@ export function prepareHumanBalanceKeep<Instant extends string>(
           start: instants.start,
           end: instants.end,
         });
+    return { window, influence };
+  });
+  if (!timed.success) return timed;
+  const { window, influence }: ITiming = timed.value;
   const stance: (t: number) => IAutoMovieMotionHumanPosture =
     prepareReadHumanStance(context);
-  const admitKept: (t: number) => void = prepareAdmitHumanBalanceKeep(
+  const admitKept: ReturnType<typeof prepareAdmitHumanBalanceKeep> = prepareAdmitHumanBalanceKeep(
     context,
     window,
     stance,
   );
-  for (const t of [window.start, (window.start + window.end) / 2, window.end])
-    admitKept(t);
+  for (const t of [window.start, (window.start + window.end) / 2, window.end]) {
+    const kept: ReturnType<typeof admitKept> = admitKept(t);
+    if (!kept.success) return kept;
+  }
   const weigh: (t: number) => number =
     AutoMovieEngineMotionStack.prepareWeight(influence);
   const grounded: ReturnType<typeof prepareGroundedBalance> =
@@ -99,7 +112,7 @@ export function prepareHumanBalanceKeep<Instant extends string>(
       ...window,
       ramp: { in: 0, out: 0 },
     });
-  return prepareHumanPart({
+  return readHumanValidation(context, () => prepareHumanPart({
     tracks: prepareHumanChange(
       context,
       influenceKeyTimes(influence, true).map(
@@ -125,5 +138,5 @@ export function prepareHumanBalanceKeep<Instant extends string>(
       influence.start,
       influence.end,
     ),
-  });
+  }), influence.start);
 }

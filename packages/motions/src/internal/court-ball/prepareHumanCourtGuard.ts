@@ -177,7 +177,8 @@ export function prepareHumanCourtGuard(
   const warnings: IAutoMovieMotionError[] = [...(refused?.warnings ?? []), ...(route?.warnings ?? [])];
   const errors: IAutoMovieMotionError[] = [...(refused?.errors ?? []), ...(rejectedRoute?.errors ?? [])];
   if (rejectedRoute?.value === null) return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
-  const gait: IAutoMovieMotionHumanPreparedPart | undefined = route?.value ?? undefined;
+  const gait: NonNullable<ReturnType<typeof AutoMovieMotionHumanStep.gait>["value"]> | undefined =
+    route?.value ?? undefined;
   const duration: number = gait?.end ?? (last.time - context.offset);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"guarding" | "contest" | "recover">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
@@ -198,8 +199,8 @@ export function prepareHumanCourtGuard(
       phases: { ...phases, events: () => [] }, base, parts: [],
     }),
   };
-  const parts: IAutoMovieMotionHumanPreparedPart[] = gait === undefined
-    ? [AutoMovieMotionHumanTrunk.crouch(context, {
+  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> | undefined = gait === undefined
+    ? AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "start",
       end: "end",
@@ -207,8 +208,18 @@ export function prepareHumanCourtGuard(
       fall: 0,
       depth: 0.1,
       pitch: 7,
-    })]
-    : [];
+    })
+    : undefined;
+  warnings.push(...(crouch?.warnings ?? []));
+  if (crouch?.success === false)
+    return {
+      ...crouch,
+      ...(warnings.length === 0 ? {} : { warnings }),
+      value: AutoMovieMotionHumanAuthoring.prepare(context, {
+        phases: { ...phases, events: () => [] }, base, parts: [],
+      }),
+    };
+  const parts: IAutoMovieMotionHumanPreparedPart[] = crouch === undefined ? [] : [crouch.value];
   const traveling: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, ...parts]);
   const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> = AutoMovieMotionHumanLook.at(traveling, {
     phases,

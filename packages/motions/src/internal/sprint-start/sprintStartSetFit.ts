@@ -1,20 +1,23 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { ISprintSetFitProps } from "./ISprintSetFitProps";
 import { SPRINT_SET_VARIABLES } from "./SPRINT_SET_VARIABLES";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Fit sprint set support targets against the displayable body. */
 export function sprintStartSetFit(
   props: ISprintSetFitProps,
-): IAutoMovieMotionHumanBodyFitTypes.IResult {
+  filmTime?: number,
+): IAutoMovieResult<IAutoMovieMotionHumanBodyFitTypes.IResult, IAutoMovieMotionError, null> {
   const rear: AutoMovieHumanSide = props.front === "left" ? "right" : "left";
   const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
   for (const side of ["left", "right"] as const) {
@@ -115,7 +118,7 @@ export function sprintStartSetFit(
         angle <= AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     ) && solved.centre <= refinement;
   if (!sitesMet || !measuresMet)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "set",
       value: Math.max(
@@ -128,6 +131,6 @@ export function sprintStartSetFit(
       ),
       reason: `the sprint set did not meet its contacts, measured angles and centre: contacts ${solved.residuals.map((r: IAutoMovieMotionHumanBodyFitTypes.IResult["residuals"][number]): string => r.point.toFixed(2)).join(", ")} mm; angles ${solved.angles.map((angle: number): string => angle.toFixed(2)).join(", ")} degrees; centre ${solved.centre.toFixed(2)} mm (${solved.reason})`,
       fix: "use a stance whose contacts and measured set constraints are jointly reachable",
-    });
-  return solved;
+    }, filmTime);
+  return { success: true, value: solved };
 }

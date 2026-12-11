@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,5 +20,5 @@ export interface IHeldThrow {
   /** The release angle above the horizontal, degrees; the style's when absent. */
   elevation?: number;
   /** The world point the prop's `point` passes, read at the release second. */
-  target: (t: number) => IAutoMovieVector3;
+  target: (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
 }

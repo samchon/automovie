@@ -111,7 +111,7 @@ export function prepareCourtChestPass(
   const phases: typeof clock.value = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const crouch: IAutoMovieMotionHumanPreparedPart =
+  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "start",
@@ -121,8 +121,12 @@ export function prepareCourtChestPass(
       depth: AutoMovieMotionHumanFrame.distance(context, "stature", 0.025),
       pitch: 6,
     });
+  if (!crouch.success)
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases, base: { ...clock, value: base }, parts: [crouch],
+    });
   const crouched: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
+    AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value]);
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: { position: at, rotation: IDENTITY },

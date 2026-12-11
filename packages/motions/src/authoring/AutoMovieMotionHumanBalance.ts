@@ -1,8 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import {
@@ -42,14 +40,12 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The standing entry and its body.
    * @param by The nonzero distance in metres.
-   * @returns The heading and unsigned distance for a trunk lean.
-   * @throws {Error} `base` for a nonstanding entry, or
-   *   `parameter` on `by` for zero travel or a shifted centre outside the support.
+   * @returns The heading and unsigned distance for a trunk lean, or findings for the entry, travel or support.
    */
   export function lateralShift(
     context: IAutoMovieMotionHumanActionContext,
     by: number,
-  ): Required<Pick<IAutoMovieMotionHumanTrunk.ILean, "toward" | "shift">> {
+  ): ReturnType<typeof prepareHumanBalanceLateralShift> {
     return prepareHumanBalanceLateralShift(context, by);
   }
 
@@ -142,13 +138,12 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The occurrence's context; its body sets the masses.
    * @param props The family, the point and the axis.
-   * @returns The poised share and its posture.
-   * @throws {Error} `base`, as above.
+   * @returns The poised share and its posture, or `base` findings for a poor fit.
    */
   export function poise(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.IPoise,
-  ): IAutoMovieMotionHumanBalance.IPoised {
+  ): ReturnType<typeof prepareHumanBalancePoise> {
     return prepareHumanBalancePoise(context, props);
   }
 
@@ -213,8 +208,7 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The action's context.
    * @param props The window: two instants of the phases or a declared window.
-   * @returns The part.
-   * @throws {Error} `base` on `by` when the centre lies
+   * @returns The part or `base` findings on `by` when the centre lies
    *   more than the shift range, 0.4 m, off the support
    *   at the window's opening, middle or close (fix: step under the load, or
    *   reach less).
@@ -224,7 +218,7 @@ export namespace AutoMovieMotionHumanBalance {
     props:
       | IAutoMovieMotionHumanBalance.IKeep<Instant>
       | IAutoMovieMotionHumanBalance.IKeepWindow,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanBalanceKeep<Instant>> {
     return prepareHumanBalanceKeep<Instant>(context, props);
   }
 
@@ -266,15 +260,14 @@ export namespace AutoMovieMotionHumanBalance {
    *
    * @param context The action's context.
    * @param props The phases, the force and the window.
-   * @returns The part.
-   * @throws {Error} `base` on `force` when the lean the
+   * @returns The part or `base` findings on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,
    *   0.4 m (fix: brace with a step or take a smaller force).
    */
   export function leanInto<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanBalanceLeanInto<Instant>> {
     return prepareHumanBalanceLeanInto<Instant>(context, props);
   }
 }

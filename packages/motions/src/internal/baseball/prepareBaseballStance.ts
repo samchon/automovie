@@ -62,8 +62,8 @@ export function prepareBaseballStance(
     ...standing, warnings: [...clock.warnings, ...(standing.warnings ?? [])],
   };
   const base: IAutoMovieMotionHumanPreparedPart = standing.value;
-  const loweredTrunk: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
-    readHumanValidation(context, () => AutoMovieMotionHumanTrunk.crouch(context, {
+  const loweredTrunk: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
+    AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "set",
       end: "end",
@@ -75,7 +75,7 @@ export function prepareBaseballStance(
         heels: catcher ? "up" : "flat",
       },
       pitch: CROUCH_INCLINE[depth],
-    }));
+    });
   const warnings: IAutoMovieMotionError[] = [...(clock.warnings ?? []), ...(loweredTrunk.warnings ?? [])];
   const notices: Pick<typeof clock, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!loweredTrunk.success) return { ...loweredTrunk, value: { phases, base }, ...notices };

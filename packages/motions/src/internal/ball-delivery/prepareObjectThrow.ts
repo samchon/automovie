@@ -1,24 +1,21 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieResult,
   IAutoMovieMotionHumanThrowObjectParams,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanDominance,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
 import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 import { prepareHeldThrow } from "./prepareHeldThrow";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHeldThrow } from "./IHeldThrow";
 
 /** The prop's own origin, the point of it that passes the target. */
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -30,7 +27,7 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  */
 export function prepareObjectThrow(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrowObjectParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): ReturnType<typeof prepareHeldThrow> {
   const p: IAutoMovieMotionHumanThrowObjectParams = context.params;
   const style: NonNullable<IAutoMovieMotionHumanThrowObjectParams["style"]> =
     p.style ?? "overarm";
@@ -61,14 +58,16 @@ export function prepareObjectThrow(
     });
   // The hand that holds the named prop, or the named hand; with neither, the
   // dominant hand and what it holds.
-  const side: AutoMovieHumanSide =
+  const held: ReturnType<typeof admitHumanEntryHeld> | undefined =
     p.prop === undefined
-      ? AutoMovieMotionHumanDominance.hand(context, p.hand)
-      : AutoMovieMotionHumanEntry.held(context, {
+      ? undefined
+      : admitHumanEntryHeld(context, {
           prop: p.prop,
           ...(p.hand === undefined ? {} : { side: p.hand }),
           axis: "prop",
         });
+  if (held?.success === false) return held;
+  const side: AutoMovieHumanSide = held?.value ?? AutoMovieMotionHumanDominance.hand(context, p.hand);
   const prop: string | undefined = p.prop ?? context.entry.holds[side];
   if (prop === undefined)
     return refuseHumanMotion({
@@ -78,20 +77,24 @@ export function prepareObjectThrow(
       reason: `the ${side} hand holds nothing to throw`,
       fix: "take the prop up in the throwing hand first, or name the hand that holds it",
     });
-  const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
+  const target: ReturnType<typeof AutoMovieMotionHumanFrame.ofResult> = AutoMovieMotionHumanFrame.ofResult(
     context,
     { target: p.target, facing: "entry" },
   );
-  const at: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target });
-  return prepareHeldThrow(context, {
+  if (!target.success) return withContactWarnings(target, held);
+  const at: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAtResult> =
+    AutoMovieMotionHumanFrame.prepareAtResult(context, { target: target.value });
+  return withContactWarnings(prepareHeldThrow(context, {
     side,
     prop,
     point: ORIGIN,
     style,
     ...(p.angle === undefined ? {} : { elevation: p.angle }),
-    target: (t: number): IAutoMovieVector3 => at(t).position,
-  });
+    target(t: number): ReturnType<IHeldThrow["target"]> {
+      const frame: ReturnType<typeof at> = at(t);
+      return frame.success ? { ...frame, value: frame.value.position } : frame;
+    },
+  }), held, target);
 }
 
 /** Whether a style is one of the planted deliveries with a release row. */
