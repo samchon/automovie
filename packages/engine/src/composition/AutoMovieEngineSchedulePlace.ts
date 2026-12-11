@@ -14,7 +14,7 @@ import type {
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
 
-import { AutoMovieEngineScheduleCut } from "./AutoMovieEngineScheduleCut";
+import { ScheduleCutPreparation } from "./AutoMovieEngineScheduleCut";
 import { AutoMovieEngineScheduleError } from "./AutoMovieEngineScheduleError";
 import { AutoMovieEngineScheduleWalk } from "./AutoMovieEngineScheduleWalk";
 
@@ -42,17 +42,10 @@ export namespace AutoMovieEngineSchedulePlace {
   export function prepareIntent(
     walk: IAutoMovieScheduleWalk.IWalk,
     intent: IAutoMovieIntent,
-    reserveIndex: () => number = (): number => walk.entries.length,
-    site: (start: number) => IAutoMovieScheduleSite = (start) => ({
-      placement: { type: "intent", intent },
-      slot: walk.entries.length,
-      start,
-      ...(intent.until?.type === "anchor-event"
-        ? { ordinal: intent.until.index ?? 0 }
-        : {}),
-    }),
+    reserveIndex: () => number,
+    site: () => IAutoMovieScheduleSite,
   ): (start: number) => number {
-    const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
+    const who: Pick<IAutoMovieScheduleError, "subject" | "capability"> =
       {
         subject: intent.subject,
         capability: intent.capability,
@@ -62,7 +55,7 @@ export namespace AutoMovieEngineSchedulePlace {
       start: number,
       context: IAutoMovieScheduleContext,
     ) => IAutoMovieScheduleCut.ICut | undefined =
-      AutoMovieEngineScheduleCut.prepareOf(walk, intent);
+      ScheduleCutPreparation.prepareOf(walk, intent);
     function requireAvailableAnchor(): void {
       if (
         intent.anchor === undefined ||
@@ -92,14 +85,14 @@ export namespace AutoMovieEngineSchedulePlace {
           : {
               checkCut: (
                 timing: IAutoMovieIntentTiming,
-              ): IAutoMovieResult<number, IAutoMovieScheduleError.IDiagnostic, null> => {
+              ): IAutoMovieResult<number, IAutoMovieScheduleError, null> => {
                 checked = undefined;
                 try {
                   checked = cutOf(timing, start, context);
                   return { success: true, value: checked?.time ?? timing.duration };
                 } catch (error) {
                   if (!(error instanceof AutoMovieEngineScheduleError)) throw error;
-                  return { success: false, value: null, errors: [error.describe(site(start))] };
+                  return { success: false, value: null, errors: [error.describe(site())] };
                 }
               },
             }),

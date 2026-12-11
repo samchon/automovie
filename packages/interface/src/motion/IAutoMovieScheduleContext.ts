@@ -24,7 +24,7 @@ export interface IAutoMovieScheduleContext {
    */
   checkCut?: (
     timing: IAutoMovieIntentTiming,
-  ) => IAutoMovieResult<number, IAutoMovieScheduleError.IDiagnostic, null>;
+  ) => IAutoMovieResult<number, IAutoMovieScheduleError, null>;
 
   /**
    * Place a subject's actions that a parallel group declares but has not placed

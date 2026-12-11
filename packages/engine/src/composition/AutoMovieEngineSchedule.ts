@@ -285,7 +285,7 @@ export namespace AutoMovieEngineSchedule {
 
   /** A placement's own constraint or its authored callback failure. */
   export type PlacementError =
-    | IAutoMovieScheduleError.IDiagnostic
+    | IAutoMovieScheduleError
     | IPlacementCallbackError;
 
   /** A production operation failed while placing the indicated node. */
@@ -767,7 +767,7 @@ export namespace AutoMovieEngineSchedule {
       } catch (error) {
         if (error instanceof AutoMovieEngineScheduleError) {
           const site: IAutoMovieScheduleSite = walk.site();
-          const finding: IAutoMovieScheduleError.IDiagnostic = error.describe(site);
+          const finding: IAutoMovieScheduleError = error.describe(site);
           if (
             ((error.code === "duplicate" && node.type === "intent" &&
               !walk.entries.some((entry: IAutoMovieScheduleEntry): boolean => entry.intent === node.intent)) ||

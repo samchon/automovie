@@ -3,6 +3,9 @@ import type {
   IAutoMovieScheduleSite,
 } from "@automovie/interface";
 
+type Props = Pick<IAutoMovieScheduleError, "code" | "value"> &
+  Partial<Pick<IAutoMovieScheduleError, "subject" | "capability" | "of" | "alternatives">>;
+
 /** Unwind an unfinished placement to the nearest schedule boundary. */
 export class AutoMovieEngineScheduleError {
   /** Which check failed. */
@@ -40,7 +43,7 @@ export class AutoMovieEngineScheduleError {
    */
   public constructor(
     private readonly reason: string,
-    props: IAutoMovieScheduleError.IProps,
+    props: Props,
   ) {
     this.code = props.code;
     this.subject = props.subject;
@@ -51,7 +54,7 @@ export class AutoMovieEngineScheduleError {
   }
 
   /** Describe the placement after its authored site is known. */
-  public describe(site: IAutoMovieScheduleSite): IAutoMovieScheduleError.IDiagnostic {
+  public describe(site: IAutoMovieScheduleSite): IAutoMovieScheduleError {
     const choices: string = this.alternatives.join(", ");
     return {
       domain: "constraint",

@@ -148,7 +148,10 @@ export namespace AutoMovieEngineScheduleCut {
       "Invalid schedule cut: expected one exact tagged variant",
     );
   }
+}
 
+/** Placement-only operations for resolving an authored cut. */
+export namespace ScheduleCutPreparation {
   /**
    * Prepare an intent's cut.
    *
@@ -170,7 +173,7 @@ export namespace AutoMovieEngineScheduleCut {
   ) => IAutoMovieScheduleCut.ICut | undefined {
     const until: IAutoMovieIntent.IUntil | undefined = intent.until;
     if (until === undefined) return (): undefined => undefined;
-    const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> = {
+    const who: Pick<IAutoMovieScheduleError, "subject" | "capability"> = {
       subject: intent.subject,
       capability: intent.capability,
     };

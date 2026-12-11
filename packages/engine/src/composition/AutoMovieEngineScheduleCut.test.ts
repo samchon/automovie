@@ -13,7 +13,7 @@ function admitted(result: AutoMovieEngineSchedule.PlacementResult): IAutoMovieSc
 function refused(
   result: AutoMovieEngineSchedule.PlacementResult,
   code: IAutoMovieScheduleError.Code,
-): IAutoMovieScheduleError.IDiagnostic {
+): IAutoMovieScheduleError {
   assert.ok(!result.success);
   const finding = result.errors[0]!;
   assert.ok(finding.cause === "schedule");

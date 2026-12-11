@@ -65,7 +65,7 @@ export interface IAutoMovieScheduleLaws {
    * Return true to omit that part and continue placing its siblings.
    */
   skipUnplaced?(
-    error: IAutoMovieScheduleError.IDiagnostic,
+    error: IAutoMovieScheduleError,
     site: IAutoMovieScheduleSite,
   ): boolean;
 
