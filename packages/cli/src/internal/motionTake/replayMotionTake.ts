@@ -28,13 +28,15 @@ export function replayMotionTake(
   anchor: IAutoMovieMotionTakeAnchor,
   parent?: IAutoMovieCliMotionTakeSource,
 ): IAutoMovieResult<AutoMovieCliMotionTake.IReplay, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IReplay | null> {
+  const owner: IAutoMovieCliMotionTakeSource = parent ?? source;
+  const registered: IAutoMovieResult<IAutoMovieMotionHumanPerformance.IInput, IAutoMovieConstraintError, null> =
+    readMotionTakeHumanInput(owner.human, anchor.shot);
+  if (!registered.success) return registered;
+  const input: IAutoMovieMotionHumanPerformance.IInput = registered.value;
   const motions: IMotionTakeRuntime = loadProductionDependency(
     root,
     "@automovie/motions",
   );
-  const owner: IAutoMovieCliMotionTakeSource = parent ?? source;
-  const input: IAutoMovieMotionHumanPerformance.IInput =
-    readMotionTakeHumanInput(owner.human, anchor.shot);
   if (source.branch === undefined) {
     const performance: AutoMovieCliMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
