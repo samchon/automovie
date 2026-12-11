@@ -29,11 +29,13 @@ function clock(length: number): {
   cycle: IAutoMovieMotionCycle.IPlannedDistance;
   ends: { count: number };
 } {
-  const cycle = AutoMovieEngineMotionCycle.prepareFromDistance({
+  const result = AutoMovieEngineMotionCycle.prepareFromDistance({
     name: "gait",
     profile: PLAN.profile!,
     strides: [{ speed: 1, length }],
   });
+  assert.ok(result.success);
+  const cycle = result.value;
   const ends = { count: 0 };
   return {
     ends,

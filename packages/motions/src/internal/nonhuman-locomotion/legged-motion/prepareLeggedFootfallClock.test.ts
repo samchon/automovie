@@ -22,11 +22,13 @@ const PLAN = (() => {
 
 /** A gait's clock of strides `length` metres long. */
 function clock(length: number): IAutoMovieMotionCycle.IPlannedDistance {
-  return AutoMovieEngineMotionCycle.prepareFromDistance({
+  const cycle = AutoMovieEngineMotionCycle.prepareFromDistance({
     name: "gait",
     profile: PLAN.profile!,
     strides: [{ speed: 1, length }],
   });
+  assert.ok(cycle.success);
+  return cycle.value;
 }
 
 const WALK = clock(2);

@@ -497,9 +497,9 @@ describe("terrain traverse and support rows", () => {
       ],
     };
     const entry = motionActionContext(body, params);
-    const held: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.support(
+    const held: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTerrain.support(
       entry,
-    );
+    ));
     assert.deepStrictEqual(held.family, "support", "support family");
     assert.ok(nclose(held.end, duration, SECONDS), "authored duration");
     assert.ok(nclose(
@@ -523,10 +523,9 @@ describe("terrain traverse and support rows", () => {
           part === foot && support.kind === "ground" && nclose(end, 1),
         ), `${foot} holds until the end`);
 
-    const absent = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanTerrain.support({ ...entry, params: { stances: [] } }),
-    );
-    assert.deepStrictEqual([absent?.kind, absent?.axis], ["parameter", "stances"], "empty sequence refuses");
+    const absent = AutoMovieMotionHumanTerrain.support({ ...entry, params: { stances: [] } });
+    assert.ok(!absent.success && absent.value === null);
+    assert.deepStrictEqual([absent.errors[0]?.kind, absent.errors[0]?.axis], ["parameter", "stances"], "empty sequence refuses");
 
     const coffee = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "coffee" }));
     const table: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -564,7 +563,7 @@ describe("terrain traverse and support rows", () => {
         },
       );
     const scramble: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanTerrain.scramble(ascent);
+      requireMotionValue(AutoMovieMotionHumanTerrain.scramble(ascent));
     assert.ok(nclose(scramble.events.find(({ name }) => name === "handsFree")?.time ?? -1, 3.25, SECONDS) &&
         nclose(scramble.events.find(({ name }) => name === "stance3")?.time ?? -1, 4, SECONDS) &&
         nclose(scramble.end, 4, SECONDS), "scramble releases its palms at 3.25 s before standing at 4 s");
@@ -635,7 +634,7 @@ describe("terrain traverse and support rows", () => {
         { part: "rightHand", kind: "plant", support: descentSurface },
       ],
     });
-    const descent: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTerrain.slideOff(
+    const descent: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTerrain.slideOff(
       {
         ...seatedContext,
         entry: {
@@ -646,7 +645,7 @@ describe("terrain traverse and support rows", () => {
           },
         },
       },
-    );
+    ));
 
     function plantedPalm(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
       const point: IAutoMovieVector3 = palmPoints[side];

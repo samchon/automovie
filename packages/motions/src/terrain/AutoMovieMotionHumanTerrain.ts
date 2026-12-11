@@ -73,14 +73,13 @@ export namespace AutoMovieMotionHumanTerrain {
    * The head and arms without hand contacts remain available to overlays.
    *
    * @param context The entry and the stances with their support targets.
-   * @returns The support sequence on the base command's clock.
-   * @throws {Error} When a stance is empty, a required
-   *   support is absent, or a contact cannot reach its target.
+   * @returns The support sequence on the base command's clock, with the
+   *   realized prefix and original findings if a later stance fails.
    * @mechanics delegated
    */
   export function support(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof terrainSupport> {
     return terrainSupport(context);
   }
 
@@ -92,12 +91,11 @@ export namespace AutoMovieMotionHumanTerrain {
    *
    * @param context The entry facing the ledge and its reachable top edge.
    * @returns The ledge ascent row of {@link support}.
-   * @throws {Error} As {@link support}.
    * @mechanics delegated
    */
   export function scramble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof terrainScramble> {
     return terrainScramble(context);
   }
 
@@ -111,12 +109,11 @@ export namespace AutoMovieMotionHumanTerrain {
    * @param context The seated entry facing away from the edge and its support
    *   target.
    * @returns The seated descent row of {@link support}.
-   * @throws {Error} As {@link support}.
    * @mechanics delegated
    */
   export function slideOff(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof terrainSlideOff> {
     return terrainSlideOff(context);
   }
 

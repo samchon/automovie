@@ -80,7 +80,12 @@ export namespace AutoMovieMotionInvertebrate {
   }
 
   /** A refused field in the gait or its constant-frequency clock. */
-  export type StrideRefusal = AutoMovieEngineMotionCycle.MetachronalRefusal | "clock" | "frequency";
+  export type StrideRefusal =
+    | AutoMovieEngineMotionCycle.MetachronalRefusal
+    | "frequency"
+    | "start"
+    | "end"
+    | "offset";
 
   /** A prepared stride or the gait and clock findings. */
   export type IStrideResult = IAutoMovieResult<

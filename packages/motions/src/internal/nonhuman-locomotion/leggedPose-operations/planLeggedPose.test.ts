@@ -256,12 +256,14 @@ function fixture(rig: IAutoMovieEntity<Link>): {
     endSpeed: 0.25,
   });
   assert.ok(trajectory.success);
+  const cycle = AutoMovieEngineMotionCycle.prepareFromTime({
+    name: "stride",
+    start: 0,
+    frequency: 0.25,
+  });
+  assert.ok(cycle.success);
   const footfalls: IAutoMovieMotionLegged.IPlan<"walk", "foot"> = {
-    cycle: AutoMovieEngineMotionCycle.prepareFromTime({
-      name: "stride",
-      start: 0,
-      frequency: 0.25,
-    }),
+    cycle: cycle.value,
     strides: [
       {
         index: 0,

@@ -1,9 +1,10 @@
 import type {
   AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,19 +17,24 @@ import { SUPPORT_CUTS } from "./SUPPORT_CUTS";
  */
 export function terrainSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const base: IAutoMovieMotionHumanPreparedPart & {
-    end: number;
-  } = AutoMovieMotionHumanBase.support(context, context.params);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const supported = AutoMovieMotionHumanBase.support(context, context.params);
+  if (supported.value === null) return { ...supported, value: null };
+  const base = supported.value;
+  const end: number | undefined = base.end;
+  if (end === undefined) {
+    if (supported.success) throw new Error("Prepared support stances have no end");
+    return { ...supported, value: null };
+  }
   const yields: AutoMovieMotionHumanChannelClaim[] = ["head"];
   if (!base.contacts.some(({ part }): boolean => part === "leftHand"))
     yields.push("leftArm", "leftHand");
   if (!base.contacts.some(({ part }): boolean => part === "rightHand"))
     yields.push("rightArm", "rightHand");
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "support", length: base.end, fixed: true, event: false },
+        { name: "support", length: end, fixed: true, event: false },
       ],
     }),
     base,
@@ -37,4 +43,5 @@ export function terrainSupport(
     interrupts: SUPPORT_CUTS,
     yields,
   });
+  return { ...supported, value };
 }

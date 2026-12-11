@@ -347,6 +347,17 @@ export function createEnvironment(
     if (invalid !== undefined) return refuseIdentity(`world.${label}`, invalid);
   }
 
+  const support = AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport({
+    set,
+    models: [...models.values()],
+    props,
+    ...(space !== undefined ? { space } : {}),
+    mounts,
+    buildings,
+  });
+  for (const warning of support.warnings ?? []) warnings.add(warning);
+  if (!support.success)
+    for (const error of support.errors) errors.add(error);
   const value: IAutoMovieEnvironment = {
     stage: {
       set: [...set],
@@ -369,14 +380,7 @@ export function createEnvironment(
     },
     anchors: Object.fromEntries(anchors),
     builtEnvironments,
-    support: AutoMovieEngineBuiltEnvironmentWorkflow.environmentSupportReport({
-      set,
-      models: [...models.values()],
-      props,
-      ...(space !== undefined ? { space } : {}),
-      mounts,
-      buildings,
-    }),
+    support: support.value,
     clearance:
       AutoMovieEngineBuiltEnvironmentWorkflow.environmentOpeningClearance({
         set,

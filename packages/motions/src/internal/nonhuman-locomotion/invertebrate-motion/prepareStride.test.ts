@@ -48,7 +48,7 @@ describe("prepareStride", () => {
     assert.equal(refused.value, null);
     assert.deepEqual(
       refused.errors.map(({ cause, axis, value }) => [cause, axis, value]),
-      [["duty", "duty", 0], ["frequency", "frequency", 0], ["clock", "end", CLOCK.start]],
+      [["duty", "duty", 0], ["frequency", "frequency", 0], ["end", "end", CLOCK.start]],
     );
   });
 });

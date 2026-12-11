@@ -77,8 +77,25 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
     const duties: ReturnType<typeof prepareLeggedTableDuties> =
       prepareLeggedTableDuties(reading, gait);
     if (!duties.success) return duties;
+    const prepared = AutoMovieEngineMotionCycle.prepareFromDistance({
+      name: gait,
+      profile,
+      strides: readLeggedTableStrides(reading, gait),
+    });
+    if (!prepared.success) {
+      const finding = prepared.errors[0]!;
+      return {
+        success: false,
+        axis: `gait.${gait}.${finding.axis}`,
+        value: finding.value,
+        feasible: finding.feasible?.kind === "range" ? finding.feasible : null,
+        reason: finding.reason,
+        fix: finding.fix,
+        findings: prepared.errors,
+      };
+    }
     readers.push({
-      clock: clock(gait),
+      clock: prepared.value,
       departure: prepareLeggedStrideDeparture(reading, gait),
       rows: {
         left: prepareLeggedTableRow(reading, gait, "left", duties.value),
@@ -86,13 +103,6 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
       },
       leaded: readLeggedTableLead(reading, gait),
       admit: prepareLeggedStrideAdmit(reading, gait),
-    });
-  }
-  function clock(gait: Gait): IAutoMovieMotionCycle.IPlannedDistance {
-    return AutoMovieEngineMotionCycle.prepareFromDistance({
-      name: gait,
-      profile,
-      strides: readLeggedTableStrides(reading, gait),
     });
   }
   const { share }: ReturnType<
