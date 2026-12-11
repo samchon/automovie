@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The baseball setup selects the fielder's crouch or the batting address and gives the duration of the held position. Catching takes a glove target in the entered pelvis frame. Batting uses authored foot and hand positions or a held bat and supporting site.
+The baseball setup selects the fielder's crouch or the batting address and gives the duration of the held position. Catching takes a glove target in the entered pelvis frame. Fielding can address a live ground ball. Batting uses authored foot and hand positions or a held bat and supporting site.
 
 ## @evidence contracts/development/design.md#principled-representation
 
@@ -11,3 +11,17 @@ Fielding uses the existing measured depth and pitch references. The choice of ba
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
 The addressed stance shares the same measured or authored setup and tool path contract as the racket and golf setups. Baseball selects its own prop and delegates the balance and grasp to the shared address composer.
+
+# src/motion/IAutoMovieMotionHumanBaseball.ts#IAutoMovieMotionHumanBaseball.IGrounder
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The optional request names the moving ball and the action that sent it. The fielder takes the ball at the prepared crouch's `ready` event.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The fitted crouch supplies the receiving body. The interception uses the source playing's launch and fits the non-throwing hand at the contact cue.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+The existing throw, reach and grip contracts own capture placement and ball custody. The scene supplies the ball and its launch anchor.

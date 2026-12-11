@@ -14,6 +14,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanIntercept } from "../../authoring/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
@@ -110,6 +111,35 @@ export function prepareBaseballPosition(
     });
   const lowered: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
+  if (!catcher && params.grounder !== undefined) {
+    const { ball, partner } = params.grounder;
+    const ready = phases.time("ready");
+    const meeting = AutoMovieMotionHumanIntercept.solve(lowered, {
+      prop: ball,
+      sides: [gloved],
+      anchor: partner,
+      start: 0,
+      end: ready,
+      time: ready,
+      reachAxis: "partner",
+    });
+    const taking = AutoMovieMotionHumanIntercept.take(lowered, {
+      phases,
+      prop: ball,
+      sides: [gloved],
+      meeting,
+      start: "start",
+      time: "ready",
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [crouched, taking],
+      family: "baseball",
+      decisive: "ready",
+      yields: ["head"],
+    });
+  }
   // The catcher's target stays where it is set as the action begins: from
   // the standing pelvis along the root frame (the rig origin's frame, its
   // origin moved to where the pelvis stands over it at rest), fixed in the

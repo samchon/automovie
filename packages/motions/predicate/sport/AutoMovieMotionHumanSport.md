@@ -160,7 +160,7 @@ The fielding positions state their squat depths and glove sites. The batting sta
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The catcher and ground-ball plans use their existing squat and reach placements. A batting stance composes the same public footwork, lean and hand or custody commands as the other authored implement addresses. The supporting hand takes the named site only while the implement reaches the authored stance.
+The catcher and ground-ball plans use their existing squat placements. For a live grounder, the compose step passes the fitted crouch to the anchored interception and captures the ball in the non-throwing hand at `ready`. A batting stance composes the same public footwork, lean and hand or custody commands as the other authored implement addresses. The supporting hand takes the named site only while the implement reaches the authored stance.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

@@ -630,7 +630,8 @@ export namespace AutoMovieMotionHumanSport {
    *   ahead of the feet (the `floor` place), the reach recruiting the trunk as
    *   the floor needs, and the throwing palm faces the glove palm, read live,
    *   a baseball's diameter above it (Official Baseball Rules 3.01), reaching
-   *   from the body that lean carries.
+   *   from the body that lean carries. With `grounder`, the non-throwing hand
+   *   receives the anchored moving ball at `ready` from the fitted crouch.
    *
    * The throwing hand is the performer's dominant one
    * (`AutoMovieMotionHumanDominance`); the glove is on the other.
@@ -648,7 +649,7 @@ export namespace AutoMovieMotionHumanSport {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `address` for a
    *   batting stance with no setup, on `glove` when a catcher's crouch
    *   gives none, and on `hold` when it is negative; the crouch's and the
-   *   reach's refusals.
+   *   reach's refusals. Live fielding also checks the launch and capture.
    * @mechanics local the presented glove palm's attitude, a hand-built half
    *   turn in the root frame (`PRESENTED`); a public named hand attitude would
    *   take it

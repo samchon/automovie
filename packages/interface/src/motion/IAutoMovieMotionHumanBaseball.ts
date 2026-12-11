@@ -18,7 +18,8 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *   longest, on the floor a forearm ahead of the feet (the `floor` place),
  *   the reach leaning the trunk as far as the floor needs; the throwing palm
  *   faces the glove's palm a baseball's diameter above it, ready to cover the
- *   ball.
+ *   ball. With `grounder`, the non-throwing hand instead fits and takes the
+ *   moving ball on its anchored path at `ready`.
  *
  * Each is a phrase: into the position over the squat's descent, held, and
  * back to standing over the same time, the times of
@@ -52,6 +53,9 @@ export namespace IAutoMovieMotionHumanBaseball {
      */
     glove?: IAutoMovieVector3;
 
+    /** The anchored ball fielded at `ready` when playing `groundBall`. */
+    grounder?: IGrounder;
+
     /** The held bat for a batting stance. Omit to rehearse without one. */
     bat?: string;
 
@@ -60,6 +64,15 @@ export namespace IAutoMovieMotionHumanBaseball {
 
     /** How it is performed. */
     manner?: IAutoMovieMotionManner;
+  }
+
+  /** A moving ground ball from an earlier anchored playing. */
+  export interface IGrounder {
+    /** The loose ball carried by the source playing's launch. */
+    ball: string;
+
+    /** The anchor of the playing that sent the ball. */
+    partner: string;
   }
 
   /** Positions available before a pitch, catch or swing. */
