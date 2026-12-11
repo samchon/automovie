@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,7 +9,7 @@ import { createStagePouchArchetype } from "./createStagePouchArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-function slots(pouch: Extract<ReturnType<typeof createStagePouchArchetype>, { success: true }>["value"]): number {
+function slots(pouch: Extract<ReturnType<typeof createStagePouchArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]): number {
   return pouch.affordances.filter((affordance): boolean => affordance.id.startsWith("slot")).length;
 }
 

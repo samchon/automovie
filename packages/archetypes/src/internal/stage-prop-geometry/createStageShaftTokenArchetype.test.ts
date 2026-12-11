@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,7 +8,13 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { createStageShaftTokenArchetype } from "./createStageShaftTokenArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-function rod(token: Extract<ReturnType<typeof createStageShaftTokenArchetype>, { success: true }>["value"], id: string): { radius: number; from: number; to: number } {
+interface IShaftInterval {
+  radius: number;
+  from: number;
+  to: number;
+}
+
+function rod(token: Extract<ReturnType<typeof createStageShaftTokenArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): IShaftInterval {
   const part = token.parts.find((candidate): boolean => candidate.id === id);
   if (part?.geometry.type !== "primitive" || part.geometry.shape.type !== "cylinder" || part.transform === null) assert.fail(id);
   const half: number = part.geometry.shape.height / 2;

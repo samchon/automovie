@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieBody, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieBody, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
@@ -165,7 +165,7 @@ describe("createTransitBusArchetype", (): void => {
 });
 
 describe("createTransitBusArchetype passenger routes", (): void => {
-  type Bus = Extract<ReturnType<typeof createTransitBusArchetype>, { success: true }>["value"];
+  type Bus = Extract<ReturnType<typeof createTransitBusArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
   const DOORS = ["front", "rear"] as const;
 
   /** A placed box part's size and centre. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
 import { createBicycleArchetype } from "./createBicycleArchetype";
@@ -15,7 +15,7 @@ function near(actual: number, expected: number, label: string): void {
  * length, which climbs `90 - headAngle - 6` degrees above the horizontal.
  */
 function head(
-  bicycle: Extract<ReturnType<typeof createBicycleArchetype>, { success: true }>["value"],
+  bicycle: Extract<ReturnType<typeof createBicycleArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"],
   headAngle: number,
   stem: number,
 ): IAutoMovieVector3 {

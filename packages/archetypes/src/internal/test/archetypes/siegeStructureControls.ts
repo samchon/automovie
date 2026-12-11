@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -362,4 +363,4 @@ export function siegeStructureControls(
 }
 
 /** The actual public launcher and its current real controls. */
-type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"];
+type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, IAutoMovieResult.ISuccess<unknown>>["value"];

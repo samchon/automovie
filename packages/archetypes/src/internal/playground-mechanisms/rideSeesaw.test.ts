@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import { rideSeesaw } from "./rideSeesaw";
@@ -23,7 +23,7 @@ function drawn(value: number | undefined, label: string): number {
   return value;
 }
 
-function frontEnd(seesaw: Extract<ReturnType<typeof AutoMovieArchetypeSeesaw.create>, { success: true }>["value"], beam: IAutoMovieTransform) {
+function frontEnd(seesaw: Extract<ReturnType<typeof AutoMovieArchetypeSeesaw.create>, IAutoMovieResult.ISuccess<unknown>>["value"], beam: IAutoMovieTransform) {
   const end = AutoMovieEngineQuaternion.rotateVector(beam.rotation, AutoMovieEngineVector3.create(0, 0, drawn(seesaw.dimensions.length, "length") / 2));
   return AutoMovieEngineVector3.add(beam.translation, end);
 }

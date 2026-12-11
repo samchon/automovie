@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -17,7 +17,7 @@ const BANDS = {
 /** The armour's padding thickness, metres. */
 const PAD: number = 0.02;
 
-type Armour = Extract<ReturnType<typeof createKendoArmourArchetype>, { success: true }>["value"];
+type Armour = Extract<ReturnType<typeof createKendoArmourArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);

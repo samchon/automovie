@@ -22,6 +22,7 @@ import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_TEAM_SAG_POINTS } from "./EQUINE_TEAM_SAG_POINTS";
+import type { IEquineTraceGuideSpan } from "./IEquineTraceGuideSpan";
 import { chestEquineHarness } from "./chestEquineHarness";
 import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareEquineDraftLink } from "./prepareEquineDraftLink";
@@ -238,7 +239,7 @@ export function createEquineTeamArchetype(
   type Lay = (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[];
   const firstCoupling: IAutoMovieTransform = towed.frame("coupling", 0);
   const guideTravel: number = Math.min(...rigs.map((rig) => rig.draft.x));
-  const guides: Map<number, { minimum: number; maximum: number }> = new Map();
+  const guides: Map<number, IEquineTraceGuideSpan> = new Map();
   const bars = placed.map((place, k) => {
     const horse = rides[k]!.at(0);
     return EQUINE_HARNESS_SIDES.map(([side, sign]) => {

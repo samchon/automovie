@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import { describe, test } from "vitest";
@@ -8,7 +10,7 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type LongTool = Extract<ReturnType<typeof AutoMovieArchetypeLongTool.create>, { success: true }>["value"];
+type LongTool = Extract<ReturnType<typeof AutoMovieArchetypeLongTool.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 const rod = (seed: number): LongTool => requireArchetypeFixture(AutoMovieArchetypeLongTool.create({ kind: "fishingRod" }, seed));
 const axe = (seed: number): LongTool => requireArchetypeFixture(AutoMovieArchetypeLongTool.create({ kind: "forestAxe" }, seed));

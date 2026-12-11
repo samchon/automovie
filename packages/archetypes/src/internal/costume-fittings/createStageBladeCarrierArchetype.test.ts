@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -14,7 +14,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("createStageBladeCarrierArchetype", (): void => {
   for (const kind of ["scabbard", "sheath"] satisfies ("scabbard" | "sheath")[])
     test(`closes a ${kind}'s body under a lipped throat at its drawn length`, (): void => {
-      const model: Extract<ReturnType<typeof createStageBladeCarrierArchetype>, { success: true }>["value"] =
+      const model: Extract<ReturnType<typeof createStageBladeCarrierArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(createStageBladeCarrierArchetype({ kind }, 7));
       const { length, width, thickness, mass }: typeof model.dimensions =
         model.dimensions;

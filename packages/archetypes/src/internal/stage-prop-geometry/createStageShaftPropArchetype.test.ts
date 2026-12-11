@@ -1,9 +1,11 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createStageShaftPropArchetype } from "./createStageShaftPropArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-function ornament(archetype: Extract<ReturnType<typeof createStageShaftPropArchetype>, { success: true }>["value"], id: string) {
+function ornament(archetype: Extract<ReturnType<typeof createStageShaftPropArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string) {
   const part = archetype.parts.find((candidate): boolean => candidate.id === id);
   if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "plane" || part.transform === null) assert.fail(id);
   return { radius: part.geometry.shape.radius, at: part.transform.translation };

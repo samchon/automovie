@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -15,7 +17,7 @@ const STAGES: number = 5;
 /** A hand's breadth along the pole, metres. */
 const HAND: number = 0.1;
 
-type Pole = Extract<ReturnType<typeof createVaultingPoleArchetype>, { success: true }>["value"];
+type Pole = Extract<ReturnType<typeof createVaultingPoleArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function links(pole: Pole): string[] {
   return pole.parts.map((p) => p.id).filter((id) => /^link\d+$/.test(id));

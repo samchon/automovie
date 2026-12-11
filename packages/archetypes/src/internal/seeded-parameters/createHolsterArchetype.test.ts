@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { AutoMovieEngineModelValidation, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -20,7 +20,7 @@ function near(actual: number, expected: number, label: string, tolerance: number
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not ${expected}`);
 }
 
-function slotsOf(carrier: Extract<ReturnType<typeof AutoMovieArchetypeHolster.create>, { success: true }>["value"]): IAutoMovieAffordance[] {
+function slotsOf(carrier: Extract<ReturnType<typeof AutoMovieArchetypeHolster.create>, IAutoMovieResult.ISuccess<unknown>>["value"]): IAutoMovieAffordance[] {
   return carrier.affordances.filter(({ id }) => id.startsWith("slot"));
 }
 

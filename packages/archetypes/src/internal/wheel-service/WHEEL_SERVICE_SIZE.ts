@@ -1,22 +1,7 @@
+import type { IWheelServiceDimensions } from "./IWheelServiceDimensions";
+
 /** Matched stock geometry for staging a wheel change, in metres. */
-export const WHEEL_SERVICE_SIZE: Readonly<{
-  radius: number;
-  width: number;
-  shoulder: number;
-  rimRadius: number;
-  boreRadius: number;
-  pilotRadius: number;
-  pilotLength: number;
-  carrierBack: number;
-  carrierFront: number;
-  carrierDrop: number;
-  fastenerRadius: number;
-  fastenerStem: number;
-  fastenerHead: number;
-  socketClearance: number;
-  socketOuterRadius: number;
-  jackRise: number;
-}> = {
+export const WHEEL_SERVICE_SIZE: IWheelServiceDimensions = {
   radius: 0.32,
   width: 0.19,
   shoulder: 0.018,

@@ -9,6 +9,17 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
 /** An inch, metres, as the sources state their figures. */
 const IN: number = 0.0254;
 
+interface ICartModelRefusal {
+  kind: AutoMovieArchetypeCart.Kind;
+  model: AutoMovieArchetypeCart.Model;
+  values: string[];
+}
+
+interface ICartParameterRefusal {
+  params: AutoMovieArchetypeCart.IParams;
+  axis: string;
+}
+
 /** A cart's built figures for some dimensions, in order. */
 function figures(params: AutoMovieArchetypeCart.IParams, names: readonly AutoMovieArchetypeCart.Dimension[]): (seed: number) => number[] {
   return (seed: number): number[] => {
@@ -19,12 +30,12 @@ function figures(params: AutoMovieArchetypeCart.IParams, names: readonly AutoMov
 
 describe("createCartArchetype", (): void => {
   test("refuses a model another kind of cart makes, listing the kind's own", (): void => {
-    for (const [kind, model, values] of [
-      ["cart", "brewster", ["multiUse", "dennettGig"]],
-      ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
-      ["chariot", "peters", ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"]],
-      ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
-    ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model, string[]][]) {
+    for (const { kind, model, values } of [
+      { kind: "cart", model: "brewster", values: ["multiUse", "dennettGig"] },
+      { kind: "rickshaw", model: "carter120", values: ["edo89210382", "edo90360001", "powerhouse245268"] },
+      { kind: "chariot", model: "peters", values: ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"] },
+      { kind: "carriage", model: "dennettGig", values: ["brewster", "minerStevens", "peters"] },
+    ] satisfies ICartModelRefusal[]) {
       const result = createCartArchetype({ kind, model }, 1);
       assert.equal(result.success, false);
       assert.equal(result.errors[0]?.archetype, "cart");
@@ -35,12 +46,12 @@ describe("createCartArchetype", (): void => {
   });
 
   test("builds each modelled kind from its own model", (): void => {
-    for (const [kind, model] of [
-      ["cart", "dennettGig"],
-      ["rickshaw", "edo90360001"],
-      ["chariot", "carter161"],
-      ["carriage", "minerStevens"],
-    ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model][])
+    for (const { kind, model } of [
+      { kind: "cart", model: "dennettGig" },
+      { kind: "rickshaw", model: "edo90360001" },
+      { kind: "chariot", model: "carter161" },
+      { kind: "carriage", model: "minerStevens" },
+    ] satisfies AutoMovieArchetypeCart.IParams[])
       assert.doesNotThrow(() => requireArchetypeFixture(createCartArchetype({ kind, model }, 1)), kind);
     const chariot = requireArchetypeFixture(createCartArchetype({ kind: "chariot", model: "carter333" }));
     assert.equal(chariot.provenance.models.model, "carter333");
@@ -113,10 +124,10 @@ describe("createCartArchetype", (): void => {
   });
 
   test("refuses a read shaft length and a model on a trolley at their axes", (): void => {
-    for (const [params, axis] of [
-      [{ kind: "cart", model: "multiUse", shaftLength: 2.3 }, "shaftLength"],
-      [{ kind: "trolley", model: "brewster" }, "model"],
-    ] as [AutoMovieArchetypeCart.IParams, string][]) {
+    for (const { params, axis } of [
+      { params: { kind: "cart", model: "multiUse", shaftLength: 2.3 }, axis: "shaftLength" },
+      { params: { kind: "trolley", model: "brewster" }, axis: "model" },
+    ] satisfies ICartParameterRefusal[]) {
       const result = createCartArchetype(params, 1);
       assert.equal(result.success, false);
       assert.deepEqual(result.errors.map((error) => error.path), [`$input.${axis}`]);

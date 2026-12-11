@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -9,7 +11,7 @@ import { createProjectileArchetype } from "./createProjectileArchetype";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-type Projectile = Extract<ReturnType<typeof createProjectileArchetype>, { success: true }>["value"];
+type Projectile = Extract<ReturnType<typeof createProjectileArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 

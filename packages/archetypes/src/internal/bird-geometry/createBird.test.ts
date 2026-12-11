@@ -1,5 +1,6 @@
 import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
@@ -72,7 +73,7 @@ test("is an entity whose shoulders swing 90 degrees each way and whose wrists ri
  * @evidence contracts/development/testing.md#independent-expectations Table 2's 58.1 and 31.7 mm rest bones determine the two chain spans in the middle of the length band. The authored ground plane is Y=0.
  */
 test("gives each leg the measured bars and a sole the walking law can place", (): void => {
-  const bird: Extract<ReturnType<typeof AutoMovieArchetypeBird.create>, { success: true }>["value"] = requireArchetypeFixture(createBird({}));
+  const bird: Extract<ReturnType<typeof AutoMovieArchetypeBird.create>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createBird({}));
   const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(bird);
   const rest: IAutoMovieEntity.IPosed = AutoMovieEngineEntity.prepare(entity).pose({
     root: ROOT,

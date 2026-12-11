@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieProjectile,
@@ -66,7 +67,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
   };
   for (const kind of AutoMovieArchetypeSiegeEngine.KINDS)
     subjects[`siege-${kind}-throw`] = (): IArchetypeCaptureSubject => {
-      const engine: Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"] =
+      const engine: Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeSiegeEngine.create({
           kind,
         }));
@@ -109,11 +110,11 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       };
     };
   subjects["cannon-launch"] = (): IArchetypeCaptureSubject => {
-    const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, { success: true }>["value"] =
+    const gun: Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeCannon.create({
         kind: "fieldGun",
       })).articulate({ elevation: 5 });
-    const shot: Extract<ReturnType<typeof AutoMovieArchetypeProjectile.create>, { success: true }>["value"] =
+    const shot: Extract<ReturnType<typeof AutoMovieArchetypeProjectile.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeProjectile.create({
         kind: "roundShot",
         model: "sixPounder",

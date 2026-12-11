@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -18,7 +20,7 @@ const SIDE: number = 5 * INCH;
 const BED = ["bed-center", "bed-side--1--1", "bed-side--1-1", "bed-side-1--1", "bed-side-1-1"];
 const SIDE_RAILS = ["rail-left", "rail-left-foot", "rail-right", "rail-right-foot"];
 
-type Table = Extract<ReturnType<typeof createCueTableArchetype>, { success: true }>["value"];
+type Table = Extract<ReturnType<typeof createCueTableArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: number | undefined, expected: number, label: string): void {
   assert(actual !== undefined, `${label}: undefined`);

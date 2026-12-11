@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, qclose, vclose } from "@automovie/config";
-import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
@@ -17,7 +17,7 @@ const HANDOFF: number = 0.6;
 const HEADING: number = 37;
 const BEFORE: number = 1e-4;
 
-const HORSE: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 1));
+const HORSE: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 1));
 
 const PARAMS: AutoMovieArchetypeEquineFordPlan.IParams = {
   water: 1.85,

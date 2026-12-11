@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -11,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createMedalArchetype", (): void => {
   test("hangs the disc from the bottom of its ribbon and wears it on the disc's back", (): void => {
-    const model: Extract<ReturnType<typeof createMedalArchetype>, { success: true }>["value"] = requireArchetypeFixture(createMedalArchetype({}, 19));
+    const model: Extract<ReturnType<typeof createMedalArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createMedalArchetype({}, 19));
     const { ribbon, diameter, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(
       ribbon !== undefined && diameter !== undefined && mass !== undefined,

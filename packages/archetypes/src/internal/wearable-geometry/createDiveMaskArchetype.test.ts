@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -15,7 +15,7 @@ function out(affordance: IAutoMovieAffordance): IAutoMovieVector3 {
 
 describe("createDiveMaskArchetype", (): void => {
   test("sizes the lens to the drawn face, the strap behind it, and seats the face and nose", (): void => {
-    const model: Extract<ReturnType<typeof createDiveMaskArchetype>, { success: true }>["value"] = requireArchetypeFixture(createDiveMaskArchetype(
+    const model: Extract<ReturnType<typeof createDiveMaskArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createDiveMaskArchetype(
       { id: "mask" },
       9,
     ));

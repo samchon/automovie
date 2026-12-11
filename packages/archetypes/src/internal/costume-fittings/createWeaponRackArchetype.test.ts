@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -13,7 +13,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createWeaponRackArchetype", (): void => {
   test("builds the Gladney stand whole to its read width, depth and height", (): void => {
-    const model: Extract<ReturnType<typeof createWeaponRackArchetype>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof createWeaponRackArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(createWeaponRackArchetype({ model: "gladney" }, 2));
     assert.ok(nclose(archetypeExtent(model, "x").size, 0.695));
     assert.ok(nclose(archetypeExtent(model, "z").size, 0.22));
@@ -25,7 +25,7 @@ describe("createWeaponRackArchetype", (): void => {
   });
 
   test("spaces six slots evenly between the posts, each with its rail above", (): void => {
-    const model: Extract<ReturnType<typeof createWeaponRackArchetype>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof createWeaponRackArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(createWeaponRackArchetype({ model: "medievalExtreme" }, 4));
     const inner: number = 0.66 - 2 * WEAPON_RACK_POST;
     const pitch: number = inner / 6;

@@ -5,6 +5,7 @@ import {
   AutoMovieEngineSpace,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieErrorRange,
@@ -26,6 +27,7 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
 import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
+import type { ITerrainWoodSpeciesWeight } from "./ITerrainWoodSpeciesWeight";
 
 /**
  * Plant each named wood of a terrain recipe as one explicit instance set.
@@ -129,15 +131,15 @@ export function terrainWoods(
       "woods",
       name,
     );
-    const weights: [AutoMovieArchetypeTree.Kind, number][] =
+    const weights: ITerrainWoodSpeciesWeight[] =
       TREE_KINDS.flatMap(
         (
           kind: AutoMovieArchetypeTree.Kind,
-        ): [AutoMovieArchetypeTree.Kind, number][] => {
+        ): ITerrainWoodSpeciesWeight[] => {
           const weight: number | undefined = (woods.species ?? { whiteOak: 1 })[
             kind
           ];
-          return weight === undefined ? [] : [[kind, weight]];
+          return weight === undefined ? [] : [{ kind, weight }];
         },
       );
     if (
@@ -149,8 +151,7 @@ export function terrainWoods(
           ),
       ) ||
       weights.some(
-        ([, weight]: [AutoMovieArchetypeTree.Kind, number]): boolean =>
-          weight <= 0,
+        ({ weight }): boolean => weight <= 0,
       )
     )
       throw new Error(
@@ -159,15 +160,15 @@ export function terrainWoods(
     const total: number = weights.reduce(
       (
         sum: number,
-        [, weight]: [AutoMovieArchetypeTree.Kind, number],
+        { weight }: ITerrainWoodSpeciesWeight,
       ): number => sum + weight,
       0,
     );
-    const prototypes: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"][] =
+    const prototypes: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"][] =
       weights.map(
-        ([kind]: [AutoMovieArchetypeTree.Kind, number]): Extract<ReturnType<
+        ({ kind }): Extract<ReturnType<
           typeof createTreeArchetype
-        >, { success: true }>["value"] =>
+        >, IAutoMovieResult.ISuccess<unknown>>["value"] =>
           requireStockArchetype(createTreeArchetype(
             { id: `${id}/${kind}`, kind },
             deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
@@ -175,7 +176,7 @@ export function terrainWoods(
       );
     const trunk: number = Math.max(
       ...prototypes.map(
-        (tree: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"]): number =>
+        (tree: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]): number =>
           (tree.dimensions.dbh! * scale) / 2,
       ),
     );
@@ -234,8 +235,8 @@ export function terrainWoods(
         // species takes what remains.
         let remaining: number = (pick / 4294967296) * total;
         let species: AutoMovieArchetypeTree.Kind =
-          weights[weights.length - 1]![0];
-        for (const [kind, weight] of weights.slice(0, -1)) {
+          weights[weights.length - 1]!.kind;
+        for (const { kind, weight } of weights.slice(0, -1)) {
           if (remaining < weight) {
             species = kind;
             break;

@@ -2,6 +2,7 @@ import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import type { ITennisRacketHeadResult } from "./ITennisRacketHeadResult";
+import type { ITennisRacketThroatSection } from "./ITennisRacketThroatSection";
 import type { ITennisStripMesh } from "./ITennisStripMesh";
 import { TENNIS_RACKET_HEAD_BOTTOM_STATION } from "./TENNIS_RACKET_HEAD_BOTTOM_STATION";
 import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
@@ -140,7 +141,7 @@ export function buildTennisRacketHead(
       width: (a.width + b.width) / 2 * (high - low) / length,
     };
 
-    function cross(y: number): { point: IAutoMovieProfilePoint; width: number } {
+    function cross(y: number): ITennisRacketThroatSection {
       const left: number = neckOuter.x + (outer.x - neckOuter.x) * (y - neckOuter.y) / (outer.y - neckOuter.y);
       const right: number = neckInner.x + (inner.x - neckInner.x) * (y - neckInner.y) / (inner.y - neckInner.y);
       return { point: { x: (left + right) / 2, y }, width: right - left };

@@ -1,9 +1,11 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createStageJacketArchetype } from "./createStageJacketArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Jacket = Extract<ReturnType<typeof createStageJacketArchetype>, { success: true }>["value"];
+type Jacket = Extract<ReturnType<typeof createStageJacketArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function box(jacket: Jacket, id: string) {
   const part = jacket.parts.find((candidate): boolean => candidate.id === id);

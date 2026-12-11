@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -150,7 +151,7 @@ export function siegeStructureFloor(
 }
 
 /** Actual source and posed public launcher. */
-type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, { success: true }>["value"];
+type Engine = Extract<ReturnType<typeof AutoMovieArchetypeSiegeEngine.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /**
  * Every vertex follows from the actual box dimensions and current rigid

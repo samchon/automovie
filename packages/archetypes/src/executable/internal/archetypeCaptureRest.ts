@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -53,7 +53,7 @@ export function archetypeCaptureRest(): Readonly<
   };
   return {
     "rest-dog": (): IArchetypeCaptureSubject => {
-      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] =
+      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeDog.create({
           ...AutoMovieArchetypeDog.REFERENCE,
           cohort: "pet",
@@ -85,7 +85,7 @@ export function archetypeCaptureRest(): Readonly<
       );
     },
     "rest-horse": (): IArchetypeCaptureSubject => {
-      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeHorse.create({
           tack: "saddle",
           withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,

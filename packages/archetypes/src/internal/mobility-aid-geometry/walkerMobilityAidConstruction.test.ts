@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { walkerMobilityAidConstruction } from "./walkerMobilityAidConstruction";
@@ -9,7 +9,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("walkerMobilityAidConstruction", (): void => {
   test("frames four legs inside the drawn footprint with both grips at the handle height", (): void => {
-    const model: Extract<ReturnType<typeof walkerMobilityAidConstruction>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof walkerMobilityAidConstruction>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(walkerMobilityAidConstruction({ model: "adult" }, 9));
     const { width, depth, height, diameter, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(

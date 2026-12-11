@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { AutoMovieArchetypeBird } from "../../animals/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import { AutoMovieArchetypeFish } from "../../animals/AutoMovieArchetypeFish";
@@ -114,7 +116,7 @@ export function archetypeCaptureCatalog(): Readonly<
   const gaits: Record<string, ArchetypeCaptureSubjectFactory> = {};
   for (const gait of AutoMovieArchetypeEquineGait.GAITS)
     gaits[`ride-horse-${gait}`] = (): IArchetypeCaptureSubject => {
-      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+      const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeHorse.create());
       return createMovingArchetypeCaptureSubject(
         "horse",
@@ -486,9 +488,9 @@ export function archetypeCaptureCatalog(): Readonly<
     ...archetypeCaptureQuadrupeds(),
     ...archetypeCaptureRest(),
     articulated: (): IArchetypeCaptureSubject => {
-      const suitcase: Extract<ReturnType<typeof AutoMovieArchetypeBag.create>, { success: true }>["value"] =
+      const suitcase: Extract<ReturnType<typeof AutoMovieArchetypeBag.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeBag.create({ kind: "suitcase" }));
-      const carbine: Extract<ReturnType<typeof AutoMovieArchetypeLongGun.create>, { success: true }>["value"] =
+      const carbine: Extract<ReturnType<typeof AutoMovieArchetypeLongGun.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeLongGun.create({ kind: "carbine" }));
       return createStillArchetypeCaptureSubject({
         "door-open": requireArchetypeFixture(AutoMovieArchetypeDoor.create({ hardware: "lever" })).articulate({ hinge: 70, latch: 45 }),

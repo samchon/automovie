@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeStartingGate } from "../../sport/AutoMovieArchetypeStartingGate";
 import { createStartingGateArchetype } from "./createStartingGateArchetype";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -71,7 +71,7 @@ test("refuses a stall count that is not a whole number from one to the most a ga
 
 describe("createStartingGateArchetype doors", (): void => {
   /** A part's placed middle, metres in the gate's frame. */
-  function centre(gate: Extract<ReturnType<typeof createStartingGateArchetype>, { success: true }>["value"], id: string): IAutoMovieVector3 {
+  function centre(gate: Extract<ReturnType<typeof createStartingGateArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): IAutoMovieVector3 {
     const part: IAutoMovieModelPart | undefined = gate.parts.find((candidate) => candidate.id === id);
     assert.ok(part?.transform, id);
     return part.transform.translation;

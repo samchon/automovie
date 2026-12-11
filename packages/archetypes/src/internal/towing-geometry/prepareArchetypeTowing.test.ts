@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeCart } from "../../index";
 import type { IArchetypeTowingPlane } from "./IArchetypeTowingPlane";
@@ -9,7 +9,7 @@ import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
-type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, { success: true }>["value"];
+type Cart = Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 type Id = AutoMovieArchetypeCart.Affordance;
 
 /** Level ground at height zero, read wherever the axle stands. */

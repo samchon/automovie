@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createFingerRingArchetype", (): void => {
   test("bends the wire round the drawn finger in the XY plane, the finger along Z", (): void => {
-    const model: Extract<ReturnType<typeof createFingerRingArchetype>, { success: true }>["value"] = requireArchetypeFixture(createFingerRingArchetype(
+    const model: Extract<ReturnType<typeof createFingerRingArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createFingerRingArchetype(
       {},
       13,
     ));

@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -11,7 +13,7 @@ type Kind = "tablet" | "walkieTalkie";
 const IPAD: string = "Apple iPad (10th generation)";
 const RADIO: string = "Motorola MOTOTRBO CP200d";
 
-function device(kind: Kind, seed: number): Extract<ReturnType<typeof createDeviceArchetype>, { success: true }>["value"] {
+function device(kind: Kind, seed: number): Extract<ReturnType<typeof createDeviceArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] {
   return requireArchetypeFixture(createDeviceArchetype({ kind }, seed));
 }
 

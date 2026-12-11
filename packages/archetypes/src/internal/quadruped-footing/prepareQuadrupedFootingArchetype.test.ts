@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING_NOSTRILS";
@@ -45,7 +45,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 
 describe("prepareQuadrupedFootingArchetype", (): void => {
   test("verifies the same equid solids when the coat has a display joint and the nostrils flare", (): void => {
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare", tempo: 0 }));
     const parts: IAutoMovieModelPart[] = horse.parts.map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart =>

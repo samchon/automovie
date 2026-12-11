@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -16,7 +18,7 @@ const GRIP: number = 0.2;
 const SLING: number = 0.12;
 const SLINGS = ["sling0", "sling1", "sling2", "sling3"];
 
-type Mallet = Extract<ReturnType<typeof createPoloMalletArchetype>, { success: true }>["value"];
+type Mallet = Extract<ReturnType<typeof createPoloMalletArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);

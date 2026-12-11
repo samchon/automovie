@@ -7,7 +7,6 @@ import { DOUBLE_SCULL_BANDS } from "../internal/watercraft-geometry/DOUBLE_SCULL
 import { DOUBLE_SCULL_UNITS } from "../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
 import { vehicleDoubleScullArchetype } from "../internal/watercraft-geometry/vehicleDoubleScullArchetype";
-import { prepareArchetypeOperation } from "../internal/seeded-parameters/prepareArchetypeOperation";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -102,7 +101,7 @@ export namespace AutoMovieArchetypeDoubleScull {
     hull: AutoMovieArchetype<Affordance, Dimension>,
     params: IRowing,
   ): AutoMovieArchetype.IAdmission<IAutoMovieVehicleHull<Affordance>> {
-    return prepareArchetypeOperation(() => vehicleDoubleScullArchetype(hull, params));
+    return vehicleDoubleScullArchetype(hull, params);
   }
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<

@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -13,7 +15,7 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
-function band(name: keyof typeof WAG3, measure: (beam: Extract<ReturnType<typeof createBalanceBeamArchetype>, { success: true }>["value"]) => number) {
+function band(name: keyof typeof WAG3, measure: (beam: Extract<ReturnType<typeof createBalanceBeamArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]) => number) {
   return { name, minimum: WAG3[name][0], maximum: WAG3[name][1], source: "WAG 3 §2.1", measure: (s: number): number => measure(requireArchetypeFixture(createBalanceBeamArchetype({}, s))) };
 }
 

@@ -8,7 +8,7 @@ export function splitTwoHandGrip(
   span: number,
   diameter: number,
   primaryTowardPositiveY: boolean,
-): (IAutoMovieAffordance & { id: "primaryGrip" | "supportGrip" })[] {
+): IAutoMovieAffordance<"primaryGrip" | "supportGrip">[] {
   return (["primaryGrip", "supportGrip"] as const).map((id) => {
     const above: boolean = (id === "primaryGrip") === primaryTowardPositiveY;
     return {

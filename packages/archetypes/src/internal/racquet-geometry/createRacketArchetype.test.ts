@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -11,7 +13,7 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
-function drawn(racket: Extract<ReturnType<typeof createRacketArchetype>, { success: true }>["value"]) {
+function drawn(racket: Extract<ReturnType<typeof createRacketArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]) {
   const { length, headLength, headWidth, handleLength, gripDiameter } = racket.dimensions;
   assert(length !== undefined && headLength !== undefined && headWidth !== undefined && handleLength !== undefined && gripDiameter !== undefined, "drawn dimensions");
   return { length, headLength, headWidth, handleLength, gripDiameter };

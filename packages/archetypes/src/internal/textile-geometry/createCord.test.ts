@@ -34,7 +34,8 @@ test("lays each line straight along X on the floor at its bands' middles, held a
       { id: "secondEnd", end: published.ends.to, out: -1 },
     ] as const) {
       const handle: IAutoMovieAffordance = line.affordance(id);
-      assert.deepEqual([handle.kind, handle.grip], ["handle", grip]);
+      assert.equal(handle.kind, "handle");
+      assert.equal(handle.grip, grip);
       nearVector(handle.frame.translation, end, `${model} ${id}`);
       nearVector(AutoMovieArchetypeFrame.axis(handle.frame, "x"), { x: out, y: 0, z: 0 }, `${model} ${id} +X`);
       near(handle.aperture, diameter, `${model} ${id} aperture`);

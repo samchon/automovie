@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
@@ -8,7 +10,7 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-type Prop = Extract<ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create>, { success: true }>["value"];
+type Prop = Extract<ReturnType<typeof AutoMovieArchetypeStageWeaponProp.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /** Every padded silhouette at one authored display height. */
 const HEIGHT: number = 1.25;

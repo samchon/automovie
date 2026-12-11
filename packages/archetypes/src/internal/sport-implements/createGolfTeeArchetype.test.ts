@@ -27,8 +27,11 @@ test("rests on the turf and bears a golf ball at the chosen height", () => {
     assert.equal(topology.triangles, 128);
     assert.equal(topology.degenerate, 0);
     assert(topology.watertight && topology.volume > 0);
-    for (let i = 0; i < geometry.mesh.positions.length; i += 3) {
-      const [x, y, z] = geometry.mesh.positions.slice(i, i + 3) as [number, number, number];
+    const positions: readonly number[] = geometry.mesh.positions;
+    for (let i = 0; i < positions.length; i += 3) {
+      const x: number = positions[i]!;
+      const y: number = positions[i + 1]!;
+      const z: number = positions[i + 2]!;
       assert(Math.hypot(x, y - height - radius, z) >= radius - 1e-12);
     }
   }

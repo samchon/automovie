@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createRailCarriageArchetype } from "./createRailCarriageArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-type Carriage = Extract<ReturnType<typeof createRailCarriageArchetype>, { success: true }>["value"];
+type Carriage = Extract<ReturnType<typeof createRailCarriageArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /** The seat's height above the aisle floor, both read from their contacts. */
 function seatAboveAisle(carriage: Carriage): number {

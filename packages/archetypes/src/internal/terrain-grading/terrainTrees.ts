@@ -1,5 +1,6 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
   IAutoMovieHeightRule,
@@ -69,7 +70,7 @@ export function terrainTrees(
       name,
     );
     const modelId: string = `${id}/prototype`;
-    const prototype: Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"] =
+    const prototype: Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireStockArchetype(createTreeArchetype(
         { id: modelId, kind: "whiteOak" },
         deriveArchetypeSeed(context.seed ?? 0, "trees", name),

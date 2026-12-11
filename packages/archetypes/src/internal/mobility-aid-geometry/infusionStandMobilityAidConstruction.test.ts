@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { INFUSION_STAND } from "./INFUSION_STAND";
@@ -10,7 +10,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("infusionStandMobilityAidConstruction", (): void => {
   test("rolls on five castors whose base weighs the read base mass", (): void => {
-    const model: Extract<ReturnType<typeof infusionStandMobilityAidConstruction>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof infusionStandMobilityAidConstruction>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(infusionStandMobilityAidConstruction({}, 11));
     const { height, width, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(
@@ -33,7 +33,7 @@ describe("infusionStandMobilityAidConstruction", (): void => {
   });
 
   test("hangs the bag at the pole's top and grips the outer tube at its middle", (): void => {
-    const model: Extract<ReturnType<typeof infusionStandMobilityAidConstruction>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof infusionStandMobilityAidConstruction>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(infusionStandMobilityAidConstruction({}, 13));
     const { height }: typeof model.dimensions = model.dimensions;
     assert.ok(height !== undefined, "a drawn height");

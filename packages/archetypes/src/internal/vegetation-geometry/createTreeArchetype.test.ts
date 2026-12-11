@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -7,7 +9,7 @@ import { createTreeArchetype } from "./createTreeArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Kind = "whiteOak" | "douglasFir";
-type Tree = Extract<ReturnType<typeof createTreeArchetype>, { success: true }>["value"];
+type Tree = Extract<ReturnType<typeof createTreeArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 const SOURCE: string = "USDA silvics, Spiecker 2021, Ishii and Wilson 2001, Hummel 2009";
 

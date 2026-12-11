@@ -1,4 +1,4 @@
-import type { IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieJointPose } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -18,7 +18,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
  *   riding and harness tack.
  */
 export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
-  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+  const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "both" }, 12));
   // The carrier of each part and contact at its place, as every ride binds
   // them: head tack on the head, neck tack and the nodding contacts on the
@@ -35,7 +35,7 @@ export function archetypeCaptureAnimals(): IArchetypeCaptureSubject {
    */
   function turn(
     bone: AutoMovieArchetypeQuadrupedBody.Bone,
-  ): Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] {
+  ): Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
     const joints: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">[] =
       [];
     joints[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = {

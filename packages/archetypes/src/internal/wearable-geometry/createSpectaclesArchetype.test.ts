@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createSpectaclesArchetype", (): void => {
   test("stands the front on its lenses with both temples back to the drawn depth", (): void => {
-    const model: Extract<ReturnType<typeof createSpectaclesArchetype>, { success: true }>["value"] = requireArchetypeFixture(createSpectaclesArchetype(
+    const model: Extract<ReturnType<typeof createSpectaclesArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createSpectaclesArchetype(
       {},
       29,
     ));

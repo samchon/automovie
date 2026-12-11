@@ -51,12 +51,17 @@ function downwardMeshTravel(parts: readonly IAutoMovieModelPart[], from: IAutoMo
 
 const WALLS: readonly string[] = Array.from({ length: 16 }, (_, i: number): string => `wall-${i}`);
 
+interface IMeasuredVessel {
+  shapes: IAutoMoviePhysicalShape[];
+  mass: number;
+}
+
 test("draws each vessel's height, diameter and weight inside its read band", (): void => {
   const findings: string[] = [];
   for (const kind of ["cup", "pitcher"] satisfies ("cup" | "pitcher")[]) {
     const bands = POUR_VESSEL_BANDS[kind];
     findings.push(
-      ...archetypeBandSweep.measure<{ shapes: IAutoMoviePhysicalShape[]; mass: number }>(
+      ...archetypeBandSweep.measure<IMeasuredVessel>(
         [
           { name: `${kind} height`, ...bands.height, measure: ({ shapes }) => archetypeExtent(shapes, "y", WALLS).high },
           { name: `${kind} diameter`, ...bands.diameter, measure: ({ shapes }) => archetypeExtent(shapes, "x", WALLS).size },

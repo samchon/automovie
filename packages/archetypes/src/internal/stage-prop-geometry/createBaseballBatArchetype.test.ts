@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createBaseballBatArchetype } from "./createBaseballBatArchetype";
@@ -6,7 +8,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 const INCH: number = 0.0254;
 const OUNCE: number = 0.45359237 / 16;
 
-type Bat = Extract<ReturnType<typeof createBaseballBatArchetype>, { success: true }>["value"];
+type Bat = Extract<ReturnType<typeof createBaseballBatArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function rod(bat: Bat, id: string): { radius: number; from: number; to: number } {
   const part = bat.parts.find((candidate): boolean => candidate.id === id);

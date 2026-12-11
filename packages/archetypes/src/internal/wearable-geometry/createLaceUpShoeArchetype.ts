@@ -43,20 +43,25 @@ export function createLaceUpShoeArchetype(
   }
   function shoeBox(
     id: string,
-    size: readonly [number, number, number],
-    centre: readonly [number, number, number],
+    size: IAutoMovieVector3,
+    centre: IAutoMovieVector3,
     color: string,
   ): void {
-    builder.box(id, position(...size), position(...centre), { color });
+    builder.box(
+      id,
+      position(size.x, size.y, size.z),
+      position(centre.x, centre.y, centre.z),
+      { color },
+    );
   }
   const upper = "#304b65";
   const outsole = [
-    [-0.042, -0.145], [0.042, -0.145], [0.052, -0.113], [0.0575, 0.071],
-    [0.038, 0.145], [-0.038, 0.145], [-0.0575, 0.071], [-0.052, -0.113],
-  ] as const;
+    { x: -0.042, z: -0.145 }, { x: 0.042, z: -0.145 }, { x: 0.052, z: -0.113 }, { x: 0.0575, z: 0.071 },
+    { x: 0.038, z: 0.145 }, { x: -0.038, z: 0.145 }, { x: -0.0575, z: 0.071 }, { x: -0.052, z: -0.113 },
+  ];
   builder.convex(
     "sole",
-    outsole.flatMap(([x, z]) => [position(x, 0, z), position(x, 0.014, z)]),
+    outsole.flatMap(({ x, z }) => [position(x, 0, z), position(x, 0.014, z)]),
     undefined,
     { color: "#171d25", surface: "sole" },
   );
@@ -70,8 +75,8 @@ export function createLaceUpShoeArchetype(
       position(sign * 0.049, 0.059, 0.030),
     ]),
   ], undefined, { color: upper });
-  shoeBox("heel-counter", [0.085, 0.048, 0.012], [0, 0.038, -0.126], upper);
-  shoeBox("tongue", [0.036, 0.007, 0.077], [0, 0.0635, -0.0065], "#58738e");
+  shoeBox("heel-counter", { x: 0.085, y: 0.048, z: 0.012 }, { x: 0, y: 0.038, z: -0.126 }, upper);
+  shoeBox("tongue", { x: 0.036, y: 0.007, z: 0.077 }, { x: 0, y: 0.0635, z: -0.0065 }, "#58738e");
 
   const y = 0.070;
   const aperture = 0.003;
@@ -79,11 +84,12 @@ export function createLaceUpShoeArchetype(
   const segments = 12;
   // The chord's closest point to the centre, less the wall radius, is the bore.
   const ringRadius = (aperture + metal) / Math.cos(Math.PI / segments);
-  for (const [side, direction, site] of [
-    ["left", 1, "laceLeft"], ["right", -1, "laceRight"],
+  for (const { side, direction, site } of [
+    { side: "left", direction: 1, site: "laceLeft" },
+    { side: "right", direction: -1, site: "laceRight" },
   ] as const) {
-    shoeBox(`${side}-quarter`, [0.014, 0.046, 0.156], [direction * 0.045, 0.037, -0.045], upper);
-    shoeBox(`${side}-lace-rail`, [0.010, 0.012, 0.062], [direction * 0.045, 0.064, -0.0075], upper);
+    shoeBox(`${side}-quarter`, { x: 0.014, y: 0.046, z: 0.156 }, { x: direction * 0.045, y: 0.037, z: -0.045 }, upper);
+    shoeBox(`${side}-lace-rail`, { x: 0.010, y: 0.012, z: 0.062 }, { x: direction * 0.045, y: 0.064, z: -0.0075 }, upper);
     for (const [row, z] of [-0.024, -0.0075, 0.009].entries()) {
       const centre = position(direction * 0.025, y, z);
       const prefix = `${side}-eyelet-${row + 1}`;

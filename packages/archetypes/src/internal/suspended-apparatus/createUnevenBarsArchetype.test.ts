@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -11,7 +13,7 @@ const HIGH: readonly [number, number] = [2.54, 2.56];
 const LENGTH: readonly [number, number] = [2.39, 2.41];
 const DIAGONAL: readonly [number, number] = [1.3, 1.81];
 
-type Bars = Extract<ReturnType<typeof createUnevenBarsArchetype>, { success: true }>["value"];
+type Bars = Extract<ReturnType<typeof createUnevenBarsArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);

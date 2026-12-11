@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,7 +9,7 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Aid = Extract<ReturnType<typeof AutoMovieArchetypeMobilityAid.create>, { success: true }>["value"];
+type Aid = Extract<ReturnType<typeof AutoMovieArchetypeMobilityAid.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /** Drive Medical's offset cane and its 10210-1 walker. */
 const DRIVE: string = "Drive Medical offset cane and walker 10210-1";

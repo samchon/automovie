@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -15,7 +17,7 @@ const HONDO: number = 0.06;
 const COIL: number = 0.18;
 const SEGMENTS: number = 16;
 
-type Lariat = Extract<ReturnType<typeof createLariatArchetype>, { success: true }>["value"];
+type Lariat = Extract<ReturnType<typeof createLariatArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function near(actual: number, expected: number, tolerance: number, label: string): void {
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);

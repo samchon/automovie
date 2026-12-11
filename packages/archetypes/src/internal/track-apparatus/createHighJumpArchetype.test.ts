@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createHighJumpArchetype } from "./createHighJumpArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-type Apparatus = Extract<ReturnType<typeof createHighJumpArchetype>, { success: true }>["value"];
+type Apparatus = Extract<ReturnType<typeof createHighJumpArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 const WA: string = "World Athletics Technical Rules 2020";
 

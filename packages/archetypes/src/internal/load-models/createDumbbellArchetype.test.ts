@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
@@ -5,7 +7,7 @@ import { createDumbbellArchetype } from "./createDumbbellArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-function radius(model: Extract<ReturnType<typeof createDumbbellArchetype>, { success: true }>["value"], id: string): number {
+function radius(model: Extract<ReturnType<typeof createDumbbellArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): number {
   const part = model.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.geometry.type === "primitive" && part.geometry.shape.type === "cylinder", id);
   return part.geometry.shape.radius;

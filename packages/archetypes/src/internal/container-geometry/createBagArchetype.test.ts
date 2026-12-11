@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -7,7 +9,7 @@ import { createBagArchetype } from "./createBagArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Kind = "suitcase" | "briefcase" | "toolbox" | "handbag" | "duffel";
-type Bag = Extract<ReturnType<typeof createBagArchetype>, { success: true }>["value"];
+type Bag = Extract<ReturnType<typeof createBagArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 const ATTACHE: string = "Samsonite and Rimowa attaches";
 const STANLEY: string = "Stanley STST1-75520";

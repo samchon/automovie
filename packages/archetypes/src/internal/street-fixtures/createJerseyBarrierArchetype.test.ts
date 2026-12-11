@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieModelPart } from "@automovie/interface";
 
 import { createJerseyBarrierArchetype } from "./createJerseyBarrierArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const ROUNDING: number = 1e-12;
 
-function box(barrier: Extract<ReturnType<typeof createJerseyBarrierArchetype>, { success: true }>["value"], id: string): { part: IAutoMovieModelPart; height: number; depth: number; bottom: number; top: number } {
+interface IBarrierSection {
+  part: IAutoMovieModelPart;
+  height: number;
+  depth: number;
+  bottom: number;
+  top: number;
+}
+
+function box(barrier: Extract<ReturnType<typeof createJerseyBarrierArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): IBarrierSection {
   const part = barrier.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.geometry.type === "primitive" && part.geometry.shape.type === "box" && part.transform !== null, id);
   const { height, depth } = part.geometry.shape;

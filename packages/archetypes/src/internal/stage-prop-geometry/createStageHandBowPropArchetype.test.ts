@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
@@ -8,7 +10,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 const INCH: number = 0.0254;
 
-type Bow = Extract<ReturnType<typeof createStageHandBowPropArchetype>, { success: true }>["value"];
+type Bow = Extract<ReturnType<typeof createStageHandBowPropArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function figures(bow: Bow): { length: number; r: number; string: number } {
   const { length, depth, brace } = bow.dimensions;

@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -14,7 +14,7 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 describe("createSurfboardArchetype", (): void => {
   test("builds the 6'0 board to its read length, width and thickness", (): void => {
-    const model: Extract<ReturnType<typeof createSurfboardArchetype>, { success: true }>["value"] = requireArchetypeFixture(createSurfboardArchetype(
+    const model: Extract<ReturnType<typeof createSurfboardArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createSurfboardArchetype(
       { model: "6'0" },
       41,
     ));
@@ -28,7 +28,7 @@ describe("createSurfboardArchetype", (): void => {
   });
 
   test("lays every deck patch on the deck inside the board's outline", (): void => {
-    const model: Extract<ReturnType<typeof createSurfboardArchetype>, { success: true }>["value"] = requireArchetypeFixture(createSurfboardArchetype(
+    const model: Extract<ReturnType<typeof createSurfboardArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(createSurfboardArchetype(
       { model: "5'10" },
       43,
     ));

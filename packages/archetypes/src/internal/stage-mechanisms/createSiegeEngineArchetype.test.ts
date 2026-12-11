@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
@@ -41,7 +41,7 @@ test("refuses an arm far outside its band and draws the same engine for the same
 
 
 describe("createSiegeEngineArchetype fittings", (): void => {
-  type Engine = Extract<ReturnType<typeof createSiegeEngineArchetype>, { success: true }>["value"];
+  type Engine = Extract<ReturnType<typeof createSiegeEngineArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
   type Kind = "trebuchet" | "mangonel";
   const CASES = (["trebuchet", "mangonel"] as const).flatMap((kind) => [0, 3, 7, 12].map((seed) => ({ kind, seed, label: `${kind}/${seed}` })));
 

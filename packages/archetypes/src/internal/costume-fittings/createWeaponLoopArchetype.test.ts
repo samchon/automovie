@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -14,7 +14,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("createWeaponLoopArchetype", (): void => {
   test("rings a belt loop's read aperture with four walls and hangs it below the belt strap", (): void => {
-    const model: Extract<ReturnType<typeof createWeaponLoopArchetype>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof createWeaponLoopArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(createWeaponLoopArchetype({ kind: "belt", model: "rothco" }, 3));
     const { aperture, length, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(
@@ -53,7 +53,7 @@ describe("createWeaponLoopArchetype", (): void => {
   });
 
   test("straps a back sleeve along its middle, within its own length", (): void => {
-    const model: Extract<ReturnType<typeof createWeaponLoopArchetype>, { success: true }>["value"] =
+    const model: Extract<ReturnType<typeof createWeaponLoopArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(createWeaponLoopArchetype({ kind: "back" }, 5));
     const { aperture, length }: typeof model.dimensions = model.dimensions;
     assert.ok(aperture !== undefined && length !== undefined, "every drawn dimension");

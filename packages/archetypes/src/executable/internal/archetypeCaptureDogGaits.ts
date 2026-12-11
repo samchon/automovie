@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -20,7 +22,7 @@ export function archetypeCaptureDogGaits(): Readonly<
     ["gallop", 4.34],
   ] as const)
     subjects[`ride-dog-${gait}`] = (): IArchetypeCaptureSubject => {
-      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"] =
+      const dog: Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(AutoMovieArchetypeDog.create(
           {
             ...AutoMovieArchetypeDog.REFERENCE,

@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -13,7 +15,7 @@ const RULE = {
 } satisfies Record<string, Record<string, number | [number, number]>>;
 const KINDS = ["men", "women"] satisfies ("men" | "women")[];
 
-type Javelin = Extract<ReturnType<typeof createJavelinArchetype>, { success: true }>["value"];
+type Javelin = Extract<ReturnType<typeof createJavelinArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 /** The mass centre's height along the javelin, from the parts' masses at their colliders' middles. */
 function massCentre(javelin: Javelin): number {

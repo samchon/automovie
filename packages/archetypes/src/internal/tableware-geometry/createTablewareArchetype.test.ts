@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
 import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
 import { createFoodArchetype } from "../handheld-accessories/createFoodArchetype";
 import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 type Kind = "plate" | "platter" | "saucer";
@@ -18,7 +18,7 @@ const IKEA_365: string = "IKEA 365+ side plate, plate and serving plates";
 const PLATTERS: string = "IKEA 365+ serving plate, Rosenthal Heritage Midas and Thomas Loft platters";
 const SONETTO: string = "Rosenthal Sonetto saucer";
 
-function ware(kind: Kind, seed: number): Extract<ReturnType<typeof createTablewareArchetype>, { success: true }>["value"] {
+function ware(kind: Kind, seed: number): Extract<ReturnType<typeof createTablewareArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] {
   return requireArchetypeFixture(createTablewareArchetype({ kind }, seed));
 }
 

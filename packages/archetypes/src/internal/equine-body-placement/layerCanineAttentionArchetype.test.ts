@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -21,7 +22,7 @@ import { layerCanineAttentionArchetype } from "./layerCanineAttentionArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 
-type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, { success: true }>["value"];
+type Dog = Extract<ReturnType<typeof AutoMovieArchetypeDog.create>, IAutoMovieResult.ISuccess<unknown>>["value"];
 type DogRide = AutoMovieArchetypeRide.IRide<
   AutoMovieArchetypeDog.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
@@ -123,7 +124,7 @@ describe("layerCanineAttentionArchetype", (): void => {
   });
 
   test("refuses a different species, overlapping cues and an ease beyond half a cue", (): void => {
-    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }));
     const approach = readArchetypeOperation(AutoMovieArchetypeRide.along(horse, {
       start: { x: 0, z: 0, heading: 0 },

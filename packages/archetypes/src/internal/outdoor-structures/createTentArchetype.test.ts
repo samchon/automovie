@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -8,7 +10,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 const SOURCE: string = "UNHCR Family Tent eco-design";
 
-function tent(seed: number): Extract<ReturnType<typeof createTentArchetype>, { success: true }>["value"] {
+function tent(seed: number): Extract<ReturnType<typeof createTentArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] {
   return requireArchetypeFixture(createTentArchetype({ kind: "reliefFamily" }, seed));
 }
 

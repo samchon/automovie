@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -12,7 +12,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 describe("caneMobilityAidConstruction", (): void => {
   test("tops the shaft with a forward crook at the drawn height", (): void => {
-    const model: Extract<ReturnType<typeof caneMobilityAidConstruction>, { success: true }>["value"] = requireArchetypeFixture(caneMobilityAidConstruction(
+    const model: Extract<ReturnType<typeof caneMobilityAidConstruction>, IAutoMovieResult.ISuccess<unknown>>["value"] = requireArchetypeFixture(caneMobilityAidConstruction(
       {},
       3,
     ));

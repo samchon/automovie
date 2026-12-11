@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,7 +18,7 @@ function nearVector(actual: IAutoMovieVector3, expected: readonly [number, numbe
 }
 
 /** A cloth's published record. */
-function record(cloth: Extract<ReturnType<typeof createCloth>, { success: true }>["value"]): AutoMovieArchetypeCloth.IRecord {
+function record(cloth: Extract<ReturnType<typeof createCloth>, IAutoMovieResult.ISuccess<unknown>>["value"]): AutoMovieArchetypeCloth.IRecord {
   const published = cloth.record;
   assert.ok(published?.kind === "cloth", "the cloth publishes its record");
   return published;

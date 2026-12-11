@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
@@ -12,7 +14,7 @@ const CIRCLE = { shot: [2.13, 2.14], hammer: [2.13, 2.14], discus: [2.495, 2.505
 const RUNWAY = { width: 4, radius: 8 };
 
 /** The marking's span through its centre along the horizontal direction at `angle`, measured on its colliders. */
-function span(place: Extract<ReturnType<typeof createThrowingCircleArchetype>, { success: true }>["value"], angle: number): number {
+function span(place: Extract<ReturnType<typeof createThrowingCircleArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], angle: number): number {
   const direction = { x: Math.cos(angle), y: 0, z: Math.sin(angle) };
   const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   let low: number = Infinity;

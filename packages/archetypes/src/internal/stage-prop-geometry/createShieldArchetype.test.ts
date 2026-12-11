@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
@@ -9,7 +11,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 const KINDS: readonly AutoMovieArchetypeShield.Kind[] = ["buckler", "round", "strapped"];
 
-type Shield = Extract<ReturnType<typeof createShieldArchetype>, { success: true }>["value"];
+type Shield = Extract<ReturnType<typeof createShieldArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
 
 function rounded(shield: Shield, id: string) {
   const part = shield.parts.find((candidate): boolean => candidate.id === id);

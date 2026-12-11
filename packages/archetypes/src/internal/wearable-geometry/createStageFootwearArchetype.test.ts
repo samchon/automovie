@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
@@ -14,7 +14,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("createStageFootwearArchetype", (): void => {
   for (const kind of ["shoe", "sock"] satisfies ("shoe" | "sock")[])
     test(`walls the ${kind}'s drawn foot cavity and seats the heel on its sole`, (): void => {
-      const model: Extract<ReturnType<typeof createStageFootwearArchetype>, { success: true }>["value"] =
+      const model: Extract<ReturnType<typeof createStageFootwearArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(createStageFootwearArchetype({ kind }, 37));
       const { length, width, height }: typeof model.dimensions = model.dimensions;
       assert.ok(

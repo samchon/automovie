@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createLongGunArchetype } from "./createLongGunArchetype";
@@ -5,7 +7,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 
 const INCH: number = 0.0254;
 
-function has(gun: Extract<ReturnType<typeof createLongGunArchetype>, { success: true }>["value"], id: string): boolean {
+function has(gun: Extract<ReturnType<typeof createLongGunArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): boolean {
   return gun.parts.some((part): boolean => part.id === id) || gun.affordances.some((affordance): boolean => affordance.id === id);
 }
 

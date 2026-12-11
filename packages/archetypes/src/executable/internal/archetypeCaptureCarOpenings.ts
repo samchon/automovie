@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
@@ -27,7 +27,7 @@ export function archetypeCaptureCarOpenings(): IArchetypeCaptureSubject {
   ]);
   const members: Record<string, AutoMovieArchetype> = {};
   for (const kind of AutoMovieArchetypeCar.KINDS) {
-    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
+    const car: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, IAutoMovieResult.ISuccess<unknown>>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind }, 17));
     const movements: Partial<Record<AutoMovieArchetypeCar.Affordance, number>> =
       {};

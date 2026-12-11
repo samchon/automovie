@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -10,7 +12,13 @@ const HIGH_JUMP = { length: 4, width: 6, height: 0.7 };
 /** The World Athletics pole vault landing area behind the box, metres, without and with the front pads, from the same comparison. */
 const POLE_VAULT = { width: 6, height: 0.8, length: { "without front pads": 6, "with front pads": 8 } };
 
-function size(mat: Extract<ReturnType<typeof createLandingMatArchetype>, { success: true }>["value"]): { length: number; width: number; height: number } {
+interface ILandingMatSize {
+  length: number;
+  width: number;
+  height: number;
+}
+
+function size(mat: Extract<ReturnType<typeof createLandingMatArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]): ILandingMatSize {
   return {
     length: archetypeExtent(mat, "z").size,
     width: archetypeExtent(mat, "x").size,

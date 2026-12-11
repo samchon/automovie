@@ -8,6 +8,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieResult,
   IAutoMovieAffordance,
   IAutoMovieColor,
   IAutoMovieMaterial,
@@ -61,7 +62,7 @@ const MOUTH_POINTS: readonly IAutoMovieVector3[] = [
 describe("createCyclingHelmetArchetype", (): void => {
   for (const row of HELMETS) {
     test(`keeps ${row.id} open below the crown and places both grips on its shell`, (): void => {
-      const model: Extract<ReturnType<typeof createCyclingHelmetArchetype>, { success: true }>["value"] =
+      const model: Extract<ReturnType<typeof createCyclingHelmetArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"] =
         requireArchetypeFixture(createCyclingHelmetArchetype({ ...row.params, id: row.id }, row.seed));
       const { width, depth, height, mass }: typeof model.dimensions =
         model.dimensions;

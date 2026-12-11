@@ -1,3 +1,5 @@
+import type { IAutoMovieResult } from "@automovie/interface";
+
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
@@ -14,7 +16,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);
 }
 
-function axisY(dummy: Extract<ReturnType<typeof createWoodenDummyArchetype>, { success: true }>["value"], part: string): number {
+function axisY(dummy: Extract<ReturnType<typeof createWoodenDummyArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], part: string): number {
   const y = archetypeExtent(dummy, "y", [part]);
   return (y.low + y.high) / 2;
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { createRampArchetype } from "./createRampArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -19,7 +19,7 @@ const RAMP = { slope: 1 / 12, rise: 0.6, width: 1, mass: 300 };
 const RUN: number = 0.6 * 12;
 
 /** Every corner of a box part, placed by its transform. */
-function corners(ramp: Extract<ReturnType<typeof createRampArchetype>, { success: true }>["value"], id: string): IAutoMovieVector3[] {
+function corners(ramp: Extract<ReturnType<typeof createRampArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"], id: string): IAutoMovieVector3[] {
   const part = ramp.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.transform && part.geometry.type === "primitive" && part.geometry.shape.type === "box", id);
   const { transform } = part;
