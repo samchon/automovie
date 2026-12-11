@@ -180,6 +180,7 @@ export function prepareHumanHandTraceTrack(
       pronation: number,
       previousWrist?: IAutoMovieVector3,
       branch?: number,
+      preceding?: ITraceKey,
     ): IAutoMovieResult<ITraceKey, IAutoMovieMotionError, null> {
       const located: ReturnType<typeof probe> = probe(time);
       if (!located.success) return located;
@@ -221,6 +222,16 @@ export function prepareHumanHandTraceTrack(
       if (aimed.value.gap > touch / 4 && previousWrist !== undefined) {
         aimed = traceWristAim(center, point, touch / 8, aim);
         if (!aimed.success) return aimed;
+      }
+      if (aimed.value.gap > touch / 4 && preceding !== undefined) {
+        // Continue from the wrist already admitted on the adjoining course key.
+        const admittedWrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          preceding.center,
+          preceding.correction,
+        );
+        const continued: ReturnType<typeof traceWristAim> = traceWristAim(admittedWrist, point, touch / 8, aim);
+        if (!continued.success) return continued;
+        if (continued.value.gap < aimed.value.gap) aimed = continued;
       }
       const corrected: ITraceWrist = aimed.value;
       if (corrected.gap > touch / 4)
@@ -357,6 +368,7 @@ export function prepareHumanHandTraceTrack(
         naturalTwist?.(time) ?? 0,
         undefined,
         branch,
+        natural === undefined ? undefined : keys.at(-1),
       );
       if (!fitted.success) return fitted;
       branch ??= fitted.value.seed?.branch;
