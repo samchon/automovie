@@ -50,7 +50,7 @@ The scene partner takes the calf at the first reach. The stretched performer sta
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-Feland and Marin's contract-relax sequence sets the order. The caller supplies stage seconds and the two hip angles. A live partner touch uses the published calf-acquisition cue.
+The leg holds its first keyed angle for the staged contraction, then moves to the caller's second angle. A live partner touch uses the calf-acquisition cue, and the caller supplies each stage's duration. The contract-relax study supplies the movement sequence. Its six-second contraction is the duration chosen in the Gallery scene. [Feland and Marin, contract-relax hamstring study](https://pubmed.ncbi.nlm.nih.gov/15273211/)
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

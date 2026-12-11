@@ -20,7 +20,7 @@ Palm and toe stations define the crouch and long plank, then the chest contacts 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-CrossFit's movement standard supplies the phase order. The supported solver transfers bearing between the authored hands, toes and chest. The ballistic solver handles the final flight after all floor contacts close.
+CrossFit's movement guide supplies the plank, press, tuck and jump sequence. The support solver fits the staged palms, toes and sternum to their floor targets. The ballistic sampler takes over when the feet release for the final jump. [CrossFit burpee technique](https://www.crossfit.com/essentials/the-burpee)
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
@@ -34,7 +34,7 @@ The lifter takes a real bar in one hand and the other binds its grip at the supp
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The model's shaft line and aperture place the bar at the displayed sternum. The support command keeps the back at the bench and feet on the floor; the existing custody move retains both hand offsets through the keyed bar path. The lowering and lockout follow the IPF's published movement sequence.
+The model's shaft line and diameter place the bar against the displayed sternum. The support command keeps the back at the bench and feet on the floor. The existing custody move retains both hand offsets through the keyed bar path. The IPF sequence supplies the lower, chest pause and press to lockout. The production supplies the pause seconds and upper bar pose. [IPF bench press sequence](https://www.powerlifting.sport/about-ipf/disciplines)
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

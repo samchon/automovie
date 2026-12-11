@@ -6,7 +6,7 @@ Constructs a stationary ergometer with a sliding seat, moving handle, two grips 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The model uses Concept2's documented rail and standard or tall leg dimensions. Its independent prismatic axes run along the rail, following the Box2D prismatic joint API, without introducing a solver. Seat travel ends at the physical rear of the rail.
+Concept2's RowErg specifications supply the overall 96-inch length and 24-inch width, plus the standard and tall seat heights. The model sets rail geometry from that footprint and limits travel by the seat's depth and starting position. The seat and handle use independent native sliders along the rail, each matching Box2D's single-axis joint model. [Concept2 RowErg specifications](https://www.concept2.com/ergs/rowerg), [Box2D prismatic joint](https://box2d.org/documentation/group__prismatic__joint.html)
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

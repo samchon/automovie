@@ -2,7 +2,7 @@
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-A skipping rope:two handles joined by a cord, laid straight on the floor. A refused construction supplies null and the authored input findings.
+The rope has two handles and a cord. The default cord lies on the floor and the swing profile puts the arch on a common crank. A refused construction supplies null and the authored input findings.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 

@@ -53,6 +53,9 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Turn an exercise bike's crank while the seated rider holds both grips and pedals.
    *
+   * The rider follows the model's pedal sites kinematically as the shared
+   * crank turns. Park et al. model the foot-to-crank coupling with springs.
+   *
    * @param context The seated rider, rigged machine and revolution clock.
    * @returns The five material contacts on the machine and its driven crank.
    * @throws {AutoMovieMotionHumanRefusal} For invalid timing, support, crank or reach.
@@ -68,9 +71,9 @@ export namespace AutoMovieMotionHumanWorkout {
   /**
    * Pull a rowing ergometer while its seat, handle and feet remain connected.
    *
-   * The seat and extended arms move through the leg drive. The handle then
-   * comes to its finish, the hands go away, and the seat slides back to the
-   * catch. The authored four spans preserve Concept2's order of movement.
+   * The seat and handle move together through the leg drive. The handle
+   * then comes to its finish and moves away before the seat returns.
+   * The seated ride fits the torso and arms to the moving contacts.
    *
    * @param context The seated rower, rigged ergometer and stroke clock.
    * @returns The synchronized seated contacts and machine travels.

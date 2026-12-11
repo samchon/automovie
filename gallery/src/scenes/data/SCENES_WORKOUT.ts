@@ -48,7 +48,7 @@ function ground(x: number, z: number): IAutoMovieMotionFrameTarget {
   return { type: "surface", under: to(x, z) };
 }
 
-/** Scene-authored timing and fit for a simultaneous-foot rope turn. */
+/** Use the study's 1.7 Hz condition with a scene-authored flight duration. */
 const CARDIO_ROPE = {
   count: 16, period: 1 / 1.7, flight: 0.26, enter: 0.7,
   prop: "rope", rotation: "ropeTurn", leftGrip: "leftGrip", rightGrip: "rightGrip", cord: "cordTop",
@@ -483,7 +483,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act("pushPull", {
           prop: "sled",
           way: "push",
-          // The chosen horizontal resistance is feasible for both body casts.
+          // The moderate setting requests 222.5 N of horizontal effort.
           load: "moderate",
           to: to(-1, 0.2),
           left: "left",
@@ -620,8 +620,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         act(
           "approach",
           { target: at("fly", "calfRight"), at: 0.05 },
-          // The helper comes once the leg is raised: the stretch's hold
-          // begins at its first reachEnd, the leg at the hip's 80 degrees.
+          // The helper approaches the calf as the first raised-leg hold begins.
           { sync: { of: "pnf", event: "reachEnd1" } },
         ),
         act("touch", {
