@@ -367,7 +367,7 @@ export namespace AutoMovieEngineMotionAudit {
     expected: string,
     filmTime?: number,
     subject?: string,
-    kind: IAutoMovieConstraintError["kind"] = "spatial",
+    kind: IAutoMovieConstraintError["kind"] = "physics",
   ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return {
       success: false,

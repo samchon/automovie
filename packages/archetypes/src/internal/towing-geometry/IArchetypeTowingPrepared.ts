@@ -21,7 +21,7 @@ export interface IArchetypeTowingPrepared<Id extends string> {
   /**
    * Horizontal reach and model-X pitch at a world hitch/ground height.
    */
-  height: (hitch: number, ground: number) => IArchetypeTowingPreparedHeightResult;
+  height: (hitch: number, ground: number) => AutoMovieArchetype.IAdmission<IArchetypeTowingPreparedHeightResult>;
   /**
    * The ground datum under the axle for a hitch and a heading: the trajectory
    * datum without declared terrain, else the height that puts the wheel on
@@ -36,5 +36,5 @@ export interface IArchetypeTowingPrepared<Id extends string> {
     ground: number,
     theta: number,
     phi: number,
-  ) => IArchetypeTowingPreparedPoseResult<Id>;
+  ) => AutoMovieArchetype.IAdmission<IArchetypeTowingPreparedPoseResult<Id>>;
 }

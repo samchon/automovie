@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
@@ -33,7 +32,7 @@ describe("towedRideArchetype", (): void => {
   const cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart" }));
 
   test("holds the trailer's coupling on the leader's hitch at every second", (): void => {
-    const ride = towedRideArchetype(straight, "coupling", cart, "coupling");
+    const ride = requireArchetypeFixture(towedRideArchetype(straight, "coupling", cart, "coupling"));
     for (const t of [0, 0.4 * ride.duration, ride.duration]) {
       const hitch: IAutoMovieVector3 = straight.frame("coupling", t).translation;
       const coupling: IAutoMovieVector3 = ride.frame("coupling", t).translation;
@@ -45,7 +44,7 @@ describe("towedRideArchetype", (): void => {
   });
 
   test("keeps a trailer drawn straight on the leader's heading", (): void => {
-    const ride = towedRideArchetype(straight, "coupling", cart, "coupling");
+    const ride = requireArchetypeFixture(towedRideArchetype(straight, "coupling", cart, "coupling"));
     const heading: number = yaw(AutoMovieArchetypeFrame.axis(ride.at(ride.duration).placement, "z"));
     assert.ok(Math.abs(heading) < 1e-9, `${heading} rad is straight ahead`);
   });
@@ -55,7 +54,7 @@ describe("towedRideArchetype", (): void => {
       { kind: "turn", radius: 6, angle: 90 },
       { kind: "straight", length: 30 },
     ]);
-    const ride = towedRideArchetype(turning, "coupling", cart, "coupling");
+    const ride = requireArchetypeFixture(towedRideArchetype(turning, "coupling", cart, "coupling"));
     const t: number = ride.duration / 4;
     const lead: number = yaw(AutoMovieArchetypeFrame.axis(turning.at(t).placement, "z"));
     const trail: number = yaw(AutoMovieArchetypeFrame.axis(ride.at(t).placement, "z"));
@@ -67,17 +66,18 @@ describe("towedRideArchetype", (): void => {
   });
 
   test("refuses a line with fewer than its two ends", (): void => {
-    assert.throws(
-      (): unknown =>
-        towedRideArchetype(straight, "coupling", cart, "coupling", {
-          lines: [{ id: "trace", radius: 0.01, points: [{ type: "trailer", trailer: { type: "affordance", affordance: "coupling" } }] }],
-        }),
-      (error: unknown): boolean => isArchetypeError(error) && error.axis === "trace",
-    );
+    const result = towedRideArchetype(straight, "coupling", cart, "coupling", {
+      lines: [{ id: "trace", radius: 0.01, points: [{ type: "trailer", trailer: { type: "affordance", affordance: "coupling" } }] }],
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.axis, "trace");
+    assert.ok(result.value !== null);
+    assert.equal(result.value.duration, straight.duration);
+    assert.equal(result.value.geometry(0).tail("trace"), undefined);
   });
 
   test("reads no tail for a line it was not given", (): void => {
-    const ride = towedRideArchetype(straight, "coupling", cart, "coupling");
+    const ride = requireArchetypeFixture(towedRideArchetype(straight, "coupling", cart, "coupling"));
     assert.equal(ride.geometry(0).tail("trace"), undefined);
   });
 });

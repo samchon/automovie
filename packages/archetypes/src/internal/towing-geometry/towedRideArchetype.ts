@@ -19,6 +19,7 @@ import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { prepareArchetypeOperation } from "../seeded-parameters/prepareArchetypeOperation";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 
 /**
  * A trailer towed by a leader: the trailer's coupling held on the leader's
@@ -38,11 +39,13 @@ export function towedRideArchetype<
   options: AutoMovieArchetypeRide.ITowedOptions<Id, Dimension> = {},
 ): IAutoMovieResult<AutoMovieArchetypeRide.ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>, IAutoMovieArchetypeError, AutoMovieArchetypeRide.ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension> | null> {
   type Tow = AutoMovieArchetypeRide.ITowedWithLeader<LeaderId, LeaderDimension, Id, Dimension>;
-  const geometry: IArchetypeTowingPrepared<Id> = prepareArchetypeTowing(
+  const prepared = prepareArchetypeTowing(
     trailer,
     coupling,
     options,
   );
+  if (!prepared.success) return prepared;
+  const geometry: IArchetypeTowingPrepared<Id> = prepared.value;
   const front: IArchetypeTowingFront<Id> | null = geometry.front;
   // The hitch is one contact of the leader, read by itself on every route.
   function hitchAt(t: number): IAutoMovieVector3 {
@@ -65,8 +68,9 @@ export function towedRideArchetype<
         x: readonly number[],
       ): AutoMovieArchetype.IAdmission<IAutoMovieIntegrateMotionTrajectory.IRate> => {
         const lesson = prepareArchetypeOperation(() => rate(t, x));
-        if (lesson.success) return lesson.value;
-        return { ...lesson, errors: lesson.errors.map((error) => ({
+        const result = lesson.success ? lesson.value : lesson;
+        if (result.success) return result;
+        return { ...result, errors: result.errors.map((error) => ({
           ...error, location: { filmTime: t, ...error.location },
         })) };
       },
@@ -74,9 +78,19 @@ export function towedRideArchetype<
       start: 0,
       end,
     });
-  if (integrated.value === null) return { ...integrated, value: null };
+  if (!integrated.success && integrated.value === null) return { ...integrated, value: null };
   const heading: IAutoMovieIntegrateMotionTrajectory.ITrajectory = integrated.value;
-  const duration: number = Math.min(heading.end, leader.duration);
+  const steering = checkSteeringArchetypeTowing(trailer, front, heading);
+  const warnings: IAutoMovieArchetypeError[] = [
+    ...(prepared.warnings ?? []), ...(integrated.warnings ?? []), ...(steering.warnings ?? []),
+  ];
+  const errors: IAutoMovieArchetypeError[] = [
+    ...(!integrated.success ? integrated.errors : []),
+    ...(!steering.success ? steering.errors : []),
+  ];
+  if (!steering.success && steering.value === null)
+    return { success: false, value: null, errors, warnings };
+  const duration: number = Math.min(heading.end, leader.duration, steering.value ?? heading.end);
 
   function rate(t: number, x: readonly number[]): AutoMovieArchetype.IAdmission<IAutoMovieIntegrateMotionTrajectory.IRate> {
         const ahead: IAutoMovieVector3 = hitchAt(t + 5e-4);
@@ -87,14 +101,17 @@ export function towedRideArchetype<
         const centre: IAutoMovieVector3 = hitchAt(t);
         const ground = solveGround(centre, theta, t);
         if (!ground.success) return ground;
-        const reach: number = geometry.height(centre.y, ground.value).reach;
+        const supported = geometry.height(centre.y, ground.value);
+        if (!supported.success) return { ...supported, warnings: ground.warnings };
+        const reach: number = supported.value.reach;
         const rate: number =
           (vx * Math.cos(theta) - vz * Math.sin(theta)) / reach;
         if (front === null) return { ...ground, value: { dx: [rate] } };
-        const reachRate: number =
-          (geometry.height(ahead.y, groundAt(t + 5e-4)).reach -
-            geometry.height(behind.y, groundAt(t - 5e-4)).reach) /
-          1e-3;
+        const forward = geometry.height(ahead.y, groundAt(t + 5e-4));
+        if (!forward.success) return { ...forward, warnings: ground.warnings };
+        const backward = geometry.height(behind.y, groundAt(t - 5e-4));
+        if (!backward.success) return { ...backward, warnings: ground.warnings };
+        const reachRate: number = (forward.value.reach - backward.value.reach) / 1e-3;
         const px: number =
           vx - reachRate * Math.sin(theta) - reach * rate * Math.cos(theta);
         const pz: number =
@@ -116,19 +133,21 @@ export function towedRideArchetype<
     })) };
   }
 
-  checkSteeringArchetypeTowing(trailer, front, heading);
   const lines = new Map<string, AutoMovieArchetypeRide.ILine>();
-  for (const line of options.lines ?? []) {
-    if (line.points.length < 2)
-      throw createArchetypeError({
+  for (const [index, line] of (options.lines ?? []).entries()) {
+    if (line.points.length < 2) {
+      errors.push(...refusedArchetypeConstruction([createArchetypeError({
         kind: "parameter",
         archetype: trailer.archetype,
         axis: line.id,
+        path: `lines[${index}].points`,
         value: line.points.length,
         feasible: { kind: "range", minimum: 2, maximum: null, unit: "" },
         reason: `the line ${line.id} has ${line.points.length} points`,
         fix: "give the line its two ends at least",
-      });
+      })]).errors);
+      continue;
+    }
     if (!lines.has(line.id)) lines.set(line.id, line);
   }
 
@@ -174,14 +193,24 @@ export function towedRideArchetype<
     const posed: AutoMovieArchetype<Id, Dimension> =
       options.pose?.(sample.trajectory) ?? trailer;
     const ground = solveGround(point, theta, t);
-    if (!ground.success) {
+    const placementResult = ground.success ? geometry.pose(point, ground.value, theta, phi) : ground;
+    if (!placementResult.success) {
+      const refusal = {
+        ...placementResult,
+        errors: placementResult.errors.map((error) => ({
+          ...error, location: { point, filmTime: t, ...error.location },
+        })),
+        warnings: ground === placementResult ? ground.warnings : [
+          ...(ground.warnings ?? []), ...(placementResult.warnings ?? []),
+        ],
+      };
       const previous = heading.interval?.(t).start;
       if (previous === undefined || previous >= t) return {
         leader: sample,
         placement: sample.placement,
         frame: (id) => AutoMovieArchetypeFrame.compose(sample.placement, posed.affordance(id).frame),
         tail: () => undefined,
-        full: () => ({ archetype: posed, placement: sample.placement, trajectory: sample.trajectory, articulation: { ...ground, value: null } }),
+        full: () => ({ archetype: posed, placement: sample.placement, trajectory: sample.trajectory, articulation: refusal }),
       };
       const held = read(previous);
       return {
@@ -190,23 +219,18 @@ export function towedRideArchetype<
         full: () => {
           const fallback = held.full();
           const { lines: _lines, ...value } = fallback;
-          return { ...value, articulation: { ...ground, value: fallback.archetype } };
+          return { ...value, articulation: { ...refusal, value: fallback.archetype } };
         },
       };
     }
-    const solved: ReturnType<typeof geometry.pose> = geometry.pose(
-      point,
-      ground.value,
-      theta,
-      phi,
-    );
+    const solved = placementResult.value;
     const placement: IAutoMovieTransform = solved.placement;
     const posedArticulation =
       Object.keys(solved.travels).length === 0
         ? undefined
         : posed.articulate({ ...posed.state, ...solved.travels });
     const steered: AutoMovieArchetype<Id, Dimension> = posedArticulation?.value ?? posed;
-    const warnings = [...(posedArticulation?.warnings ?? []), ...(ground.warnings ?? [])];
+    const warnings = [...(posedArticulation?.warnings ?? []), ...(ground.warnings ?? []), ...(placementResult.warnings ?? [])];
     const articulation = posedArticulation?.success === false
       ? { ...posedArticulation, warnings }
       : warnings.length === 0 ? undefined : { success: true as const, value: steered, warnings };
@@ -287,7 +311,7 @@ export function towedRideArchetype<
   const value: Tow = {
     plan: leader.plan,
     duration,
-    instants: integrated.success ? leader.instants : leader.instants.filter(({ time }) => time <= duration),
+    instants: duration === leader.duration ? leader.instants : leader.instants.filter(({ time }) => time <= duration),
     at,
     readTow: (t: number): AutoMovieArchetypeRide.ITow<LeaderId, LeaderDimension, Id, Dimension> => {
       const sample = read(t);
@@ -299,5 +323,7 @@ export function towedRideArchetype<
     frame: (id: Id, t: number): IAutoMovieTransform =>
       read(t).frame(id),
   };
-  return { ...integrated, value };
+  return errors.length === 0
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
 }

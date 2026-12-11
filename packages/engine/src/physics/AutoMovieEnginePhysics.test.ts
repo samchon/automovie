@@ -253,9 +253,18 @@ describe("preparePhysicalShapeNormal", () => {
 });
 
 describe("preparePhysicalShapeFaceContact", () => {
-  const face = Physics.preparePhysicalShapeFaceContact(IDENTITY, [
+  const prepared = Physics.preparePhysicalShapeFaceContact(IDENTITY, [
     point(-1, 0, -1), point(1, 0, -1), point(1, 0, 1), point(-1, 0, 1),
   ]);
+  assert.ok(prepared.success);
+  const face = prepared.value;
+
+  it("keeps the geometry finding when the face has fewer than three points", () => {
+    const outcome = Physics.preparePhysicalShapeFaceContact(IDENTITY, [point(0), point(1)]);
+    assert.ok(!outcome.success);
+    assert.equal(outcome.value, null);
+    assert.equal(outcome.errors[0]?.domain, "geometry");
+  });
 
   it("merges but does not overmerge witnesses at the rounding threshold", () => {
     const half = 32 * Number.EPSILON;

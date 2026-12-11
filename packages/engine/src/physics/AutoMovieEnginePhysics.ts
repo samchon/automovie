@@ -784,19 +784,15 @@ export namespace AutoMovieEnginePhysics {
    * @param face The face pose.
    * @param outline The bounded face outline in face-local metres.
    * @param column The face-space direction of the contact columns.
-   * @returns A reader of the physical collider or emitted round solid, then of
-   *   the shape's parent pose, world metres: the selected face witness and
-   *   signed clearance, or `undefined`.
+   * @returns The face's prepared shape binder or the outline geometry that
+   *   prevented its construction. Sampling an admitted shape gives its
+   *   selected witness and signed clearance, or `undefined` when separated.
    */
   export function preparePhysicalShapeFaceContact(
     face: IAutoMovieRigidTransform,
     outline: readonly IAutoMovieVector3[],
     column?: IAutoMovieVector3,
-  ): (
-    shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
-  ) => (
-    pose: IAutoMovieRigidTransform,
-  ) => AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined {
+  ): ReturnType<typeof bindPhysicalShapeFaceContact> {
     return bindPhysicalShapeFaceContact(face, outline, column);
   }
   /**

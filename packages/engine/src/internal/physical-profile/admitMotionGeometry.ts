@@ -153,7 +153,7 @@ export function admitMotionGeometry(
     return {
       success: false,
       value: null,
-      errors: [{ domain: "constraint", kind: "spatial", severity: "error", path: `$input.${path}`, value, expected, reason, fix: `Supply ${expected}.` }],
+      errors: [{ domain: "constraint", kind: "physics", severity: "error", path: `$input.${path}`, value, expected, reason, fix: `Supply ${expected}.` }],
     };
   }
 }

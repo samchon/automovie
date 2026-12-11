@@ -9,11 +9,12 @@ export function refusedArchetypeConstruction(
     success: false,
     value: null,
     errors: errors.map(({
-      archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value, location,
+      archetype, axis, domain, expected, feasible, fix, kind, path, reason, severity, value, location, source,
     }) => ({
       archetype, axis, domain, expected, feasible, fix, kind,
       path: `$input.${pathOf(path)}`, reason, severity, value,
       ...(location === undefined ? {} : { location }),
+      ...(source === undefined ? {} : { source }),
     })),
   };
 }

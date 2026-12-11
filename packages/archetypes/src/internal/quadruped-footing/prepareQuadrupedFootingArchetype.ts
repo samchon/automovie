@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieArchetypeError,
+  IAutoMovieGeometryError,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -52,6 +53,7 @@ export function prepareQuadrupedFootingArchetype(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedFooting.IPlan | undefined> {
   if (scene === undefined) return { success: true, value: undefined };
   const errors: IAutoMovieArchetypeError[] = [];
+  const warnings: IAutoMovieArchetypeError[] = [];
   if (sliding)
     errors.push(refusal(
       "Authored terrain cannot be combined with a level slide stop.",
@@ -65,7 +67,7 @@ export function prepareQuadrupedFootingArchetype(
     ));
   const names: string[] = [];
   const surfaces: IQuadrupedFootingSurface[] = [];
-  for (const plane of planes) {
+  for (const [index, plane] of planes.entries()) {
     name(plane.id);
     const ordered: boolean = orderedQuadrupedFootingInterval(plane.x) && orderedQuadrupedFootingInterval(plane.z);
     if (!ordered) errors.push(refusal("A support plane needs ordered bounds.", plane.id));
@@ -79,11 +81,21 @@ export function prepareQuadrupedFootingArchetype(
       ));
     if (!ordered || invalidYield) continue;
     const { normal, frame }: IQuadrupedFootingPlaneFrame = frameQuadrupedFootingPlane(plane);
+    const clearance = prepareQuadrupedFootingClip(plane, frame);
+    const axis: string = `footing.planes[${index}]`;
+    function describe(source: IAutoMovieGeometryError): IAutoMovieArchetypeError {
+      return { ...source, domain: "archetype", kind: "site", archetype, axis, path: axis, feasible: null, source };
+    }
+    for (const warning of clearance.warnings ?? []) warnings.push(describe(warning));
+    if (!clearance.success) {
+      for (const error of clearance.errors) errors.push(describe(error));
+      continue;
+    }
     surfaces.push({
       plane,
       normal,
       frame,
-      clearance: prepareQuadrupedFootingClip(plane, frame),
+      clearance: clearance.value,
     });
   }
   for (const pole of poles) {
@@ -97,14 +109,15 @@ export function prepareQuadrupedFootingArchetype(
         pole.id,
       ));
   }
-  if (errors.length !== 0) return refusedArchetypeConstruction(errors);
+  if (errors.length !== 0) return { ...refusedArchetypeConstruction(errors), warnings };
   const deepest: number = Math.max(
     0,
     ...surfaces.map(({ plane }): number => plane.yield?.depth ?? 0),
   );
   const prepared: AutoMovieArchetype.IAdmission<QuadrupedFootingVerify> =
     source === undefined ? { success: true, value: verify } : prepareVerify(source);
-  if (!prepared.success) return prepared;
+  warnings.push(...(prepared.warnings ?? []));
+  if (!prepared.success) return { ...prepared, warnings };
   const verifyModel: QuadrupedFootingVerify = prepared.value;
   const value: AutoMovieArchetypeQuadrupedFooting.IPlan = {
     swingLift: swingLift + deepest,
@@ -117,7 +130,7 @@ export function prepareQuadrupedFootingArchetype(
       return verifyModel(animal, placement);
     },
   };
-  return { success: true, value };
+  return { success: true, value, warnings };
 
   function verify(animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): AutoMovieArchetype.IAdmission<null> {
     const display: AutoMovieArchetypeQuadruped.IBreathingDisplay | undefined =

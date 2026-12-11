@@ -29,18 +29,18 @@ describe("ArchetypeTowing.prepare", (): void => {
     const hitch: IAutoMovieVector3 = gig.affordance("coupling").frame.translation;
     const datum: number = 2;
 
-    const neutral: IArchetypeTowingPrepared<Id> = prepareArchetypeTowing(gig, "coupling", {
+    const neutral: IArchetypeTowingPrepared<Id> = requireArchetypeFixture(prepareArchetypeTowing(gig, "coupling", {
       type: "singleAxle",
       support,
-    });
-    const terrain: IArchetypeTowingPrepared<Id> = prepareArchetypeTowing(gig, "coupling", {
+    }));
+    const terrain: IArchetypeTowingPrepared<Id> = requireArchetypeFixture(prepareArchetypeTowing(gig, "coupling", {
       type: "terrain",
       support,
       ground,
-    });
+    }));
 
-    assert.equal(neutral.ground(hitch, 0, datum), datum);
-    assert.ok(Math.abs(terrain.ground(hitch, 0, datum)) <= 1e-12);
+    assert.equal(requireArchetypeFixture(neutral.ground(hitch, 0, datum)), datum);
+    assert.ok(Math.abs(requireArchetypeFixture(terrain.ground(hitch, 0, datum))) <= 1e-12);
   });
 
   test("retains the front steering pivot on a level four-wheel carriage", (): void => {
@@ -49,10 +49,10 @@ describe("ArchetypeTowing.prepare", (): void => {
       readArchetypeOperation(AutoMovieArchetypeCart.towing(carriage));
     assert.ok(support.kind === "fixedGround");
 
-    const level: IArchetypeTowingPrepared<Id> = prepareArchetypeTowing(carriage, "coupling", {
+    const level: IArchetypeTowingPrepared<Id> = requireArchetypeFixture(prepareArchetypeTowing(carriage, "coupling", {
       type: "fixedGround",
       support,
-    });
+    }));
 
     assert.equal(level.front?.turn, "frontAxle");
     assert.deepEqual(
