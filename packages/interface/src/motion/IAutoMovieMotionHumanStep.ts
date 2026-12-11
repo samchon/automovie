@@ -10,7 +10,8 @@ import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCross
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
-import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
+import type { IAutoMovieMotionError } from "../validation/IAutoMovieMotionError";
+import type { IAutoMovieValidation } from "../validation/IAutoMovieValidation";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
@@ -602,9 +603,10 @@ export namespace IAutoMovieMotionHumanStep {
   }
 
   /** `measureLocomote`'s result. */
-  export type ILocomoteMeasure =
-    | IAutoMovieMotionHumanStepLocomoted
-    | IAutoMovieMotionHumanMeasureFailure;
+  export type ILocomoteMeasure = IAutoMovieValidation<
+    IAutoMovieMotionHumanStepLocomoted,
+    IAutoMovieMotionError
+  >;
 
   /** A foot schedule prepared before the surrounding clock is placed. */
   export interface IPreparedLocomotion {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { entrainedTiming } from "./entrainedTiming";
 
@@ -20,7 +21,6 @@ describe("entrainedTiming", () => {
 
   test("times each step at the partner's toe-off and heel strike of its index from the first toe-off", () => {
     const timing = entrainedTiming(prepareHumanPart({ events }), 3);
-    assert.ok(!("success" in timing));
     const close = (a: readonly number[], b: readonly number[]): boolean =>
       a.length === b.length && a.every((x: number, i: number): boolean => Math.abs(x - b[i]!) < 1e-12);
     assert.ok(close(timing.lifts, [0, 0.5, 1.02]), `lifts ${timing.lifts}`);
@@ -28,16 +28,20 @@ describe("entrainedTiming", () => {
   });
 
   test("refuses on entrain a partner of another step count or whose feet do not land before the next lifts", () => {
-    const counted = entrainedTiming(prepareHumanPart({ events }), 4);
-    assert.ok("success" in counted && counted.axis === "entrain" && counted.value === 3);
-    const flying = entrainedTiming(
+    assert.throws(
+      () => entrainedTiming(prepareHumanPart({ events }), 4),
+      (refusal: unknown) => refusal instanceof AutoMovieMotionHumanRefusal &&
+        refusal.axis === "entrain" && refusal.value === 3,
+    );
+    assert.throws(() => entrainedTiming(
       prepareHumanPart({
         events: events.map((event: IAutoMovieMotionEvent): IAutoMovieMotionEvent =>
           event.name === "rightHeelStrike1" ? { ...event, time: 2.6 } : event,
         ),
       }),
       3,
+    ), (refusal: unknown) => refusal instanceof AutoMovieMotionHumanRefusal &&
+      refusal.axis === "entrain" && refusal.kind === "parameter",
     );
-    assert.ok("success" in flying && flying.axis === "entrain" && flying.kind === "parameter");
   });
 });

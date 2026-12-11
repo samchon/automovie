@@ -4,11 +4,10 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStepShuffleLocomotion } from "../locomotion-shuffle/prepareStepShuffleLocomotion";
 import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
 import { prepare as prepareStepLocomotionPrepare } from "../step-authoring/prepare-step-locomotion/prepare";
-import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { placeStepped } from "./placeStepped";
 import { placeWalk } from "./placeWalk";
@@ -34,9 +33,7 @@ export function prepareLocomotion(
       ): IAutoMovieMotionHumanPreparedPart =>
         placeStepped(context, stepped, window, opening ?? window.phases.time(window.start)),
     };
-  const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
-    planHumanWalk(context, props),
-  );
+  const plan: IHumanWalkPlan = planHumanWalk(context, props);
   return {
     end: plan.end,
     place: <Instant extends string>(

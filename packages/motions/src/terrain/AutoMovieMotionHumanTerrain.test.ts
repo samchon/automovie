@@ -144,17 +144,17 @@ describe("terrain medium walk plan", () => {
           medium: media,
         });
       assert.ok(measured.success, name);
-      assert.ok(nclose(motion.end, measured.duration) &&
+      assert.ok(nclose(motion.end, measured.data.duration) &&
           (clock === "same" ? nclose(motion.end, calm.end) : motion.end > calm.end), `${name} keeps the unscaled gait seconds`);
       const arrive: IAutoMovieMotionEvent | undefined = motion.events.find(
         ({ name }) => name === "arrived",
       );
-      assert.ok(arrive !== undefined && nclose(arrive.time, measured.duration) && motion.decisive === "arrived", `${name} arrives on the local clock`);
+      assert.ok(arrive !== undefined && nclose(arrive.time, measured.data.duration) && motion.decisive === "arrived", `${name} arrives on the local clock`);
       const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(
         ({ name }) => /HeelStrike\d+$/.test(name),
       );
-      assert.deepEqual(strikes.length, measured.footfalls.length, `${name} preserves the step count`);
-      assert.ok(strikes.length > 0 && measured.footfalls.every(({ side, time }) =>
+      assert.deepEqual(strikes.length, measured.data.footfalls.length, `${name} preserves the step count`);
+      assert.ok(strikes.length > 0 && measured.data.footfalls.every(({ side, time }) =>
           strikes.some((event) => event.name.startsWith(side) && nclose(event.time, time)),
         ), `${name} places the measured left and right strikes`);
       assert.deepEqual(motion.ends?.kind, "standing", `${name} ends standing`);
@@ -688,7 +688,7 @@ describe("terrain traverse and support rows", () => {
       assert.ok(descent.contacts.some(({ part: name, support, start, end }) =>
           name === part && support.kind === "prop" && support.subject === behind.subject &&
             support.point === "front" && nclose(start, 0) && nclose(end, loadTransfer),
-        ), `${part} bears on the table from entry through transfer`);
+        ), `${part} bears on the table from entry through transfer ${JSON.stringify(descent.contacts.filter((contact) => contact.part === part))}`);
     const track = descent.tracks.find(({ type }) => type === "posture");
     if (track?.type !== "posture") throw new Error("slide-off needs a posture track");
     const display = motionActionContext.prepareDisplay(body);

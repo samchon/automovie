@@ -7,16 +7,15 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
-import type { IPlannedWalk } from "./IPlannedWalk";
 import type { IWalkPath } from "./IWalkPath";
 import { FASTEST } from "./plan-human-walk/FASTEST";
 import { FROUDE } from "./plan-human-walk/FROUDE";
@@ -53,7 +52,7 @@ import { prepareWalkPath } from "./prepareWalkPath";
 export function planHumanWalk(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-): IPlannedWalk | IAutoMovieMotionHumanMeasureFailure {
+): IHumanWalkPlan {
   const hip: number = context.body.measure.hipHeight;
   const weight: number = AutoMovieEngineGravity.STANDARD * hip;
   const speed: number =
@@ -68,8 +67,7 @@ export function planHumanWalk(
         );
   const fastest: number = Math.sqrt(FASTEST * weight);
   if (speed <= 0 || speed > fastest)
-    return {
-      success: false,
+    throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "speed",
       value: speed,
@@ -82,7 +80,7 @@ export function planHumanWalk(
       },
       reason: `this body walks at up to ${fastest.toFixed(2)} m/s, and ${speed} m/s was asked`,
       fix: "walk slower, or use the run mode",
-    };
+    });
   // The pace's step in hip heights, then it and the longest step in metres.
   const natural: number = Math.min(
     LONGEST,
@@ -113,11 +111,10 @@ export function planHumanWalk(
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
   const period: number = (path.length === 0 ? full : stride) / speed;
-  const timing: IHumanWalkTiming | IAutoMovieMotionHumanMeasureFailure =
+  const timing: IHumanWalkTiming =
     props.entrain === undefined
       ? ownTiming(context, period, count + 1)
       : entrainedTiming(props.entrain, count + 1);
-  if ("success" in timing) return timing;
   const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
     props,
@@ -207,17 +204,14 @@ export function planHumanWalk(
     },
   );
   return {
-    success: true,
-    plan: {
-      period,
-      stride,
-      end: timing.lands[count]!,
-      entered: [
-        entered(context, lead, ground !== undefined),
-        entered(context, other, ground !== undefined),
-      ],
-      ...(terrain === undefined ? {} : { ground: terrain }),
-      steps,
-    },
+    period,
+    stride,
+    end: timing.lands[count]!,
+    entered: [
+      entered(context, lead, ground !== undefined),
+      entered(context, other, ground !== undefined),
+    ],
+    ...(terrain === undefined ? {} : { ground: terrain }),
+    steps,
   };
 }

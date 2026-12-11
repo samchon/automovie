@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanWalkTiming } from "./IHumanWalkTiming";
 
 /**
@@ -16,7 +16,7 @@ import type { IHumanWalkTiming } from "./IHumanWalkTiming";
 export function entrainedTiming(
   partner: IAutoMovieMotionHumanPreparedPart,
   steps: number,
-): IHumanWalkTiming | IAutoMovieMotionHumanMeasureFailure {
+): IHumanWalkTiming {
   const lifts: number[] = [];
   const lands: number[] = [];
   for (const { name, time } of [...partner.events].sort(
@@ -26,30 +26,28 @@ export function entrainedTiming(
     if (event !== null) (event[1] === "ToeOff" ? lifts : lands).push(time);
   }
   if (lifts.length !== steps || lands.length !== steps)
-    return {
-      success: false,
+    throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "entrain",
       value: Math.min(lifts.length, lands.length),
       feasible: null,
       reason: `the partner's walk takes ${Math.min(lifts.length, lands.length)} steps and this walk ${steps}`,
       fix: "give both walks ways and strides that take the same number of steps",
-    };
+    });
   if (
     lifts.some(
       (lift: number, i: number): boolean =>
         !(lift < lands[i]!) || (i + 1 < steps && !(lands[i]! < lifts[i + 1]!)),
     )
   )
-    return {
-      success: false,
+    throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "entrain",
       value: lifts.length,
       feasible: null,
       reason: "the partner's toe-offs and heel strikes do not alternate as a walk's",
       fix: "entrain to a complete walk from rest to rest",
-    };
+    });
   const opening: number = lifts[0]!;
   return {
     lifts: lifts.map((lift: number): number => lift - opening),

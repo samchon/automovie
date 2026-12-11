@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 
 /**
@@ -20,7 +20,7 @@ import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
  */
 export function placeWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  plan: IPlannedWalk["plan"],
+  plan: IHumanWalkPlan,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
   start: number,

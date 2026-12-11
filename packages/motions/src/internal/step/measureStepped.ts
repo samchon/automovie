@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanStepLocomoted,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -19,7 +20,7 @@ import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "..
 export function measureStepped(
   context: IAutoMovieMotionHumanActionContext,
   stepped: IPrepareStepLocomotionStepLocomotion,
-): IAutoMovieMotionHumanStep.ILocomoteMeasure {
+): IAutoMovieMotionHumanStepLocomoted {
   const feet: IAutoMovieSkeletonPoseResolution.IBoneDemand = context.body.poseResolution.prepareBones(
     ["leftFoot", "rightFoot"],
   );
@@ -48,5 +49,5 @@ export function measureStepped(
         ),
       });
     }
-  return { success: true, duration: stepped.end, footfalls };
+  return { duration: stepped.end, footfalls };
 }

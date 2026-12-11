@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import type { IPlannedWalk } from "../walk-footprints/IPlannedWalk";
+import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { planHumanWalk } from "../walk-footprints/planHumanWalk";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 
@@ -41,9 +41,7 @@ export function stepToward<Instant extends string>(
     path: [target.position],
     face: humanFrameHeading(target.rotation),
   };
-  const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
-    planHumanWalk(context, route),
-  );
+  const plan: IHumanWalkPlan = planHumanWalk(context, route);
   if (start + plan.end > end + 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
