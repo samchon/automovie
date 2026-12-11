@@ -20,6 +20,7 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 import { UP } from "../world-axes/UP";
 import { createCyclingHelmetArchetype } from "./createCyclingHelmetArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 interface IHelmetCase {
   id: string;
@@ -60,8 +61,8 @@ const MOUTH_POINTS: readonly IAutoMovieVector3[] = [
 describe("createCyclingHelmetArchetype", (): void => {
   for (const row of HELMETS) {
     test(`keeps ${row.id} open below the crown and places both grips on its shell`, (): void => {
-      const model: ReturnType<typeof createCyclingHelmetArchetype> =
-        createCyclingHelmetArchetype({ ...row.params, id: row.id }, row.seed);
+      const model: Extract<ReturnType<typeof createCyclingHelmetArchetype>, { success: true }>["value"] =
+        requireArchetypeFixture(createCyclingHelmetArchetype({ ...row.params, id: row.id }, row.seed));
       const { width, depth, height, mass }: typeof model.dimensions =
         model.dimensions;
       assert.ok(

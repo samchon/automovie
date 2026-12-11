@@ -23,7 +23,7 @@ const JOINT: number = 1e-12;
 type Cells = ReadonlyMap<string, readonly IAutoMovieVector3[]>;
 
 function refusedOn(params: AutoMovieArchetypeArmour.IParams, axis: string): void {
-  const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+  const result: Extract<ReturnType<typeof AutoMovieArchetypeArmour.create>, { success: true }>["value"] =
     AutoMovieArchetypeArmour.create(params);
   assert.equal(result.success, false);
   assert.deepEqual(result.errors.map(({ path }): string => path), [axis]);
@@ -236,7 +236,7 @@ describe("createArmourArchetype", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations The Met catalogue sets cuirass mass, the cuirass has no padding, and the steel plate band excludes 0.1 m. The two nonpositive measures and lower shoulder height separately prevent fit.
    */
   test("reports independent catalogue, band and body fit errors for one construction", (): void => {
-    const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
+    const result: Extract<ReturnType<typeof AutoMovieArchetypeArmour.create>, { success: true }>["value"] =
       AutoMovieArchetypeArmour.create({
         kind: "cuirass",
         mass: 2,

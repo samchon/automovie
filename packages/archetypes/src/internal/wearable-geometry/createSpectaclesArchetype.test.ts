@@ -8,13 +8,14 @@ import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { UP } from "../world-axes/UP";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { createSpectaclesArchetype } from "./createSpectaclesArchetype";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 describe("createSpectaclesArchetype", (): void => {
   test("stands the front on its lenses with both temples back to the drawn depth", (): void => {
-    const model: ReturnType<typeof createSpectaclesArchetype> = createSpectaclesArchetype(
+    const model: Extract<ReturnType<typeof createSpectaclesArchetype>, { success: true }>["value"] = requireArchetypeFixture(createSpectaclesArchetype(
       {},
       29,
-    );
+    ));
     const { width, depth, height, mass }: typeof model.dimensions = model.dimensions;
     assert.ok(
       width !== undefined && depth !== undefined && height !== undefined && mass !== undefined,

@@ -96,7 +96,7 @@ describe("segmentCostumeArmour", (): void => {
     assert.ok(vclose(plate.translation, { x: 0.01, y: (1.45 + 1.05) / 2, z: 0.02 }));
     assert.ok(vclose(axis(plate, UP), UP));
 
-    const result: ReturnType<typeof createCostumeMailArchetype> =
+    const result: Extract<ReturnType<typeof createCostumeMailArchetype>, { success: true }>["value"] =
       createCostumeMailArchetype({ id: "mail", measure: MEASURE });
     assert.ok(result.success);
     const shirt = result.value;

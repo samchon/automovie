@@ -149,9 +149,9 @@ function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
 }
 
 describe("assembleCostumeArmour", (): void => {
-  const helmetResult: ReturnType<typeof createCostumeHelmetArchetype> =
+  const helmetResult: Extract<ReturnType<typeof createCostumeHelmetArchetype>, { success: true }>["value"] =
     createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet", measure: MEASURE });
-  const cuirassResult: ReturnType<typeof createCostumeCuirassArchetype> =
+  const cuirassResult: Extract<ReturnType<typeof createCostumeCuirassArchetype>, { success: true }>["value"] =
     createCostumeCuirassArchetype({ id: "cuirass", measure: MEASURE });
   assert.ok(helmetResult.success && cuirassResult.success);
   const helmet = helmetResult.value;
