@@ -18,7 +18,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 /** Wave a rigid staff and let the cloth solver follow the sewn hoist. */
 export function prepareHumanWaveFlag(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.IWave>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { flag, staff, side, frame, outward, inward, settle } = context.params;
   const domain = context.prop(flag).prop.soft;
   if (domain === undefined || !("lattice" in domain) || domain.lattice.columns < 2 ||
@@ -51,7 +51,7 @@ export function prepareHumanWaveFlag(
     ],
     names: { end: "settled" },
   });
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [AutoMovieMotionHumanCustody.move(context, {
@@ -68,5 +68,4 @@ export function prepareHumanWaveFlag(
     })],
     decisive: "reversed",
   });
-  return { success: true, value };
 }

@@ -12,7 +12,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -65,14 +64,14 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  * pelvis lowered onto the seat, the trailing leg in, the head ducked under
  * the opening's top.
  */
-export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelCar.IParams> =
+export const humanTravelCarGetIn =
   {
     name: "getIn",
     interrupts: {},
-    yields: ["leftHand", "rightHand", "leftArm", "rightArm"],
+    yields: ["leftHand", "rightHand", "leftArm", "rightArm"] as const,
     plan: (
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
-    ): IAutoMovieMotionHumanActionPlan => {
+    ): ReturnType<typeof planSupport> => {
       const { seat, through }: IAutoMovieMotionHumanTravelCar.IParams =
         context.params;
       const body: IAutoMovieMotionHumanBody = context.body;
@@ -361,10 +360,12 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           ];
         },
       };
-      const entered: IAutoMovieMotionHumanActionPlan = planSupport(
+      const support = planSupport(
         { ...context, params: { stances } },
         trajectory,
       );
+      if (!support.success) return support;
+      const entered = support.value;
       const end: number = entered.end;
       const undocked: IAutoMovieMotionHumanActionPlan["posture"] =
         entered.posture;
@@ -618,6 +619,6 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
         posture: prepareDuck(undocked),
         preparePosture: (channels) => prepareDuck(entered.preparePosture?.(channels) ?? undocked),
       };
-      return plan;
+      return { ...support, value: plan };
     },
   };

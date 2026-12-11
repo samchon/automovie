@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanCover,
   IAutoMovieMotionHumanCoverWindow,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
@@ -30,7 +29,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function coverWindow(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverWindow,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof coverTravel> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const face: ICoverFace = readCoverWall(context, p.window, "aperture");
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.window);

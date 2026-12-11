@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandToFace,
@@ -29,13 +30,13 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanFace,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 describe("everyday hand to face", () => {
   /** One bare-hand row and its expected contact and action times in seconds. */
@@ -104,7 +105,7 @@ describe("everyday hand to face", () => {
         seed === undefined ? undefined : { seed },
       );
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanFace.handToFace(context);
+        requireMotionValue(AutoMovieMotionHumanFace.handToFace(context));
       if (contact.type === "touch") touched = { context, plan };
       const { ready, relax } = checkClock(contact.type, plan, "atFace", dwell);
       const windows: readonly IAutoMovieMotionHumanPreparedContact[] =
@@ -127,9 +128,9 @@ describe("everyday hand to face", () => {
     const { context, plan } = touched;
     checkClock(
       "alternate seed",
-      AutoMovieMotionHumanFace.handToFace(
+      requireMotionValue(AutoMovieMotionHumanFace.handToFace(
         motionActionContext(body, context.params, { seed: "touch-other" }),
-      ),
+      )),
       "atFace",
       1,
     );
@@ -178,7 +179,7 @@ describe("everyday hand to face", () => {
       ),
     };
     const cup: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanFace.handToFace(
+      requireMotionValue(AutoMovieMotionHumanFace.handToFace(
         motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
           body,
           { kind: "drink", prop: "cup" },
@@ -196,14 +197,14 @@ describe("everyday hand to face", () => {
             uses: { right: { tip: "lip", at: "mouth", line: "square" } },
           },
         ),
-      );
+      ));
     // Alt Murphy et al. (2006), Table 2: https://doi.org/10.1186/1743-0003-3-18.
     const drink: IClockWindow = checkClock("drink", cup, "atMouth", 1.71);
     assert.ok(drink.ready >= 1.15 - 1e-9, "the drink preserves the measured forward transport");
     assert.ok(cup.end - drink.relax >= 1.77 - 1e-9, "the drink preserves the measured return");
     checkCustody(cup, "cup");
     const phone: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanFace.handToFace(
+      requireMotionValue(AutoMovieMotionHumanFace.handToFace(
         motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
           body,
           { kind: "phone", prop: "phone" },
@@ -222,7 +223,7 @@ describe("everyday hand to face", () => {
             carried: { right: IDENTITY },
           },
         ),
-      );
+      ));
     checkClock("phone", phone, "atEar", 3);
     checkCustody(phone, "phone");
   }
@@ -240,28 +241,26 @@ describe("everyday hand to face", () => {
     function refuse(
       params: IAutoMovieMotionHumanHandToFace.IParams,
       options?: motionActionContext.IOptions,
-    ): HumanMotionAbort | null {
-      return captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanFace.handToFace(
+    ): IAutoMovieMotionError {
+      return readMotionFinding(AutoMovieMotionHumanFace.handToFace(
           motionActionContext(body, params, options),
-        ),
-      );
+        ));
     }
-    const busy: HumanMotionAbort | null = refuse(
+    const busy: IAutoMovieMotionError = refuse(
       { kind: authored({ type: "cover", region: "cheekRight" }, 1.2) },
       { holds: { right: "bag" } },
     );
     assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "the occupied bare hand refuses");
-    const wrongHand: HumanMotionAbort | null = refuse(
+    const wrongHand: IAutoMovieMotionError = refuse(
       { kind: "phone", prop: "phone", hand: "left" },
       { holds: { right: "phone" } },
     );
     assert.deepStrictEqual([wrongHand?.kind, wrongHand?.axis], ["affordance", "prop"], "the phone must be in the selected hand");
-    const negative: HumanMotionAbort | null = refuse({ kind: "wipeMouth", hold: -0.01 });
+    const negative: IAutoMovieMotionError = refuse({ kind: "wipeMouth", hold: -0.01 });
     assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "hold"], "authored dwell is nonnegative");
-    const stroke: HumanMotionAbort | null = refuse({ kind: "wipeMouth", strokeSeconds: -0.01 });
+    const stroke: IAutoMovieMotionError = refuse({ kind: "wipeMouth", strokeSeconds: -0.01 });
     assert.deepStrictEqual([stroke?.kind, stroke?.axis], ["parameter", "strokeSeconds"], "an authored stroke has nonnegative seconds");
-    const zero = AutoMovieMotionHumanFace.handToFace(motionActionContext(body, { kind: "wipeMouth", hold: 0 }));
+    const zero = requireMotionValue(AutoMovieMotionHumanFace.handToFace(motionActionContext(body, { kind: "wipeMouth", hold: 0 })));
     assert.ok(instant(zero, "strokeEnd") > instant(zero, "strokeStart"));
   }
 
@@ -373,18 +372,14 @@ describe("everyday hand to face", () => {
       ["phone", "atEar", 3],
     ] as const) {
       const params: IAutoMovieMotionHumanHandToFace.IParams = { kind };
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.handToFace(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.handToFace(
         motionActionContext(body, params),
-      );
+      ));
       checkClock(kind, plan, contact, dwell);
       assert.deepStrictEqual(plan.holds, [], `${kind} transfers no prop`);
-      const busy: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () =>
-          AutoMovieMotionHumanFace.handToFace(
+      const busy: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanFace.handToFace(
             motionActionContext(body, params, { holds: { right: "bag" } }),
-          ),
-      );
+          ));
       assert.deepStrictEqual([busy?.kind, busy?.axis], ["affordance", "hand"], `${kind} needs a free hand`);
     }
   }
@@ -442,9 +437,9 @@ describe("everyday hand to face", () => {
       hand: "left",
       strokeSeconds: 0,
     };
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.handToFace(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.handToFace(
       motionActionContext(body, params),
-    );
+    ));
     assert.equal(plan.decisive, "contact");
     assert.equal(instant(plan, "contact"), instant(plan, "ready"));
     assert.equal(instant(plan, "release"), instant(plan, "relax"));
@@ -463,18 +458,17 @@ describe("everyday hand to face", () => {
   test("Daily face actions keep their viewing and grooming cues", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    assert.equal(AutoMovieMotionHumanFace.checkPhone(context).decisive, "atSheet");
-    assert.equal(AutoMovieMotionHumanFace.selfie(context).decisive, "atCamera");
-    assert.equal(AutoMovieMotionHumanFace.applyLipstick(context).decisive, "atMouth");
+    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.checkPhone(context)).decisive, "atSheet");
+    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.selfie(context)).decisive, "atCamera");
+    assert.equal(requireMotionValue(AutoMovieMotionHumanFace.applyLipstick(context)).decisive, "atMouth");
     assert.equal(
-      AutoMovieMotionHumanFace.blowNose({ ...context, params: { head: 12 } }).decisive,
+      requireMotionValue(AutoMovieMotionHumanFace.blowNose({ ...context, params: { head: 12 } })).decisive,
       "atNose",
     );
-    const lighter: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.lightCigarette(context);
+    const lighter: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.lightCigarette(context));
     assert.equal(lighter.decisive, "atFlame");
     assert.ok(lighter.contacts.every(({ support }) => support.kind !== "person"));
-    assert.throws(
-      () => AutoMovieMotionHumanFace.photograph({
+    assert.ok(((error: IAutoMovieMotionError) => error.axis === "prop")(readMotionFinding(AutoMovieMotionHumanFace.photograph({
         ...context,
         params: {
           prop: "camera",
@@ -486,10 +480,7 @@ describe("everyday hand to face", () => {
             },
           },
         },
-      }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) && error.axis === "prop",
-    );
+      }))));
   });
 
   /**
@@ -514,15 +505,15 @@ describe("everyday hand to face", () => {
       );
     }
     assert.ok(
-      extension(AutoMovieMotionHumanFace.selfie(context)) >
-        extension(AutoMovieMotionHumanFace.checkPhone(context)),
+      extension(requireMotionValue(AutoMovieMotionHumanFace.selfie(context))) >
+        extension(requireMotionValue(AutoMovieMotionHumanFace.checkPhone(context))),
       "the selfie extends the acting arm beyond the reading pose",
     );
 
-    const bow: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.blowNose({
+    const bow: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.blowNose({
       ...context,
       params: { head: 12 },
-    });
+    }));
     const readBow: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
       AutoMovieMotionHumanEvaluator.prepareRead(body, bow);
     function flexion(t: number): number {
@@ -547,16 +538,16 @@ describe("everyday hand to face", () => {
   test("Smoking, cream and fanning preserve their distinct timing and contacts", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-    const smoke: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.smoke(context);
+    const smoke: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.smoke(context));
     const dwell: number = instant(smoke, "relax") - instant(smoke, "strokeEnd");
     assert.equal(smoke.decisive, "atMouth");
     assert.ok(dwell >= 1.6 && dwell <= 2.1);
-    assert.deepEqual(AutoMovieMotionHumanFace.smoke(context).events, smoke.events);
+    assert.deepEqual(requireMotionValue(AutoMovieMotionHumanFace.smoke(context)).events, smoke.events);
 
-    const cream: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.applyCream({
+    const cream: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.applyCream({
       ...context,
       params: { hand: "left" },
-    });
+    }));
     assert.equal(cream.decisive, "atFace");
     assert.deepEqual(
       cream.contacts.flatMap(({ part, support }) =>
@@ -566,7 +557,7 @@ describe("everyday hand to face", () => {
       ).sort(),
       ["leftHand:cheekLeft", "rightHand:cheekRight"],
     );
-    const fan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanFace.fanSelf(context);
+    const fan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.fanSelf(context));
     const wave: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanEveryday.gesture({
       ...context,
       params: { kind: "wave", count: 6 },

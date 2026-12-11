@@ -2,15 +2,15 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanLook,
@@ -18,7 +18,9 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
 import type { ICues } from "./ICues";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** Put the same seated contacts and two-hand division on either cabin clock. */
 export function prepare(
@@ -27,59 +29,39 @@ export function prepare(
   glance: IAutoMovieMotionFrameTarget,
   lever: AutoMovieMotionHumanVehicleCabin.ILever,
   cues: ICues,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { seat, feet, primaryHand, approach, scan, stroke, recover }: AutoMovieMotionHumanVehicleCabin.ICabin =
     context.params;
   const operatingHand: AutoMovieHumanSide =
     primaryHand === "left" ? "right" : "left";
-  AutoMovieMotionHumanEntry.base(context, ["seated"]);
-  AutoMovieMotionHumanEntry.free(context, {
+  const entered = admitHumanEntryBase(context, ["seated"]);
+  if (!entered.success) return entered;
+  const primary = admitHumanEntryFreeHand(context, {
     side: primaryHand,
     axis: "primaryHand",
   });
-  AutoMovieMotionHumanEntry.free(context, {
+  if (!primary.success) return primary;
+  const operating = admitHumanEntryFreeHand(context, {
     side: operatingHand,
     axis: "lever",
   });
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      {
-        name: "approach",
-        length: HumanMotionBound.above(
-          "approach",
-          approach,
-          0,
-          "s",
-        ),
-        fixed: true,
-      },
-      {
-        name: cues.scan,
-        length: HumanMotionBound.above("scan", scan, 0, "s"),
-        fixed: true,
-      },
-      {
-        name: cues.stroke,
-        length: HumanMotionBound.above(
-          "stroke",
-          stroke,
-          0,
-          "s",
-        ),
-        fixed: true,
-      },
-      {
-        name: "recover",
-        length: HumanMotionBound.above(
-          "recover",
-          recover,
-          0,
-          "s",
-        ),
-        fixed: true,
-      },
-    ],
-  });
+  if (!operating.success) return operating;
+  const timings: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
+  const errors: IAutoMovieMotionError[] = [];
+  for (const [axis, name, duration] of [
+    ["approach", "approach", approach],
+    ["scan", cues.scan, scan],
+    ["stroke", cues.stroke, stroke],
+    ["recover", "recover", recover],
+  ] as const) {
+    const span = admitHumanNumericRange(axis, duration, {
+      kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+    });
+    if (span.success) timings.push({ name, length: span.value, fixed: true });
+    else errors.push(...span.errors);
+  }
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const phases = AutoMovieMotionHumanPhases.sequence(context, { phases: timings });
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.ride(context, {
       ...seat,
@@ -88,7 +70,7 @@ export function prepare(
     });
   const riding: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [

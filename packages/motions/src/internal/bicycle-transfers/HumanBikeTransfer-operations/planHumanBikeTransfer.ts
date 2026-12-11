@@ -117,16 +117,18 @@ export function planHumanBikeTransfer(
       fix: "bind the saddle and both posed pedals of the same bicycle",
     }, null, start, stopped.position);
   const socket: IAutoMovieVector3 = seatedPrepareSocket(body)(entry.posture);
-  const plan: IAutoMovieMotionHumanActionPlan = mount
+  const prepared: ReturnType<typeof sitPlan> = mount
     ? sitPlan({
         ...context,
         params: { seat: { ...seat, footrests: pedals } },
       })
-    : humanMountOffPlan(
+    : { success: true, value: humanMountOffPlan(
         { ...context, params: {} },
         socket,
         socket.y / seatedPopliteal(body),
-      );
+      ) };
+  if (!prepared.success) return prepared;
+  const plan: IAutoMovieMotionHumanActionPlan = prepared.value;
 
   const still: ReturnType<typeof prepareStoppedBicycle> =
     prepareStoppedBicycle(stopped, {
@@ -246,7 +248,7 @@ export function planHumanBikeTransfer(
           : window,
     ),
   };
-  return { success: true, value: placed };
+  return { ...prepared, value: placed };
 
   function failed(
     finding: IHumanMotionFinding,

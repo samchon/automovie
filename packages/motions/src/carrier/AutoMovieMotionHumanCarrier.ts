@@ -53,7 +53,7 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function holdHandles(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof HumanHoldHandles> {
     return HumanHoldHandles(context);
   }
 

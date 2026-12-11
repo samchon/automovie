@@ -3,8 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -33,7 +31,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function HumanHoldHandles(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const {
     on,
     left = "leftHandle",
@@ -73,12 +71,12 @@ export function HumanHoldHandles(
       ],
       names: { held: "handlesOn", letGo: "handlesOff" },
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     overlay: true,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: (["left", "right"] as const).map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
+      (side: AutoMovieHumanSide) =>
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           target: {

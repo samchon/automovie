@@ -59,6 +59,15 @@ import type { IAutoMovieSuperposeMinimumJerk } from "./IAutoMovieSuperposeMinimu
  * ankle. Its reach is its two segments laid straight.
  */
 export namespace IAutoMovieMotionHumanReach {
+  /** Body recourse and the arm prepared on it. */
+  export interface IPreparedArm {
+    /** Parts recruited to support the reach. */
+    base: readonly IAutoMovieMotionHumanPreparedPart[];
+
+    /** The reaching arm's tracks and contacts. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /**
    * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
    * or a rule that places the elbow for the hand goal.

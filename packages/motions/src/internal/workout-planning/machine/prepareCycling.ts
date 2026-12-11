@@ -38,7 +38,7 @@ export function prepareCycling(
       value: 360 * n,
     })),
   ];
-  return prepareMachineRide(context, context.params, [{
+  return prepareMachineRide(context, context.params, phases, [{
     id: crank, kind: "crank", keys, followers: [feet.left, feet.right],
   }], "pedalled");
 }

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -148,7 +147,7 @@ export namespace AutoMovieMotionHumanThrowing {
    */
   export function strideThrow(
     context: IAutoMovieMotionHumanActionContext<IStrideThrow>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareStrideSportBallThrow> {
     return prepareStrideSportBallThrow(context);
   }
 

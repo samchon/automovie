@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanArmWrestle,
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanLexiconParams,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { hug as humanHug } from "../internal/coupled-choreography/hug";
@@ -108,7 +107,7 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["shoulderPat"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialShoulderPat> {
     return humanSocialShoulderPat(context);
   }
 
@@ -125,7 +124,7 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["comfort"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialComfort> {
     return humanSocialComfort(context);
   }
 
@@ -199,7 +198,7 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["firmPress"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialFirmPress> {
     return humanSocialFirmPress(context);
   }
 
@@ -219,7 +218,7 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["flickOff"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof humanSocialFlickOff> {
     return humanSocialFlickOff(context);
   }
 

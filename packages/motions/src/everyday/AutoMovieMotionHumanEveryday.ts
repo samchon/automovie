@@ -80,7 +80,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function leanOn(
     context: IAutoMovieMotionHumanActionContext<ILeanOn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayLeanOn> {
     return everydayLeanOn(context);
   }
 
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function kneel(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayKneel> {
     return everydayKneel(context);
   }
 
@@ -124,10 +124,16 @@ export namespace AutoMovieMotionHumanEveryday {
     /** The target whose origin the index finger aims at. */
     target: IAutoMovieMotionFrameTarget;
 
-    /** Positive seconds from entry until the finger points at the target. */
+    /**
+     * Positive seconds from entry until the finger points at the target.
+     * @exclusiveMinimum 0
+     */
     approach: number;
 
-    /** Positive seconds from the point until the arm has returned to entry. */
+    /**
+     * Positive seconds from the point until the arm has returned to entry.
+     * @exclusiveMinimum 0
+     */
     recovery: number;
   }
 
@@ -232,7 +238,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function swipeTouchscreen(
     context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydaySwipeTouchscreen> {
     return everydaySwipeTouchscreen(context);
   }
 
@@ -339,7 +345,7 @@ export namespace AutoMovieMotionHumanEveryday {
    */
   export function look(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof everydayLook> {
     return everydayLook(context);
   }
 

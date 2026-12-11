@@ -24,7 +24,7 @@ export function gripped(
   target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
   hold: number,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+): IAutoMovieMotionHumanAuthoring.IPrepareResult {
   const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: `${side}Arm`,
     side,

@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -23,11 +22,12 @@ import { STANDING_WORKOUT_ROWS } from "./standing-workout/STANDING_WORKOUT_ROWS"
 import { STANDING_WORKOUT_UPPER_BODY } from "./standing-workout/STANDING_WORKOUT_UPPER_BODY";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Bind the standing repetition and any carried load to the workout clock. */
 export function prepareStandingWorkout(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IStanding | AutoMovieMotionHumanWorkout.ILoaded>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   const { params, entry }: typeof context = context;
@@ -60,9 +60,10 @@ export function prepareStandingWorkout(
       ]
     : [];
   if (row.feet !== undefined)
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return prepareHumanSupportedAction(
+      context,
       phases,
-      base: AutoMovieMotionHumanBase.support(context, {
+      AutoMovieMotionHumanBase.support(context, {
         phases,
         contacts: row.feet.map(
           (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
@@ -78,10 +79,14 @@ export function prepareStandingWorkout(
         balance: "free",
         ends: "standing",
       }),
-      parts: load,
-      interrupts: STANDING_WORKOUT_CUTS,
-    });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+      (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base: base,
+        parts: load,
+        interrupts: STANDING_WORKOUT_CUTS,
+      }),
+    );
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

@@ -36,6 +36,7 @@ import type { IStrikeProfile } from "./IStrikeProfile";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
 import { keyedLimb } from "./keyedLimb";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { landed } from "./landed";
 import { peaked } from "./peaked";
 import { prepareStaged } from "./prepareStaged";
@@ -328,7 +329,7 @@ export function reachStrike<Instant extends string>(
   };
   return prepareHumanPart({
     tracks: [
-      keyedLimb(context, {
+      requireHumanValidation(keyedLimb(context, {
         limb: props.limb,
         side: props.side,
         trajectory,
@@ -348,7 +349,7 @@ export function reachStrike<Instant extends string>(
           });
           return correction.add(prepareStrikePosition(committed, position));
         },
-      }).track,
+      })).track,
     ],
     events: [{ name: "contact", time }],
     defaults: uses,

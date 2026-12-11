@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLimits,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
@@ -14,7 +13,7 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * A standing yoga pose on a split stance, `side` naming the front leg: the
@@ -66,7 +65,7 @@ export function stretchYoga(
     read: (key: IAutoMovieMotionHumanDefault.Key) => number;
     uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   },
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof stretchStance> {
   const { kind, share } = props;
   const front: AutoMovieHumanSide = context.params.side ?? "right";
   const rear: AutoMovieHumanSide = front === "right" ? "left" : "right";
@@ -90,7 +89,7 @@ export function stretchYoga(
   }
   const dorsiflexion: number = room(`${rear}Foot`, "flexion", "maximum");
   if (!Number.isFinite(dorsiflexion) || dorsiflexion <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "kind",
       value: kind,

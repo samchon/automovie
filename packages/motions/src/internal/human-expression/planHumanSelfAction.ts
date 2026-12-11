@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanSelfAction,
@@ -27,7 +26,7 @@ import type { IHumanSelfActionPlace } from "./self-action/IHumanSelfActionPlace"
 import type { IHumanSelfActionRaise } from "./self-action/IHumanSelfActionRaise";
 import { SELF_ACTION_RAISES } from "./self-action/SELF_ACTION_RAISES";
 import { selfActionGoal } from "./self-action/selfActionGoal";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * A whole-body self action while standing (`IAutoMovieMotionHumanSelfAction`).
@@ -58,11 +57,17 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function planHumanSelfAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { kind, manner }: IAutoMovieMotionHumanSelfAction.IParams = context.params;
+  const rolling: boolean = kind === "neckRoll" || kind === "shoulderRoll";
+  const pump: boolean = kind === "fistPump";
+  const count = admitHumanNumericRange("count", context.params.count ?? (rolling ? 2 : pump ? 3 : 1), {
+    kind: "range", minimum: 1, maximum: null, unit: "", whole: true,
+  });
+  if (!count.success) return count;
   if (kind === "neckRoll" || kind === "shoulderRoll")
-    return roll(context, kind, manner);
-  return raise(context, SELF_ACTION_RAISES[kind], kind === "fistPump");
+    return roll(context, kind, manner, count.value);
+  return raise(context, SELF_ACTION_RAISES[kind], pump, count.value);
 }
 
 /** A roll's instants. */
@@ -81,11 +86,8 @@ function roll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
   kind: "neckRoll" | "shoulderRoll",
   manner: IAutoMovieMotionManner | undefined,
-): IAutoMovieMotionHumanPrepared {
-  const count: number = HumanMotionBound.integer(
-    "count",
-    context.params.count ?? 2,
-  );
+  count: number,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const phases: IAutoMovieMotionHumanPhases<SelfInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(manner === undefined ? {} : { manner }),
@@ -96,7 +98,7 @@ function roll(
         { name: "recover", length: 0.4 },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",
@@ -124,12 +126,9 @@ function raise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
   raised: IHumanSelfActionRaise,
   pump: boolean,
-): IAutoMovieMotionHumanPrepared {
+  count: number,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanSelfAction.IParams = context.params;
-  const count: number = HumanMotionBound.integer(
-    "count",
-    p.count ?? (pump ? 3 : 1),
-  );
   const sides: readonly AutoMovieHumanSide[] = raised.both
     ? ["left", "right"]
     : [AutoMovieMotionHumanDominance.hand(context, p.hand)];
@@ -254,7 +253,7 @@ function raise(
         right: arm("right"),
       })
     : AutoMovieMotionHumanReach.arm(context, arm(sides[0]!));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "selfAction",

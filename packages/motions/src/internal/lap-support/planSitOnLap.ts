@@ -52,7 +52,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function planSitOnLap(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSitOnLap>,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof sitPlan> {
   const p: IAutoMovieMotionHumanSitOnLap = context.params;
   requireOtherPerformer(
     context.subject,
@@ -89,10 +89,12 @@ export function planSitOnLap(
     ...(p.hold === undefined ? {} : { hold: p.hold }),
     ...(p.manner === undefined ? {} : { manner: p.manner }),
   };
-  const plan: IAutoMovieMotionHumanActionPlan = sitPlan({
+  const seated = sitPlan({
     ...context,
     params,
   });
+  if (!seated.success) return seated;
+  const plan: IAutoMovieMotionHumanActionPlan = seated.value;
   const entered: number =
     (plan.contacts.find(
       (contact: IAutoMovieMotionHumanContactWindow): boolean =>
@@ -175,7 +177,7 @@ export function planSitOnLap(
     );
   }
   const contacts = contactsOf(plan);
-  return {
+  const value: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     contacts,
     posture: preparePosture(plan.posture, 0),
@@ -239,4 +241,5 @@ export function planSitOnLap(
       };
     },
   };
+  return { ...seated, value };
 }

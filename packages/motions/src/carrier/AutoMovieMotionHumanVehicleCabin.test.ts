@@ -6,7 +6,7 @@ import {
 } from "../index";
 
 import { vehicleAdmissionContext } from "../internal/test/motions/fixtures/vehicleAdmissionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 const base: AutoMovieMotionHumanVehicleCabin.ICabin = {
   seat: { site: site("seat") },
@@ -35,38 +35,28 @@ function site(name: string): IAutoMovieMotionFrameTargetSite {
 }
 
 test("names the occupied primary or operating hand according to its role", () => {
-  assert.throws(
-    () => AutoMovieMotionHumanVehicleCabin.drive(
+  const primary = readMotionFinding(
+    AutoMovieMotionHumanVehicleCabin.drive(
       vehicleAdmissionContext(drive, { right: "map" }),
     ),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "affordance" &&
-      error.axis === "primaryHand" &&
-      error.value === "map",
   );
-  assert.throws(
-    () => AutoMovieMotionHumanVehicleCabin.pilot(
+  assert.deepEqual([primary?.kind, primary?.axis, primary?.value], ["affordance", "primaryHand", "map"]);
+  const lever = readMotionFinding(
+    AutoMovieMotionHumanVehicleCabin.pilot(
       vehicleAdmissionContext({ ...pilot, primaryHand: "left" }, { right: "clipboard" }),
     ),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "affordance" &&
-      error.axis === "lever" &&
-      error.value === "clipboard",
   );
+  assert.deepEqual([lever?.kind, lever?.axis, lever?.value], ["affordance", "lever", "clipboard"]);
 });
 
 test("checks each named cabin phase duration before looking up the controls", () => {
-  for (const phase of ["approach", "scan", "stroke", "recover"] as const)
-    assert.throws(
-      () => AutoMovieMotionHumanVehicleCabin.drive(
+  for (const phase of ["approach", "scan", "stroke", "recover"] as const) {
+    const refused = AutoMovieMotionHumanVehicleCabin.drive(
         vehicleAdmissionContext({ ...drive, [phase]: 0 }),
-      ),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "parameter" &&
-        error.axis === phase &&
-        error.value === 0,
     );
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    const finding = refused.errors[0];
+    assert.deepEqual([finding?.kind, finding?.axis, finding?.value], ["parameter", phase, 0]);
+  }
 });

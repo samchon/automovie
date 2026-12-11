@@ -7,13 +7,12 @@ import type {
   IAutoMovieMotionHumanScene,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject, HumanMotionAbort } from "../../../index";
-import { captureRefusal } from "../../test/motions/captureRefusal";
+import { AutoMovieMotionHumanObject } from "../../../index";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
 import { sledRide } from "./sledRide";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
 /**
  * A sled ride seats the rider on the deck of the sled its seat names as the
@@ -34,7 +33,7 @@ describe("sledRide", () => {
     body: IAutoMovieMotionHumanBody,
     model: AutoMovieArchetypeRunnerSled.Model,
     params: Partial<IAutoMovieMotionHumanScene.ISledRide> = {},
-  ): () => unknown {
+  ): ReturnType<typeof sledRide> {
     const sled = requireArchetypeFixture(AutoMovieArchetypeRunnerSled.create({ model }));
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "sled",
@@ -52,17 +51,18 @@ describe("sledRide", () => {
       },
       ...params,
     };
-    return () =>
-      sledRide(motionActionContext(body, deck, { props: [prop] }));
+    return sledRide(motionActionContext(body, deck, { props: [prop] }));
   }
 
   test("admits each stock runner sled's deck for every stored adult's seated hips", async () => {
     for (const name of ["m-average", "f-small"] as const) {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       for (const model of MODELS) {
-        const refused = captureRefusal(isHumanMotionAbort, ride(body, model));
-        assert.notEqual(refused?.axis, "deck", `${name} on ${model}: ${refused?.reason}`);
-        assert.notEqual(refused?.axis, "grip", `${name} on ${model}: ${refused?.reason}`);
+        const planned = ride(body, model);
+        if (!planned.success) for (const refused of planned.errors) {
+          assert.notEqual(refused.axis, "deck", `${name} on ${model}: ${refused.reason}`);
+          assert.notEqual(refused.axis, "grip", `${name} on ${model}: ${refused.reason}`);
+        }
       }
     }
   });
@@ -71,21 +71,18 @@ describe("sledRide", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const hips: number =
       2 * (body.measure.hipHalfWidth + body.measure.thighRadius);
-    const unseated = captureRefusal(
-      isHumanMotionAbort,
+    const unseated = readMotionFinding(
       ride(body, "flexibleFlyer54", {
         seat: { at: { x: 0, y: 0.17, z: 0 }, yaw: 0 },
       }),
     );
     assert.equal(unseated?.axis, "seat");
-    const missing = captureRefusal(
-      isHumanMotionAbort,
+    const missing = readMotionFinding(
       ride(body, "flexibleFlyer54", { deck: "roof" }),
     );
     assert.equal(missing?.axis, "deck");
     assert.equal(missing?.value, "roof");
-    const narrow = captureRefusal(
-      isHumanMotionAbort,
+    const narrow = readMotionFinding(
       ride(body, "flexibleFlyer54", { deck: "leftRail" }),
     );
     assert.equal(narrow?.axis, "deck");

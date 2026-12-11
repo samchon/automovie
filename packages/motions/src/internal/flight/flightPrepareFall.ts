@@ -36,7 +36,13 @@ export function flightPrepareFall(
     const prefix = prepareHumanFallPart(stature, { phases, end: "end" }, {
       start, end: start + path.measure.land,
     }, entry, path);
-    return { ...fall, value: prefix.value };
+    const warnings = [...(fall.warnings ?? []), ...(prefix.warnings ?? [])];
+    return {
+      ...fall,
+      value: prefix.value,
+      errors: [...fall.errors, ...(prefix.success ? [] : prefix.errors)],
+      ...(warnings.length === 0 ? {} : { warnings }),
+    };
   }
   const { entry, path }: IPreparedFallAt = fall.value;
   const value: IAutoMovieMotionHumanFlight.IPreparedFall = {

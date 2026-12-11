@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
@@ -22,7 +21,7 @@ import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareStand } from "../locomotion/prepareStand";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
 import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -59,12 +58,12 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function humanTravelLeafOpenDoor(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanTravelLeaf.IParams = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
   const door: IAutoMovieMotionHumanPropReader = context.prop(p.door);
   if (door.prop.points[p.handle] === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "handle",
       value: p.handle,
@@ -110,7 +109,7 @@ export function humanTravelLeafOpenDoor(
       ],
     });
   if (!(phases.time("held") < p.duration))
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "duration",
       value: p.duration,
@@ -144,7 +143,7 @@ export function humanTravelLeafOpenDoor(
   const preparedBase: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     planHumanAction(base, context),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },

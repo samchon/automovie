@@ -35,6 +35,7 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("everyday expression plan", () => {
   /**
@@ -58,15 +59,15 @@ describe("everyday expression plan", () => {
    */
   async function checkExpression(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const laugh: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.laugh(
+    const laugh: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.laugh(
       motionActionContext(body, {}, { seed: "laugh", offset: 8 }),
-    );
-    const replay: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.laugh(
+    ));
+    const replay: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.laugh(
       motionActionContext(body, {}, { seed: "laugh", offset: 8 }),
-    );
-    const alternate: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.laugh(
+    ));
+    const alternate: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.laugh(
       motionActionContext(body, {}, { seed: "another laugh", offset: 8 }),
-    );
+    ));
     for (const plan of [laugh, replay, alternate])
       checkBeat("laugh", plan, "voice", 0.125, "recover", 1.385, 1.76);
     const notes: readonly IAutoMovieMotionEvent[] = laugh.events.filter(isNote);
@@ -126,7 +127,7 @@ describe("everyday expression plan", () => {
       const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IPainClutch> =
         motionActionContext(body, params, { subject: "actor" });
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanExpression.painClutch(context);
+        requireMotionValue(AutoMovieMotionHumanExpression.painClutch(context));
       checkBeat(params.site, plan, "grip", 0.625, "release", release, end);
       const contacts: readonly IAutoMovieMotionHumanPreparedContact[] = handContacts(
         plan,
@@ -189,9 +190,9 @@ describe("everyday expression plan", () => {
   }
 
   function checkCoveredCry(body: IAutoMovieMotionHumanBody): void {
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.cry(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.cry(
       motionActionContext(body, {}, { subject: "actor", seed: "covered-cry" }),
-    );
+    ));
     checkBeat("cry", plan, "cover", 0.625, "release", 4.625, 5.125);
     const contacts: readonly IAutoMovieMotionHumanPreparedContact[] =
       handContacts(plan);
@@ -213,13 +214,12 @@ describe("everyday expression plan", () => {
         (event, i) =>
           event.time > (sobs[i - 1]?.time ?? 0.625) && event.time < 4.625,
       ))(), "every sob peaks while the palm is at the cheek");
-    const busy: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.cry(
-          motionActionContext(body, {}, { holds: { right: "bag" } }),
-        ),
+    const refused = AutoMovieMotionHumanExpression.cry(
+      motionActionContext(body, {}, { holds: { right: "bag" } }),
     );
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    const busy = refused.errors[0];
     assert.deepStrictEqual([busy?.kind, busy?.axis, busy?.value], ["affordance", "hand", "bag"], "an occupied right hand cannot cover the face");
   }
 
@@ -238,12 +238,12 @@ describe("everyday expression plan", () => {
       [{ kind: "neckRoll", count: 1 }, ["neck"], 1],
       [{ kind: "shoulderRoll" }, ["leftShoulder", "rightShoulder"], 2],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.selfAction(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.selfAction(
         motionActionContext(body, params, { seed: "roll", offset: 4 }),
-      );
-      const replay: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanExpression.selfAction(
+      ));
+      const replay: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanExpression.selfAction(
         motionActionContext(body, params, { seed: "roll", offset: 12 }),
-      );
+      ));
       const start: number = 0.4;
       const stop: number = start + count;
       const peaks: readonly IAutoMovieMotionEvent[] = plan.events.filter(
@@ -272,14 +272,12 @@ describe("everyday expression plan", () => {
         ), [...bones], `${params.kind} acts only on the named joints`);
       assert.deepStrictEqual(handContacts(plan), [], `${params.kind} makes no hand contact`);
     }
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanExpression.selfAction(
-          motionActionContext(body, { kind: "neckRoll", count: 0 }),
-        ),
+    const refusal = AutoMovieMotionHumanExpression.selfAction(
+      motionActionContext(body, { kind: "neckRoll", count: 0 }),
     );
-    assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "count"], "zero roll count");
+    assert.equal(refusal.success, false);
+    assert.equal(refusal.value, null);
+    assert.deepStrictEqual([refusal.errors[0]?.kind, refusal.errors[0]?.axis], ["parameter", "count"], "zero roll count");
   }
 
   /** Check the two displayed skin surfaces over the lumbar hold. */

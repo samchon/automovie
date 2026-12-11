@@ -13,7 +13,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanStretching.stretch", () => {
   let body: Promise<IAutoMovieMotionHumanBody> | undefined;
@@ -24,9 +24,9 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
   async function plan(
     params: IAutoMovieMotionHumanStretch.IParams,
   ): Promise<IAutoMovieMotionHumanPrepared> {
-    return AutoMovieMotionHumanStretching.stretch(
+    return requireMotionValue(AutoMovieMotionHumanStretching.stretch(
       motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), params),
-    );
+    ));
   }
 
   test("enters, holds the asked seconds and releases", async () => {
@@ -42,13 +42,13 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
   test("bends the side within the lean's own joints on a body that leaves a spinal joint free", async () => {
     // The fixture body leaves `upperChest` free. Summing a free joint's range
     // once asked the lean for an infinite angle, which it refused.
-    const prepared = AutoMovieMotionHumanStretching.stretch(
+    const prepared = requireMotionValue(AutoMovieMotionHumanStretching.stretch(
       motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), {
         kind: "overheadSide",
         depth: "mild",
         hold: 0,
       }),
-    );
+    ));
     assert.ok(Number.isFinite(prepared.end) && prepared.end > 0);
   });
 
@@ -162,8 +162,11 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
     const touch = moment.contacts.find(({ support }) => support.kind === "person");
     assert.ok(touch !== undefined && touch.start === touch.end);
     const context = motionActionContext<IAutoMovieMotionHumanStretch.IParams>(await fixture(), { kind: "tree" }, { base: { kind: "seated" } });
-    assert.throws(() => AutoMovieMotionHumanStretching.stretch(context),
-      (error: unknown) => isHumanMotionAbort(error) && error.kind === "base" && error.axis === "entry");
+    const refused = AutoMovieMotionHumanStretching.stretch(context);
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.equal(refused.errors[0]?.kind, "base");
+    assert.equal(refused.errors[0]?.axis, "entry");
   });
 });
 

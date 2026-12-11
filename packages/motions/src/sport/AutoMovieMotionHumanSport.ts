@@ -6,6 +6,8 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanBaseball,
@@ -54,6 +56,7 @@ import { prepareRacketSplitStep } from "../internal/racket-stroke/prepareRacketS
 import { prepareRelayPass } from "../internal/relay-pass/prepareRelayPass";
 import { prepareSprintStart } from "../internal/sprint-start/prepareSprintStart";
 import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * The sport vocabulary's base actions: the acts the sport families' scenes
@@ -74,7 +77,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function hammerTurn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHammerTurn> {
     return prepareHammerTurn(context);
   }
 
@@ -128,7 +131,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function fosburyFlop(
     context: IAutoMovieMotionHumanActionContext<IFosburyFlop>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareFosburyFlop> {
     return prepareFosburyFlop(context);
   }
 
@@ -208,7 +211,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function implementHit(
     context: IAutoMovieMotionHumanActionContext<ImplementHit>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareImplementHit> {
     return prepareImplementHit(context);
   }
 
@@ -220,25 +223,25 @@ export namespace AutoMovieMotionHumanSport {
    * the standing exit beyond the far edge.
    *
    * @param context The entry and the named fixture surface the vault crosses.
-   * @returns The fitted action with the standing exit as its decisive cue.
-   * @throws {Error} As the prepared crossing refuses.
+   * @returns The fitted action with the standing exit as its decisive cue, or the crossing findings.
    * @mechanics delegated
    */
   export function parkourVault(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-  ): IAutoMovieMotionHumanPrepared {
-    const vault: AutoMovieMotionHumanCrossing.IPreparedVault =
-      AutoMovieMotionHumanCrossing.prepareVault(context);
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    const crossing = AutoMovieMotionHumanCrossing.prepareVault(context);
+    const vault = crossing.value;
+    if (vault === null) return noHumanMotionValue(crossing);
     const phases: IAutoMovieMotionHumanPhases<"crossing" | "start" | "end"> =
       AutoMovieMotionHumanPhases.sequence(context, {
         phases: [{ name: "crossing", length: vault.end, fixed: true, event: false }],
       });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { ...phases, events: () => [] },
-      base: vault.base,
+      base: { ...crossing, value: vault.base },
       parts: [],
       family: "parkourVault",
-      decisive: "vaultStood",
+      ...(crossing.success ? { decisive: "vaultStood" } : {}),
     });
   }
 
@@ -298,17 +301,15 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function ballSport(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    const planned: IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared =
-      planBallSport(context);
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const result = planBallSport(context);
+    const planned = result.value;
+    if (planned === null) return noHumanMotionValue(result);
     // A row of the skill (`setShot`, `volleyDig`) is cut into by its family.
-    return "interrupts" in planned
+    const value = "interrupts" in planned
       ? { ...planned, family: planned.family ?? "ballSport" }
-      : preparePlanned(context, planned, "ballSport", [
-          "stand",
-          "walk",
-          "ballSport",
-        ]);
+      : preparePlanned(context, planned, "ballSport", result.success ? ["stand", "walk", "ballSport"] : []);
+    return { ...result, value };
   }
 
   /**
@@ -486,7 +487,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function thighTrap(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareThighTrap> {
     return prepareThighTrap(context);
   }
 
@@ -502,7 +503,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function goalkeeperDive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IGoalkeeperDive>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareGroundDefense> {
     return prepareGroundDefense(context);
   }
 
@@ -518,7 +519,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function slidingTackle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.ISlidingTackle>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareGroundDefense> {
     return prepareGroundDefense(context);
   }
 
@@ -591,7 +592,7 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function racket(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareRacketSplitStep> {
     const p: IAutoMovieMotionHumanRacket.IParams = context.params;
     if (p.kind === "readyPosition" || p.kind === "golfAddress")
       return prepareImplementAddress(context, {
@@ -607,9 +608,7 @@ export namespace AutoMovieMotionHumanSport {
       context,
       p.hand,
     );
-    return preparePlanned(
-      context,
-      courtStroke(
+    const result = courtStroke(
         {
           ...context,
           params: {
@@ -622,10 +621,11 @@ export namespace AutoMovieMotionHumanSport {
           ...(p.contactAt === undefined ? {} : { contact: p.contactAt }),
           ...(p.implement === undefined ? {} : { implement: p.implement }),
         },
-      ),
-      "racket",
-      ["stand", "walk", "racket"],
     );
+    const plan = result.value;
+    if (plan === null) return noHumanMotionValue(result);
+    const value = preparePlanned(context, plan, "racket", result.success ? ["stand", "walk", "racket"] : []);
+    return { ...result, value };
   }
 
   /**
@@ -711,17 +711,17 @@ export namespace AutoMovieMotionHumanSport {
    */
   export function baseball(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
-  ): ReturnType<typeof prepareBaseballPosition> {
+  ): ReturnType<typeof prepareBaseballPosition> | ReturnType<typeof prepareImplementAddress> {
     const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
     if (params.kind === "battingStance")
-      return { success: true, value: prepareImplementAddress(context, {
+      return prepareImplementAddress(context, {
         family: "baseball",
         address: params.address,
         prop: params.bat,
         hand: undefined,
         hold: params.hold,
         manner: params.manner,
-      }) };
+      });
     return prepareBaseballPosition(context);
   }
 

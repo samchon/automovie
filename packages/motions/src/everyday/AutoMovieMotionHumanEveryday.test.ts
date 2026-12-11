@@ -554,7 +554,7 @@ describe("everyday look plan", () => {
   test("plans the gaze onto the target, and refuses an uncued look outside the attended field beside its cued twin", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const look = (params: IAutoMovieMotionHumanLook.IParams): IAutoMovieMotionHumanPrepared =>
-      AutoMovieMotionHumanEveryday.look(motionActionContext(body, params));
+      requireMotionValue(AutoMovieMotionHumanEveryday.look(motionActionContext(body, params)));
     const at = (prepared: IAutoMovieMotionHumanPrepared, name: string): number => {
       const event: IAutoMovieMotionEvent | undefined = prepared.events.find(
         (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,

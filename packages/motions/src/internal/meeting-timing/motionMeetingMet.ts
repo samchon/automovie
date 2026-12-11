@@ -122,7 +122,7 @@ export function motionMeetingMet(
       normals[name] = turned(surface.normal);
       if (surface.turn !== undefined) (turns ??= {})[name] = surface.turn;
     }
-  } else if (placed?.value != null) world = placed.value;
+  } else if (placed !== undefined && placed.value !== null) world = placed.value;
   else if (solid && kind.place !== undefined) world = kind.place(ordered);
   else {
     world = {};

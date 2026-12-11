@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanAuthoring,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -45,7 +47,7 @@ import { gripped } from "./gripped";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The touch's act: the phases, the entered base and the touching arms.
@@ -57,13 +59,13 @@ import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMot
 export function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   duration: number | undefined,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (
     p.tracking !== undefined &&
     (p.target.kind !== "prop" || p.other !== undefined || p.prop !== undefined)
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "tracking",
       value: p.tracking,
@@ -71,7 +73,7 @@ export function act(
       fix: "name a prop target and one bare hand or omit tracking",
     });
   if (p.clear !== undefined && p.clear <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "clear",
       value: p.clear,
@@ -88,7 +90,7 @@ export function act(
     p.hold === undefined ? drawn(context, kind, "hold", still ? 1.2 : 0.4) : { value: p.hold };
   const hold: number = dwell.value;
   if (!Number.isInteger(count) || count < 1)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "count",
       value: count,
@@ -96,7 +98,7 @@ export function act(
       fix: "give a whole count of 1 or more",
     });
   if (hold < 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "hold",
       value: hold,
@@ -144,7 +146,7 @@ export function act(
       ? undefined
       : AutoMovieMotionHumanDominance.hand(context);
   if (freeHand !== undefined && (p.hand ?? heldSide) === ownArm)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "hand",
       value: ownArm,
@@ -225,12 +227,12 @@ export function act(
       .prop.affordances?.find((a) => a.id === (p.target as IAutoMovieMotionTargetProp).point)
       ?.grip !== undefined
   )
-    return gripped(
+    return { success: true, value: gripped(
       context,
       { type: "site", entity: p.target.subject, site: p.target.point },
       first,
       hold,
-    );
+    ) };
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
   const clearance: number = AutoMovieMotionHumanFrame.distance(
@@ -333,14 +335,15 @@ export function act(
       target: siteOf(firstGoal),
       effector: firstGoal.effector,
     })(0).travel;
-  const strokes: number =
+  const measured: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     stroke === null
-      ? 0
+      ? { success: true, value: 0 }
       : AutoMovieMotionHumanRepeat.length(context, {
           stroke,
           count,
           ...(duration === undefined ? {} : { cycleSeconds: duration }),
         });
+  if (!measured.success) return measured;
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -349,7 +352,7 @@ export function act(
           length: { type: "transport", reach: travel },
           event: false,
         },
-        { name: "strokeStart", length: strokes, fixed: true },
+        { name: "strokeStart", length: measured.value, fixed: true },
         { name: "strokeEnd", length: hold, still: true },
         { name: "relax", length: { type: "transport", reach: travel } },
       ],
@@ -527,10 +530,13 @@ export function act(
       }),
     );
   return {
-    phases,
-    // A hand holding a prop stays with its hold unless the touch moves it.
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    decisive: "strokeStart",
-    parts,
+    ...measured,
+    value: {
+      phases,
+      // A hand holding a prop stays with its hold unless the touch moves it.
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      decisive: "strokeStart",
+      parts,
+    },
   };
 }

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRitual,
 } from "@automovie/interface";
 
@@ -15,7 +14,7 @@ import { everydayKneel } from "../everyday/everydayKneel";
  */
 export function standingTransitionsGenuflect(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.IGenuflect>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof everydayKneel> {
   return everydayKneel({
     ...context,
     params: {

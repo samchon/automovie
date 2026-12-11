@@ -28,6 +28,7 @@ import {
 import {
   motionActionContext,
 } from "../../test/motions/motionActionContext";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 describe("act", async () => {
   const body = await humanFixtureBody("m-average");
@@ -92,9 +93,9 @@ test("a left-hand touch drives nothing of the right hand that holds a prop", asy
     effector: "palm",
     hand: "left",
   };
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTouch.touch(
+  const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTouch.touch(
     motionActionContext(body, params, { holds: { right: "hammer" } }),
-  );
+  ));
   assert.ok(humanMotionDrives(motion, "left"), "the authored left hand touches");
   assert.ok(
     !humanMotionDrives(motion, "right"),
@@ -129,10 +130,10 @@ describe("act variation", async () => {
   };
 
   function rub(seed: string, p: number, authored: IAutoMovieMotionHumanTouch.IParams = params): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanTouch.touch({
+    return requireMotionValue(AutoMovieMotionHumanTouch.touch({
       ...motionActionContext(body, authored, { seed }),
       skill: motionActionContext.skill(p, seed),
-    });
+    }));
   }
 
   function drawn(motion: IAutoMovieMotionHumanPrepared): number[] {

@@ -21,8 +21,9 @@ export namespace AutoMovieMotionHumanAffordance {
    */
   export function openDoor(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
-    return readHumanValidation(context, () => humanTravelLeafOpenDoor(context));
+  ): ReturnType<typeof humanTravelLeafOpenDoor> {
+    const prepared = readHumanValidation(context, () => humanTravelLeafOpenDoor(context));
+    return prepared.success ? prepared.value : prepared;
   }
 
   /**

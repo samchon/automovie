@@ -147,11 +147,17 @@ export function prepareHumanFrameEntity(
       });
     case "held": {
       let read: IEntityReader | undefined;
-      return () => read ??= prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
+      return (): IEntityReader => {
+        read ??= prepareStillFrameTarget(readHeldFrameTarget(context, target.prop))();
+        return read;
+      };
     }
     case "worn": {
       let read: IEntityReader | undefined;
-      return (binding) => read ??= prepareWornFrameTarget(context, target)(binding);
+      return (binding): IEntityReader => {
+        read ??= prepareWornFrameTarget(context, target)(binding);
+        return read;
+      };
     }
   }
 }

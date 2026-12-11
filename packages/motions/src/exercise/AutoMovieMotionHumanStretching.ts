@@ -21,7 +21,7 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function seatedFold(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IFold>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareFloorFold> {
     return prepareFloorFold(context);
   }
 
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function hurdlerStretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFloorStretch.IHurdler>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareFloorFold> {
     return prepareFloorFold(context);
   }
 
@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanStretching {
    */
   export function stretch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof stretchingStretch> {
     return stretchingStretch(context);
   }
 }

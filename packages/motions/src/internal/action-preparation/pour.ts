@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -18,9 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareCustodyCarry } from "../custody/custodyCarry";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { UP } from "../reference-frames/UP";
 import { planHumanAction } from "./planHumanAction";
@@ -45,7 +45,14 @@ import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-
  */
 export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const result = readHumanValidation(context, () => prepare(context));
+  return result.success ? result.value : result;
+}
+
+function prepare(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanPour.IParams = context.params;
   admit(p, context.tempo ?? 1);
   standing(context);
@@ -104,23 +111,23 @@ export function pour(
     context,
     phases.end,
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const held = prepareCustodyCarry(context, {
+    phases,
+    prop: p.source,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base:
       context.carrier === undefined
         ? prepareHumanPlan(planHumanAction(base, context))
         : prepareHumanPart({}),
     decisive: "flowStart",
-    parts: [
-      pourLipTrajectory(context, { phases, base, side, lip, outward, receiving }),
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: p.source,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
-    ],
+    parts: held.success
+      ? [held, pourLipTrajectory(context, { phases, base, side, lip, outward, receiving })]
+      : [held],
   });
 }
 

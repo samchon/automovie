@@ -272,7 +272,7 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function give(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof giveImplementation> {
     return giveImplementation(context);
   }
 
@@ -289,7 +289,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["slapped"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof giveImplementation> {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "head", way: "away" },
@@ -309,7 +309,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["grabbed"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof giveImplementation> {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "toward" },
@@ -330,7 +330,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["pushed"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof giveImplementation> {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
@@ -350,7 +350,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["leanBack"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof giveImplementation> {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
@@ -378,7 +378,7 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["struggle"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {

@@ -11,6 +11,7 @@ import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepare as humanSeatingPrepare } from "../locomotion/human-seating/prepare";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Prepare the seat transition and its contact clock for the entered body.
@@ -29,7 +30,7 @@ export function basePrepareSeating(
     timing === undefined && context.handover === undefined
       ? preparePaceHumanMotion(prepare)(context)
       : { context, motion: prepare(context) };
-  if (planned.value === null) return { ...planned, value: null };
+  if (planned.value === null) return noHumanMotionValue(planned);
   const motion: IHumanPlan = planHumanAction(planned.value, paced);
   const prefix: IAutoMovieMotionHumanBase.ISeatingPrefix = {
     end: motion.end,

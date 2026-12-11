@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
@@ -36,6 +35,7 @@ import type {
   IWindmillSportBallThrow,
 } from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
 import type { Instant } from "./prepare-windmill-sport-ball-throw/Instant";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
@@ -51,7 +51,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function prepareWindmillSportBallThrow(
   context: IAutoMovieMotionHumanActionContext<IWindmillSportBallThrow>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const { side, ball, stride, target } = context.params;
   if (context.carrier !== undefined)
     throw createHumanMotionAbort({
@@ -116,7 +116,7 @@ export function prepareWindmillSportBallThrow(
       ],
     },
   );
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.footwork(
+  const support = AutoMovieMotionHumanBase.footwork(
     context,
     {
       phases,
@@ -142,6 +142,7 @@ export function prepareWindmillSportBallThrow(
       sink: [{ time: "plant", depth: 0.02 * context.body.measure.stature }],
     },
   );
+  return prepareHumanSupportedAction(context, phases, support, (base) => {
   const based: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,
     [base],
@@ -182,6 +183,9 @@ export function prepareWindmillSportBallThrow(
     entry({ type: "link", link: `${side}UpperLeg` }).position,
   );
   const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+  function point(outward: number, height: number, forward: number): IAutoMovieVector3 {
+    return { x: mirror * outward * arm, y: height * arm, z: forward * arm };
+  }
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(shoulder)(
     entry({ type: "link", link: `${side}Hand` }),
   );
@@ -260,7 +264,7 @@ export function prepareWindmillSportBallThrow(
       reason: "the aimed flight must travel forward from the ball's release",
       fix: "place the aim farther ahead of the pitcher",
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
@@ -278,12 +282,10 @@ export function prepareWindmillSportBallThrow(
     decisive: "release",
   });
 
+  });
+
   function entry(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
     return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
-  }
-
-  function point(outward: number, height: number, forward: number): IAutoMovieVector3 {
-    return { x: mirror * outward * arm, y: height * arm, z: forward * arm };
   }
 
   function foot(footSide: AutoMovieHumanSide, travel: number): IAutoMovieMotionFrameTarget {

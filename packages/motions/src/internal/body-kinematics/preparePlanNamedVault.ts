@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type {
@@ -58,7 +59,7 @@ export function preparePlanNamedVault(
 ): (
   ref: IAutoMovieMotionHumanCrossing.ISurface,
   hand: AutoMovieHumanSide,
-) => IAutoMovieMotionHumanActionPlan {
+) => ReturnType<typeof planSupport> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const surface = crossingSurfacePrepareRead(context, frame);
@@ -166,7 +167,7 @@ export function preparePlanNamedVault(
       },
       level: onTop,
     };
-    const supported: IAutoMovieMotionHumanActionPlan = planSupport(
+    const support = planSupport(
       {
         ...context,
         params: stepVaultSupport({
@@ -196,6 +197,8 @@ export function preparePlanNamedVault(
       },
       trajectory,
     );
+    if (!support.success) return support;
+    const supported = support.value;
     // The palm already touches the top as it settles before its support
     // window and still touches it while it peels off after, so its published
     // contact spans both.
@@ -232,7 +235,12 @@ export function preparePlanNamedVault(
       prepare: (): IAutoMovieMotionHumanActionPlan =>
         prepareVault(supported.prepare?.() ?? supported),
     };
-    prepareCrossingClearance(context, [ref.prop])(plan);
-    return plan;
+    const verified = readHumanValidation(context, () => {
+      prepareCrossingClearance(context, [ref.prop])(plan);
+      return plan;
+    });
+    return support.warnings === undefined
+      ? verified
+      : { ...verified, warnings: [...support.warnings, ...(verified.warnings ?? [])] };
   };
 }

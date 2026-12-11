@@ -21,7 +21,10 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 export function prepareHumanFlightImpact<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
-  prepareArc: (context: IAutoMovieMotionHumanActionContext, props: IAutoMovieMotionHumanFlight.IArc<Instant>) => IAutoMovieMotionHumanPreparedPart,
+  prepareArc: (
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IArc<Instant>,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { phases, launch, land, target, keys }: IAutoMovieMotionHumanFlight.IImpact<Instant> = props;
   if (launch.type !== "velocity" || launch.spin !== undefined)
@@ -55,12 +58,14 @@ export function prepareHumanFlightImpact<Instant extends string>(
   }
   const arrive: number = launch.velocity.y - AutoMovieEngineGravity.STANDARD * (time - start);
   if (arrive >= 0) return flightImpactRefusal("time", time, "touchdown must follow the apex", context.offset + time);
-  const air: IAutoMovieMotionHumanPreparedPart = prepareArc(context, {
+  const flown = prepareArc(context, {
     phases,
     start: props.start,
     end: props.time,
     velocity: launch.velocity,
   });
+  if (!flown.success) return flown;
+  const air: IAutoMovieMotionHumanPreparedPart = flown.value;
   const landing = prepareHumanFlightLanding(
     {
       ...context,
@@ -72,7 +77,9 @@ export function prepareHumanFlightImpact<Instant extends string>(
     { phases, time: props.time, end: props.end, feet: "both" },
     target?.transform.position.y ?? 0,
   );
-  if (!landing.success) return { ...landing, value: air };
+  const warnings: readonly IAutoMovieMotionError[] = [...(flown.warnings ?? []), ...(landing.warnings ?? [])];
+  const metadata = warnings.length === 0 ? {} : { warnings };
+  if (!landing.success) return { ...landing, value: air, ...metadata };
   const grounded = landing.value;
   const value = prepareHumanPart({
     tracks: [...air.tracks, ...grounded.tracks],
@@ -84,5 +91,5 @@ export function prepareHumanFlightImpact<Instant extends string>(
     ends: { kind: "standing" },
     flights: 1,
   });
-  return { ...landing, value };
+  return { ...landing, value, ...metadata };
 }

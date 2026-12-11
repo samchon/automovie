@@ -81,6 +81,7 @@ import { absorb } from "./prepare-perturb/absorb";
 import { prepareDecide } from "./prepare-perturb/prepareDecide";
 import { preparePerturbStepTime } from "./preparePerturbStepTime";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../../../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
@@ -418,8 +419,8 @@ export function preparePerturb(
   }
   const recovered = absorb(context, outcome, push);
   warnings.push(...(recovered.warnings ?? []));
-  if (!recovered.success && recovered.value === null)
-    return { ...recovered, value: null, warnings };
-  const placed = preparedRecovery(recovered.value);
+  const recovery = recovered.value;
+  if (recovery === null) return { ...noHumanMotionValue(recovered), warnings };
+  const placed = preparedRecovery(recovery);
   return { ...recovered, value: placed.value, warnings };
 }

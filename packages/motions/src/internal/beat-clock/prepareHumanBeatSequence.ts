@@ -9,6 +9,7 @@ import type {
 import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Place a fixed lead-in before each beat and hold after the last one. */
 export function prepareHumanBeatSequence(
@@ -23,7 +24,7 @@ export function prepareHumanBeatSequence(
       count: props.count,
     },
   );
-  if (clock.value === null) return { ...clock, value: null };
+  if (clock.value === null) return noHumanMotionValue(clock);
   const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
   const first = admitHumanNumericRange("first beat", times[0]!, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",

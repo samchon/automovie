@@ -3,8 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -12,11 +10,12 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanBalanceWalk } from "../../exercise/AutoMovieMotionHumanBalanceWalk";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Place local footwork and keyed contacts on the named beam. */
 export function prepareAuthoredBalanceWalk(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanBalanceWalk.Params>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const params: AutoMovieMotionHumanBalanceWalk.Params = context.params;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, { phases: params.phases });
@@ -24,7 +23,7 @@ export function prepareAuthoredBalanceWalk(
     type: "root",
     entity: params.on,
   };
-  const base: IAutoMovieMotionHumanPreparedPart =
+  const support =
     params.type === "footwork"
       ? AutoMovieMotionHumanBase.footwork(context, {
           phases,
@@ -52,7 +51,7 @@ export function prepareAuthoredBalanceWalk(
         });
   const pole: string | undefined =
     params.type === "footwork" ? params.pole : undefined;
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return prepareHumanSupportedAction(context, phases, support, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts:
@@ -78,5 +77,5 @@ export function prepareAuthoredBalanceWalk(
       ],
     },
     ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
-  });
+  }));
 }

@@ -47,7 +47,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function loadLaundry(
     context: IAutoMovieMotionHumanActionContext<ILoadLaundry>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanLaundryLoad> {
     return prepareHumanLaundryLoad(context);
   }
 
@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function washDish(
     context: IAutoMovieMotionHumanActionContext<IWashDish>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanDishWash> {
     return prepareHumanDishWash(context);
   }
 
@@ -91,7 +91,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function chopOnBoard(
     context: IAutoMovieMotionHumanActionContext<IChopOnBoard>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanBoardChop> {
     return prepareHumanBoardChop(context);
   }
 
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function takeMedicine(
     context: IAutoMovieMotionHumanActionContext<ITakeMedicine>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanMedicineAction> {
     return prepareHumanMedicineAction(context);
   }
 
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function useInhaler(
     context: IAutoMovieMotionHumanActionContext<IUseInhaler>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareHumanInhalerAction> {
     return prepareHumanInhalerAction(context);
   }
 

@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
@@ -16,12 +15,12 @@ export function climbCourse(
   context: IAutoMovieMotionHumanActionContext,
   route: IAutoMovieMotionHumanBase.IClimbRoute,
   seconds: number,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const phases: IAutoMovieMotionHumanPhases<"start" | "climb" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.climb(context, {
       phases,

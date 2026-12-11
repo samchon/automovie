@@ -126,7 +126,7 @@ export namespace AutoMovieMotionHumanTextile {
    * @returns An action decisive at `reversed` that leaves the staff held.
    * @mechanics delegated
    */
-  export function waveFlag(context: IAutoMovieMotionHumanActionContext<IWave>): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  export function waveFlag(context: IAutoMovieMotionHumanActionContext<IWave>): ReturnType<typeof prepareHumanWaveFlag> {
     return prepareHumanWaveFlag(context);
   }
 

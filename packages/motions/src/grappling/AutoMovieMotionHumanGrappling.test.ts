@@ -218,28 +218,28 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
   test("A grab plans as one squeeze of the palm on the upper arm", async () => {
     const grab = await facing({ target: on("upperArmRight") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanGrappling.grab(grab)),
-      shape(AutoMovieMotionHumanTouch.touch({ ...grab, params: { ...grab.params, ...squeeze } })),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.grab(grab))),
+      shape(requireMotionValue(AutoMovieMotionHumanTouch.touch({ ...grab, params: { ...grab.params, ...squeeze } }))),
     );
   });
 
   test("A choke plans as both palms' squeeze on the neck's two sides", async () => {
     const choke = await facing({ target: on("neckLeft"), other: on("neckRight") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanGrappling.choke(choke)),
-      shape(AutoMovieMotionHumanTouch.touch({ ...choke, params: { ...choke.params, ...squeeze } })),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.choke(choke))),
+      shape(requireMotionValue(AutoMovieMotionHumanTouch.touch({ ...choke, params: { ...choke.params, ...squeeze } }))),
     );
   });
 
   test("A hair pull plans as one squeeze of the fingertips on the crown", async () => {
     const pull = await facing({ target: on("crown") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanGrappling.hairPull(pull)),
+      shape(requireMotionValue(AutoMovieMotionHumanGrappling.hairPull(pull))),
       shape(
-        AutoMovieMotionHumanTouch.touch({
+        requireMotionValue(AutoMovieMotionHumanTouch.touch({
           ...pull,
           params: { ...pull.params, ...squeeze, effector: "fingertips" },
-        }),
+        })),
       ),
     );
   });

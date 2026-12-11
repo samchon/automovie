@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,7 +16,7 @@ export function sceneResponseLook(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
     context,
     context.params,
@@ -31,7 +30,7 @@ export function sceneResponseLook(
       hold: LOOK_HOLD,
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, {
       phases,

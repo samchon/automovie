@@ -26,7 +26,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["takeAKnee"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsTakeAKnee> {
     return standingTransitionsTakeAKnee(context);
   }
 
@@ -42,7 +42,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["kneelBriefly"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsKneelBriefly> {
     return standingTransitionsKneelBriefly(context);
   }
 
@@ -58,7 +58,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["kneelSit"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsKneelSit> {
     return standingTransitionsKneelSit(context);
   }
 
@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconPoseParams["squatSit"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsSquatSit> {
     return standingTransitionsSquatSit(context);
   }
 
@@ -129,7 +129,7 @@ export namespace AutoMovieMotionHumanStandingTransitions {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanActionParams["stepOver"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsStepOver> {
     return standingTransitionsStepOver(context);
   }
 }

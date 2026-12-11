@@ -8,12 +8,14 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -58,7 +60,7 @@ export function keyedLimb(
     observation?: IReachObservation;
     wristAngles?: true;
   },
-): IKeyedLimb {
+): IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null> {
   const entry: IHumanLimbKey["goal"] =
     props.entry ?? goalAtEntry(context, props.limb, props.side);
   const trajectory: ITrajectory = props.trajectory;
@@ -162,9 +164,9 @@ export function keyedLimb(
     // Leave a site past the arm's reach for settled contact verification.
     return check(posture, point).shortfall > 0 ? placed : { ...placed, frame };
   }
-  const times: readonly ITrajectoryKey[] =
+  const timed: IAutoMovieResult<readonly ITrajectoryKey[], IAutoMovieMotionError, readonly ITrajectoryKey[] | null> =
     trajectory.followsPath !== true
-      ? keys
+      ? { success: true, value: keys }
       : prepareHumanPathKeys(
           (time: number): IAutoMovieRigidTransform => {
             const posture: IAutoMovieMotionHumanPosture = under(time);
@@ -182,6 +184,8 @@ export function keyedLimb(
             .map((key: ITrajectoryKey): number => key.time),
           keys.map((key: ITrajectoryKey): number => key.time),
         );
+  if (!timed.success) return { ...timed, value: null };
+  const times: readonly ITrajectoryKey[] = timed.value;
   const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanLimbTrack({
     start: trajectory.start,
     end: trajectory.end ?? props.end,
@@ -196,16 +200,18 @@ export function keyedLimb(
   });
   const observation: IReachObservation | undefined = props.observation;
   if (observation === undefined)
-    return { track, inputs: input === undefined ? [] : [input] };
+    return { ...timed, value: { track, inputs: input === undefined ? [] : [input] } };
   const observed: IAutoMovieMotionHumanPreparedInput = {
     name: props.side === "left" ? "reach.left.observed" : "reach.right.observed",
     target: observation.target,
   };
   return {
-    track: {
-      ...track,
-      input: observed.name,
-      inputFollow: {
+    ...timed,
+    value: {
+      track: {
+        ...track,
+        input: observed.name,
+        inputFollow: {
         reference: observation.reference,
         weight: prepareHumanCurve({
           type: "scalar",
@@ -220,8 +226,9 @@ export function keyedLimb(
               : [{ type: "stop" as const, time: trajectory.end, value: 0 }]),
           ],
         }),
+        },
       },
+      inputs: [observed],
     },
-    inputs: [observed],
   };
 }

@@ -1,16 +1,16 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import { approachClock } from "./approachClock";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { gripPair } from "./gripPair";
 import { plants } from "./plants";
 
@@ -18,18 +18,17 @@ import { plants } from "./plants";
 export function handlebarRide(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleRiding.IHandlebarRide>,
   posture: "astride" | "seat",
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { approach, duration, site, feet, grips }: AutoMovieMotionHumanVehicleRiding.IHandlebarRide = context.params;
-  AutoMovieMotionHumanEntry.base(context, ["seated"]);
-  AutoMovieMotionHumanEntry.free(context, {
-    side: "left",
-    axis: "grips.left",
-  });
-  AutoMovieMotionHumanEntry.free(context, {
-    side: "right",
-    axis: "grips.right",
-  });
-  const phases = approachClock(context, approach, duration, "barsHeld");
+  const entered = admitHumanEntryBase(context, ["seated"]);
+  if (!entered.success) return entered;
+  for (const side of ["left", "right"] as const) {
+    const free = admitHumanEntryFreeHand(context, { side, axis: `grips.${side}` });
+    if (!free.success) return free;
+  }
+  const clock = approachClock(context, approach, duration, "barsHeld");
+  if (!clock.success) return clock;
+  const phases = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.ride(context, {
       phases,
@@ -40,7 +39,7 @@ export function handlebarRide(
     });
   const riding: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [

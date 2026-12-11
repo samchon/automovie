@@ -11,7 +11,8 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { climbCourse } from "./climbCourse";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("climbCourse", () => {
   test("places a ladder route on a fixed clock independent of performer tempo and ends hanging", async () => {
@@ -29,25 +30,21 @@ describe("climbCourse", () => {
     );
     const context = motionActionContext(body, {}, { props: [ladder], tempo: 1.6 });
 
-    const prepared = climbCourse(
+    const prepared = requireMotionValue(climbCourse(
       context,
       { type: "ladder", ladder: "ladder", rungs: 1, grips: "rails" },
       6.5,
-    );
+    ));
     assert.equal(prepared.end, 6.5);
     assert.equal(prepared.ends?.kind, "hanging");
     assert.ok(prepared.events.some((e) => e.name === "move1"));
 
-    assert.throws(
-      () =>
-        climbCourse(
-          context,
-          { type: "ladder", ladder: "ladder", rungs: 0, grips: "rails" },
-          6.5,
-        ),
-      (err: unknown) =>
-        isHumanMotionAbort(err) && err.axis === "route.rungs",
-    );
+    const refused = readMotionFinding(climbCourse(
+      context,
+      { type: "ladder", ladder: "ladder", rungs: 0, grips: "rails" },
+      6.5,
+    ));
+    assert.equal(refused.axis, "route.rungs");
   });
 
   test("places a tree branch route on a fixed clock ending standing on the target branch", async () => {
@@ -73,11 +70,11 @@ describe("climbCourse", () => {
       },
     );
 
-    const prepared = climbCourse(
+    const prepared = requireMotionValue(climbCourse(
       context,
       { type: "branches", tree: "oak", to: 0 },
       7.2,
-    );
+    ));
     assert.equal(prepared.end, 7.2);
     assert.equal(prepared.ends?.kind, "standing");
     assert.equal(

@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { standingTransitionsStepOver } from "./standingTransitionsStepOver";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** A crossing with its expected first foot and clock scale. */
 interface IStepOverRow {
@@ -85,9 +86,9 @@ describe("standingTransitionsStepOver", async () => {
   test("crosses on the similarity-scaled clock, each foot released and landed at its phase share, onto the floor or a named surface", () => {
     for (const row of rows) {
       const plan: IAutoMovieMotionHumanPrepared =
-        standingTransitionsStepOver(
+        requireMotionValue(standingTransitionsStepOver(
           motionActionContext(body, row.params, { props: [kerb, landing] }),
-        );
+        ));
       const duration: number = nominal * row.timeScale;
       assert.ok(nclose(plan.end, duration, 1e-9));
       assert.deepEqual(

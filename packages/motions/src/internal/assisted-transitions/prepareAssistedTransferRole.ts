@@ -79,7 +79,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
  */
 export function prepareAssistedTransferRole(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const params: IAutoMovieMotionHumanAssistedTransfer.IRoleParams =
     context.params;
   const phaseLength: number = params.duration ?? PHASE;
@@ -109,7 +109,7 @@ export function prepareAssistedTransferRole(
       names: EVENTS,
     });
   if (params.role === "helper")
-    return { success: true, value: AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -126,7 +126,7 @@ export function prepareAssistedTransferRole(
           back: "end",
         }),
       ],
-    }) };
+    });
 
   const sourceSeat = seated(context, "from");
   const destinationSeat = seated(context, "to");

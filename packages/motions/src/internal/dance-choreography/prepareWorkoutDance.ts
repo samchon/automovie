@@ -15,12 +15,14 @@ import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { motionManner } from "../phase-clock/motionManner";
 import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** The beat-locked figures: the stepping ones and the planted ones. */
 type Figure =
@@ -54,26 +56,32 @@ export function prepareWorkoutDance(
       lead: WORKOUT_DANCE_SWING_SHARE,
       finish: "relax",
     });
-  if (clock.value === null) return { ...clock, value: null };
+  if (clock.value === null) return noHumanMotionValue(clock);
   const { phases, windows }: IAutoMovieMotionHumanPhases.IBeatSequence = clock.value;
   // The figure's feet over the whole act.
   function base(
     feet: Pick<IAutoMovieMotionHumanBase.IFootwork<string>, "steps" | "sink" | "weight">,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
-    const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const feetPlaced = AutoMovieMotionHumanBase.footwork(context, {
       phases,
-      base: AutoMovieMotionHumanBase.footwork(context, {
-        phases,
-        start: "start",
-        end: "end",
-        ...feet,
-      }),
+      start: "start",
+      end: "end",
+      ...feet,
+    });
+    const action = prepareHumanSupportedAction(context, phases, feetPlaced, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: clock.success ? phases : { ...phases, events: () => [] },
+      base,
       family: "dance",
       parts: [],
       interrupts: { dance: RELAX_CUT, stand: RELAX_CUT, walk: RELAX_CUT },
-      decisive: "beat1",
-    });
-    return { ...clock, value };
+      ...(clock.success ? { decisive: "beat1" } : {}),
+    }));
+    const warnings = [...(clock.warnings ?? []), ...(action.warnings ?? [])];
+    if (!clock.success) return {
+      ...clock, value: action.value, warnings,
+      errors: [...clock.errors, ...(action.success ? [] : action.errors)],
+    };
+    return warnings.length === 0 ? action : { ...action, warnings };
   }
   // The planted figures move the hips alone, by the authored excursion.
   function planted(

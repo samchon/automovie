@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanFanSelfHeld,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanLexiconHabitParams,
@@ -11,9 +13,10 @@ import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReac
 import { checkWatch as prepareCheckWatch } from "../internal/face-gestures/checkWatch";
 import { HABIT_ROWS } from "../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
 import { prepareRubEyes } from "../internal/face-gestures/prepareRubEyes";
-import { handToFace } from "../internal/held-prop/handToFace";
+import { handToFace as faceTask } from "../internal/held-prop/handToFace";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
-import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
 export namespace AutoMovieMotionHumanFace {
@@ -25,7 +28,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function checkWatch(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareCheckWatch> {
     return prepareCheckWatch(context);
   }
 
@@ -37,7 +40,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function rubEyes(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareRubEyes> {
     return prepareRubEyes(context);
   }
 
@@ -59,17 +62,17 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function handToFace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
-    const { end, decisive, part } =
-      AutoMovieMotionHumanReach.prepareFaceTask(context);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    const task = AutoMovieMotionHumanReach.prepareFaceTask(context);
+    if (task.value === null) return noHumanMotionValue(task);
+    const { end, part } = task.value;
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases: { end, events: () => [] },
-      base: part,
+      base: { ...task, value: part },
       parts: [],
-      family: handToFace.name,
-      decisive,
-      interrupts: handToFace.interrupts,
-      overlay: handToFace.overlay,
+      family: faceTask.name,
+      overlay: faceTask.overlay,
+      ...(task.success ? { decisive: task.value.decisive, interrupts: faceTask.interrupts } : {}),
     });
   }
 
@@ -82,7 +85,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function checkPhone(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["checkPhone"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: { point: "screen", ...context.params, kind: "read" },
@@ -101,7 +104,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function photograph(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["photograph"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     const { target, ...params } = context.params;
     return handToFace({
       ...context,
@@ -128,7 +131,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function selfie(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["selfie"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: {
@@ -152,7 +155,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function smoke(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["smoke"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: {
@@ -178,7 +181,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function lightCigarette(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["lightCigarette"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: {
@@ -197,7 +200,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function applyLipstick(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyLipstick"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: {
@@ -216,7 +219,7 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function applyCream(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyCream"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     return handToFace({
       ...context,
       params: {
@@ -235,8 +238,12 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function blowNose(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["blowNose"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     const { head, ...params } = context.params;
+    const bow = admitHumanNumericRange("head", head, {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "deg",
+    });
+    if (!bow.success) return bow;
     return handToFace({
       ...context,
       params: {
@@ -245,7 +252,7 @@ export namespace AutoMovieMotionHumanFace {
           type: "row",
           row: {
             ...HABIT_ROWS.blowNose,
-            head: HumanMotionBound.above("head", head, 0, "deg"),
+            head: bow.value,
           },
         },
       },
@@ -265,15 +272,14 @@ export namespace AutoMovieMotionHumanFace {
    */
   export function fanSelf(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconHabitParams["fanSelf"]>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof handToFace> {
     if ("prop" in context.params) {
       const { distance, ...held }: IAutoMovieMotionHumanFanSelfHeld = context.params;
-      const outward: number = HumanMotionBound.above(
-        "distance",
-        distance,
-        0,
-        "m",
-      );
+      const clearance = admitHumanNumericRange("distance", distance, {
+        kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "m",
+      });
+      if (!clearance.success) return clearance;
+      const outward = clearance.value;
       return handToFace({
         ...context,
         params: {
@@ -295,9 +301,9 @@ export namespace AutoMovieMotionHumanFace {
         },
       });
     }
-    return AutoMovieMotionHumanEveryday.gesture({
+    return { success: true, value: AutoMovieMotionHumanEveryday.gesture({
       ...context,
       params: { ...context.params, kind: "wave", count: 6 },
-    });
+    }) };
   }
 }

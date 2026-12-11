@@ -1,22 +1,22 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { handToFace } from "../held-prop/handToFace";
-import { prepareHumanAuthoring } from "../part-composition/prepareHumanAuthoring";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
 
 /** Read the left wrist at `atWatch` and bring it back after the hold. */
 export function checkWatch(
   context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "hand" });
-  const motion: IHumanPlan = planHumanAction(
-    handToFace.plan({
+): ReturnType<typeof prepareHumanAuthoringResult> {
+  const hand = admitHumanEntryFreeHand(context, { side: "left", axis: "hand" });
+  if (!hand.success) return hand;
+  const task = handToFace.plan({
       ...context,
       params: {
         hand: "left",
@@ -39,12 +39,12 @@ export function checkWatch(
           },
         },
       },
-    }),
-    context,
-  );
-  return prepareHumanAuthoring(context, {
+    });
+  if (task.value === null) return noHumanMotionValue(task);
+  const motion: IHumanPlan = planHumanAction(task.value, context);
+  return prepareHumanAuthoringResult(context, {
     phases: { end: motion.end, events: () => [] },
-    base: prepareHumanPlan(motion),
+    base: { ...task, value: prepareHumanPlan(motion) },
     parts: [],
     decisive: "atWatch",
     interrupts: handToFace.interrupts,

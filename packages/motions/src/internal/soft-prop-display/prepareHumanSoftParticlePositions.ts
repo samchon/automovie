@@ -4,6 +4,7 @@ import type { IHumanPerformanceState } from "../performance-state/IHumanPerforma
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Sample the prepared trajectory by film time, interpolating ordered particle positions. */
 export function prepareHumanSoftParticlePositions(
@@ -11,7 +12,7 @@ export function prepareHumanSoftParticlePositions(
   subject: string,
 ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null> {
   const solved = readSolvedHumanSoftProp(state, subject);
-  if (!solved.success && solved.value === null) return { ...solved, value: null };
+  if (solved.value === null) return noHumanMotionValue(solved);
   const value = prepareHumanSoftTrajectorySample(
     solved.value,
     (a, b, share): number[] =>

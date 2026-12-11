@@ -123,7 +123,7 @@ export function reader(
         value: subject,
         feasible: { kind: "alternatives", values: self.people.map(({ performer }) => performer.subject) },
         reason: `the performance has no performer named ${subject}`,
-        fix: `name one of the performance\'s performers, or add ${subject} to them`,
+        fix: `name one of the performance's performers, or add ${subject} to them`,
       }, start));
     if (errors.length > 0) return { success: false, value: null, errors };
     // A partner whose part starts before this action plans the meeting in

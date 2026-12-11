@@ -611,12 +611,10 @@ export namespace IAutoMovieMotionHumanPerformance {
      * and every frame rate reads the same state (`HumanPerformanceSoft`).
      *
      * @param subject The soft prop.
-     * @returns The reader of world metres, row-major `[x, y, z, ...]`, from
-     *   film seconds.
-     * @throws {AutoMovieMotionHumanRefusal} When the prop is not soft or the
-     *   performance outlasts its domain's step budget.
+     * @returns The reader of packed world metres from film seconds, with
+     *   material or step-budget findings when preparation cannot finish.
      */
-    soft(subject: string): (t: number) => number[];
+    soft(subject: string): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null>;
 
     /**
      * The force a soft prop pulls a gripping hand with at a film second:
@@ -634,7 +632,7 @@ export namespace IAutoMovieMotionHumanPerformance {
       subject: string,
       person: string,
       side: AutoMovieHumanSide,
-    ): (t: number) => IAutoMovieVector3;
+    ): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((t: number) => IAutoMovieVector3) | null>;
 
     /**
      * Resolve a film second from an absolute time, a played action event, a cue

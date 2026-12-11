@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanLexiconStageFightParams,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { clinch as prepareClinch } from "../internal/clinch/clinch";
@@ -80,7 +79,7 @@ export namespace AutoMovieMotionHumanGrappling {
    */
   export function clinch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClinch.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareClinch> {
     return prepareClinch(context);
   }
 
@@ -102,7 +101,7 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["headlock"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareClinch> {
     return prepareClinch({
       ...context,
       params: { ...context.params, grip: "headlock" },
@@ -125,7 +124,7 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["restrain"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareClinch> {
     return prepareClinch({
       ...context,
       params: { ...context.params, hold: 3 },
@@ -152,7 +151,7 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["grab"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {
@@ -183,7 +182,7 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["choke"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {
@@ -214,7 +213,7 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["hairPull"]
     >,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {

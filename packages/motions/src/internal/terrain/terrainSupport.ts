@@ -11,6 +11,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { SUPPORT_CUTS } from "./SUPPORT_CUTS";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Transfer body weight through an ordered sequence of supported stances.
@@ -19,7 +20,7 @@ export function terrainSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const supported = AutoMovieMotionHumanBase.support(context, context.params);
-  if (!supported.success && supported.value === null) return { ...supported, value: null };
+  if (supported.value === null) return noHumanMotionValue(supported);
   const base = supported.value;
   const end: number | undefined = base.end;
   if (end === undefined) {
@@ -31,17 +32,16 @@ export function terrainSupport(
     yields.push("leftArm", "leftHand");
   if (!base.contacts.some(({ part }): boolean => part === "rightHand"))
     yields.push("rightArm", "rightHand");
-  const value: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "support", length: end, fixed: true, event: false },
       ],
     }),
-    base,
+    base: supported,
     parts: [],
     family: "support",
     interrupts: SUPPORT_CUTS,
     yields,
   });
-  return { ...supported, value };
 }

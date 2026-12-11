@@ -122,7 +122,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function crawl(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorCrawl> {
     return floorCrawl(context);
   }
 
@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function bearCrawl(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorBearCrawl> {
     return floorBearCrawl(context);
   }
 
@@ -150,7 +150,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function inchworm(
     context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorInchworm> {
     return floorInchworm(context);
   }
 
@@ -288,7 +288,7 @@ export namespace AutoMovieMotionHumanFloor {
    */
   export function getUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof floorGetUp> {
     return floorGetUp(context);
   }
 

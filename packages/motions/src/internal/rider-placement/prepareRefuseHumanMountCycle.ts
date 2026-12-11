@@ -10,11 +10,11 @@ export function prepareRefuseHumanMountCycle(
 ): (
   t: number,
   path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
-) => IAutoMovieResult<void, IAutoMovieMotionError, null> {
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   return (
     t: number,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
-  ): IAutoMovieResult<void, IAutoMovieMotionError, null> => {
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     if (
       path.some(
         (visit: IAutoMovieMotionHumanPerformanceState.IMountVisit): boolean =>

@@ -1,26 +1,25 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPushPull,
-  IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { releasedCuts } from "../carrier/releasedCuts";
-import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * The force a declared load resists a push with, newtons: the three cable-stack
@@ -33,7 +32,7 @@ const LOAD_NEWTONS: Readonly<
 /** Compose moving custody or a planted bearing from one measured load. */
 export function pushPull(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPushPull.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const params: IAutoMovieMotionHumanPushPull.IParams = context.params;
   const placement: Omit<IAutoMovieMotionHumanCustody.IPress, "direction"> = {
     carrier: params.prop,
@@ -47,18 +46,21 @@ export function pushPull(
     },
   };
   if (params.moves === false) {
-    const direction: IAutoMovieMotionHumanCustody.IPress["direction"] =
-      HumanMotionBound.one("way", params.way, ["push", "pull"]);
-    const duration: number = HumanMotionBound.within(
-      "duration",
-      params.duration ?? 0,
-      0,
-      Infinity,
-      "s",
-      "both",
-    );
-    const press: IAutoMovieMotionHumanCustody.IPreparedPress =
-      AutoMovieMotionHumanCustody.press(context, { ...placement, direction });
+    const direction = params.way;
+    if (direction !== "push" && direction !== "pull") return refuseHumanMotion({
+      kind: "parameter", axis: "way", value: direction,
+      feasible: { kind: "alternatives", values: ["push", "pull"] },
+      reason: "the stationary load needs a push or pull direction",
+      fix: "choose push or pull for a planted bearing",
+    });
+    const timed = admitHumanNumericRange("duration", params.duration ?? 0, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    });
+    if (!timed.success) return timed;
+    const duration = timed.value;
+    const planned = AutoMovieMotionHumanCustody.press(context, { ...placement, direction });
+    if (!planned.success) return planned;
+    const press: IAutoMovieMotionHumanCustody.IPreparedPress = planned.value;
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "approach", length: press.aim },
@@ -68,9 +70,9 @@ export function pushPull(
     });
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(context, { phases, standing: true });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base,
+      base: { ...planned, value: base },
       parts: [press.place({ phases, base, start: "press", end: "release" })],
       decisive: "press",
       family: "pushCarrier",
@@ -80,15 +82,17 @@ export function pushPull(
 
   const to: IAutoMovieVector3 | undefined = params.to;
   if (to === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: null,
       reason: "a moved load needs the walk's destination",
       fix: "give `to`, world metres",
     });
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+  const entered = admitHumanEntryBase(context, ["standing"]);
+  if (!entered.success) return entered;
+  const planted = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const measured: IAutoMovieMotionHumanCustody.IMeasurePush = {
     ...placement,
     direction: params.way,
@@ -100,37 +104,44 @@ export function pushPull(
       context.entry.posture.yaw,
     ).local(to).z <= 0
   )
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: to,
       reason: "the drag destination is not ahead of the entered stance",
       fix: "place the destination ahead or enter facing the direction of drag",
     });
-  const effort: IAutoMovieMotionHumanCustodyPushed = requireHumanValidation(
-    AutoMovieMotionHumanCustody.measurePush(context, measured),
-  );
-  const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-    AutoMovieMotionHumanStep.prepareLocomote(context, {
+  const effort = AutoMovieMotionHumanCustody.measurePush(context, measured);
+  if (!effort.success) return { ...effort, value: null };
+  const planned = AutoMovieMotionHumanStep.prepareLocomote(context, {
       mode: "walk",
       path: [to],
-      speed: effort.speed,
+      speed: effort.value.speed,
       armSwing: 0,
       ...(params.way === "pull"
         ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
         : {}),
-    });
+  });
+  if (planned.value === null) return noHumanMotionValue(planned);
+  const walk = planned.value;
   const phases: IAutoMovieMotionHumanPhases<"start" | "roll" | "release" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "roll", length: walk.end, fixed: true }],
       names: { end: "release" },
     });
-  const base: IAutoMovieMotionHumanPreparedPart = walk.place({
+  const placed = walk.place({
     phases,
     start: "roll",
     end: "release",
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  const warnings = [...(effort.warnings ?? []), ...(planned.warnings ?? []), ...(placed.warnings ?? [])];
+  const metadata = warnings.length === 0 ? {} : { warnings };
+  const support = planned.success
+    ? { ...placed, ...metadata }
+    : { ...planned, value: placed.value, errors: [
+        ...planned.errors, ...(placed.success ? [] : placed.errors),
+      ], ...metadata };
+  return prepareHumanSupportedAction(context, phases, support, (base) => AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [
@@ -148,5 +159,5 @@ export function pushPull(
     decisive: "release",
     family: "pushCarrier",
     interrupts: releasedCuts,
-  });
+  }));
 }

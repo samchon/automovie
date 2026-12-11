@@ -5,8 +5,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStretch,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -18,6 +16,7 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { StretchStanceInstant } from "./StretchStanceInstant";
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 
@@ -63,7 +62,7 @@ export function stretchStance(
     hold: number;
     uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   },
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const other: AutoMovieHumanSide = props.moving === "right" ? "left" : "right";
   const step: number = props.enter / 3;
   const phases: IAutoMovieMotionHumanPhases<StretchStanceInstant> =
@@ -111,7 +110,7 @@ export function stretchStance(
           degrees: props.moving === "right" ? -props.turn : props.turn,
         };
   const shifted: IAutoMovieMotionHumanExerciseKey.IKey = prepareStretchStandingShift(context, props.standing, other);
-  const base: IAutoMovieMotionHumanPreparedPart =
+  const base =
     AutoMovieMotionHumanBase.support<StretchStanceInstant>(context, {
       phases,
       contacts: [
@@ -143,13 +142,13 @@ export function stretchStance(
       balance: "static",
       ends: "standing",
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: { start: "settled", end: 1 }, blend: "smooth" }],
     }),
     phases,
-    base: { ...base, defaults: [...base.defaults, ...props.uses] },
-    parts: [],
+    base,
+    parts: [prepareHumanPart({ defaults: props.uses })],
   });
 }
 

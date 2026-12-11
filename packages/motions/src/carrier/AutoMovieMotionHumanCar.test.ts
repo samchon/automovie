@@ -22,8 +22,9 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 const model: NonNullable<ReturnType<typeof AutoMovieArchetypeCar.create>["value"]> =
   requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
@@ -76,7 +77,7 @@ function entry(
 function getIn(
   body: IAutoMovieMotionHumanBody,
   params: IAutoMovieMotionHumanTravelCar.IParams,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanCar.getIn> {
   return AutoMovieMotionHumanCar.getIn(
     motionActionContext(body, params, {
       at: entry(body, params),
@@ -109,7 +110,7 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
   test("enters leg first through the stock driver door", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const params: IAutoMovieMotionHumanTravelCar.IParams = driver();
-    const prepared: IAutoMovieMotionHumanPrepared = getIn(body, params);
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(getIn(body, params));
     const time = (name: string): number =>
       prepared.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
@@ -176,15 +177,11 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const params: IAutoMovieMotionHumanTravelCar.IParams = driver();
     const width: number = body.measure.chestBreadth - 0.001;
-    assert.throws(
-      () =>
-        getIn(body, {
-          ...params,
-          through: { ...params.through, width },
-        }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "reach" &&
+    const error = readMotionFinding(getIn(body, {
+      ...params,
+      through: { ...params.through, width },
+    }));
+    assert.ok(error.kind === "reach" &&
         error.axis === "aperture" &&
         error.value === width &&
         error.feasible?.kind === "range" &&

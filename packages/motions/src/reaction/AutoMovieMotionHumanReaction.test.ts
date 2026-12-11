@@ -389,18 +389,18 @@ describe("AutoMovieMotionHumanReaction rows", () => {
     for (const [name, row, part, way] of gives)
       assert.deepEqual(
         shape(row(hand)),
-        shape(AutoMovieMotionHumanReaction.give({ ...hand, params: { ...hand.params, part, way } })),
+        shape(requireMotionValue(AutoMovieMotionHumanReaction.give({ ...hand, params: { ...hand.params, part, way } }))),
         name,
       );
 
     const arms = await facing({ target: on("forearmLeft"), other: on("forearmRight") });
     assert.deepEqual(
-      shape(AutoMovieMotionHumanReaction.struggle(arms)),
+      shape(requireMotionValue(AutoMovieMotionHumanReaction.struggle(arms))),
       shape(
-        AutoMovieMotionHumanTouch.touch({
+        requireMotionValue(AutoMovieMotionHumanTouch.touch({
           ...arms,
           params: { ...arms.params, effector: "palm", kind: "squeeze", count: 1 },
-        }),
+        })),
       ),
       "struggle",
     );

@@ -4,20 +4,20 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTravelCar,
   IAutoMovieMotionObstacleAperture,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  HumanMotionAbort,
 } from "../../index";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
@@ -25,23 +25,27 @@ import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 
 /** Prepare the car-entry plan for playback on the plan's own clock. */
 function getIn(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const plan: IAutoMovieMotionHumanActionPlan = humanTravelCarGetIn.plan(
-    context,
-  );
-  return {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const read = readHumanValidation(context, () => humanTravelCarGetIn.plan(context));
+  if (!read.success) return read;
+  const planned = read.value;
+  const plan = planned.value;
+  if (plan === null) return noHumanMotionValue(planned);
+  const value: IAutoMovieMotionHumanPrepared = {
     ...prepareHumanPlan(planHumanAction(plan, context)),
     end: plan.end,
     interrupts: {},
     yields: humanTravelCarGetIn.yields ?? [],
     ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
   };
+  return { ...planned, value };
 }
 
 /**
@@ -66,7 +70,7 @@ function getIn(
 describe("humanTravelCarGetIn", () => {
   test("ducks through the stock opening and leaves the reach key without a hand jump", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["data"] =
+    const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =
       requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: 0 },
@@ -104,13 +108,7 @@ describe("humanTravelCarGetIn", () => {
     }
 
     enter(door.height);
-    let refusal: HumanMotionAbort | undefined;
-    try {
-      enter(0.3);
-    } catch (error: unknown) {
-      if (!(isHumanMotionAbort(error))) throw error;
-      refusal = error;
-    }
+    const refusal = enter(0.3).errors.find((error) => error.axis === "aperture");
     const feasible = refusal?.feasible;
     assert.ok(refusal?.axis === "aperture" &&
         feasible?.kind === "range" &&

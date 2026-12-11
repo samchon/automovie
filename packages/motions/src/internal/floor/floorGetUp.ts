@@ -1,5 +1,7 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieResult,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanPhases,
@@ -17,9 +19,10 @@ import { RISE_ROUTES } from "./RISE_ROUTES";
  */
 export function floorGetUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-): IAutoMovieMotionHumanPrepared {
-  const entry: IAutoMovieMotionHumanBase.RiseEntry =
-    AutoMovieMotionHumanBase.floorRiseEntry(context);
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+  const admitted = AutoMovieMotionHumanBase.floorRiseEntry(context);
+  if (!admitted.success) return admitted;
+  const entry = admitted.value;
   const supine: boolean = entry === "supine";
   const pattern: IAutoMovieMotionHumanGetUp.Pattern = entry === "seated"
     ? "symmetric"
@@ -45,18 +48,7 @@ export function floorGetUp(
         { name: route.at(-1)!.event, length: 0 },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    interrupts: {
-      any: [
-        {
-          window: { start: "standing", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-        },
-      ],
-    },
-    phases,
-    base: AutoMovieMotionHumanBase.getUp(context, {
+  const base = AutoMovieMotionHumanBase.getUp(context, {
       phases,
       start: "rising",
       route: route.map(
@@ -66,7 +58,22 @@ export function floorGetUp(
         }),
       ),
       ...(context.params.lead === undefined ? {} : { lead: context.params.lead }),
-    }),
+  });
+  if (!base.success) {
+    if (base.value === null) return { ...base, value: null };
+    const prepared = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "rise", length: base.value.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases: prepared, base, parts: [],
+    });
+  }
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    interrupts: {
+      any: [{ window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 }],
+    },
+    phases,
+    base,
     decisive: "standing",
     parts: [],
   });

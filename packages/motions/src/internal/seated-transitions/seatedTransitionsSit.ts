@@ -14,6 +14,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Lowers the performer onto a chair, bench or stool and holds the seat.
@@ -22,7 +23,7 @@ export function seatedTransitionsSit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const admitted = AutoMovieMotionHumanBase.prepareSeating(context, context.params);
-  if (admitted.value === null) return { ...admitted, value: null };
+  if (admitted.value === null) return noHumanMotionValue(admitted);
   const seating = admitted.value;
   const phases: IAutoMovieMotionHumanPhases<"sit" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {

@@ -26,6 +26,8 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { testAffordance } from "../internal/test/motions/testAffordance";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("climbing ladder tree courses plan", () => {
@@ -61,7 +63,7 @@ describe("climbing ladder tree courses plan", () => {
       tempo: 1.5,
     });
     const climbing: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLadderTreeClimb.climbLadder(entered);
+      requireMotionValue(AutoMovieMotionHumanLadderTreeClimb.climbLadder(entered));
     assert.equal(climbing.end, rail.seconds);
     assert.equal(climbing.ends?.kind, "hanging");
     const grips = climbing.contacts.filter(
@@ -94,14 +96,14 @@ describe("climbing ladder tree courses plan", () => {
       seconds: 8,
     };
     const ascending: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLadderTreeClimb.climbTree(
+      requireMotionValue(AutoMovieMotionHumanLadderTreeClimb.climbTree(
         motionActionContext(body, branch, {
           // Face across the branch, with the first grip ahead of the body.
           at: { x: -body.measure.hand - body.measure.footLength / 2, y: 0, z: 0 },
           yaw: 90,
           props: [tree],
         }),
-      );
+      ));
     assert.equal(ascending.end, branch.seconds);
     assert.equal(ascending.ends?.kind, "standing");
     const plants = ascending.contacts.filter(
@@ -117,14 +119,14 @@ describe("climbing ladder tree courses plan", () => {
       support.subject === tree.subject && support.affordance === "branch0"));
     assert.ok(ascending.events.some(({ name }) => name === "move1"));
 
-    const refusal = captureRefusal(isHumanMotionAbort, () =>
+    const refusal = readMotionFinding(
       AutoMovieMotionHumanLadderTreeClimb.climbLadder({
         ...entered,
         params: { ...rail, rungs: 0 },
       }),
     );
-    assert.equal(refusal?.kind, "parameter");
-    assert.equal(refusal?.axis, "route.rungs");
+    assert.equal(refusal.kind, "parameter");
+    assert.equal(refusal.axis, "route.rungs");
   });
 });
 
@@ -330,9 +332,9 @@ describe("climbing supported course plan", () => {
       seconds: 12,
     };
     const plan: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
+      requireMotionValue(AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
         motionActionContext(body, params, { props: [ladder, loft], tempo: 1.5 }),
-      );
+      ));
 
     const epsilon: number = 1e-8;
     // The floor settles for 0.3 s, then each of the 12 moves takes 0.65 s.
@@ -381,19 +383,15 @@ describe("climbing supported course plan", () => {
         ({ id }) => id !== "leftRail",
       ),
     };
-    const refusal: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      () =>
-        AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
-          motionActionContext(body, params, {
-            props: [oneRail, loft],
-            tempo: 1.5,
-          }),
-        ),
-    );
-    assert.equal(refusal?.kind, "affordance");
-    assert.equal(refusal?.axis, "landing.point");
-    assert.match(refusal?.reason ?? "", /two fixed side rails/);
+    const refusal = readMotionFinding(AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess(
+      motionActionContext(body, params, {
+        props: [oneRail, loft],
+        tempo: 1.5,
+      }),
+    ));
+    assert.equal(refusal.kind, "affordance");
+    assert.equal(refusal.axis, "landing.point");
+    assert.match(refusal.reason, /two fixed side rails/);
 
     /** Read the time of a stance cue on the authored clock. */
     function cue(name: string): number {

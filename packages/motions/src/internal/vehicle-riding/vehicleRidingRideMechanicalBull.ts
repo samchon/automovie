@@ -1,17 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanGrip,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
 import { approachClock } from "./approachClock";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 
 /**
  * Ride a mechanical bull astride with a single hand on the live handle.
@@ -20,11 +20,15 @@ import { approachClock } from "./approachClock";
  */
 export function vehicleRidingRideMechanicalBull(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleRiding.IMechanicalBull>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { duration, approach, handle, hand, ...seat }: AutoMovieMotionHumanVehicleRiding.IMechanicalBull = context.params;
-  AutoMovieMotionHumanEntry.base(context, ["seated"]);
-  AutoMovieMotionHumanEntry.free(context, { side: hand, axis: "hand" });
-  const phases = approachClock(context, approach, duration, "handleHeld");
+  const entered = admitHumanEntryBase(context, ["seated"]);
+  if (!entered.success) return entered;
+  const free = admitHumanEntryFreeHand(context, { side: hand, axis: "hand" });
+  if (!free.success) return free;
+  const clock = approachClock(context, approach, duration, "handleHeld");
+  if (!clock.success) return clock;
+  const phases = clock.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.ride(context, {
       ...seat,
@@ -33,7 +37,7 @@ export function vehicleRidingRideMechanicalBull(
     });
   const riding: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [

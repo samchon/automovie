@@ -16,7 +16,6 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { composeHumanPropSite } from "../../object-articulation/composeHumanPropSite";
 import { prepareHumanObjectAffordance } from "../../object-articulation/prepareHumanObjectAffordance";

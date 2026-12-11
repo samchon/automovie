@@ -38,6 +38,7 @@ import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
@@ -108,7 +109,7 @@ export function preparePlaceHumanIntent(
     try {
       return place(start);
     } catch (error) {
-      if (!(isHumanMotionAbort(error))) throw error;
+      if (!isHumanMotionAbort(error) || error.structural) throw error;
       meetings.truncate(initialRecorded);
       self.timings.length = initialTimings;
       return {
@@ -142,7 +143,7 @@ export function preparePlaceHumanIntent(
   > {
     const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
-    let notices: Map<string | number, IAutoMovieMotionError> | undefined;
+    let notices: Set<IAutoMovieMotionError> | undefined;
     function entryPoint(): IAutoMovieVector3 {
       const prior = prepareFindEnteredHumanSegment(person.segments)(start);
       return prepareReadHumanEntry(person, prior)(start, 0).posture.root;
@@ -196,8 +197,7 @@ export function preparePlaceHumanIntent(
                 ? {}
                 : { [HUMAN_PLACEMENT_BASIS]: prepareHumanPlacementBasis(person) }),
               notice: (finding): void => {
-                const placed = (notices ??= new Map());
-                placed.set(finding.severity === "error" ? placed.size : finding.path, finding);
+                (notices ??= new Set()).add(finding);
               },
             };
       return { ...pace(authoring, results), rebase, settle };
@@ -205,6 +205,7 @@ export function preparePlaceHumanIntent(
     function incomplete(
       point: IAutoMovieVector3,
       errors: readonly (IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"])[] = [],
+      authoredWarnings: readonly IAutoMovieMotionError[] = [],
     ): IAutoMovieResult<never, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null> {
       meetings.truncate(recorded);
       self.timings.length = timings;
@@ -212,7 +213,7 @@ export function preparePlaceHumanIntent(
       const findings: (IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"])[] = [];
       const warnings: IAutoMovieMotionError[] = [];
       const rejected = new Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]>(errors);
-      for (const finding of notices?.values() ?? [])
+      for (const finding of new Set([...authoredWarnings, ...(notices ?? [])]))
         if (finding.severity === "error") rejected.add(finding);
         else warnings.push(locatedNotice(finding, where, point));
       for (const error of rejected)
@@ -413,9 +414,11 @@ export function preparePlaceHumanIntent(
     let paced: IPreparePaceHumanMotionPaced<ReturnType<typeof readAuthoredHumanMotion>>;
     try {
       const guess = prepared(asked);
-      if (!guess.motion.success && guess.motion.value === null)
-        return incomplete(guess.context.entry.posture.root, guess.motion.errors);
       const proposed = guess.motion.value;
+      if (proposed === null) {
+        const failed = noHumanMotionValue(guess.motion);
+        return incomplete(guess.context.entry.posture.root, failed.errors, failed.warnings);
+      }
       if (over && proposed.overlay !== true)
         return incomplete(guess.context.entry.posture.root, [toHumanMotionError({
           kind: "channel",
@@ -460,16 +463,19 @@ export function preparePlaceHumanIntent(
         session.active = priorActive;
     }
     const { context, motion: authored, results } = paced;
-    if (!authored.success && authored.value === null)
-      return incomplete(context.entry.posture.root, authored.errors);
-    const proposed = authored.success ? authored.value : previewHumanMotion(authored.value);
+    const proposed = authored.value;
+    if (proposed === null) {
+      const failed = noHumanMotionValue(authored);
+      return incomplete(context.entry.posture.root, failed.errors, failed.warnings);
+    }
     const admittedEvents = admitHumanEvents(name, proposed);
     const findings: readonly IAutoMovieMotionError[] = [
       ...(authored.success ? [] : authored.errors),
       ...(admittedEvents.success ? [] : admittedEvents.errors),
     ];
-    if (admittedEvents.value === null)
-      return incomplete(context.entry.posture.root, findings);
+    const admittedMotion = admittedEvents.value;
+    if (admittedMotion === null)
+      return incomplete(context.entry.posture.root, findings, authored.warnings);
     let entrySecond: number = firstEntry;
     if (findings.length === 0 && proposed !== first.motion.value && cut !== undefined) {
       const entered = humanSegmentCutEntry(proposed, cut);
@@ -477,7 +483,9 @@ export function preparePlaceHumanIntent(
       entrySecond = entered.value;
     }
     const attempted: boolean = !authored.success || !admittedEvents.success;
-    const motion = admittedEvents.success ? admittedEvents.value : previewHumanMotion(admittedEvents.value);
+    const motion: IAutoMovieMotionHumanPrepared = attempted
+      ? previewHumanMotion(admittedMotion)
+      : admittedMotion;
     const timing = prepareHumanPlacedTiming(motion)(entrySecond);
     const where = readHumanPerformanceWhere(self, intent);
     const realized: IAutoMovieResult<IAutoMovieIntentTiming, IAutoMovieMotionError> = !attempted

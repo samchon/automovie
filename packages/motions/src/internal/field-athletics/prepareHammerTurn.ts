@@ -2,11 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanHammerTurn,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,11 +19,12 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { SIDES } from "../reference-frames/SIDES";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Place the heel-ball transfer, returning foot and the optional release. */
 export function prepareHammerTurn(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHammerTurn>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const p = context.params;
   AutoMovieMotionHumanEntry.planted(context);
   HumanMotionBound.least("turns.length", p.turns.length, 1);
@@ -71,46 +71,52 @@ export function prepareHammerTurn(
       contact(p.recovery.seconds, finish),
     ],
   });
-  const base = AutoMovieMotionHumanBase.support(context, {
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    contacts: [
-      ...SIDES.map((side) => ({ ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "heel" })),
-      ...course.flatMap(({ turn, heel, ball, plant, end }): IAutoMovieMotionHumanBase.ISupportContact[] => [
-        { effector: { type: "foot", side: pivot, point: "heel" }, target: turn.heel.target, kind: "pivot", start: heel, end: ball },
-        { effector: { type: "foot", side: pivot, point: "ball" }, target: turn.ball.target, kind: "pivot", start: ball, end: end === finish ? "end" : end },
-        { effector: { type: "foot", side: step, point: "sole" }, target: turn.plant.target, start: plant, end: end === finish ? "end" : end },
-      ]),
-    ],
-    keys: [
-      { time: "heel", posture: p.windup.posture },
-      ...course.flatMap(({ turn, ball, plant, end }) => [
-        { time: ball, posture: turn.heel.posture, stop: false },
-        { time: plant, posture: turn.ball.posture, stop: false },
-        { time: end, posture: turn.plant.posture, stop: false },
-      ]),
-      { time: "end", posture: p.recovery.posture },
-    ],
-    balance: "free",
-    ends: "standing",
-  });
-  const turning = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const hands = p.implement === undefined
-    ? SIDES.flatMap((side) => [
-        AutoMovieMotionHumanHand.shape(turning, {
-          phases, side, shape: "fist", start: "start", ...(p.release === true ? { end: "release" } : {}),
-        }),
-        ...(p.release === true ? [AutoMovieMotionHumanHand.shape(turning, {
-          phases, side, shape: "flat", start: "release",
-        })] : []),
-      ])
-    : prepareHammerCustody(turning, phases, p.implement, p.release === true);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base,
-    parts: hands,
-    family: "hammerTurn",
-    decisive: finish,
-  });
+    AutoMovieMotionHumanBase.support(context, {
+      phases,
+      contacts: [
+        ...SIDES.map((side) => ({ ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "heel" })),
+        ...course.flatMap(({ turn, heel, ball, plant, end }): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+          { effector: { type: "foot", side: pivot, point: "heel" }, target: turn.heel.target, kind: "pivot", start: heel, end: ball },
+          { effector: { type: "foot", side: pivot, point: "ball" }, target: turn.ball.target, kind: "pivot", start: ball, end: end === finish ? "end" : end },
+          { effector: { type: "foot", side: step, point: "sole" }, target: turn.plant.target, start: plant, end: end === finish ? "end" : end },
+        ]),
+      ],
+      keys: [
+        { time: "heel", posture: p.windup.posture },
+        ...course.flatMap(({ turn, ball, plant, end }) => [
+          { time: ball, posture: turn.heel.posture, stop: false },
+          { time: plant, posture: turn.ball.posture, stop: false },
+          { time: end, posture: turn.plant.posture, stop: false },
+        ]),
+        { time: "end", posture: p.recovery.posture },
+      ],
+      balance: "free",
+      ends: "standing",
+    }),
+    (base) => {
+      const turning = AutoMovieMotionHumanAuthoring.over(context, [base]);
+      const hands = p.implement === undefined
+        ? SIDES.flatMap((side) => [
+            AutoMovieMotionHumanHand.shape(turning, {
+              phases, side, shape: "fist", start: "start", ...(p.release === true ? { end: "release" } : {}),
+            }),
+            ...(p.release === true ? [AutoMovieMotionHumanHand.shape(turning, {
+              phases, side, shape: "flat", start: "release",
+            })] : []),
+          ])
+        : prepareHammerCustody(turning, phases, p.implement, p.release === true);
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: hands,
+        family: "hammerTurn",
+        decisive: finish,
+      });
+    },
+  );
 }
 
 function prepareHammerCustody(
@@ -118,7 +124,7 @@ function prepareHammerCustody(
   phases: IAutoMovieMotionHumanPhases<string>,
   implement: IAutoMovieMotionHumanHammerTurn.IImplement,
   release: boolean,
-): IAutoMovieMotionHumanPreparedPart[] {
+): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
   const { prop, support, freedom } = implement;
   const lead = AutoMovieMotionHumanEntry.held(context, {
     prop,
@@ -134,12 +140,13 @@ function prepareHammerCustody(
     take: false,
     ...(release ? { release: "release" } : {}),
   });
+  if (!second.success) return [second];
   if (!release)
     return [second, AutoMovieMotionHumanCustody.carry(context, {
       phases, prop, sides: [lead], start: "start", end: "end",
     })];
   const throwPart = AutoMovieMotionHumanCustody.launch(
-    AutoMovieMotionHumanAuthoring.over(context, [second]),
+    AutoMovieMotionHumanAuthoring.over(context, [second.value]),
     { phases, prop, sides: [lead], time: "release", aim: { type: "inherit" } },
   );
   const speed = AutoMovieEngineVector3.length(throwPart.launches[0]!.velocity);

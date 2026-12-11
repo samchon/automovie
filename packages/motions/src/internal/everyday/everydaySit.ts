@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Sit on the declared seat and hold the resulting posture.
@@ -20,15 +21,15 @@ export function everydaySit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const admitted = AutoMovieMotionHumanBase.prepareSeating(context, context.params);
-  if (admitted.value === null) return { ...admitted, value: null };
+  if (admitted.value === null) return noHumanMotionValue(admitted);
   const seating = admitted.value;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
     });
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases: { ...phases, events: () => [] },
-    base: seating.part,
+    base: { ...admitted, value: seating.part },
     parts: [],
     yields: UPPER_BODY_YIELDS,
     ...(admitted.success ? {
@@ -36,5 +37,4 @@ export function everydaySit(
       ...(admitted.value.decisive === undefined ? {} : { decisive: admitted.value.decisive }),
     } : {}),
   });
-  return { ...admitted, value };
 }

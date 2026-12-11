@@ -4,11 +4,13 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
@@ -19,13 +21,13 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IKeptReach,
-): IAutoMovieMotionHumanPreparedPosture {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionError, null> {
   const { side, span } = props;
   const before: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(
     context,
@@ -65,12 +67,14 @@ export function prepareHumanKeptReach(
   };
   const plan = (
     span: IAutoMovieMotionHumanArmPlanned.ISpan,
-  ): IAutoMovieMotionHumanArmTrajectory.Played =>
-    humanArmPlannedPlanned(context.body, span, [arm], before)[0]!;
+  ): ReturnType<typeof humanArmPlannedPlanned> =>
+    humanArmPlannedPlanned(context.body, span, [arm], before);
   const write: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten(side);
   let refined = span;
-  let played = plan(refined);
+  let planned = plan(refined);
+  if (!planned.success) return planned;
+  let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
   if (props.keep.onPartner !== undefined) {
     const admit = prepareHumanKeptReachAdmission(
       context,
@@ -85,7 +89,7 @@ export function prepareHumanKeptReach(
       if (overlap.length === 0) break;
       const worst = overlap.reduce((a, b) => a.depth >= b.depth ? a : b);
       if (attempt === 2)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "reach",
           axis: "region",
           value: worst.depth,
@@ -97,26 +101,31 @@ export function prepareHumanKeptReach(
           },
           reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s`,
           fix: "stage the body nearer the touched side or allow more room for the arm",
-        });
+        }, context.offset + worst.time);
       refined = {
         ...refined,
         knots: [...new Set([...(refined.knots ?? []), ...overlap.map(({ time }) => time)])],
       };
-      played = plan(refined);
+      planned = plan(refined);
+      if (!planned.success) return planned;
+      played = planned.value[0]!;
     }
   }
   return {
-    type: "posture",
-    name: `reach.keep.${side}.${span.start}.${span.end}`,
-    slot: 0,
-    start: span.start,
-    end: span.end,
-    over: true,
-    channels: [`${side}Arm`, `${side}Hand`],
-    driven: [`${side}Arm`],
-    read(t: number): IAutoMovieMotionHumanPosture {
-      const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
-      return write(context.entry.posture, arm, arm.digits);
+    ...planned,
+    value: {
+      type: "posture",
+      name: `reach.keep.${side}.${span.start}.${span.end}`,
+      slot: 0,
+      start: span.start,
+      end: span.end,
+      over: true,
+      channels: [`${side}Arm`, `${side}Hand`],
+      driven: [`${side}Arm`],
+      read(t: number): IAutoMovieMotionHumanPosture {
+        const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
+        return write(context.entry.posture, arm, arm.digits);
+      },
     },
   };
 }

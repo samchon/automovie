@@ -180,7 +180,10 @@ export function prepareVehicleSlides<Link extends string>(
         const longitudinal = frame.rolling - centre.x * turn;
         let rate = Math.abs(longitudinal);
         if (!rear) {
-          const base = steering(s);
+          const admitted = ideal(s);
+          if (!admitted.success)
+            throw new RangeError(admitted.errors[0]!.reason, { cause: admitted.errors });
+          const base = admitted.value;
           const steer =
             centre.x > 0
               ? base.left + frame.left

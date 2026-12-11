@@ -6,7 +6,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,7 +22,6 @@ import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepar
 import type { Event } from "./prepare-sit-balance/Event";
 import type { ISeatDescent } from "./prepare-sit-balance/ISeatDescent";
 import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
-import type { IAutoMovieMotionError, IAutoMovieResult } from "@automovie/interface";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**

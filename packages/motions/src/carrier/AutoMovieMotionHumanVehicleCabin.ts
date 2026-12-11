@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { vehicleCabinDrive } from "../internal/vehicle-cabin/vehicleCabinDrive";
@@ -104,7 +103,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    */
   export function drive(
     context: IAutoMovieMotionHumanActionContext<IDrive>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleCabinDrive> {
     return vehicleCabinDrive(context);
   }
 
@@ -123,7 +122,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
    */
   export function pilot(
     context: IAutoMovieMotionHumanActionContext<IPilot>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleCabinPilot> {
     return vehicleCabinPilot(context);
   }
 }

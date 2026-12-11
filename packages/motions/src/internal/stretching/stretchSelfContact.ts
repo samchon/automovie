@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
@@ -18,7 +17,8 @@ import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareStretchStandingShift } from "./prepareStretchStandingShift";
 import { prepareStretchSelfContactPose } from "./prepareStretchSelfContactPose";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Shared instants; only the single-leg poses have the transfer events. */
 type Instant = "start" | "enter" | "lift" | "reachEnd" | "release" | "returned" | "settled" | "end";
@@ -34,10 +34,10 @@ export function stretchSelfContact(
     share: number;
     uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   },
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const { entry } = context;
   if (entry.base.kind !== "standing" || !entry.feet.left.planted || !entry.feet.right.planted)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "base",
       axis: "entry",
       value: entry.base.kind,
@@ -103,23 +103,29 @@ export function stretchSelfContact(
     balance: "static",
     ends: "standing",
   };
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.support(context, plan);
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  if (kind === "quadriceps")
-    parts.push(AutoMovieMotionHumanHand.close(AutoMovieMotionHumanAuthoring.over(context, [base]), {
-      phases,
-      side,
-      target: { type: "site", site: side === "left" ? "calfLeft" : "calfRight" },
-      start: "reachEnd",
-      end: "release",
-    }));
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    decisive: "reachEnd",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "any", window: single ? { start: "settled", end: 1 } : "anytime", blend: "smooth" }],
-    }),
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    base: { ...base, defaults: [...base.defaults, ...props.uses] },
-    parts,
-  });
+    AutoMovieMotionHumanBase.support(context, plan),
+    (base) => {
+      const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+      if (kind === "quadriceps")
+        parts.push(AutoMovieMotionHumanHand.close(AutoMovieMotionHumanAuthoring.over(context, [base]), {
+          phases,
+          side,
+          target: { type: "site", site: side === "left" ? "calfLeft" : "calfRight" },
+          start: "reachEnd",
+          end: "release",
+        }));
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        decisive: "reachEnd",
+        interrupts: AutoMovieMotionHumanCut.table({
+          rows: [{ target: "any", window: single ? { start: "settled", end: 1 } : "anytime", blend: "smooth" }],
+        }),
+        phases,
+        base: { ...base, defaults: [...base.defaults, ...props.uses] },
+        parts,
+      });
+    },
+  );
 }

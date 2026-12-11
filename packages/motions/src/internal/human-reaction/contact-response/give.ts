@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
@@ -42,7 +41,7 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  */
 export function give(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const p: IAutoMovieMotionHumanGive.IParams = context.params;
   const intensity: number = HumanMotionBound.within(
     "intensity",
@@ -75,11 +74,11 @@ export function give(
       ? undefined
       : AutoMovieMotionHumanFrame.of(context, { target: p.target });
   const pull: boolean = p.way === "toward";
-  const parts: IAutoMovieMotionHumanPreparedPart[] =
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
     (p.part ?? "head") === "head"
       ? head(context, phases, window, contact, pull, intensity)
       : trunk(context, phases, window, contact, pull, intensity);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [
         { target: "any", window: "fromStroke", blend: "smooth" },

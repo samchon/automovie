@@ -18,7 +18,7 @@ export function readHumanValidation<T>(
   try {
     return { success: true, value: read() };
   } catch (error) {
-    if (!isHumanMotionAbort(error)) throw error;
+    if (!isHumanMotionAbort(error) || error.structural) throw error;
     const handover = context?.handover;
     if (handover !== undefined && HUMAN_ARM_PREPARATION_ABORT in handover &&
         span(error) !== undefined) throw error;

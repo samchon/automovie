@@ -26,6 +26,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
   IAutoMovieMotionFrameSample,
@@ -991,7 +992,7 @@ describe("reach face", () => {
       { contact: "wipe", region: "mouth", side: "right", surface: "palmRight" },
     ];
     for (const { surface, ...act } of cases) {
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.face(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.face(
         context,
         {
           ...act,
@@ -999,7 +1000,7 @@ describe("reach face", () => {
           start: "arrive",
           ...(act.contact === "cover" ? {} : { end: "leave" as const }),
         },
-      );
+      ));
       const shown: Display = prepareShown(context, phases, part);
       const bearing = part.contacts.find(
         (window) => window.part === `${act.side}Hand`,
@@ -1153,7 +1154,7 @@ describe("reach face", () => {
         },
       );
       const phases: Phases = facePhases(context);
-      const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.face(
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.face(
         context,
         {
           phases,
@@ -1164,7 +1165,7 @@ describe("reach face", () => {
           contact: fixture.contact,
           prop: "prop",
         },
-      );
+      ));
       assert.ok(part.holds.some(
           (hold) => hold.side === "right" && hold.prop === "prop" && nclose(hold.start, 0),
         ), `${fixture.contact} keeps its acquired right-hand grip`);
@@ -1220,9 +1221,8 @@ describe("reach face", () => {
     const refuse = (
       overrides: Partial<IAutoMovieMotionHumanReach.IFace<Instant>>,
       input: IAutoMovieMotionHumanActionContext = context,
-    ): HumanMotionAbort | null =>
-      captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanReach.face(input, {
+    ): IAutoMovieMotionError =>
+      readMotionFinding(AutoMovieMotionHumanReach.face(input, {
           phases,
           start: "arrive",
           end: "leave",
@@ -1230,8 +1230,7 @@ describe("reach face", () => {
           region: "nose",
           contact: "touch",
           ...overrides,
-        }),
-      );
+        }));
     assert.deepEqual(refuse({ contact: "phone", region: "cheekRight" })?.axis, "region", "a phone needs an ear");
     assert.deepEqual(refuse({ region: "sternum" })?.axis, "region", "the sternum is below the face");
     assert.deepEqual(refuse({ end: "start" })?.axis, "end", "release before arrival");
@@ -4712,7 +4711,7 @@ describe("reach thread glove", () => {
     { glove, holder, guide }: IGloveFixture,
     source?: AutoMovieMotionHumanPerformance,
   ): AutoMovieMotionHumanPerformance {
-    const particles = source?.soft(glove.subject);
+    const particles = source === undefined ? undefined : requireMotionValue(source.soft(glove.subject));
     function stopped(context: IAutoMovieMotionHumanActionContext, length: number): IAutoMovieMotionHumanPrepared {
       const phases = AutoMovieMotionHumanPhases.sequence(context, {
         phases: [{ name: "wait", length, fixed: true, event: false }],
@@ -6016,7 +6015,7 @@ describe("reach thread sock", () => {
       withdraw: boolean = false,
       transport?: "linear" | "accelerating" | "jump",
     ): AutoMovieMotionHumanPerformance {
-      const particles = source?.soft(sock.subject);
+      const particles = source === undefined ? undefined : requireMotionValue(source.soft(sock.subject));
       const holding = AutoMovieMotionHumanChain.subject(helper.subject).play({
         name: "hold",
         params: {},
@@ -6169,8 +6168,8 @@ describe("reach thread sock", () => {
     }
     const show = film.bones(wearer.subject);
     const holder = film.bones(garment.helper.subject);
-    const read = film.soft(garment.sock.subject);
-    const source = before.soft(garment.sock.subject);
+    const read = requireMotionValue(film.soft(garment.sock.subject));
+    const source = requireMotionValue(before.soft(garment.sock.subject));
     const readRim = film.softRim(garment.sock.subject, "cuff");
     const site: number = AutoMovieEngineFilmTolerance.SITE;
     const footShapes = body.colliders.segments.flatMap(
@@ -6261,7 +6260,7 @@ describe("reach thread sock", () => {
     );
     const transferredBones = transferred.bones(wearer.subject);
     const transferredHolder = transferred.bones(garment.helper.subject);
-    const transferredCloth = transferred.soft(garment.sock.subject);
+    const transferredCloth = requireMotionValue(transferred.soft(garment.sock.subject));
     const transferredRim = transferred.softRim(garment.sock.subject, "cuff");
     const beforeRelease: readonly number[] = read(transferTime);
     const transferTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
@@ -6337,7 +6336,7 @@ describe("reach thread sock", () => {
     assert.equal(moving.time(carryCue), transferTime);
     const movingBones = moving.bones(wearer.subject);
     const movingHolder = moving.bones(garment.helper.subject);
-    const movingCloth = moving.soft(garment.sock.subject);
+    const movingCloth = requireMotionValue(moving.soft(garment.sock.subject));
     const movingRim = moving.softRim(garment.sock.subject, "cuff");
     const exactPin: IAutoMovieVector3 = movingRim(transferTime)[0]!;
     const holdingHand = moving.preparePerformer(garment.helper.subject).prepareBones(
@@ -6722,7 +6721,7 @@ describe("reach thread trousers", () => {
                   material: {
                     ready: "ready", end: source.end,
                     trouser: {
-                      cuff: "leftCuff", crossing: "cuff", particles: source.soft(prop.subject),
+                      cuff: "leftCuff", crossing: "cuff", particles: requireMotionValue(source.soft(prop.subject)),
                     },
                   },
               });
@@ -6745,7 +6744,7 @@ describe("reach thread trousers", () => {
     const cuffRim = film.softRim(shorts.prop.subject, "leftCuff");
     const cloth = shorts.prop.soft;
     assert.ok(cloth !== undefined && !("lattice" in cloth));
-    const readCloth = film.soft(shorts.prop.subject);
+    const readCloth = requireMotionValue(film.soft(shorts.prop.subject));
     const leg = body.colliders.segments
       .filter(({ bone }): boolean => bone === "leftLowerLeg" || bone === "leftFoot" || bone === "leftToes")
       .map(({ bone, offset, rotation, shapes }) => ({
@@ -6942,7 +6941,7 @@ describe("reach trace", () => {
           type: "goal",
           goal: {
             effector: { type: "hand", side: "right" },
-            target: AutoMovieMotionHumanTrace.start(context, { path, frame }),
+            target: requireMotionValue(AutoMovieMotionHumanTrace.start(context, { path, frame })),
             align: "contact",
           },
           start: "settle",

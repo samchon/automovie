@@ -1,6 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPlaceOverHead,
@@ -12,6 +14,7 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
+import { noHumanMotionValue } from "../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
 import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
@@ -247,7 +250,7 @@ export namespace AutoMovieMotionHumanReach {
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IFace<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanReachFace<Instant>> {
     return prepareHumanReachFace(context, props);
   }
 
@@ -257,12 +260,13 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): IPreparedFaceTask {
-    const action = handToFace.plan(context);
+  ): IAutoMovieResult<IPreparedFaceTask, IAutoMovieMotionError, Omit<IPreparedFaceTask, "decisive"> | null> {
+    const result = handToFace.plan(context);
+    const action = result.value;
+    if (action === null) return noHumanMotionValue(result);
     const motion = planHumanAction(action, context);
-    return {
+    const value = {
       end: motion.end,
-      decisive: motion.decisive ?? "ready",
       part: prepareHumanPlan(motion, context.carrier === undefined ? undefined : {
         name: "faceTask",
         start: 0,
@@ -270,6 +274,9 @@ export namespace AutoMovieMotionHumanReach {
         channels: HUMAN_CHANNEL_ORDER.filter((channel) => action.channels?.includes(channel)),
       }),
     };
+    return result.success
+      ? { ...result, value: { ...value, decisive: motion.decisive ?? "ready" } }
+      : { ...result, value };
   }
 
   /**
@@ -634,10 +641,7 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareArm<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
-  ): {
-    base: readonly IAutoMovieMotionHumanPreparedPart[];
-    part: IAutoMovieMotionHumanPreparedPart;
-  } {
+  ): ReturnType<typeof reachPrepareArm<Instant>> {
     return reachPrepareArm<Instant>(context, props);
   }
 

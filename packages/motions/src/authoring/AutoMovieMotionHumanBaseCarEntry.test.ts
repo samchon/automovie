@@ -4,7 +4,6 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanTravelCar,
@@ -16,8 +15,9 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 /** The stock sedan's driver seat and opening at the origin. */
 function driver(): IAutoMovieMotionHumanTravelCar.IParams {
@@ -40,7 +40,7 @@ function driver(): IAutoMovieMotionHumanTravelCar.IParams {
 function enter(
   body: IAutoMovieMotionHumanBody,
   props: IAutoMovieMotionHumanTravelCar.IParams,
-): IAutoMovieMotionHumanBase.IPreparedCarEntry {
+): ReturnType<typeof AutoMovieMotionHumanBase.carEntry> {
   return AutoMovieMotionHumanBase.carEntry(
     motionActionContext(body, {}, { at: { x: 0.75, y: 0, z: -0.2 }, yaw: 90 }),
     props,
@@ -66,7 +66,7 @@ function enter(
 describe("AutoMovieMotionHumanBase.carEntry", () => {
   test("lays the entry's events on its clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const { phases, base } = enter(body, driver());
+    const { phases, base } = requireMotionValue(enter(body, driver()));
     const at = (name: string): number =>
       base.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
@@ -81,11 +81,8 @@ describe("AutoMovieMotionHumanBase.carEntry", () => {
   test("refuses an opening below the full duck", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const params: IAutoMovieMotionHumanTravelCar.IParams = driver();
-    assert.throws(
-      () => enter(body, { ...params, through: { ...params.through, height: 0.3 } }),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "reach" &&
+    const error = readMotionFinding(enter(body, { ...params, through: { ...params.through, height: 0.3 } }));
+    assert.ok(error.kind === "reach" &&
         error.axis === "aperture" &&
         error.feasible?.kind === "range" &&
         error.feasible.minimum !== null &&

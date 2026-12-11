@@ -48,7 +48,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function jumpRope(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareRopeTurns> {
     return prepareRopeTurns(context);
   }
 
@@ -104,7 +104,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function aSkip(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.ISkip>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareASkip> {
     return prepareASkip(context);
   }
 
@@ -153,7 +153,11 @@ export namespace AutoMovieMotionHumanWorkout {
     /** Selects the joint keys, cue names and provisional timing. */
     kind: Standing;
 
-    /** Positive whole repetitions. Omit to use the row's default. */
+    /**
+     * Positive whole repetitions. Omit to use the row's default.
+     * @minimum 1
+     * @multipleOf 1
+     */
     count?: number;
 
     /** Seconds to hold a stretch, arabesque or closed hold, at least zero. */
@@ -247,6 +251,8 @@ export namespace AutoMovieMotionHumanWorkout {
     /**
      * Beats the turn takes, one pivot step a beat, a whole number of at least
      * 3. No measured duration of a social-dance turn backs a default.
+     * @minimum 3
+     * @multipleOf 1
      */
     count: number;
   }
@@ -275,6 +281,7 @@ export namespace AutoMovieMotionHumanWorkout {
      * Metres the hips drop on each beat, or travel from the feet's centre
      * toward each foot; positive, and for a sway no more than half the
      * stance's width.
+     * @exclusiveMinimum 0
      */
     excursion: number;
   }
@@ -431,7 +438,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function exercise(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareStandingExercise> {
     return prepareStandingExercise(context);
   }
 
@@ -478,7 +485,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function workout(
     context: IAutoMovieMotionHumanActionContext<IStanding | ILoaded | IWallSit>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareStandingWorkout> {
     const { params } = context;
     return params.kind === "wallSit"
       ? prepareWallSit({ ...context, params })
@@ -503,7 +510,7 @@ export namespace AutoMovieMotionHumanWorkout {
    */
   export function floorHold(
     context: IAutoMovieMotionHumanActionContext<IFloorHold>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareFloorWorkoutHold> {
     return prepareFloorWorkoutHold(context);
   }
 

@@ -52,7 +52,7 @@ export function prepareMachineRowing(
       ]),
     ];
   }
-  return prepareMachineRide(context, context.params, [
+  return prepareMachineRide(context, context.params, phases, [
     { id: seatTravel, kind: "slider", keys: curve(seatStroke, seatStroke), followers: [seat] },
     { id: handleTravel, kind: "slider", keys: curve(handleStroke, seatStroke), followers: [hands.left, hands.right] },
   ], `finish${count}`);

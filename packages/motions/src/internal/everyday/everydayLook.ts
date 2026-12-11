@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,7 +19,7 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
  */
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
   const recruit: IAutoMovieMotionHumanGaze.Recruit =
     context.params.recruit ?? "auto";
@@ -41,7 +40,7 @@ export function everydayLook(
         ? {}
         : { duration: context.params.duration }),
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A look holds no contact beyond the stand, so it can be cut anywhere.
     interrupts: {
       any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],

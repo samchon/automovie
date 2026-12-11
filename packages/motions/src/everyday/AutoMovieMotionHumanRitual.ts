@@ -59,7 +59,7 @@ export namespace AutoMovieMotionHumanRitual {
    */
   export function genuflect(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.IGenuflect>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof standingTransitionsGenuflect> {
     return standingTransitionsGenuflect(context);
   }
 }

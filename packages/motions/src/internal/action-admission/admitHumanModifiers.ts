@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedPart } from "@automovie/interface";
 
 import { partName } from "../action-preparation/partName";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IHumanPartRefusal } from "./IHumanPartRefusal";
 
 /**
  * Refuse a modifier named as an earlier one of the motion.
@@ -10,21 +11,19 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
  */
 export function admitHumanModifiers(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
-): readonly string[] {
+): string[] | IHumanPartRefusal {
   const names: string[] = [];
-  parts.forEach(
-    (part: IAutoMovieMotionHumanPreparedPart, i: number): void =>
-      (part.modifiers ?? []).forEach((name: string, j: number): void => {
+  for (const [i, part] of parts.entries())
+    for (const [j, name] of (part.modifiers ?? []).entries()) {
         if (names.includes(name))
-          throw createHumanMotionAbort({
+          return { part: i, finding: toHumanMotionError({
             kind: "parameter",
             axis: `${partName(i)}.modifiers[${j}].name`,
             value: name,
             reason: `an earlier modifier of the act is named "${name}" too`,
             fix: "give each modifier of the act its own name",
-          });
-        names.push(name);
-      }),
-  );
+          }) };
+      names.push(name);
+    }
   return names;
 }

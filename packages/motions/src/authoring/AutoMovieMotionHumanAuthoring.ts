@@ -6,7 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { extendHumanAuthoringContext } from "../internal/part-composition/extendHumanAuthoringContext";
-import { prepareHumanAuthoring } from "../internal/part-composition/prepareHumanAuthoring";
+import {
+  prepareHumanAuthoring,
+  prepareHumanAuthoringResult,
+} from "../internal/part-composition/prepareHumanAuthoring";
 
 /**
  * The entry for writing an action template: one function that combines the
@@ -116,6 +119,19 @@ export namespace AutoMovieMotionHumanAuthoring {
     props: IAutoMovieMotionHumanAuthoring.IPrepare,
   ): IAutoMovieMotionHumanPrepared {
     return prepareHumanAuthoring(context, props);
+  }
+
+  /**
+   * Compose an authored action and retain the base and parts admitted before
+   * an authored conflict, including the failing part's usable value. Collect
+   * each supplied part's findings in base and part order. An unavailable base
+   * leaves no playable value. Later parts can depend on the omitted content.
+   */
+  export function prepareResult(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanAuthoring.IPrepareResult,
+  ): ReturnType<typeof prepareHumanAuthoringResult> {
+    return prepareHumanAuthoringResult(context, props);
   }
 
   /**

@@ -9,6 +9,7 @@ import type {
 import { AutoMovieMotionHumanTouch } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanTouch emblem rows", () => {
   /**
@@ -43,7 +44,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
     }[] = [
       {
         name: "handOnHeart",
-        played: AutoMovieMotionHumanTouch.handOnHeart(motionActionContext(body, {})),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.handOnHeart(motionActionContext(body, {}))),
         params: {
           target: { kind: "self", region: "chestLeft" },
           effector: "palm",
@@ -53,7 +54,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
       },
       {
         name: "blownKiss",
-        played: AutoMovieMotionHumanTouch.blownKiss(motionActionContext(body, {})),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKiss(motionActionContext(body, {}))),
         params: {
           target: { kind: "self", region: "mouth" },
           effector: "fingertips",
@@ -66,7 +67,7 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
       },
       {
         name: "blownKissSend",
-        played: AutoMovieMotionHumanTouch.blownKissSend(motionActionContext(body, {})),
+        played: requireMotionValue(AutoMovieMotionHumanTouch.blownKissSend(motionActionContext(body, {}))),
         params: {
           target: {
             kind: "point",
@@ -81,9 +82,9 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
       },
     ];
     for (const { name, played, params } of rows) {
-      const expected: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanTouch.touch(
+      const expected: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTouch.touch(
         motionActionContext(body, params),
-      );
+      ));
       assert.equal(played.end, expected.end, `${name} end`);
       assert.deepEqual(played.events, expected.events, `${name} events`);
       assert.deepEqual(played.contacts, expected.contacts, `${name} contacts`);

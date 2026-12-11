@@ -81,7 +81,7 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function selfAction(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSelfAction.IParams>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planHumanSelfAction> {
     return planHumanSelfAction(context);
   }
 
@@ -101,7 +101,7 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function laugh(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planHumanLaugh> {
     return planHumanLaugh(context);
   }
 
@@ -123,7 +123,7 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function cry(
     context: IAutoMovieMotionHumanActionContext,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planHumanCry> {
     return planHumanCry(context);
   }
 
@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanExpression {
    */
   export function painClutch(
     context: IAutoMovieMotionHumanActionContext<IPainClutch>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof planHumanPainClutch> {
     return planHumanPainClutch(context);
   }
 }

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
@@ -24,7 +23,7 @@ import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 import { stretchCalf } from "./stretchCalf";
 import { stretchSelfContact } from "./stretchSelfContact";
 import { stretchYoga } from "./stretchYoga";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /** The stretch's instants. */
 type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
@@ -68,7 +67,7 @@ const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
  */
 export function stretch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof stretchSelfContact> {
   const { kind, manner } = context.params;
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
@@ -80,12 +79,11 @@ export function stretch(
     return numbered.value;
   }
   const enter: number = read("stretch.enter");
-  const hold: number = HumanMotionBound.least(
-    "hold",
-    context.params.hold ?? read("stretch.hold"),
-    0,
-    "s",
-  );
+  const held = admitHumanNumericRange("hold", context.params.hold ?? read("stretch.hold"), {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!held.success) return held;
+  const hold: number = held.value;
   const share: number = read(
     context.params.depth === "mild" ? "stretch.mild" : "stretch.moderate",
   );
@@ -191,7 +189,7 @@ export function stretch(
       }),
     ];
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     interrupts: AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: "anytime", blend: "smooth" }],
     }),

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanClimbLadder,
-  IAutoMovieMotionHumanLadder,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -16,6 +16,8 @@ import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPart } from "../prepareHumanPart";
 import { prepareHumanPlan } from "../prepareHumanPlan";
 import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 
 /*
  * Climbing a vertical fixed ladder from the floor before it in the four-beat
@@ -51,67 +53,63 @@ import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBou
  * Plan a ladder climb.
  *
  * @param context The action's context.
- * @returns The plan, with the ladder it climbs.
- * @throws When the ladder is no fixture, leans, spaces its rungs outside the
- *   OSHA band or has too few above the hands, when the climber does not
- *   stand before it facing it, or when the rung count is not a positive
- *   integer.
+ * @returns The plan and ladder, or findings about their fit and rung count.
  */
 export function template(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
-): IAutoMovieMotionHumanClimbLadder.IPrepared {
-  const count: number = HumanMotionBound.whole(
-    "rungs",
-    context.params.rungs ?? 3,
-  );
-  const ladder: IAutoMovieMotionHumanLadder.ILadder = HumanLadder(
-    context,
-    context.params.ladder,
-  );
+): IAutoMovieResult<IAutoMovieMotionHumanClimbLadder.IPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanClimbLadder.IPrepared | null> {
+  const checked = readHumanValidation(context, () => ({
+    count: HumanMotionBound.whole("rungs", context.params.rungs ?? 3),
+    ladder: HumanLadder(context, context.params.ladder),
+  }));
+  if (!checked.success) return checked;
+  const { count, ladder } = checked.value;
   if (context.params.landing !== undefined) {
-    const access: IAutoMovieMotionHumanActionPlan = planLadderAccess(
-      context,
-      ladder,
-      context.params.landing,
-    );
+    const landing = context.params.landing;
+    const planned = readHumanValidation(context, () => planLadderAccess(context, ladder, landing));
+    if (!planned.success) return planned;
+    const access = planned.value;
+    const action = access.value;
+    if (action === null) return noHumanMotionValue(access);
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
-        { name: "climb", length: access.end, fixed: true, event: false },
+        { name: "climb", length: action.end, fixed: true, event: false },
       ],
     });
-    return {
-      ...AutoMovieMotionHumanAuthoring.prepare(context, {
+    return withLadder(
+      AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases: { ...phases, events: () => [] },
-        base: prepareHumanPlan(planHumanAction(access, context)),
+        base: { ...access, value: prepareHumanPlan(planHumanAction(action, context)) },
         parts: [],
         family: "climbLadder",
       }),
-      ladder,
-    };
+    );
   }
-  const { phases, stances, defaults, closes } = prepareLadderCourse(
+  const measured = readHumanValidation(context, () => prepareLadderCourse(
     context,
     context.params.ladder,
     ladder,
     count,
     "rungs",
     context.params.manner,
-  );
+  ));
+  if (!measured.success) return measured;
+  const { phases, stances, defaults, closes } = measured.value;
 
-  return {
-    ...AutoMovieMotionHumanAuthoring.prepare(context, {
+  return withLadder(
+    AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
-      base: AutoMovieMotionHumanBase.hang(context, {
+      base: readHumanValidation(context, () => AutoMovieMotionHumanBase.hang(context, {
         phases,
         stances,
         braced: true,
-      }),
+      })),
       family: "climbLadder",
       parts: [
         prepareHumanPart({ defaults }),
         // Each hand closes on its hold as it grasps and opens as it lets go.
         ...closes.map((close) =>
-          AutoMovieMotionHumanHand.close(context, {
+          readHumanValidation(context, () => AutoMovieMotionHumanHand.close(context, {
             phases,
             side: close.side,
             target: {
@@ -121,10 +119,16 @@ export function template(
             },
             start: close.start,
             ...(close.end === undefined ? {} : { end: close.end }),
-          }),
+          })),
         ),
       ],
     }),
-    ladder,
-  };
+  );
+
+  function withLadder(
+    prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanClimbLadder.IPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanClimbLadder.IPrepared | null> {
+    const action = prepared.value;
+    return action === null ? noHumanMotionValue(prepared) : { ...prepared, value: { ...action, ladder } };
+  }
 }

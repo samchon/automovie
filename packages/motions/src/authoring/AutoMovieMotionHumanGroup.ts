@@ -46,7 +46,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function assistedTransferBody(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, null> {
+  ): ReturnType<typeof prepareAssistedTransferRole> {
     return prepareAssistedTransferRole(context);
   }
 
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function reactToCue(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof prepareGroupReaction> {
     return prepareGroupReaction(context);
   }
 

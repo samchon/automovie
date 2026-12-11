@@ -151,7 +151,7 @@ export function prepareArmWrestleRole(
     entryDigits,
   ).joints;
   const digits = (Object.keys(closed) as AutoMovieHumanoidBone[]).map((bone) => {
-    const from = entry.joints[bone] ?? relaxed[bone]!;
+    const from = (entry.joints[bone] ?? relaxed[bone])!;
     const to = closed[bone]!;
     const change: IAutoMovieVector3 = { x: to[0] - from[0], y: to[1] - from[1], z: to[2] - from[2] };
     return { bone, from, change };

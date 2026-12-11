@@ -23,9 +23,9 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IAutoMovieResult } from "@automovie/interface";
 
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { sitCarried } from "../../action-preparation/sitCarried";

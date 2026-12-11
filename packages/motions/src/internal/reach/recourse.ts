@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorGoal,
@@ -13,6 +14,7 @@ import type {
   IAutoMovieMotionHumanReachGoalStage,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -43,7 +45,7 @@ import { pointsOf } from "./pointsOf";
 import { prepareRising } from "./prepareRising";
 import { prepareTurning } from "./prepareTurning";
 import { withParts } from "./withParts";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The recourse of every goal, trace and between-stroke stage beyond the arm's
@@ -72,7 +74,7 @@ export function recourse(
   props: IAutoMovieMotionHumanReach.IArm<string>,
   trajectory: ITrajectory,
   uses: IAutoMovieMotionHumanDefault.IUse[],
-): readonly IAutoMovieMotionHumanPreparedPart[] {
+): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
   const arm: IAutoMovieMotionHumanReach.Limb =
     props.side === "left" ? "leftArm" : "rightArm";
   const upright: number =
@@ -80,7 +82,7 @@ export function recourse(
       ? (trajectory.end ?? props.phases.end)
       : props.phases.time(props.upright);
   if (props.upright !== undefined && upright < trajectory.relax)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "upright",
       value: props.upright,
@@ -136,12 +138,13 @@ export function recourse(
       ? { ...known, amount }
       : known;
   }
-  const climb: IClimb = props.stages.reduce(
+  const climb = props.stages.reduce<IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
-      so: IClimb,
+      so,
       stage: IAutoMovieMotionHumanReach.IStage<string>,
       i: number,
-    ): IClimb => {
+    ) => {
+      if ("success" in so) return so;
       // A traced path's farthest point is offered to the act's lean over the
       // trace, as a goal's target is, so the whole path stays within reach.
       if (stage.type === "trace") {
@@ -179,7 +182,7 @@ export function recourse(
             missed = true;
             if (leanable) break;
             const k: number = index % trace.count;
-            throw createHumanMotionAbort({
+            return refuseHumanMotion({
               kind: "reach",
               axis: `stages[${trace.index}].path.points[${k}]`,
               value: distance,
@@ -364,14 +367,15 @@ export function recourse(
           }
           if (rung === "step") {
             if (on.stepped !== undefined) return on;
-            const stance: IAutoMovieMotionHumanStep.IStance =
-              AutoMovieMotionHumanStep.stance(context, {
+            const placed = AutoMovieMotionHumanStep.stance(context, {
                 goals: endpoints.map(
                   ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanEffectorGoal =>
                     goal,
                 ),
                 candidates: ["stay", "step"],
               });
+            if (!placed.success) return placed;
+            const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
             if (stance.candidate === "stay") continue;
             return {
               ...on,
@@ -413,7 +417,7 @@ export function recourse(
             };
           }
         }
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "reach",
           axis: `stages[${i}].stroke.${worst.axis}.target`,
           value: worst.distance,
@@ -578,11 +582,12 @@ export function recourse(
         }
         if (rung === "step") {
           if (on.stepped !== undefined) return on;
-          const stance: IAutoMovieMotionHumanStep.IStance =
-            AutoMovieMotionHumanStep.stance(context, {
+          const placed = AutoMovieMotionHumanStep.stance(context, {
               goals: [stage.goal],
               candidates: ["stay", "step"],
             });
+          if (!placed.success) return placed;
+          const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
           if (stance.candidate === "stay") continue;
           return {
             ...on,
@@ -608,7 +613,7 @@ export function recourse(
         }
       }
       const attitude: boolean = fixed !== undefined && distance <= reach;
-      throw createHumanMotionAbort({
+      return refuseHumanMotion({
         kind: "reach",
         axis: `stages[${i}].goal.target`,
         value: attitude ? undefined : distance,
@@ -631,6 +636,7 @@ export function recourse(
       leans: [],
     },
   );
+  if ("success" in climb) return climb;
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
   const { lower, fixedLower, turn, risen, stepped } = climb;
   if (fixedLower !== undefined) parts.push(fixedLower);
@@ -671,15 +677,18 @@ export function recourse(
           end: uprightName,
         }),
       );
-  if (stepped !== undefined)
-    parts.push(
-      AutoMovieMotionHumanStep.toward(context, {
-        phases: props.phases,
-        target: { type: "world", transform: stepped.root },
-        start: stepped.from,
-        end: stepped.to,
-      }),
-    );
+  let warnings: readonly IAutoMovieMotionError[] | undefined;
+  if (stepped !== undefined) {
+    const step = AutoMovieMotionHumanStep.toward(context, {
+      phases: props.phases,
+      target: { type: "world", transform: stepped.root },
+      start: stepped.from,
+      end: stepped.to,
+    });
+    if (!step.success) return step;
+    parts.push(step.value);
+    warnings = step.warnings;
+  }
   if (climb.leans.length !== 0)
     parts.push(
       AutoMovieMotionHumanTrunk.within(withParts(context, parts), {
@@ -690,7 +699,7 @@ export function recourse(
   const first = parts[0];
   if (climb.climbed && valued !== undefined && first !== undefined)
     parts[0] = { ...first, defaults: [...first.defaults, valued.use] };
-  return parts;
+  return { success: true, value: parts, ...(warnings === undefined ? {} : { warnings }) };
 }
 
 /** One endpoint of a between-stroke stage. */

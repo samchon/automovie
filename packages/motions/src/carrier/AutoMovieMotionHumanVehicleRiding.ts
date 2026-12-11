@@ -173,7 +173,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rollerSkate(
     context: IAutoMovieMotionHumanActionContext<IRollerSkate>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingRollerSkate> {
     return vehicleRidingRollerSkate(context);
   }
 
@@ -201,7 +201,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function windsurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingWindsurf> {
     return vehicleRidingWindsurf(context);
   }
 
@@ -215,7 +215,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function kitesurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingKitesurf> {
     return vehicleRidingKitesurf(context);
   }
 
@@ -229,7 +229,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function waterSki(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingWaterSki> {
     return vehicleRidingWaterSki(context);
   }
 
@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideMechanicalBull(
     context: IAutoMovieMotionHumanActionContext<IMechanicalBull>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingRideMechanicalBull> {
     return vehicleRidingRideMechanicalBull(context);
   }
 
@@ -273,7 +273,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideMotorcycle(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingRideMotorcycle> {
     return vehicleRidingRideMotorcycle(context);
   }
 
@@ -287,7 +287,7 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideScooter(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof vehicleRidingRideScooter> {
     return vehicleRidingRideScooter(context);
   }
 

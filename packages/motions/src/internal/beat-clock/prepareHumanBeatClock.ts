@@ -8,6 +8,7 @@ import type {
 
 import { readHumanBeatTimes } from "./readHumanBeatTimes";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Prepare beat, bar and accent times from a tempo or cue track.
@@ -57,7 +58,7 @@ export function prepareHumanBeatClock(
   }
   const { source, count } = props;
   const found = readHumanBeatTimes(context, source, count);
-  if (found.value === null) return { ...found, value: null };
+  if (found.value === null) return noHumanMotionValue(found);
   const beats: readonly number[] = found.value;
   const bars: number[] = [];
   const accented: number[] = [];

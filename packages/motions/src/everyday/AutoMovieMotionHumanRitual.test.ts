@@ -17,6 +17,7 @@ import {
 } from "../index";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("AutoMovieMotionHumanRitual sign of the cross plan", () => {
   /**
@@ -95,7 +96,7 @@ describe("AutoMovieMotionHumanRitual genuflection plan", () => {
   test("kneels on the right knee and rises at once", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanRitual.genuflect(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanRitual.genuflect(context));
     const at = (name: string): number => {
       const event = plan.events.find((e) => e.name === name);
       assert.ok(event !== undefined, `the genuflection publishes ${name}`);

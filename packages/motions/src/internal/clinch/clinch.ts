@@ -7,8 +7,6 @@ import type {
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -19,6 +17,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { regions } from "../phase-clock/clinch/regions";
 import { headlockRegions } from "./headlockRegions";
 
@@ -31,7 +30,7 @@ import { headlockRegions } from "./headlockRegions";
  */
 export function clinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClinch.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const p: IAutoMovieMotionHumanClinch.IParams = context.params;
   const grip: IAutoMovieMotionHumanClinch.Grip = p.grip ?? "plum";
   const collar: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
@@ -94,8 +93,12 @@ export function clinch(
         { name: "relax", length: { type: "aimed", reach, target: width.value } },
       ],
     });
-  const hands: readonly IAutoMovieMotionHumanPreparedPart[] = (["left", "right"] as const).map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
+  const support = p.under === undefined
+    ? { success: true as const, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
+    : sunk(context, phases, p.partner, p.under);
+  return prepareHumanSupportedAction(context, phases, support, (base) => {
+  const hands = (["left", "right"] as const).map(
+    (side: AutoMovieHumanSide) =>
       AutoMovieMotionHumanGrip.on(context, {
         phases,
         side,
@@ -106,17 +109,14 @@ export function clinch(
         back: "end",
       }),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     // A held clinch goes into a knee; once the hands let go, into anything.
     interrupts: {
       knee: [{ window: { start: "ready", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }],
       any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }],
     },
     phases,
-    base:
-      p.under === undefined
-        ? AutoMovieMotionHumanBase.entered(context, { phases })
-        : sunk(context, phases, p.partner, p.under),
+    base,
     parts: [
       ...hands,
       prepareHumanPart({
@@ -124,6 +124,7 @@ export function clinch(
       }),
     ],
     decisive: "ready",
+  });
   });
 }
 
@@ -138,7 +139,7 @@ function sunk(
   phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "ready" | "relax" | "end">,
   partner: string,
   under: IAutoMovieMotionHumanClinch.IParamsUnder,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof AutoMovieMotionHumanBase.footwork> {
   const fulcrum: number = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", site: under.fulcrum },
   })(0).position.y;
@@ -147,7 +148,7 @@ function sunk(
   })(phases.time("ready")).position.y;
   const depth: number = fulcrum - on;
   return depth <= 0
-    ? AutoMovieMotionHumanBase.entered(context, { phases })
+    ? { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
     : AutoMovieMotionHumanBase.footwork(context, {
         phases,
         start: "start",

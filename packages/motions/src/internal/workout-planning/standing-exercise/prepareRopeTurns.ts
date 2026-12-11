@@ -12,8 +12,6 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -31,11 +29,12 @@ import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUprig
 import { standingExerciseFeet } from "./standingExerciseFeet";
 import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 
 /** Synchronize the cable's measured underpass and the simultaneous-foot ballistic hop. */
 export function prepareRopeTurns(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.IRope>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   AutoMovieMotionHumanEntry.base(context, ["standing"]);
   AutoMovieMotionHumanEntry.planted(context);
   for (const side of SIDES) AutoMovieMotionHumanEntry.free(context, { side, axis: "rope" });
@@ -103,43 +102,49 @@ export function prepareRopeTurns(
   const contacts = SIDES.flatMap((side: AutoMovieHumanSide) => standingExerciseFeet(
     context, side, reps.map((n: number) => ({ leave: `takeoff${n}`, time: `landed${n}` })), "ball",
   ));
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.support(context, {
-    phases, contacts, ends: "standing", balance: "free",
-    keys: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
-      { time: `turn${n}`, posture: tall },
-      { time: `dip${n}`, posture: low },
-      { time: `takeoff${n}`, posture: tall },
-      { time: `landed${n}`, posture: tall },
-      { time: `absorbed${n}`, posture: low },
-      ...(n === count ? [{ time: "release", posture: tall }] : []),
-    ]),
-    flights: reps.map((n: number) => ({ start: `takeoff${n}`, end: `landed${n}` })),
-  });
-  const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const initial: number = rope.state?.(context.offset)?.[rotation] ?? 0;
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
-    { type: "stop", time: 0, value: initial },
-    { type: "stop", time: enter, value: initial },
-    ...reps.flatMap((n: number): AutoMovieEngineMotionKeyCurve.IKey[] => [
-      { type: "pass", time: phases.time(`ropeUnder${n}`), value: initial + 360 * (n - 0.5) },
-      {
-        type: n === count ? "stop" : "pass",
-        time: phases.time(n === count ? "release" : `turn${n + 1}`),
-        value: initial + 360 * n,
-      },
-    ]),
-  ];
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base,
-    parts: [
-      ...SIDES.map((side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => AutoMovieMotionHumanGrip.on(under, {
-        phases, side, time: "turn1", release: "release",
-        target: { type: "site", entity: prop, site: side === "left" ? leftGrip : rightGrip },
-      })),
-      prepareHumanPart({ drives: [{
-        prop, articulation: rotation, travel: prepareHumanCurve({ type: "scalar", keys }),
-      }] }),
-    ],
-    decisive: `ropeUnder${count}`,
-  });
+  return prepareHumanSupportedAction(
+    context,
+    phases,
+    AutoMovieMotionHumanBase.support(context, {
+      phases, contacts, ends: "standing", balance: "free",
+      keys: reps.flatMap((n: number): IAutoMovieMotionHumanBase.ISupportKey<string>[] => [
+        { time: `turn${n}`, posture: tall },
+        { time: `dip${n}`, posture: low },
+        { time: `takeoff${n}`, posture: tall },
+        { time: `landed${n}`, posture: tall },
+        { time: `absorbed${n}`, posture: low },
+        ...(n === count ? [{ time: "release", posture: tall }] : []),
+      ]),
+      flights: reps.map((n: number) => ({ start: `takeoff${n}`, end: `landed${n}` })),
+    }),
+    (base) => {
+      const under: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+      const initial: number = rope.state?.(context.offset)?.[rotation] ?? 0;
+      const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
+        { type: "stop", time: 0, value: initial },
+        { type: "stop", time: enter, value: initial },
+        ...reps.flatMap((n: number): AutoMovieEngineMotionKeyCurve.IKey[] => [
+          { type: "pass", time: phases.time(`ropeUnder${n}`), value: initial + 360 * (n - 0.5) },
+          {
+            type: n === count ? "stop" : "pass",
+            time: phases.time(n === count ? "release" : `turn${n + 1}`),
+            value: initial + 360 * n,
+          },
+        ]),
+      ];
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases, base,
+        parts: [
+          ...SIDES.map((side: AutoMovieHumanSide) => AutoMovieMotionHumanGrip.on(under, {
+            phases, side, time: "turn1", release: "release",
+            target: { type: "site", entity: prop, site: side === "left" ? leftGrip : rightGrip },
+          })),
+          prepareHumanPart({ drives: [{
+            prop, articulation: rotation, travel: prepareHumanCurve({ type: "scalar", keys }),
+          }] }),
+        ],
+        decisive: `ropeUnder${count}`,
+      });
+    },
+  );
 }

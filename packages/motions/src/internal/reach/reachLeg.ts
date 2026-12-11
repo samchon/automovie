@@ -16,6 +16,7 @@ import type { ITrajectory } from "./ITrajectory";
 import { keyedLimb } from "./keyedLimb";
 import { stages } from "./stages";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * A leg moved through its stages (a kick, a step onto a rung, a knee to a
@@ -76,7 +77,7 @@ export function reachLeg<Instant extends string>(
   }
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const trajectory: ITrajectory = stages(
+  const planned = stages(
     context,
     props,
     props.side,
@@ -92,6 +93,8 @@ export function reachLeg<Instant extends string>(
         ...(props.fold === undefined ? {} : { fold: props.fold }),
       }),
   );
+  for (const warning of planned.warnings ?? []) context.notice?.(warning);
+  const trajectory: ITrajectory = requireHumanValidation(planned);
   const shift: IAutoMovieMotionHumanPreparedPart | undefined =
     props.shift === true
       ? prepareHumanReachLegShift(
@@ -104,16 +107,18 @@ export function reachLeg<Instant extends string>(
   const based: IAutoMovieMotionHumanActionContext = shift === undefined
     ? context
     : { ...context, beneath: [...(context.beneath ?? []), shift] };
+  const keyed = keyedLimb(based, {
+    limb: left ? "leftLeg" : "rightLeg",
+    side: props.side,
+    trajectory,
+    end: props.phases.end,
+    command: "AutoMovieMotionHumanReach.leg",
+  });
+  for (const warning of keyed.warnings ?? []) context.notice?.(warning);
   return prepareHumanPart({
     tracks: [
       ...(shift?.tracks ?? []),
-      keyedLimb(based, {
-        limb: left ? "leftLeg" : "rightLeg",
-        side: props.side,
-        trajectory,
-        end: props.phases.end,
-        command: "AutoMovieMotionHumanReach.leg",
-      }).track,
+      requireHumanValidation(keyed).track,
     ],
     events: trajectory.events ?? [],
     contacts: shift === undefined

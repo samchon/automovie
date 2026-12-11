@@ -19,7 +19,7 @@ import { coverWindow } from "./coverWindow";
  */
 export function planCover(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieMotionHumanPrepared | ReturnType<typeof coverSidle> {
   const p: IAutoMovieMotionHumanCover.IParams = context.params;
   switch (p.kind) {
     case "peek":

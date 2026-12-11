@@ -22,6 +22,7 @@ import { HUMAN_BEAT_FIGURE_HALF } from "./HUMAN_BEAT_FIGURE_HALF";
 import { HUMAN_BEAT_FIGURE_REBOUND } from "./HUMAN_BEAT_FIGURE_REBOUND";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**
  * Bind the baton, meter and cues to the root-local beat figure.
@@ -69,7 +70,7 @@ export function prepareHumanBeatFigure(
       count: barCount.value * meter,
       meter,
     });
-  if (clock.value === null) return { ...clock, value: null };
+  if (clock.value === null) return noHumanMotionValue(clock);
   const { beats, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
   const opening = admitHumanNumericRange("first beat", beats[0]!, {
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",

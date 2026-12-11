@@ -23,7 +23,7 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
 export function prepareHumanReachThread<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const opening: number = props.phases.time(props.times.opening);
   const clear: number = props.phases.time(props.times.clear);
   const end: number = props.phases.end;

@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanLimits,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
@@ -13,7 +12,7 @@ import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHuman
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
 import { stretchStance } from "./stretchStance";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The standing calf stretch: the weight shifts over the other foot from
@@ -48,7 +47,7 @@ export function stretchCalf(
     share: number;
     uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   },
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof stretchStance> {
   const rear: AutoMovieHumanSide = context.params.side ?? "right";
   const front: AutoMovieHumanSide = rear === "right" ? "left" : "right";
   const { thigh, shank } = context.body.measure;
@@ -56,7 +55,7 @@ export function stretchCalf(
   const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(context);
   const range: number | undefined = limits.joints[`${rear}Foot`]?.flexion.maximum;
   if (range === undefined || !Number.isFinite(range) || range <= 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "kind",
       value: "calf",

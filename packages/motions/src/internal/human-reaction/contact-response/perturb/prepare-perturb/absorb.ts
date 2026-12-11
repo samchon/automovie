@@ -19,6 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { noHumanMotionValue } from "../../../../human-refusal-diagnostics/noHumanMotionValue";
 import {
   composeMotionHumanAction,
 } from "../../../../phase-clock/composeMotionHumanAction";
@@ -116,8 +117,8 @@ export function absorb(
       },
     ],
   });
-  if (!composed.success && composed.value === null) return composed;
   const plan = composed.value;
+  if (plan === null) return noHumanMotionValue(composed);
 
   // Both feet stay planted through the absorb.
   function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {

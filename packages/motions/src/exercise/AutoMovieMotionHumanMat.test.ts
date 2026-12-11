@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
-  IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -19,10 +18,11 @@ import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanMat,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /** Seconds of agreement between an authored and a planned instant. */
 const SECONDS: number = 1e-6;
@@ -103,7 +103,7 @@ describe("exercise mat template plan", () => {
   test("Two push-ups go down, lower and press on a one-second cadence and stand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { count: 2 });
-    const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(context);
+    const set: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.pushUp(context));
     const cues: readonly [string, number][] = [
       ["palms", 1],
       ["plank", 3],
@@ -141,9 +141,9 @@ describe("exercise mat template plan", () => {
 
   test("A set that stays down ends in the front support", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(
+    const set: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.pushUp(
       motionActionContext(body, { count: 1, stay: true }),
-    );
+    ));
     assert.ok(nclose(at(set, "top1"), 5, SECONDS) && nclose(set.end, 5, SECONDS), "the set ends at its last top");
     assert.strictEqual(at(set, "stood"), -1, "no stand follows");
     for (const part of ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const)
@@ -153,7 +153,7 @@ describe("exercise mat template plan", () => {
   test("A plank holds a straight line for its authored seconds and stands", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, { hold: 4 });
-    const plank: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.plank(context);
+    const plank: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.plank(context));
     assert.ok(nclose(at(plank, "plank"), 3, SECONDS) &&
         nclose(at(plank, "held"), 7, SECONDS) &&
         nclose(at(plank, "stood"), 10, SECONDS) &&
@@ -172,15 +172,11 @@ describe("exercise mat template plan", () => {
   test("Invalid counts and holds refuse", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const count of [0, 1.5]) {
-      const refusal = captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanMat.pushUp(motionActionContext(body, { count })),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", "count"], `count ${count} refuses`);
+      const refusal = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, { count })));
+      assert.deepStrictEqual([refusal?.kind, refusal?.path], ["parameter", "count"], `count ${count} refuses`);
     }
-    const still = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMat.plank(motionActionContext(body, { hold: 0 })),
-    );
-    assert.deepStrictEqual([still?.kind, still?.axis], ["parameter", "hold"], "a zero hold refuses");
+    const still = readMotionFinding(AutoMovieMotionHumanMat.plank(motionActionContext(body, { hold: 0 })));
+    assert.deepStrictEqual([still?.kind, still?.path], ["parameter", "hold"], "a zero hold refuses");
   });
 });
 
@@ -222,7 +218,7 @@ async function standing<P extends object>(params: P): Promise<{
 describe("exercise mat floor rows", () => {
   test("A crunch lies back from standing, curls the shoulders and lays them down", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.crunch(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.crunch(context));
     for (const [name, second] of [["palms", 1], ["seated", 2], ["lying", 3], ["curl1", 4], ["lower1", 5]] as const)
       assert.ok(nclose(at(plan, name), second, SECONDS), `${name} at ${second} s, not ${at(plan, name)}`);
     const sample = sampler(body, context, plan);
@@ -237,7 +233,7 @@ describe("exercise mat floor rows", () => {
 
   test("A sit-up brings the head up toward the knees", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sitUp(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.sitUp(context));
     const sample = sampler(body, context, plan);
     const stood: number = joint(sample(0).bones, "head").y;
     assert.ok(joint(sample(at(plan, "up1")).bones, "head").y > stood / 2, "the head rises above half its standing height");
@@ -246,7 +242,7 @@ describe("exercise mat floor rows", () => {
 
   test("A bicycle crunch draws each knee in turn toward the chest", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.bicycleCrunch(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.bicycleCrunch(context));
     const sample = sampler(body, context, plan);
     const reach = (b: IAutoMovieResolvedBones, side: "left" | "right"): number =>
       distance(joint(b, `${side}LowerLeg`), joint(b, "chest"));
@@ -259,7 +255,7 @@ describe("exercise mat floor rows", () => {
 
   test("A lying leg raise lifts the straight legs and lays them down", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.lyingLegRaise(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.lyingLegRaise(context));
     const sample = sampler(body, context, plan);
     const entry: IAutoMovieResolvedBones = sample(0).bones;
     const leg: number = distance(joint(entry, "leftUpperLeg"), joint(entry, "leftFoot"));
@@ -269,7 +265,7 @@ describe("exercise mat floor rows", () => {
 
   test("A glute bridge lifts the hips off the mat", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.gluteBridge(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.gluteBridge(context));
     const sample = sampler(body, context, plan);
     const lying: number = joint(sample(at(plan, "lying")).bones, "hips").y;
     assert.ok(joint(sample(at(plan, "bridge1")).bones, "hips").y - lying > 0.12, "the hips rise more than 12 cm");
@@ -277,7 +273,7 @@ describe("exercise mat floor rows", () => {
 
   test("A Russian twist turns the shoulders each way", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.russianTwist(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.russianTwist(context));
     const sample = sampler(body, context, plan);
     // The z of the left shoulder less the right's: a turn moves one shoulder ahead.
     const turn = (b: IAutoMovieResolvedBones): number => joint(b, "leftUpperArm").z - joint(b, "rightUpperArm").z;
@@ -288,7 +284,7 @@ describe("exercise mat floor rows", () => {
 
   test("A bird dog reaches one arm ahead and the other leg back", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.birdDog(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.birdDog(context));
     const reach: IAutoMovieResolvedBones = sampler(body, context, plan)(at(plan, "reachRight1")).bones;
     assert.ok(joint(reach, "rightHand").z > joint(reach, "head").z, `the right wrist reaches ahead of the head: ${JSON.stringify(joint(reach, "rightHand"))} against ${JSON.stringify(joint(reach, "head"))}`);
     assert.ok(nclose(joint(reach, "leftFoot").y, joint(reach, "hips").y, 0.15), "the left ankle lifts to the hips' height");
@@ -296,15 +292,15 @@ describe("exercise mat floor rows", () => {
 
   test("A mountain climber drives a knee toward the chest", async () => {
     const { body, context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1 });
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.mountainClimber(context);
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.mountainClimber(context));
     const drive: IAutoMovieResolvedBones = sampler(body, context, plan)(at(plan, "left1")).bones;
     assert.ok(joint(drive, "leftLowerLeg").z - joint(drive, "rightLowerLeg").z > 0.2, "the left knee is driven ahead");
   });
 
   test("A negative hold is refused", async () => {
     const { context } = await standing<AutoMovieMotionHumanMat.ISet>({ count: 1, hold: -1 });
-    const refused: HumanMotionAbort | null = captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanMat.crunch(context));
-    assert.deepEqual([refused?.kind, refused?.axis], ["parameter", "hold"]);
+    const refused = readMotionFinding(AutoMovieMotionHumanMat.crunch(context));
+    assert.deepEqual([refused?.kind, refused?.path], ["parameter", "hold"]);
   });
 });
 
@@ -331,7 +327,7 @@ test("hip thrust repeats on the bench with both feet bearing", async () => {
     on: BENCH, count: 2, enter: 1.5, rise: 1, lower: 1.25, recover: 1.5, loweredAngle: 35,
   };
   const context = motionActionContext(body, params, { props: [bench(-0.6)] });
-  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.hipThrust(context);
+  const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.hipThrust(context));
   const ready: number = at(motion, "benchOn");
   const first: number = at(motion, "thrust1");
   const lowered: number = at(motion, "lower1");
@@ -393,9 +389,9 @@ describe("exercise mat template plan variants", () => {
       [{ count: 1, variant: "decline", on: BENCH }, ["palms", "stepBack", "floorPlank", "footUp", "plank", "bottom1", "top1", "stepIn", "crouched", "stood"], [bench(-1)]],
     ];
     for (const [params, cues, props] of cases) {
-      const set: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.pushUp(
+      const set: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.pushUp(
         motionActionContext(body, params, { props }),
-      );
+      ));
       const times: number[] = cues.map((name: string): number => at(set, name));
       for (const [index, name] of cues.entries())
         assert.ok(times[index]! >= 0, `${params.variant} publishes ${name}`);
@@ -407,9 +403,9 @@ describe("exercise mat template plan variants", () => {
   test("A side plank turns onto one hand, holds its seconds and comes back down", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const side of ["left", "right"] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sidePlank(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.sidePlank(
         motionActionContext(body, { hold: 2, side }),
-      );
+      ));
       const cues: number[] = ["plank", "sided", "held", "stood"].map((name) => at(plan, name));
       assert.ok(cues.every((t: number, i: number) => t >= 0 && (i === 0 || t > cues[i - 1]!)), `${side}: ${cues.join(", ")}`);
       // The planner moves into the held stance over the authored hold.
@@ -431,22 +427,18 @@ describe("exercise mat template plan variants", () => {
       [{ count: 1, on: BENCH }, "on"],
     ];
     for (const [params, axis] of cases) {
-      const refusal = captureRefusal(isHumanMotionAbort, () =>
-        AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)),
-      );
-      assert.deepStrictEqual([refusal?.kind, refusal?.axis], ["parameter", axis], `${params.variant ?? "standard"} refuses on ${axis}`);
+      const refusal = readMotionFinding(AutoMovieMotionHumanMat.pushUp(motionActionContext(body, params)));
+      assert.deepStrictEqual([refusal?.kind, refusal?.path], ["parameter", axis], `${params.variant ?? "standard"} refuses on ${axis}`);
     }
-    const hold = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })),
-    );
-    assert.deepStrictEqual([hold?.kind, hold?.axis], ["parameter", "hold"], "a zero side-plank hold refuses");
+    const hold = readMotionFinding(AutoMovieMotionHumanMat.sidePlank(motionActionContext(body, { hold: 0 })));
+    assert.deepStrictEqual([hold?.kind, hold?.path], ["parameter", "hold"], "a zero side-plank hold refuses");
   });
 
   test("A sun salutation flows down through the dogs and rises again", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const round: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sunSalutation(
+    const round: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.sunSalutation(
       motionActionContext<AutoMovieMotionHumanMat.ISunSalutation>(body, { hold: 2 }),
-    );
+    ));
     const cues: readonly string[] = ["raised", "palms", "plank", "lowered", "upward", "downward", "downwardHeld", "stepIn", "folded", "reached", "stood"];
     const times: number[] = cues.map((name: string): number => at(round, name));
     for (const [index, name] of cues.entries())
@@ -455,17 +447,15 @@ describe("exercise mat template plan variants", () => {
       assert.ok(times[i]! > times[i - 1]!, `${cues[i]} follows ${cues[i - 1]}`);
     // The planner moves into the held stance over the authored hold.
     assert.ok(at(round, "downwardHeld") - at(round, "downward") >= 2 - SECONDS, "the downward dog holds two seconds");
-    const stayed: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanMat.sunSalutation(
+    const stayed: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanMat.sunSalutation(
       motionActionContext<AutoMovieMotionHumanMat.ISunSalutation>(body, { stay: true }),
-    );
+    ));
     assert.ok(at(stayed, "downward") >= 0, "a round that stays reaches the downward dog");
     assert.ok(
       stayed.events.every(({ name }) => name !== "stepIn" && name !== "stood"),
       "a round that stays does not step in or stand",
     );
-    const negative = captureRefusal(isHumanMotionAbort, () =>
-      AutoMovieMotionHumanMat.sunSalutation(motionActionContext(body, { hold: -1 })),
-    );
-    assert.deepStrictEqual([negative?.kind, negative?.axis], ["parameter", "hold"], "a negative hold refuses");
+    const negative = readMotionFinding(AutoMovieMotionHumanMat.sunSalutation(motionActionContext(body, { hold: -1 })));
+    assert.deepStrictEqual([negative?.kind, negative?.path], ["parameter", "hold"], "a negative hold refuses");
   });
 });

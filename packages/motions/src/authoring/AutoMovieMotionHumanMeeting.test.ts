@@ -54,7 +54,6 @@ import { motionHumanBody } from "../internal/test/human/motionHumanBody";
 import {
   meetingLinkArmBearing,
 } from "../internal/test/motions/authoring/meetingLinkArmBearing";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -749,7 +748,7 @@ describe("meeting link", () => {
       },
     };
     const route: IAutoMovieMotionHumanBase.IRouted =
-      AutoMovieMotionHumanBase.route(entry, { target });
+      requireMotionValue(AutoMovieMotionHumanBase.route(entry, { target }));
     const phases = AutoMovieMotionHumanPhases.sequence(entry, {
       phases: [
         { name: "wait", length: 0.2, fixed: true },
@@ -763,10 +762,10 @@ describe("meeting link", () => {
     const middle: number = (open + close) / 2;
     const base: IAutoMovieMotionHumanPreparedPart =
       AutoMovieMotionHumanBase.entered(entry, { phases });
-    const steps: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanStep.toward(
+    const steps: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanStep.toward(
       entry,
       { phases, target, start: "joined", end: "apart" },
-    );
+    ));
     const footfall: number = steps.events.find(
       ({ name, time }): boolean =>
         name.includes("HeelStrike") &&

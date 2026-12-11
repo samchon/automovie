@@ -17,7 +17,9 @@ import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 
 describe("floor historical rows plan", () => {
   /** Read a required event at its action-relative second. */
@@ -25,15 +27,6 @@ describe("floor historical rows plan", () => {
     const found = plan.events.find((event): boolean => event.name === name);
     assert.ok(found, name);
     return found.time;
-  }
-
-  /** Recognize the crawl cycle refusal at the public boundary. */
-  function invalidCount(error: unknown): boolean {
-    return (
-      isHumanMotionAbort(error) &&
-      error.kind === "parameter" &&
-      error.axis === "count"
-    );
   }
 
   /**
@@ -51,7 +44,7 @@ describe("floor historical rows plan", () => {
       ["knees", AutoMovieMotionHumanFloor.crawl, "kneeling"],
       ["bear", AutoMovieMotionHumanFloor.bearCrawl, "crouched"],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = prepare(one);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(one));
       const down: number = cue(plan, "down");
       assert.equal(plan.decisive, "down", label);
       assert.equal(plan.ends?.kind, exit, label);
@@ -72,7 +65,11 @@ describe("floor historical rows plan", () => {
         !plan.events.some(({ name }) => name === "leftHandLiftoff2"),
         label,
       );
-      assert.throws(() => prepare(zero), invalidCount);
+      const refused = prepare(zero);
+      assert.equal(refused.success, false);
+      assert.equal(refused.value, null);
+      assert.equal(refused.errors[0]?.kind, "parameter");
+      assert.equal(refused.errors[0]?.axis, "count");
     }
   });
 
@@ -82,13 +79,17 @@ describe("floor historical rows plan", () => {
     const one = motionActionContext(body, { count: 1 });
     const zero = motionActionContext(body, { count: 0 });
     const inchworm: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanFloor.inchworm(one);
+      requireMotionValue(AutoMovieMotionHumanFloor.inchworm(one));
     assert.equal(inchworm.ends?.kind, "standing");
     assert.ok(cue(inchworm, "down") < cue(inchworm, "plank1"));
     assert.ok(cue(inchworm, "plank1") < cue(inchworm, "folded1"));
     assert.ok(cue(inchworm, "folded1") < cue(inchworm, "standing"));
     assert.ok(!inchworm.events.some(({ name }) => name === "plank2"));
-    assert.throws(() => AutoMovieMotionHumanFloor.inchworm(zero), invalidCount);
+    const refused = AutoMovieMotionHumanFloor.inchworm(zero);
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.equal(refused.errors[0]?.kind, "parameter");
+    assert.equal(refused.errors[0]?.axis, "count");
   });
 
   /** The four resting floor rows keep their three-second hold and terminal base. */
@@ -126,7 +127,7 @@ describe("floor historical rows plan", () => {
       base: seated.ends,
       supports: seated.contacts.filter(({ end }) => end === 1),
     });
-    const plan = AutoMovieMotionHumanFloor.getUp(context);
+    const plan = requireMotionValue(AutoMovieMotionHumanFloor.getUp(context));
     const up = plan.tracks.find(
       (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture" && !track.over,
     );
@@ -139,13 +140,13 @@ describe("floor historical rows plan", () => {
         contact.start <= loading && loading <= contact.end,
       ), part);
 
-    assert.throws(() => AutoMovieMotionHumanFloor.getUp({
+    assert.ok(((error) => error.axis === "base")(readMotionFinding(AutoMovieMotionHumanFloor.getUp({
       ...context,
       entry: {
         ...context.entry,
         supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "chair" } }],
       },
-    }), (error: unknown) => isHumanMotionAbort(error) && error.axis === "base");
+    }))));
   });
 
   test("A raised-surface rise cannot start from standing or a different bed", async () => {

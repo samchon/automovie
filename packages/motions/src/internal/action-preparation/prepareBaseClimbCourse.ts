@@ -11,6 +11,7 @@ import type { IBaseClimbCourse as IClimbPlan } from "../climbing/IBaseClimbCours
 import { planTreeClimb } from "../climbing/planTreeClimb";
 import { prepareLadderCourse } from "../climbing/prepareLadderCourse";
 import { prepareLadderDescent } from "../climbing/prepareLadderDescent";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
@@ -95,20 +96,17 @@ function prepareCourse(
         route.grips,
       ));
       if (!prepared.success) return prepared;
-      const source = prepared.value;
-      if (!source.success && source.value === null) return { ...source, value: null };
-      const placed = readHumanValidation(at, () => planHumanAction(source.value!, at));
-      if (!placed.success)
-        return source.success ? placed : { ...source, value: null, errors: [...source.errors, ...placed.errors] };
-      return { ...source, value: placed.value };
+      return carry(prepared.value);
     }
-    case "branches":
-      return readHumanValidation(at, () => planHumanAction(planTreeClimb({
+    case "branches": {
+      const prepared = readHumanValidation(at, () => planTreeClimb({
         ...at,
         params: route.to === "ground"
           ? { kind: "descend", tree: route.tree, branch: "entered", drop: false }
           : { kind: "climb", tree: route.tree, branch: route.to },
-      }), at));
+      }));
+      return prepared.success ? carry(prepared.value) : prepared;
+    }
     case "hands": {
       const course = readHumanValidation(at, () => prepareBaseHandsCourse(at, route, horizon));
       return course.success ? course.value : course;
@@ -121,6 +119,17 @@ function prepareCourse(
         start,
         horizon,
       ));
+  }
+
+  function carry(source: ReturnType<typeof planLadderAccess>): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {
+    const action = source.value;
+    if (action === null) return noHumanMotionValue(source);
+    const placed = readHumanValidation(at, () => planHumanAction(action, at));
+    if (!placed.success)
+      return source.success
+        ? { ...placed, ...(source.warnings === undefined ? {} : { warnings: source.warnings }) }
+        : { ...source, value: null, errors: [...source.errors, ...placed.errors] };
+    return { ...source, value: placed.value };
   }
 }
 

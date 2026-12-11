@@ -9,12 +9,13 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanInstrumentStroke,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
+import { prepareCustodyCarry } from "../custody/custodyCarry";
 import { HUMAN_CONDUCTING_FIGURES } from "./HUMAN_CONDUCTING_FIGURES";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Stage a metered baton action around the prepared beat figure. */
 export function prepareHumanConduct(
@@ -25,13 +26,20 @@ export function prepareHumanConduct(
       ...context.params,
       ictuses: HUMAN_CONDUCTING_FIGURES[meter],
     });
-  if (figure.value === null) return { ...figure, value: null };
+  if (figure.value === null) return noHumanMotionValue(figure);
   const { phases, side, path, ratios } = figure.value;
-  const value = AutoMovieMotionHumanAuthoring.prepare(context, {
+  const held = prepareCustodyCarry(context, {
     phases,
+    prop: baton,
+    sides: [side],
+    start: "start",
+    end: "end",
+  });
+  const authored = AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: figure.success ? phases : { end: phases.end, events: () => [] },
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanTrace.along(context, {
+    parts: held.success
+      ? [held, AutoMovieMotionHumanTrace.along(context, {
         phases,
         start: "start",
         end: "end",
@@ -39,15 +47,8 @@ export function prepareHumanConduct(
         frame: { type: "root" },
         path,
         ratios,
-      }),
-      AutoMovieMotionHumanCustody.carry(context, {
-        phases,
-        prop: baton,
-        sides: [side],
-        start: "start",
-        end: "end",
-      }),
-    ],
+      })]
+      : [held],
     family: "conduct",
     ...(figure.success ? { decisive: "strokeStart",
     interrupts: AutoMovieMotionHumanCut.table({
@@ -61,5 +62,17 @@ export function prepareHumanConduct(
       ],
     }) } : {}),
   });
-  return { ...figure, value };
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(figure.warnings ?? []),
+    ...(authored.warnings ?? []),
+  ];
+  const metadata = warnings.length === 0 ? {} : { warnings };
+  if (!figure.success)
+    return {
+      success: false,
+      value: authored.value,
+      errors: [...figure.errors, ...(authored.success ? [] : authored.errors)],
+      ...metadata,
+    };
+  return { ...authored, ...metadata };
 }

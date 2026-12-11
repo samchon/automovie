@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRacket,
 } from "@automovie/interface";
@@ -16,11 +15,12 @@ import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 
 /** Fit both plants around a split step's airborne change of stance. */
 export function prepareRacketSplitStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof prepareHumanSupportedAction> {
   const p: IAutoMovieMotionHumanRacket.IParams = context.params;
   const split: IAutoMovieMotionHumanRacket.ISplitStep | undefined = p.split;
   if (split === undefined)
@@ -43,45 +43,51 @@ export function prepareRacketSplitStep(
       event: name === "takeoff" || name === "touchdown",
     })),
   });
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.support(context, {
+  return prepareHumanSupportedAction(
+    context,
     phases,
-    keys: [
-      { time: "dip", posture: split.dip.posture },
-      { time: "takeoff", posture: split.takeoff.posture },
-      { time: "touchdown", posture: split.flight.posture },
-      { time: "absorbed", posture: split.absorb.posture },
-      { time: "end", posture: split.settle.posture },
-    ],
-    flights: [{ start: "takeoff", end: "touchdown" }],
-    contacts: (["left", "right"] as const).flatMap(
-      (side): IAutoMovieMotionHumanBase.ISupportContact[] => [
-        { ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "takeoff" },
-        { effector: { type: "foot", point: "sole", side }, target: split.feet[side], start: "touchdown" },
-      ],
-    ),
-    balance: "free",
-    ends: "standing",
-  });
-  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  if (p.implement !== undefined) {
-    const lead: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-      prop: p.implement,
-      ...(p.hand === undefined ? {} : { side: p.hand }),
-      axis: "implement",
-    });
-    parts.push(AutoMovieMotionHumanCustody.carry(context, {
+    AutoMovieMotionHumanBase.support(context, {
       phases,
-      prop: p.implement,
-      sides: [lead],
-      start: "start",
-      end: "end",
-    }));
-  }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    family: "racket",
-    phases,
-    base,
-    parts,
-    decisive: "touchdown",
-  });
+      keys: [
+        { time: "dip", posture: split.dip.posture },
+        { time: "takeoff", posture: split.takeoff.posture },
+        { time: "touchdown", posture: split.flight.posture },
+        { time: "absorbed", posture: split.absorb.posture },
+        { time: "end", posture: split.settle.posture },
+      ],
+      flights: [{ start: "takeoff", end: "touchdown" }],
+      contacts: (["left", "right"] as const).flatMap(
+        (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+          { ...AutoMovieMotionHumanFoot.entryContact(context, side), end: "takeoff" },
+          { effector: { type: "foot", point: "sole", side }, target: split.feet[side], start: "touchdown" },
+        ],
+      ),
+      balance: "free",
+      ends: "standing",
+    }),
+    (base) => {
+      const parts: IAutoMovieMotionHumanPreparedPart[] = [];
+      if (p.implement !== undefined) {
+        const lead: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
+          prop: p.implement,
+          ...(p.hand === undefined ? {} : { side: p.hand }),
+          axis: "implement",
+        });
+        parts.push(AutoMovieMotionHumanCustody.carry(context, {
+          phases,
+          prop: p.implement,
+          sides: [lead],
+          start: "start",
+          end: "end",
+        }));
+      }
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        family: "racket",
+        phases,
+        base,
+        parts,
+        decisive: "touchdown",
+      });
+    },
+  );
 }

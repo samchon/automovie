@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanCoverPeek,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -53,7 +52,7 @@ import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotion
 export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverPeek,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const face: ICoverFace = readCoverWall(context, p.wall, p.face);
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     face.axis,
@@ -147,7 +146,7 @@ export function coverPeek(
       AutoMovieEngineVector3.scale(face.normal, -LOOK),
     ),
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     yields: [],
     phases,
     // The entry stance held still: a peek lasts about a second, too short for

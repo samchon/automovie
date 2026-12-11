@@ -9,6 +9,7 @@ import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Bind an opening's material vertices to the prepared soft trajectory. */
 export function prepareHumanSoftRim(
@@ -17,7 +18,7 @@ export function prepareHumanSoftRim(
   name: string,
 ): IAutoMovieResult<(t: number) => IAutoMovieVector3[], IAutoMovieMotionError, ((t: number) => IAutoMovieVector3[]) | null> {
   const solved = readSolvedHumanSoftProp(state, subject);
-  if (!solved.success && solved.value === null) return { ...solved, value: null };
+  if (solved.value === null) return noHumanMotionValue(solved);
   const rim: readonly number[] | undefined = solved.value.rims?.get(name);
   if (rim === undefined) {
     const refusal = refuseHumanMotion({

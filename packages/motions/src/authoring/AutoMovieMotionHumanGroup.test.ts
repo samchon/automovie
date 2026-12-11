@@ -38,8 +38,9 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 /**
  * @evidence contracts/development/testing.md#behavioral-verification Plays four seeded reactions against one moving focus and inspects their cues, displayed bones and rhythm findings.
@@ -199,19 +200,19 @@ describe("group crowd contact", () => {
         },
       },
     };
-    const { duration } = AutoMovieMotionHumanBase.route(context, route);
+    const { duration } = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "walk", length: duration, fixed: true },
         { name: "rest", length: 0.5, still: true },
       ],
     });
-    const base = AutoMovieMotionHumanBase.travel(context, {
+    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",
       end: "rest",
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,
@@ -607,19 +608,19 @@ describe("group crowd station", () => {
         },
       }),
     };
-    const { duration } = AutoMovieMotionHumanBase.route(context, route);
+    const { duration } = requireMotionValue(AutoMovieMotionHumanBase.route(context, route));
     const phases = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "walk", length: duration, fixed: true },
         { name: "rest", length: 0.5, still: true },
       ],
     });
-    const base = AutoMovieMotionHumanBase.travel(context, {
+    const base = requireMotionValue(AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "walk",
       end: "rest",
-    });
+    }));
     const motion = AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base,

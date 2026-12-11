@@ -10,6 +10,7 @@ import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { planSitOnLap } from "./planSitOnLap";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("planSitOnLap", () => {
   function hostPlan(body: IAutoMovieMotionHumanBody, duration: number) {
@@ -40,7 +41,7 @@ describe("planSitOnLap", () => {
       },
     );
 
-    const plan = planSitOnLap(context);
+    const plan = requireMotionValue(planSitOnLap(context));
     const seatWindows = plan.contacts.filter((c) => c.part === "seat");
     assert.equal(seatWindows.length, 2);
     assert.deepEqual(

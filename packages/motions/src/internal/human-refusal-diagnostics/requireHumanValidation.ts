@@ -19,6 +19,7 @@ export function requireHumanValidation<T>(
       ...error,
       structural: error.path === requiredSubject,
       axis: axis === undefined ? error.axis : multiple ? `${axis}.${error.path}` : axis,
+      source: error.source ?? error,
     }),
     time: error.location?.filmTime,
     point: error.location?.point,

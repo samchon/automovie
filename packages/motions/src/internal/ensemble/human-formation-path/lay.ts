@@ -189,9 +189,11 @@ export function lay(
   const warnings = planned.warnings === undefined
     ? {}
     : { warnings: planned.warnings.map(locate) };
-  if (!planned.success && planned.value === null)
-    return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
   const profile = planned.value;
+  if (profile === null) {
+    if (planned.success) throw new Error("An admitted formation path must provide a speed profile.");
+    return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
+  }
   const heading: IAutoMovieMotionHumanFormationHeading = normalizeHeading(
     frame.heading,
   );

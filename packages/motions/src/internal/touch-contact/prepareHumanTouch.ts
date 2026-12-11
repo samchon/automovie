@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
@@ -22,9 +21,13 @@ import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
 export function prepareHumanTouch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   repetition?: number,
-): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    ...prepareHumanTouchAction(context, repetition),
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const prepared = prepareHumanTouchAction(context, repetition);
+  if (!prepared.success) return prepared;
+  const value = prepared.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    ...value,
+    base: "success" in value.base ? value.base : { ...prepared, value: value.base },
     family: "touch",
   });
 }

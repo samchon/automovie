@@ -2,16 +2,15 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
@@ -33,11 +32,13 @@ import { RELEASE_CUTS } from "./RELEASE_CUTS";
  */
 export function planHumanCry(
   context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPrepared {
-  const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.free(context, {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const hand = admitHumanEntryFreeHand(context, {
     side: "right",
     axis: "hand",
   });
+  if (!hand.success) return hand;
+  const side: AutoMovieHumanSide = hand.value;
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "prepare" | "cover" | "release" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -49,7 +50,7 @@ export function planHumanCry(
   });
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const sobs: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanRepeat.of(
+  const sobs = AutoMovieMotionHumanRepeat.of(
     context,
     {
       phases,
@@ -68,7 +69,7 @@ export function planHumanCry(
       },
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     family: "cry",
@@ -76,8 +77,8 @@ export function planHumanCry(
     interrupts: RELEASE_CUTS,
     parts: [
       sobs,
-      AutoMovieMotionHumanReach.face(
-        AutoMovieMotionHumanAuthoring.over(context, [base, sobs]),
+      ...(sobs.success ? [AutoMovieMotionHumanReach.face(
+        AutoMovieMotionHumanAuthoring.over(context, [base, sobs.value]),
         {
           phases,
           side,
@@ -86,7 +87,7 @@ export function planHumanCry(
           start: "cover",
           end: "release",
         },
-      ),
+      )] : []),
     ],
   });
 }

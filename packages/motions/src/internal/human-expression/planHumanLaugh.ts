@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -28,7 +27,7 @@ import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
  */
 export function planHumanLaugh(
   context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "prepare" | "voice" | "recover" | "end"
   > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -38,7 +37,7 @@ export function planHumanLaugh(
       { name: "recover", length: VOCAL_RECOVERY, fixed: true },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     family: "laugh",

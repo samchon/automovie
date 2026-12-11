@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import { planSupport } from "../support-contacts/planSupport";
@@ -43,7 +44,7 @@ import { enteredBranchRefusal } from "./plan-tree-climb/enteredBranchRefusal";
  */
 export function planTreeClimb(
   context: IAutoMovieMotionHumanActionContext<TreeClimbParams>,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof planSupport> {
   const p: TreeClimbParams = context.params;
   const departure: ITreeClimbDeparture | undefined =
     p.branch === "entered" ? enteredBranch(context, p.tree) : undefined;
@@ -181,7 +182,7 @@ export function planTreeClimb(
     IAutoMovieMotionHumanContactWindow,
     IAutoMovieMotionHumanContactWindow.ISupport
   > = new Map();
-  const source: IAutoMovieMotionHumanActionPlan = planSupport(
+  const prepared = planSupport(
     { ...context, params: { stances: route.stances } },
     {
       placements,
@@ -214,6 +215,8 @@ export function planTreeClimb(
       },
     },
   );
+  const source = prepared.value;
+  if (source === null) return noHumanMotionValue(prepared);
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...source,
     contacts: source.contacts.map(
@@ -224,7 +227,8 @@ export function planTreeClimb(
       },
     ),
   };
-  if (drop) return treeClimbDrop(context, plan, tree.bole.foot.y);
+  if (!prepared.success) return { ...prepared, value: plan };
+  if (drop) return { ...prepared, value: treeClimbDrop(context, plan, tree.bole.foot.y) };
   function prepareBase(
     source: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
@@ -237,5 +241,5 @@ export function planTreeClimb(
         : { prepare: () => prepareBase(prepare.call(source)) }),
     };
   }
-  return prepareBase(plan);
+  return { ...prepared, value: prepareBase(plan) };
 }

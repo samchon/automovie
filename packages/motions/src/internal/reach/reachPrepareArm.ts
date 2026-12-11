@@ -1,13 +1,14 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -31,10 +32,7 @@ import { withParts } from "./withParts";
 export function reachPrepareArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
-): {
-  base: readonly IAutoMovieMotionHumanPreparedPart[];
-  part: IAutoMovieMotionHumanPreparedPart;
-} {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IPreparedArm, IAutoMovieMotionError, null> {
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
   const limb: IAutoMovieMotionHumanReach.Limb =
@@ -58,7 +56,7 @@ export function reachPrepareArm<Instant extends string>(
       : withParts(context, [beneath]);
   const nominal: IAutoMovieMotionHumanActionContext =
     observation?.nominal ?? staged;
-  const trajectory: ITrajectory = stagesInternal(
+  const planned = stagesInternal(
     nominal,
     props,
     props.side,
@@ -73,12 +71,20 @@ export function reachPrepareArm<Instant extends string>(
         ...(props.elbow === undefined ? {} : { bend: props.elbow }),
       }),
   );
-  const recruits: readonly IAutoMovieMotionHumanPreparedPart[] = recourse(
+  if (!planned.success) return planned;
+  const trajectory: ITrajectory = planned.value;
+  const recruited = recourse(
     nominal,
     props,
     trajectory,
     uses,
   );
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(planned.warnings ?? []), ...(recruited.warnings ?? []),
+  ];
+  if (!recruited.success)
+    return { ...recruited, ...(warnings.length === 0 ? {} : { warnings }) };
+  const recruits = recruited.value;
   const fitting: IAutoMovieMotionHumanActionContext = withParts(
     nominal,
     recruits,
@@ -114,10 +120,7 @@ export function reachPrepareArm<Instant extends string>(
       : shaped(props.side, props.shape, trajectory, props.phases.end);
   const shapedPlan: boolean =
     props.keep?.onPartner !== undefined && fingers.length > 0;
-  const keyed: {
-    track: IAutoMovieMotionHumanPreparedTrack;
-    inputs: readonly IAutoMovieMotionHumanPreparedInput[];
-  } = props.keep === undefined
+  const plan = props.keep === undefined
     ? keyedLimb(fitting, {
         limb,
         entry,
@@ -130,9 +133,7 @@ export function reachPrepareArm<Instant extends string>(
         ...(movingSite === undefined ? {} : { movingSite }),
         ...(wristAngles ? { wristAngles: true } : {}),
       })
-    : {
-        inputs: [],
-        track: prepareHumanKeptReach(
+    : prepareHumanKeptReach(
           shapedPlan
             ? withParts(fitting, [prepareHumanPart({ tracks: fingers })])
             : fitting,
@@ -156,17 +157,24 @@ export function reachPrepareArm<Instant extends string>(
               knots: trajectory.keys.map((key): number => key.time),
             },
           },
-        ),
-      };
+        );
+  const findings: readonly IAutoMovieMotionError[] = [...warnings, ...(plan.warnings ?? [])];
+  const metadata = findings.length === 0 ? {} : { warnings: findings };
+  if (!plan.success) return { ...plan, ...metadata };
+  const keyed = "track" in plan.value ? plan.value : { track: plan.value, inputs: [] };
   return {
-    base: recruits,
-    part: prepareHumanPart({
-      tracks: shapedPlan ? [keyed.track] : [keyed.track, ...fingers],
-      inputs: keyed.inputs,
-      events: trajectory.events ?? [],
-      contacts: trajectory.contacts ?? [],
-      defaults: uses,
-      variations,
-    }),
+    ...planned,
+    ...metadata,
+    value: {
+      base: recruits,
+      part: prepareHumanPart({
+        tracks: shapedPlan ? [keyed.track] : [keyed.track, ...fingers],
+        inputs: keyed.inputs,
+        events: trajectory.events ?? [],
+        contacts: trajectory.contacts ?? [],
+        defaults: uses,
+        variations,
+      }),
+    },
   };
 }

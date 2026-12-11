@@ -306,9 +306,11 @@ function prepareGlide<Instant extends string>(
     const warnings = planned.warnings === undefined
       ? {}
       : { warnings: planned.warnings.map(locate) };
-    if (!planned.success && planned.value === null)
-      return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
     const trajectory = planned.value;
+    if (trajectory === null) {
+      if (planned.success) throw new Error("An admitted glide must provide a speed profile.");
+      return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };
+    }
     const end = planned.success ? phases.end : trajectory.end;
     if (!planned.success && end <= from)
       return { success: false, value: null, errors: planned.errors.map(locate), ...warnings };

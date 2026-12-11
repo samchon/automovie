@@ -75,8 +75,8 @@ describe("AutoMovieMotionHumanSport", () => {
       over: { prop: "vault", point: "top" },
       hand: "right",
     } as const;
-    const plan = (yaw: number): IAutoMovieMotionHumanPrepared =>
-      AutoMovieMotionHumanSport.parkourVault(
+    function plan(yaw: number): ReturnType<typeof AutoMovieMotionHumanSport.parkourVault> {
+      return AutoMovieMotionHumanSport.parkourVault(
         motionActionContext(performer, params, {
           props: [AutoMovieMotionHumanObject.prop("vault", table, {
             at: { x: 0, y: 0, z: 0.65 },
@@ -85,7 +85,8 @@ describe("AutoMovieMotionHumanSport", () => {
           })],
         }),
       );
-    const vault: IAutoMovieMotionHumanPrepared = plan(0);
+    }
+    const vault: IAutoMovieMotionHumanPrepared = requireMotionValue(plan(0));
     const cues: readonly string[] = [
       "palmBearing",
       "stepBearing",
@@ -102,12 +103,9 @@ describe("AutoMovieMotionHumanSport", () => {
         part === "rightHand" && support.kind === "prop" && support.subject === "vault",
       ),
     );
-    assert.throws(
-      () => plan(45),
-      (error: unknown) =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" && error.axis === "surface.point",
-    );
+    const skewed = plan(45);
+    assert.equal(skewed.success, false);
+    assert.ok(skewed.errors.some(({ kind, axis }) => kind === "affordance" && axis === "surface.point"));
   });
 
   /**

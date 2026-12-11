@@ -1,5 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
@@ -9,47 +11,41 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Push left, push right, then coast or brake on two worn roller skates.
  */
 export function vehicleRidingRollerSkate(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanVehicleRiding.IRollerSkate>,
-): IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { leftPush, rightPush, coast, crouch, ...route }: AutoMovieMotionHumanVehicleRiding.IRollerSkate = context.params;
+  for (const [axis, time] of Object.entries({ leftPush, rightPush, coast })) {
+    const duration = admitHumanNumericRange(axis, time, {
+      kind: "range", minimum: 0, maximum: Number.MAX_VALUE, open: "minimum", unit: "s",
+    });
+    if (!duration.success) return duration;
+  }
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       {
         name: "leftPush",
-        length: HumanMotionBound.above(
-          "leftPush",
-          leftPush,
-          0,
-          "s",
-        ),
+        length: leftPush,
         fixed: true,
       },
       {
         name: "rightPush",
-        length: HumanMotionBound.above(
-          "rightPush",
-          rightPush,
-          0,
-          "s",
-        ),
+        length: rightPush,
         fixed: true,
       },
       {
         name: "coast",
-        length: HumanMotionBound.above("coast", coast, 0, "s"),
+        length: coast,
         fixed: true,
       },
     ],
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.glide(context, {
+  const glide = AutoMovieMotionHumanBase.glide(context, {
       phases,
       on: {
         type: "runner",
@@ -62,8 +58,13 @@ export function vehicleRidingRollerSkate(
         ],
       },
       ...(crouch === undefined ? {} : { crouch }),
-    }),
+  });
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    phases: !glide.success && glide.value !== null
+      ? { end: glide.value.end, events: () => [] }
+      : phases,
+    base: glide,
     parts: [],
-    decisive: "leftPush",
+    ...(glide.success ? { decisive: "leftPush" } : {}),
   });
 }

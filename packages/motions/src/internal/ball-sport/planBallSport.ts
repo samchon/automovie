@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBallSport,
@@ -67,7 +69,7 @@ import { RELEASE } from "./plan-ball-sport/RELEASE";
 import { SET_HAND } from "./plan-ball-sport/SET_HAND";
 import { palmExtent } from "./plan-ball-sport/palmExtent";
 import { throwInRelease } from "./throwInRelease";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -107,7 +109,11 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function planBallSport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-): IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared | null
+> {
   const p: IAutoMovieMotionHumanBallSport.IParams = context.params;
   switch (p.kind) {
     case "dribbleRelease":
@@ -115,7 +121,7 @@ export function planBallSport(
     case "bouncePass":
     case "setShot":
     case "handballThrow":
-      return ballCourt(context, p.kind);
+      return { success: true, value: ballCourt(context, p.kind) };
     case "highHandContest":
       return AutoMovieMotionHumanCourt.highHandContest(context);
     case "volleyballServe":
@@ -138,12 +144,16 @@ export function planBallSport(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     body.measure;
-  const count: number = HumanMotionBound.whole(
-    "count",
-    p.count ?? 4,
-  );
+  const admittedCount = admitHumanNumericRange("count", p.count ?? 4, {
+    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
+  });
+  if (!admittedCount.success) return admittedCount;
+  const count = admittedCount.value;
   const hold: number = p.hold ?? HOLD;
-  HumanMotionBound.least("hold", hold, 0, "s");
+  const admittedHold = admitHumanNumericRange("hold", hold, {
+    kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s",
+  });
+  if (!admittedHold.success) return admittedHold;
   const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
     context,
     p.manner,
@@ -513,24 +523,20 @@ export function planBallSport(
       break;
     }
   }
-  const planned: IAutoMovieMotionHumanActionPlan = {
-    ...composeMotionHumanAction({
-      base: humanBaseStill(
-        clock.end,
-        entry,
-        humanBasePlants(),
-      ),
-      clock,
-      primitives,
-      contact: "stroke",
-    }),
-    events: phases.events(),
-  };
-  return thrown === undefined
+  const composed = composeMotionHumanAction({
+    base: humanBaseStill(clock.end, entry, humanBasePlants()),
+    clock,
+    primitives,
+    contact: "stroke",
+  });
+  if (!composed.success) return composed;
+  const planned = { ...composed.value, events: phases.events() };
+  const value = thrown === undefined
     ? planned
     : {
         ...planned,
         contacts: [...planned.contacts, ...thrown.contacts],
         launches: [...(planned.launches ?? []), ...thrown.launches],
       };
+  return { ...composed, value };
 }

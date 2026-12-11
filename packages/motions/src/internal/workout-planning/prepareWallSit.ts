@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -15,7 +14,6 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -23,8 +21,10 @@ import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotion
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutArms } from "./standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "./standing-workout/standingWorkoutUpright";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** The wall sit's instants. */
 type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax";
@@ -51,23 +51,23 @@ type WallSitInstant = "start" | "enter" | "seated" | "release" | "end" | "relax"
  */
 export function prepareWallSit(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWorkout.IWallSit>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const entered = admitHumanEntryBase(context, ["standing"]);
+  if (!entered.success) return entered;
+  const planted = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const { on, manner } = context.params;
-  const hold: number = HumanMotionBound.least(
-    "hold",
-    context.params.hold ?? HOLD,
-    0,
-    "s",
-  );
+  const hold = admitHumanNumericRange("hold", context.params.hold ?? HOLD, {
+    kind: "range", minimum: 0, maximum: null, unit: "s",
+  });
+  if (!hold.success) return hold;
   const wall: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(context, { target: on });
   const face: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, { target: wall })(0);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(face.rotation, UP);
   const yaw: number = (context.entry.posture.yaw * Math.PI) / 180;
   const forward: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
   if (Math.abs(normal.y) > UPRIGHT || AutoMovieEngineVector3.dot(normal, forward) < FACING)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: "on",
       value: on,
@@ -99,7 +99,7 @@ export function prepareWallSit(
     names: { end: "relax" },
     phases: [
       { name: "enter", length: MOVE },
-      { name: "seated", length: hold, still: true },
+      { name: "seated", length: hold.value, still: true },
       { name: "release", length: MOVE },
     ],
   });
@@ -108,7 +108,7 @@ export function prepareWallSit(
     ...legs("left"),
     ...legs("right"),
   });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.support<WallSitInstant>(context, {
       phases,

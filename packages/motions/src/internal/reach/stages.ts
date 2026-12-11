@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -15,6 +16,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,7 +43,7 @@ import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
 import { straight } from "./straight";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The goal stages of an arm or a leg as one trajectory: validated in clock order,
@@ -62,11 +64,11 @@ export function stages(
   reader: (
     goal: Omit<IHumanReachTrajectoryGoal, "bend">,
   ) => HumanReachTrajectoryRead,
-): ITrajectory {
+): IAutoMovieResult<ITrajectory, IAutoMovieMotionError, null> {
   const phases: IAutoMovieMotionHumanPhases<string> = props.phases;
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (props.stages.length === 0)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "stages",
       value: [],
@@ -80,14 +82,16 @@ export function stages(
     props.back === undefined ? undefined : phases.time(props.back);
   let contactKeys: Set<number> | undefined;
   let fixedWristKeys: Set<number> | undefined;
+  const warnings: IAutoMovieMotionError[] = [];
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
-  const { holds, events, contacts, traces, rests }: IStageLeft = props.stages.reduce(
+  const staged = props.stages.reduce<IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
-      left: IStageLeft,
+      left,
       stage: IAutoMovieMotionHumanReach.IStage<string>,
       i: number,
-    ): IStageLeft => {
+    ) => {
+      if ("success" in left) return left;
       const { previous, effector, holds } = left;
       const last: boolean = i === props.stages.length - 1;
       if (stage.type === "stroke") {
@@ -103,14 +107,14 @@ export function stages(
             (ends < next || (last && back === undefined))
           )
         )
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.start}-${stage.end}`,
             reason: `stroke stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
-        const stroked: ReturnType<typeof humanStrokeArm> = humanStrokeArm(
+        const stroke = humanStrokeArm(
           context,
           {
             stroke: stage.stroke,
@@ -138,6 +142,9 @@ export function stages(
               }),
           },
         );
+        if (stroke.warnings !== undefined) warnings.push(...stroke.warnings);
+        if (!stroke.success) return stroke;
+        const stroked = stroke.value;
         variations.push(...stroked.variations);
         uses.push(...stroked.uses);
         return {
@@ -166,7 +173,7 @@ export function stages(
             (ends < next || (last && back === undefined))
           )
         )
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: "stages",
             value: `${i}: ${stage.start}-${stage.end}`,
@@ -176,14 +183,14 @@ export function stages(
         const tracer: IAutoMovieMotionHumanEffector | undefined =
           stage.effector ?? effector;
         if (tracer === undefined)
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: `stages[${i}].effector`,
             value: "trace",
             reason: `trace stage ${i} names no point that traces, and no goal stage before it names one`,
             fix: "name the effector on the trace stage, or bring the effector onto the path's start with a goal stage first",
           });
-        const traced: IHumanTraceTimed = prepareHumanTraceTimed(
+        const trace = prepareHumanTraceTimed(
           context,
           {
             path: stage.path,
@@ -194,6 +201,9 @@ export function stages(
             label: stage.end,
           },
         );
+        if (trace.warnings !== undefined) warnings.push(...trace.warnings);
+        if (!trace.success) return trace;
+        const traced: IHumanTraceTimed = trace.value;
         uses.push(...traced.uses);
         if (traced.size.use !== undefined) variations.push(traced.size.use);
         const first: IAutoMovieVector3 = traced.local(begins);
@@ -317,7 +327,7 @@ export function stages(
         reachTime <= leaveTime &&
         (leaveTime < next || joined || (last && back === undefined));
       if (!ordered)
-        throw createHumanMotionAbort({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: "stages",
           value: `${i}: ${stage.start}${stage.end === undefined ? "" : `-${stage.end}`}`,
@@ -370,7 +380,7 @@ export function stages(
           stage.goal.effector.type !== "hand" ||
           stage.goal.freedom?.type !== "fixed"
         )
-          throw createHumanMotionAbort({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: `stages[${i}].fixedWrist`,
             value: true,
@@ -470,8 +480,11 @@ export function stages(
       rests: [],
     },
   );
+  const metadata = warnings.length === 0 ? {} : { warnings };
+  if ("success" in staged) return { ...staged, ...metadata };
+  const { holds, events, contacts, traces, rests }: IStageLeft = staged;
   const first: IHumanReachTrajectoryHold = holds[0]!;
-  return {
+  const value: ITrajectory = {
     read: prepareHumanReachTrajectory(holds),
     start,
     ready: first.start,
@@ -497,4 +510,5 @@ export function stages(
     contacts,
     traces,
   };
+  return { success: true, value, ...metadata };
 }

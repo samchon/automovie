@@ -34,6 +34,8 @@ import { vehicleRiderFixture } from "../internal/test/motions/fixtures/vehicleRi
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 const handlebars: AutoMovieMotionHumanVehicleRiding.IHandlebarRide = {
   site: site("saddle"),
@@ -58,37 +60,25 @@ test("names the occupied bar hand for either seated handlebar ride", () => {
   for (const [plan, side] of [
     [AutoMovieMotionHumanVehicleRiding.rideMotorcycle, "left"],
     [AutoMovieMotionHumanVehicleRiding.rideScooter, "right"],
-  ] as const)
-    assert.throws(
-      () => plan(vehicleAdmissionContext(handlebars, { [side]: "bag" })),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "affordance" &&
-        error.axis === `grips.${side}` &&
-        error.value === "bag",
-    );
+  ] as const) {
+    const finding = readMotionFinding(plan(vehicleAdmissionContext(handlebars, { [side]: "bag" })));
+    assert.deepEqual([finding?.kind, finding?.axis, finding?.value], ["affordance", `grips.${side}`, "bag"]);
+  }
 });
 
 test("admits the free hand on a one-handed ride even while the other holds a prop", () => {
-  assert.throws(
-    () => AutoMovieMotionHumanVehicleRiding.rideMechanicalBull(
+  const duration = readMotionFinding(
+    AutoMovieMotionHumanVehicleRiding.rideMechanicalBull(
       vehicleAdmissionContext({ ...bull, duration: 0 }, { left: "flag" }),
     ),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "parameter" &&
-      error.axis === "duration",
   );
-  assert.throws(
-    () => AutoMovieMotionHumanVehicleRiding.rideMechanicalBull(
+  assert.deepEqual([duration?.kind, duration?.axis], ["parameter", "duration"]);
+  const occupied = readMotionFinding(
+    AutoMovieMotionHumanVehicleRiding.rideMechanicalBull(
       vehicleAdmissionContext(bull, { right: "flag" }),
     ),
-    (error: unknown): boolean =>
-      isHumanMotionAbort(error) &&
-      error.kind === "affordance" &&
-      error.axis === "hand" &&
-      error.value === "flag",
   );
+  assert.deepEqual([occupied?.kind, occupied?.axis, occupied?.value], ["affordance", "hand", "flag"]);
 });
 
 /**
@@ -546,13 +536,13 @@ describe("riding rows", () => {
       hand: "right",
     };
     const rodeo = motionActionContext(body, bullParams, seated);
-    const buck: IAutoMovieMotionHumanPrepared = Riding.rideMechanicalBull(rodeo);
+    const buck: IAutoMovieMotionHumanPrepared = requireMotionValue(Riding.rideMechanicalBull(rodeo));
     checkTravel(
       rodeo,
       buck,
       "handleHeld",
       0.75,
-      Riding.rideMechanicalBull(motionActionContext(body, bullParams, seated)),
+      requireMotionValue(Riding.rideMechanicalBull(motionActionContext(body, bullParams, seated))),
     );
     checkContacts(buck, astride, ["rightHand"]);
 
@@ -568,13 +558,13 @@ describe("riding rows", () => {
       [Riding.rideMotorcycle, [...astride, "leftFoot", "rightFoot"]],
       [Riding.rideScooter, ["seat", "leftFoot", "rightFoot"]],
     ] as const) {
-      const plan: IAutoMovieMotionHumanPrepared = prepare(rider);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(rider));
       checkTravel(
         rider,
         plan,
         "barsHeld",
         0.75,
-        prepare(motionActionContext(body, bars, seated)),
+        requireMotionValue(prepare(motionActionContext(body, bars, seated))),
       );
       checkContacts(plan, supports, ["leftHand", "rightHand"]);
     }

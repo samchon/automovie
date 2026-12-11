@@ -1,14 +1,19 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTravelCar,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 
 /**
@@ -18,16 +23,20 @@ import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 export function prepareBaseCarEntry(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTravelCar.IParams,
-): IAutoMovieMotionHumanBase.IPreparedCarEntry {
-  const motion: IHumanPlan = planHumanAction(
-    humanTravelCarGetIn.plan({ ...context, params: props }),
-    context,
-  );
+): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedCarEntry, IAutoMovieMotionError, ICarEntryFallback | null> {
+  const planned = readHumanValidation(context, () => humanTravelCarGetIn.plan({ ...context, params: props }));
+  if (!planned.success) return planned;
+  const result = planned.value;
+  const action = result.value;
+  if (action === null) return noHumanMotionValue(result);
+  const motion: IHumanPlan = planHumanAction(action, context);
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan(motion);
+  if (!result.success) return { ...result, value: { base, end: motion.end } };
   const at = (name: string): number =>
     motion.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )!.time;
-  return {
+  return { ...result, value: {
     phases: AutoMovieMotionHumanPhases.sequence<
       "stand" | "pivot" | "leadIn" | "seated",
       "swung"
@@ -44,6 +53,11 @@ export function prepareBaseCarEntry(
       ],
       names: { end: "swung" },
     }),
-    base: prepareHumanPlan(motion),
-  };
+    base,
+  } };
+}
+
+interface ICarEntryFallback {
+  end: number;
+  base: IAutoMovieMotionHumanPreparedPart;
 }

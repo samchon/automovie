@@ -464,7 +464,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     if (preferred.length !== 0 || turning === undefined ||
       site.rotation === undefined || site.freedom?.type !== "slab")
       return preferred;
-    const fromHand: IAutoMovieQuaternion = hands[1] ?? hands[0]!;
+    const fromHand: IAutoMovieQuaternion = (hands[1] ?? hands[0])!;
     const asked: IAutoMovieQuaternion = site.rotation;
     for (const angles of sampleHumanContactTurnSector(site.freedom)) {
       const turns: IBranch[] = angles

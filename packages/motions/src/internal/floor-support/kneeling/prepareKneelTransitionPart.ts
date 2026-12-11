@@ -14,6 +14,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { planKneel } from "./planKneel";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Fit the kneel on its own clock and leave its events on the prepared base. */
 export function prepareKneelTransitionPart(
@@ -27,7 +28,7 @@ export function prepareKneelTransitionPart(
   const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
     { ...context, params: props };
   const result = planKneel(occurrence);
-  if (!result.success && result.value === null) return { ...result, value: null };
+  if (result.value === null) return noHumanMotionValue(result);
   const plan = result.value;
   const motion: IHumanPlan = planHumanAction(plan, occurrence);
   const phases: IAutoMovieMotionHumanPhases<string> =

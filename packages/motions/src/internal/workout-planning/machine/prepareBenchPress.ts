@@ -12,8 +12,6 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -30,19 +28,32 @@ import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
-import { HumanMotionBound } from "../../human-refusal-diagnostics/HumanMotionBound";
+import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
+import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 
 /** Place the actual bar on the two-hand path while the back bears on the bench. */
 export function prepareBenchPress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGymMachine.IBenchPress>,
-): IAutoMovieMotionHumanPrepared {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
+): ReturnType<typeof prepareHumanSupportedAction> {
+  const standing = admitHumanEntryBase(context, ["standing"]);
+  if (!standing.success) return standing;
+  const planted = admitHumanEntryPlanted(context);
+  if (!planted.success) return planted;
   const { count, on, prop, lead, supportGrip, frame, chest, lockout, enter, lower, hold, press } = context.params;
-  const { above, integer } = HumanMotionBound;
-  const reps: number[] = Array.from({ length: integer("count", count) }, (_, index: number): number => index + 1);
-  for (const [name, seconds] of Object.entries({ enter, lower, hold, press })) above(name, seconds, 0, "s");
+  const repetitions = admitHumanNumericRange("count", count, {
+    kind: "range", minimum: 1, maximum: Number.MAX_SAFE_INTEGER, whole: true, unit: "",
+  });
+  if (!repetitions.success) return repetitions;
+  for (const [name, seconds] of Object.entries({ enter, lower, hold, press })) {
+    const duration = admitHumanNumericRange(name, seconds, {
+      kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
+    });
+    if (!duration.success) return duration;
+  }
+  const reps: number[] = Array.from({ length: repetitions.value }, (_, index: number): number => index + 1);
   const other = lead === "left" ? "right" : "left";
   AutoMovieMotionHumanEntry.free(context, { side: other, axis: "supportGrip" });
   const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(context, {
@@ -62,59 +73,70 @@ export function prepareBenchPress(
     target: { type: "site", entity: on.subject, site: on.point ?? "surface" },
     start: "lower1",
   };
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.support(context, {
-    phases, ends: "lying", balance: "free",
-    contacts: [...SIDES.map((side) => AutoMovieMotionHumanFoot.entryContact<string>(context, side)), target],
-    keys: [
-      { time: "lower1", posture: lying },
-      { time: "end", posture: lying },
-    ],
-  });
-  const laid: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
-  const time: number = phases.time("lower1");
-  const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(({ id }) => id === supportGrip);
-  if (bar?.aperture === undefined)
-    throw createHumanMotionAbort({
-      kind: "affordance", axis: "supportGrip", value: supportGrip,
-      reason: "the real shaft's diameter is required to place it at the bottom",
-      fix: "name the supporting grip on a sized barbell shaft",
-    });
-  const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(laid);
-  const local: IAutoMovieRigidTransform = prepareHumanFrame(laid, frame)(beneath).at(time);
-  const breast: IAutoMovieRigidTransform = prepareHumanFrame(laid, { type: "site", site: "sternum" })(beneath).at(time);
-  const outward = AutoMovieEngineQuaternion.rotateVector(breast.rotation, UP);
-  const compose = AutoMovieEngineRigidTransform.prepareCompose(local);
-  const guess: IAutoMovieRigidTransform = compose(chest);
-  const shaft = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
-  if (Math.abs(AutoMovieEngineVector3.dot(shaft, outward)) > AutoMovieEngineFilmTolerance.SITE)
-    throw createHumanMotionAbort({
-      kind: "reach", axis: "chest.rotation", value: chest.rotation,
-      reason: "the shaft must run along the sternum's contact plane",
-      fix: "turn the bar across the chest, with both grip sites level",
-    });
-  const shaftOrigin = AutoMovieEngineRigidTransform.preparePoint(guess)(bar.frame.translation);
-  const distance: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(breast.position, shaftOrigin), shaft);
-  const closest = AutoMovieEngineVector3.addScaled(shaftOrigin, shaft, distance);
-  const placed = AutoMovieEngineVector3.addScaled(breast.position, outward, bar.aperture / 2);
-  const down: IAutoMovieRigidTransform = {
-    ...guess,
-    position: AutoMovieEngineVector3.add(guess.position, AutoMovieEngineVector3.subtract(placed, closest)),
-  };
-  const up: IAutoMovieRigidTransform = compose(lockout);
-  const path: readonly IAutoMovieMotionHumanCustody.IKey<string>[] = [
-    { time: "lower1", pose: up },
-    ...reps.flatMap((n: number): IAutoMovieMotionHumanCustody.IKey<string>[] => [
-      { time: `chest${n}`, pose: down },
-      { time: `press${n}`, pose: down },
-      { time: n === count ? "locked" : `lower${n + 1}`, pose: up },
-    ]),
-  ];
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
-    phases, base,
-    parts: [AutoMovieMotionHumanCustody.move(laid, {
-      phases, prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
-      support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
-    })],
-    decisive: "locked",
-  });
+  return prepareHumanSupportedAction(
+    context,
+    phases,
+    AutoMovieMotionHumanBase.support(context, {
+      phases, ends: "lying", balance: "free",
+      contacts: [...SIDES.map((side) => AutoMovieMotionHumanFoot.entryContact<string>(context, side)), target],
+      keys: [
+        { time: "lower1", posture: lying },
+        { time: "end", posture: lying },
+      ],
+    }),
+    (base) => {
+      const laid: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
+      const time: number = phases.time("lower1");
+      const bar: IAutoMovieAffordance | undefined = context.prop(prop).prop.affordances?.find(({ id }) => id === supportGrip);
+      if (bar?.aperture === undefined) {
+        const refused = refuseHumanMotion({
+          kind: "affordance", axis: "supportGrip", value: supportGrip,
+          reason: "the real shaft's diameter is required to place it at the bottom",
+          fix: "name the supporting grip on a sized barbell shaft",
+        }, context.offset + time);
+        return refused;
+      }
+      const beneath: ReturnType<typeof prepareHumanBeneath> = prepareHumanBeneath(laid);
+      const local: IAutoMovieRigidTransform = prepareHumanFrame(laid, frame)(beneath).at(time);
+      const breast: IAutoMovieRigidTransform = prepareHumanFrame(laid, { type: "site", site: "sternum" })(beneath).at(time);
+      const outward = AutoMovieEngineQuaternion.rotateVector(breast.rotation, UP);
+      const compose = AutoMovieEngineRigidTransform.prepareCompose(local);
+      const guess: IAutoMovieRigidTransform = compose(chest);
+      const shaft = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
+      if (Math.abs(AutoMovieEngineVector3.dot(shaft, outward)) > AutoMovieEngineFilmTolerance.SITE) {
+        const refused = refuseHumanMotion({
+          kind: "reach", axis: "chest.rotation", value: chest.rotation,
+          reason: "the shaft must run along the sternum's contact plane",
+          fix: "turn the bar across the chest, with both grip sites level",
+        }, context.offset + time, breast.position);
+        return refused;
+      }
+      const shaftOrigin = AutoMovieEngineRigidTransform.preparePoint(guess)(bar.frame.translation);
+      const distance: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(breast.position, shaftOrigin), shaft);
+      const closest = AutoMovieEngineVector3.addScaled(shaftOrigin, shaft, distance);
+      const placed = AutoMovieEngineVector3.addScaled(breast.position, outward, bar.aperture / 2);
+      const down: IAutoMovieRigidTransform = {
+        ...guess,
+        position: AutoMovieEngineVector3.add(guess.position, AutoMovieEngineVector3.subtract(placed, closest)),
+      };
+      const up: IAutoMovieRigidTransform = compose(lockout);
+      const path: readonly IAutoMovieMotionHumanCustody.IKey<string>[] = [
+        { time: "lower1", pose: up },
+        ...reps.flatMap((n: number): IAutoMovieMotionHumanCustody.IKey<string>[] => [
+          { time: `chest${n}`, pose: down },
+          { time: `press${n}`, pose: down },
+          { time: n === count ? "locked" : `lower${n + 1}`, pose: up },
+        ]),
+      ];
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases, base,
+        parts: [AutoMovieMotionHumanCustody.move(laid, {
+          phases, prop, frame: { type: "world", transform: ORIGIN }, lead, path, recourse: [],
+          support: { side: other, site: supportGrip, freedom: { type: "fixed" }, start: "lower1" },
+        })],
+        decisive: "locked",
+      });
+
+    },
+  );
 }

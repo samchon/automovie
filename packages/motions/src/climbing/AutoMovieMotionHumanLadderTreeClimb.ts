@@ -106,7 +106,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof ladderTreeClimbClimbLadderAccess> {
     return ladderTreeClimbClimbLadderAccess(context);
   }
 
@@ -126,7 +126,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbLadder(
     context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof ladderTreeClimbClimbLadder> {
     return ladderTreeClimbClimbLadder(context);
   }
 
@@ -146,7 +146,7 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbTree(
     context: IAutoMovieMotionHumanActionContext<ITreeClimb>,
-  ): IAutoMovieMotionHumanPrepared {
+  ): ReturnType<typeof ladderTreeClimbClimbTree> {
     return ladderTreeClimbClimbTree(context);
   }
 }

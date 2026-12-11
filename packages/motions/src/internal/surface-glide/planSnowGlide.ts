@@ -47,7 +47,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
  */
 export function planSnowGlide(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurfaceSnowGlide>,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
+): IAutoMovieMotionHumanAuthoring.IPrepareResult {
   const params: IAutoMovieMotionHumanSurfaceSnowGlide = context.params;
   if (params.type === "alpine")
     admitSnowGlide(params.duration, params.edgeTransfer);

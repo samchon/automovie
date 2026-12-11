@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLeadAnimal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
@@ -17,7 +16,7 @@ import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound"
 /** Hold the live lead site through a walk without transferring animal custody. */
 export function prepareHumanAnimalLead(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLeadAnimal>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { hand, on, point, duration, transition }: IAutoMovieMotionHumanLeadAnimal =
     context.params;
   HumanMotionBound.above("duration", duration, 0, "s");
@@ -56,7 +55,7 @@ export function prepareHumanAnimalLead(
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
     context, { phases },
   );
-  const grip: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanGrip.on(
+  const grip = AutoMovieMotionHumanGrip.on(
     AutoMovieMotionHumanAuthoring.over(context, [base]),
     {
       phases,
@@ -70,7 +69,7 @@ export function prepareHumanAnimalLead(
       recourse: [],
     },
   );
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     parts: [grip],

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { expectHumanBase } from "../entry-support/expectHumanBase";
@@ -16,7 +15,7 @@ import { prepareBaseLap } from "../lap-support/prepareBaseLap";
 export function baseLap<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ILap<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
+): ReturnType<typeof prepareBaseLap<Instant>> {
   expectHumanBase(context, "standing");
   return prepareBaseLap(context, props);
 }

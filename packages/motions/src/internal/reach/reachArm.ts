@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 
 /**
@@ -16,6 +17,8 @@ export function reachArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  const { base, part } = AutoMovieMotionHumanReach.prepareArm(context, props);
+  const prepared = AutoMovieMotionHumanReach.prepareArm(context, props);
+  for (const warning of prepared.warnings ?? []) context.notice?.(warning);
+  const { base, part } = requireHumanValidation(prepared);
   return joinHumanParts([...base, part]);
 }

@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -45,7 +44,7 @@ import type { PainInstant } from "./pain-clutch/PainInstant";
  */
 export function planHumanPainClutch(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpression.IPainClutch>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { site, hand = "right", hold = 0.75 }: AutoMovieMotionHumanExpression.IPainClutch = context.params;
   const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.free(context, {
     side: hand,
@@ -75,7 +74,7 @@ export function planHumanPainClutch(
   );
   const guarded: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, guard]);
-  const contact: IAutoMovieMotionHumanPreparedPart =
+  const contact =
     site === "back"
       ? AutoMovieMotionHumanGrip.handBack(guarded, {
           phases,
@@ -95,7 +94,7 @@ export function planHumanPainClutch(
           release: "unwind",
           back: "end",
         });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
     family: "painClutch",

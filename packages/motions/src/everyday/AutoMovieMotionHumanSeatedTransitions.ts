@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCrossAnkleOverKnee,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSeatedHeelBounce,
   IAutoMovieMotionHumanSit,
 } from "@automovie/interface";

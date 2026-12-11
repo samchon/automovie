@@ -36,6 +36,7 @@ import { prepareHumanGazeRequest as gaze } from "./prepareHumanGazeRequest";
 import { prepareHumanGazeShift as prepareShift } from "./prepareHumanGazeShift";
 import { prepareHumanLiveGazeKeys } from "./prepareHumanLiveGazeKeys";
 import { quietLook } from "./quietLook";
+import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Prepare the recruited gaze tracks against a live or fixed target. */
 export function prepareHumanLookAt<Instant extends string>(
@@ -142,9 +143,9 @@ function prepareLook<Instant extends string>(
     hanging.length === 0
       ? undefined
       : prepareHumanArmSwing(context.body, hanging);
-  const fitted: Map<number, IFitted & IFittedGazeBase> = new Map();
+  const fitsByTime: Map<number, IFitted & IFittedGazeBase> = new Map();
   function fit(t: number): IFitted & IFittedGazeBase {
-    const known: ReturnType<typeof fit> | undefined = fitted.get(t);
+    const known: ReturnType<typeof fit> | undefined = fitsByTime.get(t);
     if (known !== undefined) return known;
     const entry: IAutoMovieMotionHumanPosture = beneath(t);
     const point: IAutoMovieVector3 = target(t).position;
@@ -166,7 +167,7 @@ function prepareLook<Instant extends string>(
       base: entry,
       posture: swing === undefined ? aimed : swing(aimed),
     };
-    fitted.set(t, key);
+    fitsByTime.set(t, key);
     return key;
   }
   const frozen: ReturnType<typeof fit> | undefined =
@@ -211,7 +212,7 @@ function prepareLook<Instant extends string>(
   const fitted = frozen === undefined
     ? prepareHumanLiveGazeKeys([...absolute, ...additive], times, fit, value)
     : { success: true as const, value: { times: [frozen.time], keys: [frozen] } };
-  if (!fitted.success && fitted.value === null) return { ...fitted, value: null };
+  if (fitted.value === null) return noHumanMotionValue(fitted);
   const keys: readonly ReturnType<typeof fit>[] = fitted.value.keys;
   const certifiedEnd: number = fitted.success ? props.phases.end : fitted.value.times.at(-1)!;
   // The trunk's change is relative to the actual posture at each fitted key.

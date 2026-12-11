@@ -25,6 +25,7 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
+import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 
 describe("everyday kneeling rows plan", () => {
   /**
@@ -95,10 +96,10 @@ describe("everyday kneeling rows plan", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const p of [0, 2 / 3, 1]) {
       const context = motionActionContext(body, {});
-      const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanStandingTransitions.kneelBriefly({
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStandingTransitions.kneelBriefly({
         ...context,
         skill: motionActionContext.skill(p, "unit"),
-      });
+      }));
       for (const foot of ["leftFoot", "rightFoot"] as const)
         assert.ok(
           plan.contacts.some(({ part, end }) => part === foot && end >= 1 - 1e-9),

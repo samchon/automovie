@@ -105,12 +105,19 @@ export function flightArc<Instant extends string>(
     g > 0 &&
     props.velocity !== undefined &&
     props.land === undefined;
-  const rotation = parts.length !== 0 ? prepareArcRotation(start, end, heading, beneath, parts) : {
+  const rotation: ReturnType<typeof prepareArcRotation> = parts.length !== 0 ? prepareArcRotation(start, end, heading, beneath, parts) : {
     success: true as const,
     value: prepareHumanCurve({ type: "rotation", keys: [{ type: "stop", time: start, value: heading }] }),
   };
-  const refused = landing ?? (!rotation.success ? rotation : undefined);
-  if (rotation.value === null) return { ...(refused ?? rotation), value: null };
+  const errors: IAutoMovieMotionError[] = [
+    ...(landing?.errors ?? []),
+    ...(rotation.success ? [] : rotation.errors),
+  ];
+  const metadata: Pick<IAutoMovieResult<never, IAutoMovieMotionError>, "warnings"> =
+    rotation.warnings === undefined ? {} : { warnings: rotation.warnings };
+  if (rotation.value === null)
+    return { success: false, value: null, errors, ...metadata };
+  const complete: boolean = errors.length === 0;
   const through: number = rotation.success ? end : rotation.value.times.at(-1)!;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
@@ -143,10 +150,12 @@ export function flightArc<Instant extends string>(
       },
     ],
     events:
-      props.land === undefined || refused !== undefined
+      props.land === undefined || !complete
         ? []
         : [{ name: "land", time: end }],
-    ...(airborne && refused === undefined ? { ends: { kind: "airborne" as const } } : {}),
+    ...(airborne && complete ? { ends: { kind: "airborne" as const } } : {}),
   });
-  return refused === undefined ? { success: true, value } : { ...refused, value };
+  return complete
+    ? { success: true, value, ...metadata }
+    : { success: false, value, errors, ...metadata };
 }

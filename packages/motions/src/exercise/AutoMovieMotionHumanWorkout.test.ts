@@ -658,9 +658,9 @@ describe("exercise workout template plan standing", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     for (const [kind, arrival, when, release, end] of ROWS) {
       const plan: IAutoMovieMotionHumanPrepared =
-        AutoMovieMotionHumanWorkout.workout(
+        requireMotionValue(AutoMovieMotionHumanWorkout.workout(
           motionActionContext(body, { kind, count: 1 }),
-        );
+        ));
       assert.ok(near(time(plan, arrival), when) &&
           near(time(plan, "release"), release) &&
           near(time(plan, "relax"), end) &&
@@ -675,15 +675,15 @@ describe("exercise workout template plan standing", () => {
           .every(({ start, end }) => nclose(start, 0) && nclose(end, 1)), `${kind} support lasts the exercise`);
     }
 
-    const calf: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.workout(
+    const calf: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.workout(
       motionActionContext(body, { kind: "calfRaise", count: 1 }),
-    );
+    ));
     assert.deepStrictEqual(calf.contacts.filter(({ kind }) => kind === "plant").map(
         ({ socket }) => socket,
       ), ["ball", "ball"], "the heel lift keeps the two ball contacts");
-    const clean: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.workout(
+    const clean: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.workout(
       motionActionContext(body, { kind: "powerClean", count: 1 }),
-    );
+    ));
     for (const [cue, seconds] of [
       ["extension1", 1.45], ["catch1", 1.75], ["rack1", 2.75], ["start1", 4.25],
     ] as const)
@@ -713,7 +713,7 @@ describe("exercise workout template plan standing", () => {
         holds: { right: dumbbell.subject },
       });
     const curl: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWorkout.workout(curlContext);
+      requireMotionValue(AutoMovieMotionHumanWorkout.workout(curlContext));
     assert.deepStrictEqual(curl.events.map(({ name }) => name), [
         "enter",
         "curl1",
@@ -741,7 +741,7 @@ describe("exercise workout template plan standing", () => {
     assert.ok(nclose(first.joints.rightLowerArm?.[0] ?? -1, 140) &&
         nclose(replay.joints.rightLowerArm?.[0] ?? -1, 140), "the first curl replays its authored 140 degree elbow flexion");
     const stretch: IAutoMovieMotionHumanPrepared =
-      AutoMovieMotionHumanWorkout.workout(
+      requireMotionValue(AutoMovieMotionHumanWorkout.workout(
         motionActionContext(
           body,
           { kind: "chestStretch", hold: 2, stay: true },
@@ -751,7 +751,7 @@ describe("exercise workout template plan standing", () => {
             seed: "other",
           },
         ),
-      );
+      ));
     assert.ok(near(time(stretch, "reachEnd1"), 3) &&
         nclose(stretch.end - time(stretch, "reachEnd1"), 2) &&
         !stretch.events.some(({ name }) => name === "release"), "tempo doubles entry time and leaves the hold at two seconds");
@@ -816,9 +816,9 @@ describe("exercise workout template plan standing", () => {
   test("A wall sit goes down onto the wall behind, holds and stands again", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const on: AutoMovieMotionHumanWorkout.IWallSit["on"] = { kind: "prop", subject: "wall", point: "face" };
-    const plan: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanWorkout.workout(
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWorkout.workout(
       motionActionContext<AutoMovieMotionHumanWorkout.IWallSit>(body, { kind: "wallSit", on, hold: 2 }, { props: [wall(0)] }),
-    );
+    ));
     const cues: number[] = ["enter", "seated", "release", "relax"].map((name: string): number => time(plan, name));
     assert.ok(cues.every((t: number, i: number): boolean => i === 0 || t > cues[i - 1]!), `cues ${cues.join(", ")}`);
     assert.ok(nclose(cues[2]! - cues[1]!, 2), "the wall sit holds its two seconds");
@@ -837,11 +837,10 @@ describe("exercise workout template plan standing", () => {
       [{ kind: "wallSit", on }, [wall(180)], "on"],
       [{ kind: "wallSit", on, hold: -1 }, [wall(0)], "hold"],
     ] as const) {
-      const refusal: HumanMotionAbort | null = captureRefusal(
-        isHumanMotionAbort,
-        () => AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params, { props })),
-      );
-      assert.equal(refusal?.axis, axis, `${axis} refusal`);
+      const refusal = AutoMovieMotionHumanWorkout.workout(motionActionContext(body, params, { props }));
+      assert.equal(refusal.success, false);
+      assert.equal(refusal.value, null);
+      assert.equal(refusal.errors[0]?.axis, axis, `${axis} refusal`);
     }
   });
 });
