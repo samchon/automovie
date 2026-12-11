@@ -1,5 +1,6 @@
 import type { IAutoMovieActingRhythmError } from "./IAutoMovieActingRhythmError";
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
+import type { IAutoMovieAuthoringDiagnostic } from "./IAutoMovieAuthoringDiagnostic";
 import type { IAutoMovieCameraError } from "./IAutoMovieCameraError";
 import type { IAutoMovieCollisionError } from "./IAutoMovieCollisionError";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
@@ -13,6 +14,7 @@ import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 export type IAutoMovieError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError
+  | IAutoMovieAuthoringDiagnostic
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
   | IAutoMovieConstraintError
@@ -21,3 +23,8 @@ export type IAutoMovieError =
   | IAutoMovieMotionError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError;
+
+export namespace IAutoMovieError {
+  /** SDK findings keyed by their domain. */
+  export type Mapper = { [ErrorT in IAutoMovieError as ErrorT["domain"]]: ErrorT };
+}

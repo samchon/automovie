@@ -63,7 +63,7 @@ export namespace AutoMovieEngineShotContract {
           {
             code: "builder-failed",
             phase: "build",
-            domain: "constraint",
+            domain: "authoring",
             kind: "type",
             severity: "error",
             path: "$shot.build",
@@ -246,7 +246,7 @@ export namespace AutoMovieEngineShotContract {
               code: "contract-realization-failed",
               phase: "contract",
               path: diagnostic.path ?? "$shot.contract",
-              domain: "constraint",
+              domain: "authoring",
               kind: "coverage",
               severity: "error",
               value: diagnostic.target,
@@ -307,7 +307,7 @@ export namespace AutoMovieEngineShotContract {
           {
             code: "pipeline-failed",
             phase,
-            domain: "constraint",
+            domain: "authoring",
             kind: "type",
             severity: "error",
             path: `$${phase}`,

@@ -13,6 +13,7 @@ export function fromViolations(
   return findings.map(
     (finding: IAutoMovieConstraintError): IAutoMovieAuthoringDiagnostic => ({
       ...finding,
+      domain: "authoring",
       phase,
       code: `${phase}-${finding.severity === "error" ? "invalid" : "warning"}`,
       reason: `${finding.reason}; received ${describeInvalidValue(finding.value)}.`,

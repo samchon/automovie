@@ -469,6 +469,7 @@ describe("AutoMovieEngineShotContract.compileDefinedShot", (): void => {
     assert.ok(unavailable.success === false &&
         unavailable.errors.some(
           (issue): boolean =>
+            issue.domain === "authoring" &&
             issue.phase === "stage" &&
             issue.path === "$input.actors[0].support[0].surfaces[0]",
         ), "nonwalkable support names the stage reference");

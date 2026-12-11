@@ -35,7 +35,7 @@ export function validateShotProgramContract<Context>(
   ): void {
     if (actual === expected) return;
     diagnostics.push({
-      domain: "constraint",
+      domain: "authoring",
       kind: "type",
       severity: "error",
       code: "contract-mismatch",
@@ -101,7 +101,7 @@ export function validateShotProgramContract<Context>(
       if (invalid === null) actorFacts.set(actor.node, index);
       else
         diagnostics.push({
-          domain: "constraint",
+          domain: "authoring",
           kind: "type",
           severity: "error",
           code: "contract-mismatch",
@@ -122,7 +122,7 @@ export function validateShotProgramContract<Context>(
   program.eventSamples.forEach((sample: IEventSample, index: number): void => {
     if (samples.has(sample.id))
       diagnostics.push({
-        domain: "constraint",
+        domain: "authoring",
         kind: "type",
         severity: "error",
         code: "contract-mismatch",
@@ -148,7 +148,7 @@ export function validateShotProgramContract<Context>(
       time > event.window.to
     )
       diagnostics.push({
-        domain: "constraint",
+        domain: "authoring",
         kind: "type",
         severity: "error",
         code: "contract-mismatch",
@@ -168,7 +168,7 @@ export function validateShotProgramContract<Context>(
   for (const id of samples.keys())
     if (declared.includes(id) === false)
       diagnostics.push({
-        domain: "constraint",
+        domain: "authoring",
         kind: "type",
         severity: "error",
         code: "contract-mismatch",

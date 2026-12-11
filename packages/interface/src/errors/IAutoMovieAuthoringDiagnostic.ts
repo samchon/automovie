@@ -1,7 +1,9 @@
-import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
+import type { AutoMovieViolationKind } from "../validation/AutoMovieViolationKind";
+import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A located authoring finding with its effect on the compiled shot. */
-export interface IAutoMovieAuthoringDiagnostic extends IAutoMovieConstraintError {
+export interface IAutoMovieAuthoringDiagnostic
+  extends IAutoMovieErrorBase<"authoring", AutoMovieViolationKind> {
   /** Stable authoring category, independent of the underlying constraint kind. */
   code:
     | "builder-failed"
@@ -26,4 +28,10 @@ export interface IAutoMovieAuthoringDiagnostic extends IAutoMovieConstraintError
 
   /** Why the finding affects confidence in the authored shot. */
   impact: string;
+
+  /** Signed distance beyond the underlying constraint. */
+  readonly overshoot?: number;
+
+  /** Refinement-graph node measured by the underlying constraint. */
+  readonly node?: string;
 }

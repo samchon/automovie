@@ -27,7 +27,7 @@ export function validateShotPhysicsAdvice(
     const first: number | undefined = ids.get(item.id);
     if (first !== undefined)
       diagnostics.push({
-        domain: "constraint",
+        domain: "authoring",
         kind: "type",
         severity: "error",
         code: "contract-mismatch",
@@ -59,7 +59,7 @@ export function validateShotPhysicsAdvice(
             : item.selected === null && rationaleValid;
     if (valid === false)
       diagnostics.push({
-        domain: "constraint",
+        domain: "authoring",
         kind: "type",
         severity: "error",
         code: "contract-mismatch",

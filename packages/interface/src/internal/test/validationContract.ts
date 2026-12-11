@@ -1,6 +1,7 @@
 import type {
   IAutoMovieActingRhythmError,
   IAutoMovieArchetypeError,
+  IAutoMovieAuthoringDiagnostic,
   IAutoMovieBuiltRoute,
   IAutoMovieBuiltRouteDimensionError,
   IAutoMovieBuiltRouteUnreachable,
@@ -42,6 +43,7 @@ type WithNullFallback = IAutoMovieResult<IRequested, IAutoMovieMotionError, null
 type DomainError =
   | IAutoMovieActingRhythmError
   | IAutoMovieArchetypeError
+  | IAutoMovieAuthoringDiagnostic
   | IAutoMovieCameraError
   | IAutoMovieCollisionError
   | IAutoMovieConstraintError
@@ -54,6 +56,8 @@ type DomainError =
 /** Verify the public result branches and finding discriminants. */
 export type ValidationContract = readonly [
   Assert<Equal<IAutoMovieError, DomainError>>,
+  Assert<Equal<keyof IAutoMovieError.Mapper, IAutoMovieError["domain"]>>,
+  Assert<Equal<IAutoMovieError.Mapper["authoring"], IAutoMovieAuthoringDiagnostic>>,
   Assert<Equal<IAutoMovieErrorBase<"outside", "arbitrary"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<IAutoMovieErrorBase<"motion", "parameter"> extends IAutoMovieError ? true : false, false>>,
   Assert<Equal<Extract<IAutoMovieResult<IRequested>, { success: false }>["errors"], readonly IAutoMovieError[]>>,
