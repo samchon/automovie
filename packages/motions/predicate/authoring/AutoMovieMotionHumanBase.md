@@ -25,3 +25,13 @@ The supported poses fit the material point and normal at each shared key. For a 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 The command bounds its fits by the authored postures, support boundaries, swing clearances and ballistic keys. Fixed contact frames and the palm's wrist target are bound during preparation. Playback reads the prepared root, joint and planted-limb curves.
+
+# src/authoring/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.sit
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The mounted seating law checks the two tread bearings independently before fitting them to the common pelvis. Each failure names its tread and carries the world point of the material observation. The performance reports both failures in left-to-right order.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+The coupled body fit runs only once both tread bearings are available. The fitted seated key and stirrup travels come from the same material observation and supply the mount track.

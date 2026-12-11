@@ -5,6 +5,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
@@ -16,6 +17,7 @@ import { SIDES } from "../../reference-frames/SIDES";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import { mountFootrestError } from "./mountFootrestError";
 import { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHangLeather } from "./prepareMountHangLeather";
 import { prepareMountHangSwing } from "./prepareMountHangSwing";
@@ -73,8 +75,8 @@ export function prepareMountHang(
     return seated.success
       ? {
           success: true,
-          value: {
-            key: seated.value,
+          data: {
+            key: seated.data,
             state: {},
             irons: { left: [], right: [] },
             leathers: { left: [], right: [] },
@@ -106,7 +108,10 @@ export function prepareMountHang(
     }
     const rest: IPrepareMountMaterialSeatContext | undefined = rebind(plumb);
     if (rest === undefined)
-      return { success: false, reason: "the hung irons have no material seat" };
+      return {
+        success: false,
+        errors: [mountFootrestError(support, "the hung irons have no material seat")],
+      };
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
       "leftUpperLeg",
       "leftLowerLeg",
@@ -131,6 +136,7 @@ export function prepareMountHang(
     }
   }
 
+  const errors: IAutoMovieMotionError[] = [];
   for (const side of SIDES) {
     const swing: IAutoMovieAffordance = swings[side]!;
     function material(travel: number): IPrepareMountMaterialSeatContext | undefined {
@@ -138,8 +144,10 @@ export function prepareMountHang(
     }
     const most: number = swing.travel ?? 0;
     const rest: IPrepareMountMaterialSeatContext | undefined = material(0);
-    if (rest === undefined)
-      return { success: false, reason: "the hung irons have no material seat" };
+    if (rest === undefined) {
+      errors.push(mountFootrestError(support, `the hung ${side} iron has no material seat`, side));
+      continue;
+    }
     const foothold = preparePrepareCoupledMountFoothold(body, preferred, side);
     if (foothold(rest)) {
       state[swing.id] = 0;
@@ -151,11 +159,14 @@ export function prepareMountHang(
       );
       return observed !== undefined && foothold(observed);
     }
-    if (!bears(most))
-      return {
-        success: false,
-        reason: `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,
-      };
+    if (!bears(most)) {
+      errors.push(mountFootrestError(
+        rest,
+        `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,
+        side,
+      ));
+      continue;
+    }
     state[swing.id] = AutoMovieEngineMath.bracketedBisection(
       (travel: number): boolean => !bears(travel),
       0,
@@ -163,9 +174,13 @@ export function prepareMountHang(
       AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
     );
   }
+  if (errors.length !== 0) return { success: false, errors };
   const hung: IPrepareMountMaterialSeatContext | undefined = rebind(state);
   if (hung === undefined)
-    return { success: false, reason: "the hung irons have no material seat" };
+    return {
+      success: false,
+      errors: [mountFootrestError(support, "the hung irons have no material seat")],
+    };
   const seated: IPrepareCoupledMountResult = prepareCoupledMount(
     body,
     hung,
@@ -174,8 +189,8 @@ export function prepareMountHang(
   return seated.success
     ? {
         success: true,
-        value: {
-          key: seated.value,
+        data: {
+          key: seated.data,
           state,
           irons: { left: [swings.left.id], right: [swings.right.id] },
           leathers: {

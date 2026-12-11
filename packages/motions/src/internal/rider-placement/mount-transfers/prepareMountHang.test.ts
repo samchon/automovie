@@ -69,6 +69,7 @@ const SYNTHETIC_STRADDLE_RIDER_PARAMS: IAutoMovieHumanParameters = {
 
 function hangOnStockHorse(
   body: IAutoMovieMotionHumanBody,
+  withoutTreads: boolean = false,
 ): IPrepareMountHangResult {
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({});
@@ -138,7 +139,7 @@ function hangOnStockHorse(
   const end: IHumanMountOnFrameFrame = nominal(2);
   return prepareMountHang(
     body,
-    material,
+    withoutTreads ? { ...material, affordances: [], shapes: [] } : material,
     { ...end, limbs: {} },
     (
       state: Readonly<Record<string, number>>,
@@ -148,6 +149,18 @@ function hangOnStockHorse(
 }
 
 describe("prepareMountHang", (): void => {
+  test("reports both material tread failures with their own world witnesses", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const result: IPrepareMountHangResult = hangOnStockHorse(body, true);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), [
+      "footrests.left",
+      "footrests.right",
+    ]);
+    assert.ok(result.errors.every(({ location }) => location?.point !== undefined));
+    assert.notDeepEqual(result.errors[0]!.location!.point, result.errors[1]!.location!.point);
+  });
+
   test("admits the stock standing horse mount for a synthetic 1.70 m female rider with straddled leather sizing", (): void => {
     const canonical: IAutoMovieHumanCanonicalBody.IBody =
       AutoMovieHumanCanonicalBody.prepare(SYNTHETIC_STRADDLE_RIDER_PARAMS, {
@@ -159,13 +172,13 @@ describe("prepareMountHang", (): void => {
       canonical.profile,
     );
     const result: IPrepareMountHangResult = hangOnStockHorse(body);
-    assert.ok(result.success, result.success ? "admitted" : result.reason);
-    assert.equal(result.value.leathers.left.length, 1);
-    assert.equal(result.value.leathers.right.length, 1);
+    assert.ok(result.success, result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", "));
+    assert.equal(result.data.leathers.left.length, 1);
+    assert.equal(result.data.leathers.right.length, 1);
     const leftLeather: number =
-      result.value.state[result.value.leathers.left[0]!]!;
+      result.data.state[result.data.leathers.left[0]!]!;
     const rightLeather: number =
-      result.value.state[result.value.leathers.right[0]!]!;
+      result.data.state[result.data.leathers.right[0]!]!;
     assert.ok(
       Math.abs(leftLeather - rightLeather) <= 1e-6,
       `symmetric leathers: ${leftLeather} vs ${rightLeather}`,
@@ -174,8 +187,8 @@ describe("prepareMountHang", (): void => {
       leftLeather <= 0.01,
       `straddled synthetic rider leather does not over-lengthen below default drop: ${leftLeather}`,
     );
-    assert.equal(result.value.key.feet.left.planted, true);
-    assert.equal(result.value.key.feet.right.planted, true);
+    assert.equal(result.data.key.feet.left.planted, true);
+    assert.equal(result.data.key.feet.right.planted, true);
   });
 
   test("admits the stock standing horse mount for canonical m-average and f-small riders", async (): Promise<void> => {
@@ -184,10 +197,10 @@ describe("prepareMountHang", (): void => {
       const result: IPrepareMountHangResult = hangOnStockHorse(body);
       assert.ok(
         result.success,
-        `${name}: ${result.success ? "admitted" : result.reason}`,
+        `${name}: ${result.success ? "admitted" : result.errors.map(({ reason }) => reason).join(", ")}`,
       );
-      assert.equal(result.value.key.feet.left.planted, true, `${name} left`);
-      assert.equal(result.value.key.feet.right.planted, true, `${name} right`);
+      assert.equal(result.data.key.feet.left.planted, true, `${name} left`);
+      assert.equal(result.data.key.feet.right.planted, true, `${name} right`);
     }
   });
 });

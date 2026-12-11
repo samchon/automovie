@@ -31,6 +31,7 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
+import { requireHumanValidation } from "../../human-refusal-diagnostics/requireHumanValidation";
 import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
 import { motionManner } from "../../phase-clock/motionManner";
 import { FORWARD } from "../../reference-frames/FORWARD";
@@ -209,16 +210,16 @@ export function HumanMountOnPlan(
         );
   // A seat without a material bearing sits on the nominal frame; only a
   // material seat that cannot hold the rider is refused.
-  if (seating !== undefined && !seating.success)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "footrests",
-      value: seat.point ?? "seat",
-      feasible: null,
-      reason: seating.reason,
-      fix: "use a seat and treads whose physical bearing areas fit this rider",
-    });
-  const seatedKey: IPrepareCoupledMountKey | undefined = seating?.value.key;
+  const hung: IPrepareMountHangHung | undefined = seating === undefined
+    ? undefined
+    : requireHumanValidation(seating.success ? seating : {
+        success: false,
+        errors: seating.errors.map((error) => ({
+          ...error,
+          location: { ...error.location, filmTime: context.offset },
+        })),
+      });
+  const seatedKey: IPrepareCoupledMountKey | undefined = hung?.key;
   const placedFrame =
     seatedKey === undefined
       ? nominal
@@ -965,7 +966,6 @@ export function HumanMountOnPlan(
   // Each leather holds the length set for this rider over the whole mount, as
   // a rider sets it before mounting. Each hanging iron swings out as its foot
   // comes into it, over that foot's flight, and holds once the foot is in it.
-  const hung: IPrepareMountHangHung | undefined = seating?.value;
   const drives: IAutoMovieMotionPropDrive[] =
     hung === undefined || material === undefined
       ? []
