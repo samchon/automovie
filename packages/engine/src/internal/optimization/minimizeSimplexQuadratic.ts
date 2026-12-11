@@ -23,7 +23,7 @@ export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoM
   atoms: readonly IAutoMovieSimplexAtom[],
   tolerance: number,
   budget: IAutoMovieSimplexBudget,
-  charge?: (work: number) => IAutoMovieResult<null, ErrorT> | void,
+  charge?: (work: number) => IAutoMovieResult<null, ErrorT> | undefined,
 ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
   if (
     width < 1 ||

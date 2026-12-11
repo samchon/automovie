@@ -939,13 +939,15 @@ export namespace AutoMovieEngineMath {
    * not parameter error. Computed gaps include measured simplex-mass
    * correction, but are not interval certificates of all dot-product rounding
    * at a requested sub-ulp target.
+   * A work observer may return undefined. A refused charge stops the solver
+   * before the corresponding work and returns its findings.
    */
   export function minimizeSimplexQuadratic<ErrorT extends IAutoMovieError = IAutoMovieError>(
     width: number,
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
     budget: IAutoMovieSimplexBudget,
-    charge?: (work: number) => IAutoMovieResult<null, ErrorT> | void,
+    charge?: (work: number) => IAutoMovieResult<null, ErrorT> | undefined,
   ): IAutoMovieResult<IAutoMovieSimplexMinimum, ErrorT, null> {
     return minimizeSimplexQuadraticImplementation(
       width,

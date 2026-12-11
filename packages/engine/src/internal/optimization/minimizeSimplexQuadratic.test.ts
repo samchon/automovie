@@ -53,7 +53,10 @@ describe("minimizeSimplexQuadratic", () => {
       [{ indices: [0], values: [1], offset: 0 }, { indices: [0], values: [-1], offset: 0 }],
       1e-12,
       budget,
-      (work: number): void => void (charged += work),
+      (work: number): undefined => {
+        charged += work;
+        return undefined;
+      },
     );
     assert.ok(result.success);
     assert.equal(charged, result.value.work);
