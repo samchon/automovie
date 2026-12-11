@@ -19,8 +19,8 @@ import type {
 
 import {
   AutoMovieMotionHumanAquatic,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanEvaluator,
 } from "../index";
 import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -507,8 +507,9 @@ describe("sport double scull template plan", () => {
   test("Publish one placed double-scull stroke as a shared cue track", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const props: IAutoMovieMotionHumanAquaticCrew.IProps<"hull"> = fixture(body);
-    const plan: AutoMovieMotionHumanAquatic.IDoubleScull =
-      AutoMovieMotionHumanAquatic.doubleScull(props);
+    const result = AutoMovieMotionHumanAquatic.doubleScull(props);
+    assert.ok(result.success);
+    const plan = result.value;
     assert.deepStrictEqual(plan.cues.map(({ name }): string => name), ["catch", "extraction", "nextCatch"], "film cue names");
     for (const [index, expected] of [13, 14.47, 16].entries())
       assert.ok(nclose(plan.cues[index]!.time, expected, 1e-9), `cue ${index} uses the placed hull clock`);
@@ -525,10 +526,10 @@ describe("sport double scull template plan", () => {
         nclose(atDrive.stroke.seatPoint.z - atCatch.stroke.seatPoint.z, 0.5, 1e-9) &&
         nclose(plan.stroke.at(12).bow.seatPoint.z, atCatch.bow.seatPoint.z, 1e-9) &&
         nclose(plan.stroke.at(13.75).bow.seatPoint.z, atDrive.bow.seatPoint.z, 1e-9), "both station readers use the same placed clock and hold at the catch");
-    const incomplete: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () => AutoMovieMotionHumanAquatic.doubleScull({ ...props, stroke: 2 }),
-    );
-    assert.deepStrictEqual([incomplete?.kind, incomplete?.axis, incomplete?.value], ["parameter", "stroke", 2], "incomplete stroke refusal");
+    const incomplete = AutoMovieMotionHumanAquatic.doubleScull({ ...props, stroke: 2 });
+    assert.ok(!incomplete.success);
+    assert.equal(incomplete.value, null);
+    const finding = incomplete.errors[0];
+    assert.deepStrictEqual([finding?.kind, finding?.path, finding?.value], ["parameter", "stroke", 2], "incomplete stroke refusal");
   });
 });

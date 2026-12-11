@@ -18,10 +18,8 @@ import type {
 
 import {
   AutoMovieMotionHumanAquaticCrew,
-  AutoMovieMotionHumanRefusal,
   AutoMovieMotionVehicle,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
 
@@ -70,10 +68,7 @@ describe("aquatic crew", () => {
   }
 
   /** A level shell with four oar pivots and optional seat slides. */
-  function scull(body: IAutoMovieMotionHumanBody, slideTravel?: number): {
-    hull: IAutoMovieMotionEntityPlan;
-    crew: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStation>;
-  } {
+  function scull(body: IAutoMovieMotionHumanBody, slideTravel?: number): IScullFixture {
     const bones: IAutoMovieArticulatedRig.IBone<string>[] = [
       {
         bone: "hull",
@@ -283,8 +278,9 @@ describe("aquatic crew", () => {
       waterline: 0,
       placement: { offset: 7, scale: 1.5 },
     };
-    const prepared: IAutoMovieMotionHumanAquaticCrew.IPrepared =
-      AutoMovieMotionHumanAquaticCrew.prepareScull(props);
+    const result = AutoMovieMotionHumanAquaticCrew.prepareScull(props);
+    assert.ok(result.success);
+    const prepared = result.value;
     assert.deepEqual(reads, 2, "key pose reads");
     assert.ok(nclose(prepared.catch, 13, 1e-9) &&
         nclose(prepared.extraction, 14.47, 1e-9) &&
@@ -362,24 +358,40 @@ describe("aquatic crew", () => {
     again.bow.seat.position.x = -20;
     checkReplay(prepared.at(times[1]!).bow, recorded[1]!.bow);
 
-    const missing: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanAquaticCrew.prepareScull({
-          ...props,
-          crew: { ...crew, bow: { ...crew.bow, leftGrip: "absentHandle" } },
-        }),
-    );
-    assert.deepEqual([missing?.kind, missing?.axis, missing?.value], ["affordance", "hull.site", "shell.absentHandle"], "absent handle");
-    const distant: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanAquaticCrew.prepareScull({
-          ...props,
-          crew: { ...crew, stroke: { ...crew.stroke, leftFoot: "distantFoot" } },
-        }),
-    );
-    assert.deepEqual([distant?.kind, distant?.axis, distant?.value, distant?.performer], ["reach", "hull.site", "distantFoot", "Ben"], "unreachable stretcher");
+    const missing = AutoMovieMotionHumanAquaticCrew.prepareScull({
+      ...props,
+      crew: {
+        bow: { ...crew.bow, leftGrip: "absentHandle" },
+        stroke: { ...crew.stroke, rightGrip: "absentStrokeHandle" },
+      },
+    });
+    assert.ok(!missing.success);
+    assert.equal(missing.value, null);
+    assert.deepEqual(missing.errors.map((error) => error.kind), ["affordance", "affordance"]);
+    assert.deepEqual(missing.errors.map((error) => error.path), ["hull.site", "hull.site"]);
+    assert.deepEqual(missing.errors.map((error) => error.value), ["shell.absentHandle", "shell.absentStrokeHandle"]);
+
+    const distant = AutoMovieMotionHumanAquaticCrew.prepareScull({
+      ...props,
+      crew: { ...crew, stroke: { ...crew.stroke, leftFoot: "distantFoot" } },
+    });
+    assert.ok(!distant.success);
+    assert.equal(distant.value, null);
+    assert.ok(distant.errors.every((error) =>
+      error.domain === "motion" && error.kind === "reach" &&
+      error.path === "hull.site" && error.value === "distantFoot" &&
+      error.performer === "Ben" && error.location?.point !== undefined,
+    ));
+
+    const unplaced = AutoMovieMotionHumanAquaticCrew.prepareScull({
+      ...props,
+      placement: { offset: 7, scale: 0 },
+    });
+    assert.ok(!unplaced.success);
+    assert.equal(unplaced.value, null);
+    assert.ok(unplaced.errors.some((error) =>
+      error.domain === "constraint" && error.path.includes("scale"),
+    ));
   });
 
   /**
@@ -393,14 +405,15 @@ describe("aquatic crew", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const travel: number = 0.04;
     const { hull, crew } = scull(body, travel);
-    const prepared: IAutoMovieMotionHumanAquaticCrew.IPrepared =
-      AutoMovieMotionHumanAquaticCrew.prepareScull({
-        hull,
-        crew,
-        stroke: 1,
-        waterline: 0,
-        placement: { offset: 7, scale: 1.5 },
-      });
+    const result = AutoMovieMotionHumanAquaticCrew.prepareScull({
+      hull,
+      crew,
+      stroke: 1,
+      waterline: 0,
+      placement: { offset: 7, scale: 1.5 },
+    });
+    assert.ok(result.success);
+    const prepared = result.value;
     const caught: ReturnType<typeof prepared.at> = prepared.at(prepared.catch);
     const extracted: ReturnType<typeof prepared.at> = prepared.at(prepared.extraction);
     const recovered: ReturnType<typeof prepared.at> = prepared.at(prepared.nextCatch);
@@ -419,3 +432,9 @@ describe("aquatic crew", () => {
     }
   });
 });
+
+/** The rig and crew stations of the rowing fixture. */
+interface IScullFixture {
+  hull: IAutoMovieMotionEntityPlan;
+  crew: IAutoMovieMotionHumanAquaticCrew.IStations<IAutoMovieMotionHumanAquaticCrew.IStation>;
+}

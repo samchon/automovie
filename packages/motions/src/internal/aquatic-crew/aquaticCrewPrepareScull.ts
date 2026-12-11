@@ -7,15 +7,16 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieArticulatedRigReader,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionPose,
   IAutoMovieMotionSlot,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSite,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { Links } from "./Links";
 import type { SiteRead } from "./SiteRead";
 import type { StationRead } from "./StationRead";
@@ -23,13 +24,18 @@ import { admitReach } from "./admitReach";
 import { instant } from "./instant";
 import { prepareStation } from "./prepareStation";
 import { stationIdentity } from "./stationIdentity";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * Bind both stations to one complete stroke of a placed vehicle plan.
  */
 export function aquaticCrewPrepareScull<Link extends string>(
   props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
-): IAutoMovieMotionHumanAquaticCrew.IPrepared {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanAquaticCrew.IPrepared,
+  IAutoMovieMotionError | AutoMovieEngineMotionSampling.IPlaybackTimeError,
+  null
+> {
   const { hull, crew, stroke, placement, waterline } = props;
   const catchAt: number | undefined =
     stroke === 0 ? hull.start : instant(hull, `catch${stroke}`);
@@ -42,7 +48,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
     catchAt >= extraction ||
     extraction >= nextCatch
   )
-    throw new AutoMovieMotionHumanRefusal({
+    return refused({
       kind: "parameter",
       axis: "stroke",
       value: stroke,
@@ -55,7 +61,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const strokeId: IAutoMovieMotionHumanAquaticCrew.IStationIdentity =
     stationIdentity(crew.stroke);
   if (bowId.performer === strokeId.performer)
-    throw new AutoMovieMotionHumanRefusal({
+    return refused({
       kind: "participant",
       axis: "crew.stroke",
       value: strokeId.performer,
@@ -67,14 +73,6 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const from: number = offset + scale * catchAt;
   const release: number = offset + scale * extraction;
   const to: number = offset + scale * nextCatch;
-  if (from >= release || release >= to)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "placement",
-      value: { offset, scale },
-      reason: "the placed catch and extraction seconds are no longer ordered",
-      fix: "place the stroke at a positive scale with distinct film seconds",
-    });
   const clock: ReturnType<
     typeof AutoMovieEngineMotionSampling.preparePlaybackTime
   > = AutoMovieEngineMotionSampling.preparePlaybackTime({
@@ -83,31 +81,33 @@ export function aquaticCrewPrepareScull<Link extends string>(
     parent: { start: from, end: to },
     loop: "none",
   });
-  if (!clock.success)
-    throw new AutoMovieMotionHumanRefusal({
+  if (!clock.success) return clock;
+  if (from >= release || release >= to)
+    return refused({
       kind: "parameter",
       axis: "placement",
       value: { offset, scale },
-      reason: "the hull clock cannot be placed over this stroke",
-      fix: "supply a finite placement of the stroke on the film clock",
+      reason: "the placed catch and extraction seconds are no longer ordered",
+      fix: "place the stroke at a positive scale with distinct film seconds",
     });
   const second: ReturnType<typeof clock.value> = clock.value("after");
 
   const rig: IAutoMovieArticulatedRigReader<Link> =
     AutoMovieEngineKinematics.prepareArticulatedRig(hull.entity.rig);
   const links: Link[] = [];
-  const used: string[] = [];
+  const used: Set<string> = new Set();
+  const missing: IAutoMovieMotionError[] = [];
   function bind(
     id: string,
     kind: IAutoMovieAffordance["kind"],
     role?: IAutoMovieMotionSlot.Role,
-  ): SiteRead {
+  ): SiteRead | null {
     const site: IAutoMovieSite<Link> | undefined = hull.entity.sites.find(
       (site: IAutoMovieSite<Link>): boolean => site.id === id,
     );
     const at: number = site === undefined ? -1 : rig.bones.indexOf(site.link);
     if (
-      used.includes(id) ||
+      used.has(id) ||
       site?.affordance.kind !== kind ||
       at < 0 ||
       (role !== undefined &&
@@ -115,15 +115,17 @@ export function aquaticCrewPrepareScull<Link extends string>(
           (slot: IAutoMovieMotionSlot.ISlot): boolean =>
             slot.site === id && slot.roles.includes(role),
         ))
-    )
-      throw new AutoMovieMotionHumanRefusal({
+    ) {
+      missing.push(toHumanMotionError({
         kind: "affordance",
         axis: "hull.site",
         value: `${hull.entity.id}.${id}`,
         reason: `the station needs its own ${kind} site at ${id}`,
         fix: "name a distinct hull site that admits this contact",
-      });
-    used.push(id);
+      }, from));
+      return null;
+    }
+    used.add(id);
     links.push(site.link);
     const local: IAutoMovieRigidTransform = {
       position: { ...site.affordance.frame.translation },
@@ -141,8 +143,12 @@ export function aquaticCrewPrepareScull<Link extends string>(
     };
   }
 
-  const bow: StationRead = prepareStation(bowId, bind, waterline);
-  const aft: StationRead = prepareStation(strokeId, bind, waterline);
+  const bowCandidate = prepareStation(bowId, bind, waterline);
+  const aftCandidate = prepareStation(strokeId, bind, waterline);
+  if (bowCandidate === null || aftCandidate === null)
+    return { success: false, value: null, errors: missing };
+  const bow: StationRead = bowCandidate;
+  const aft: StationRead = aftCandidate;
   const articulation: IAutoMovieArticulatedRigReader.IDemand = rig.demand(
     links,
   );
@@ -173,15 +179,30 @@ export function aquaticCrewPrepareScull<Link extends string>(
 
   const first: ReturnType<typeof place> = place(entered);
   const finish: ReturnType<typeof place> = place(pose(extraction));
-  admitReach(crew.bow, first.bow, finish.bow);
-  admitReach(crew.stroke, first.stroke, finish.stroke);
+  const unreachable = [
+    ...admitReach(crew.bow, first.bow, finish.bow, from, release),
+    ...admitReach(crew.stroke, first.stroke, finish.stroke, from, release),
+  ];
+  if (unreachable.length !== 0)
+    return { success: false, value: null, errors: unreachable };
   return {
-    hull: hull.entity.id,
-    crew: { bow: bowId, stroke: strokeId },
-    catch: from,
-    extraction: release,
-    nextCatch: to,
-    at: (seconds: number): ReturnType<typeof place> =>
-      place(pose(seconds === release ? extraction : second(seconds).time)),
+    success: true,
+    ...(clock.warnings === undefined ? {} : { warnings: clock.warnings }),
+    value: {
+      hull: hull.entity.id,
+      crew: { bow: bowId, stroke: strokeId },
+      catch: from,
+      extraction: release,
+      nextCatch: to,
+      at: (seconds: number): ReturnType<typeof place> =>
+        place(pose(seconds === release ? extraction : second(seconds).time)),
+    },
   };
+}
+
+/** Keep stroke-level placement failures at the original authored field. */
+function refused(
+  issue: Parameters<typeof toHumanMotionError>[0],
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  return { success: false, value: null, errors: [toHumanMotionError(issue)] };
 }

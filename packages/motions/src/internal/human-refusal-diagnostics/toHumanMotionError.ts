@@ -1,21 +1,22 @@
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanRefusal,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
+import type { IHumanMotionFinding } from "./IHumanMotionFinding";
 
 /** Convert a refusal into an actionable finding for callers and visual review. */
 export function toHumanMotionError(
-  refusal: IAutoMovieMotionHumanRefusal,
+  refusal: IHumanMotionFinding,
   filmTime?: number,
   point?: IAutoMovieVector3,
   severity: IAutoMovieMotionError["severity"] = "error",
 ): IAutoMovieMotionError {
   const {
-    axis, act, feasible, fix, group, instance, kind, performer, reason, value,
-  }: IAutoMovieMotionHumanRefusal = refusal;
+    axis, act = "", feasible = null, fix, group, instance = 0,
+    kind, performer = "", reason, value,
+  }: IHumanMotionFinding = refusal;
   return {
     domain: "motion",
     kind,

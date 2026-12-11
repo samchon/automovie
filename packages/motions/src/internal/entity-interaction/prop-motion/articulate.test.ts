@@ -6,8 +6,7 @@ import type { IAutoMovieArticulatedRigReader, IAutoMovieEntity, IAutoMovieMotion
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { articulate as propArticulate } from "./articulate";
 import { AutoMovieArchetypeCanoe, AutoMovieArchetypeCanoePaddle, AutoMovieArchetypeDinghy, AutoMovieArchetypeKayak, AutoMovieArchetypeKayakPaddle } from "@automovie/archetypes";
-import { AutoMovieMotionHumanAquaticCrew, AutoMovieMotionHumanRefusal } from "../../../index";
-import { captureRefusal } from "../../test/motions/captureRefusal";
+import { AutoMovieMotionHumanAquaticCrew } from "../../../index";
 import { motionHumanBody } from "../../test/human/motionHumanBody";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "../../nonhuman-transport/vehicle-motion/drive";
@@ -328,8 +327,9 @@ describe("sport aquatic crew closeout", () => {
       placement: { offset: 7, scale: 1.5 },
     };
     for (const stroke of [1, 4]) {
-      const prepared: IAutoMovieMotionHumanAquaticCrew.IPrepared =
-        AutoMovieMotionHumanAquaticCrew.prepareScull({ ...props, stroke });
+      const result = AutoMovieMotionHumanAquaticCrew.prepareScull({ ...props, stroke });
+      if (!result.success) throw new Error(result.errors[0]!.reason);
+      const prepared = result.value;
       // Two metres at one metre per second. At 30 strokes/min the drive
       // lasts 49 percent of each cycle.
       const start: number = 2 + 2 * stroke;
@@ -402,21 +402,18 @@ describe("sport aquatic crew closeout", () => {
         }
       }
     }
-    const refusal: AutoMovieMotionHumanRefusal | null = captureRefusal(
-      AutoMovieMotionHumanRefusal,
-      () =>
-        AutoMovieMotionHumanAquaticCrew.prepareScull({
-          ...props,
-          crew: {
-            ...crew,
-            stroke: { ...crew.stroke, performer: crew.bow.performer },
-          },
-        }),
-    );
+    const refusal = AutoMovieMotionHumanAquaticCrew.prepareScull({
+      ...props,
+      crew: {
+        ...crew,
+        stroke: { ...crew.stroke, performer: crew.bow.performer },
+      },
+    });
+    const finding = refusal.success ? undefined : refusal.errors[0];
     equals(
       "crew stations cannot share a performer",
-      [refusal?.kind, refusal?.axis, refusal?.value],
-      ["participant", "crew.stroke", "bowRower"],
+      [refusal.success, refusal.value, finding?.kind, finding?.path, finding?.value],
+      [false, null, "participant", "crew.stroke", "bowRower"],
     );
   }
 

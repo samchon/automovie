@@ -1,8 +1,11 @@
+import type { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAquaticCrew,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
+  IAutoMovieResult,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
@@ -47,16 +50,19 @@ export namespace AutoMovieMotionHumanAquatic {
    * ending at extraction and the recovery ending at the following catch.
    *
    * @param props The placed hull stroke, two stations and level waterline.
-   * @returns The shared film cues and the two stations' contact frames.
-   * @throws {AutoMovieMotionHumanRefusal} If the stroke cannot be bound or
-   *   the crew's named sites are missing, shared or out of reach.
+   * @returns The shared film cues and both stations' contact frames, or the
+   *   findings preventing a complete stroke.
    * @see AutoMovieMotionHumanAquaticCrew.prepareScull
    * @see https://doi.org/10.1111/sms.12800 Cuijpers et al., catch and finish landmarks.
    * @mechanics delegated
    */
   export function doubleScull<Link extends string>(
     props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
-  ): IDoubleScull {
+  ): IAutoMovieResult<
+    IDoubleScull,
+    IAutoMovieMotionError | AutoMovieEngineMotionSampling.IPlaybackTimeError,
+    null
+  > {
     return aquaticDoubleScull<Link>(props);
   }
 
