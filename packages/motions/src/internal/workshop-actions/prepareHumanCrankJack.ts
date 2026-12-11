@@ -16,8 +16,10 @@ export function prepareHumanCrankJack(
   const { handle, side, angle } = context.params;
   const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
   if (!free.success) return free;
-  const phases: ReturnType<typeof prepareWheelStrokePhases> =
+  const clock: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),

@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -12,11 +11,13 @@ import { prepareWheelStrokePhases } from "./prepareWheelStrokePhases";
 /** Apply a held-tool joint drive from the entered supports. */
 export function prepareHumanFastenerTurn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IFastenerTurn>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { fastener, wrench, side, angle, clearance } = context.params;
-  const phases: ReturnType<typeof prepareWheelStrokePhases> =
+  const clock: ReturnType<typeof prepareWheelStrokePhases> =
     prepareWheelStrokePhases(context, context.params);
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  if (!clock.success) return clock;
+  const phases: typeof clock.value = clock.value;
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [AutoMovieMotionHumanGrip.driveTool(context, {

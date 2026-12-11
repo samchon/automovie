@@ -80,9 +80,7 @@ export function handDriveHeld<Instant extends string>(
   ];
   // The pad's goal on the hand at each stop: the contact ridden at that
   // stop's travel.
-  const digits: (
-    t: number,
-  ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
+  const bound: ReturnType<typeof prepareHeldDigits> =
     prepareHeldDigits(
       context,
       held,
@@ -98,6 +96,10 @@ export function handDriveHeld<Instant extends string>(
         },
       ],
     );
+  if (!bound.success) return bound;
+  const digits: (
+    t: number,
+  ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> = bound.value;
   const value: ReturnType<typeof prepareHumanPart> = prepareHumanPart({
     tracks: digitTracks(
       context,
@@ -129,5 +131,6 @@ export function handDriveHeld<Instant extends string>(
       },
     ],
   });
-  return { success: true, value };
+  const warnings: readonly IAutoMovieMotionError[] = [...(grip.warnings ?? []), ...(bound.warnings ?? [])];
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 }

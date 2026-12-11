@@ -147,9 +147,10 @@ export function prepare(
       poses: readonly IAutoMoviePose[],
       start: number,
       end: number,
-    ): void {
-      if (unique.length > 1)
-        certifyHumanHandSequence(context, unique, tracks, poses, start, end, touch.value);
+    ): ReturnType<typeof certifyHumanHandSequence> {
+      return unique.length > 1
+        ? certifyHumanHandSequence(context, unique, tracks, poses, start, end, touch.value)
+        : { success: true, value: undefined };
     },
   };
 }

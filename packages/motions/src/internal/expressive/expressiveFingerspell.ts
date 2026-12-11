@@ -2,29 +2,33 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
+import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import type { ILetterCue } from "./ILetterCue";
 import { recoveryCuts } from "./recoveryCuts";
-import { HumanMotionBound } from "../human-refusal-diagnostics/HumanMotionBound";
 
 /**
  * Fingerspell an authored phrase with one already raised hand.
  */
 export function expressiveFingerspell(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IFingerspell>,
-): IAutoMovieMotionHumanPrepared {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { side, letters, approach, recover } = context.params;
-  AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
+  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "side" });
+  if (!hand.success) return hand;
+  const arrival: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange("approach", approach, {
+    kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
+  });
+  if (!arrival.success) return arrival;
   const cues: readonly ILetterCue[] = letters.map(
     (letter: AutoMovieMotionHumanExpressive.ILetter, i: number): ILetterCue => ({
       ...letter,
@@ -37,9 +41,7 @@ export function expressiveFingerspell(
       phases: [
         {
           name: "approach",
-          length: HumanMotionBound.above(
-            "approach", approach, 0, "s",
-          ),
+          length: arrival.value,
           fixed: true,
           event: false,
         },
@@ -53,7 +55,7 @@ export function expressiveFingerspell(
         { name: "spellingEnded", length: recover, fixed: true },
       ],
     });
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [

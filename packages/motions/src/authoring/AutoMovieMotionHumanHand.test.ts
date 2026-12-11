@@ -3271,12 +3271,10 @@ describe("hand sequence", () => {
     };
   }
 
-  function refusal(call: () => unknown): readonly [string, string] | null {
-    const error: HumanMotionAbort | null = captureRefusal(
-      isHumanMotionAbort,
-      call,
-    );
-    return error === null ? null : [error.kind, error.axis];
+  function refusal(result: ReturnType<typeof AutoMovieMotionHumanHand.sequence>): readonly [string, string] | null {
+    if (result.success) return null;
+    const [error] = result.errors;
+    return error === undefined ? null : [error.kind, error.path];
   }
 
   interface ICapsule {
@@ -3328,7 +3326,7 @@ describe("hand sequence", () => {
     };
     const touch = { type: "contact", digit: "indexTip", target } as const;
     const pose = { type: "pose", digit: "middle", flexion: [8, 4, 2] } as const;
-    const part: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanHand.sequence(
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.sequence(
       context,
       {
         phases,
@@ -3339,7 +3337,7 @@ describe("hand sequence", () => {
           { time: "move", digits: [pose], stop: true },
         ],
       },
-    );
+    ));
     assert.ok(part.events.length === 1 && part.events[0]!.name === "touched" &&
       nclose(part.events[0]!.time, 0.4, 1e-12) &&
       part.contacts.length === 1 && part.contacts[0]!.region === "indexTipLeft" &&
@@ -3375,7 +3373,7 @@ describe("hand sequence", () => {
       assert.ok(nclose(posture.joints.leftMiddleProximal![0], flexion, 1e-7), `middle finger's key or minimum-jerk midpoint at ${time} s`);
     }
 
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",
@@ -3384,7 +3382,7 @@ describe("hand sequence", () => {
           ],
         }),
       ), ["parameter", "keys[0].digits[1]"], "a second spelling of the same digit refuses");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",
@@ -3392,7 +3390,7 @@ describe("hand sequence", () => {
           keys: [{ time: "touch", digits: [touch] }],
         }),
       ), ["affordance", "prop"], "a prop requires custody before the sequence");
-    assert.deepEqual(refusal((): unknown =>
+    assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.sequence(context, {
           phases,
           side: "left",

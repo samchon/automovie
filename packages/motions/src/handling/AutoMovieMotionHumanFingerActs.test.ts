@@ -41,7 +41,6 @@ import {
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPosture,
 } from "../index";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import {
@@ -50,7 +49,6 @@ import {
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 describe("handling finger acts plan", () => {
   /** Check alternating contacts, recovery, fixed cues and refusal. */
@@ -177,7 +175,9 @@ describe("handling finger acts plan", () => {
         seed: "another",
       });
     assert.deepStrictEqual(requireMotionValue(AutoMovieMotionHumanFingerActs.text({ ...other, prop: stationary })), motion, "a different seed keeps both exact finger plans");
-    assert.deepStrictEqual(captureRefusal(isHumanMotionAbort, () => AutoMovieMotionHumanFingerActs.text(context))?.kind, "reach", "a screen without a stationary material window refuses");
+    const refusal: ReturnType<typeof AutoMovieMotionHumanFingerActs.text> = AutoMovieMotionHumanFingerActs.text(context);
+    assert.ok(!refusal.success);
+    assert.equal(refusal.errors[0]?.kind, "reach", "a screen without a stationary material window refuses");
   }
 
   /** Check the hinge and edge named by the book template. */

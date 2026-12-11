@@ -173,8 +173,7 @@ export namespace AutoMovieMotionHumanHand {
    *
    * @param context The occurrence's context.
    * @param props The hand, its keys, and what it holds meanwhile.
-   * @returns The part.
-   * @throws {Error} `parameter` for unordered keys,
+   * @returns The part or `parameter` for unordered keys,
    *   duplicate digits, or unsupported contact freedom. `reach` when a digit
    *   cannot meet a target, keep a hold or clear another digit over the span.
    *   `affordance` when the named prop is absent from that hand's entry hold.
@@ -183,7 +182,7 @@ export namespace AutoMovieMotionHumanHand {
   export function sequence<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISequence<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof prepareHumanHandSequence> {
     return prepareHumanHandSequence(context, props);
   }
 

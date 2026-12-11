@@ -597,14 +597,14 @@ export namespace AutoMovieMotionHumanGrip {
    *
    * @param context The held tool and receiving mechanism.
    * @param props The mating sites, phases, signed angle and axial clearance.
-   * @returns The fitted arm, continued tool custody and receiving drive.
-   * @throws {Error} For an absent grip or joint, an
-   *   out-of-range turn, an invalid window or an unreachable mating frame.
+   * @returns The fitted arm, continued tool custody and receiving drive, or
+   *   findings for a missing grip or joint, an out-of-range turn, an invalid
+   *   window or an unreachable mating frame.
    */
   export function driveTool<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IToolDrive<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof gripDriveTool> {
     return gripDriveTool(context, props);
   }
 

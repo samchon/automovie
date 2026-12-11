@@ -5,10 +5,12 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -18,7 +20,7 @@ import { prepareHumanBeneath } from "../../../reference-frames/prepareHumanBenea
 import { prepareHumanFrame } from "../../../reference-frames/prepareHumanFrame";
 import type { IBoundContact } from "./IBoundContact";
 import type { HeldWristWindow } from "./HeldWristWindow";
-import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Record only holds whose relative wrist and target can be kept by a joint curve. */
 export function contactWindow(
@@ -29,7 +31,7 @@ export function contactWindow(
   end: number,
   duration: number,
   riding?: HeldWristWindow,
-): IAutoMovieMotionHumanPreparedContact {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionError, null> {
   let target: IAutoMovieMotionFrameTarget = contact.authored.target;
   const frames: IAutoMovieMotionFrameTarget[] = [];
   while (target.type === "offset") {
@@ -63,14 +65,14 @@ export function contactWindow(
           prepareHumanFrame(context, target)().at(start),
         )(contact.frame);
   } else
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach", axis: contact.axis, value: contact.authored.target,
       reason: "the contact frame is not proven stationary relative to this wrist over its hold",
       fix: "use a stationary wrist and target, carry the wrist in the held frame, or use a touch without a hold",
-    });
+    }, context.offset + start, contact.frame.position);
   const name: string = contact.authored.digit;
   const region: AutoMovieHumanoidRegion = `${name}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;
-  return {
+  const value: IAutoMovieMotionHumanPreparedContact = {
     part: `${side}Hand`,
     kind: "bear",
     load: 0,
@@ -85,4 +87,5 @@ export function contactWindow(
       clearance: 0,
     },
   };
+  return { success: true, value };
 }

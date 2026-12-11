@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanDigit,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMoviePose,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,5 +29,5 @@ export interface IInstrumentDigitFits {
     poses: readonly IAutoMoviePose[],
     start: number,
     end: number,
-  ): void;
+  ): IAutoMovieResult<void, IAutoMovieMotionError, null>;
 }
