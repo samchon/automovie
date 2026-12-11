@@ -2,6 +2,7 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { strict as assert } from "node:assert";
 
+import { playgroundRefusal } from "../playground/package/playgroundRefusal";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** The five textile actions supply moving native material to the drawn take. */
@@ -35,7 +36,7 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
       const sample = AutoMovieRenderFrameGrid.time(frame, baked.duration, baked.track.fps);
       const positions = track.frames[frame]!.mesh.positions;
       const reader = performance.soft(subject);
-      assert(reader.success, `${subject} has an admitted native textile reader`);
+      if (!reader.success) assert.fail(playgroundRefusal(reader.errors, reader.warnings).message);
       const native = reader.value(sample);
       assert.equal(positions.length, native.length);
       assert(positions.every((value, index) => value === native[index]));

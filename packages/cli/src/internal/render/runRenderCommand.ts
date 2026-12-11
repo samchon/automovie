@@ -16,6 +16,7 @@ import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { describeCliFinding } from "../text/describeCliFinding";
 import { formatCount } from "../text/formatCount";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
@@ -76,9 +77,11 @@ export async function runRenderCommand(
       ffmpeg,
       render: render.AutoMovieRenderVideo.renderPreview,
     });
-    for (const warning of draft.warnings ?? []) process.stderr.write(`${warning.reason}\n`);
+    for (const warning of draft.warnings ?? [])
+      process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!draft.success) {
-      for (const error of draft.errors) process.stderr.write(`${error.reason}\n`);
+      for (const error of draft.errors)
+        process.stderr.write(`${describeCliFinding(error)}\n`);
       return 1;
     }
     process.stdout.write(
@@ -145,12 +148,14 @@ export async function runRenderCommand(
         ...(checkpoint === undefined ? {} : { checkpoint }),
         observe,
       });
+    for (const warning of written.warnings ?? [])
+      process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!written.success) {
-      for (const { reason } of written.errors) process.stderr.write(`${reason}\n`);
+      for (const error of written.errors)
+        process.stderr.write(`${describeCliFinding(error)}\n`);
       if (written.value !== null) process.stderr.write(`${written.value.report}\n`);
       return 1;
     }
-    for (const { reason } of written.warnings ?? []) process.stderr.write(`${reason}\n`);
     const result: (typeof written)["value"] = written.value;
     process.stdout.write(
       `render: ${formatCount(result.frames, "frame")} into ${result.video}\nbackend ${result.backend}\n${result.report}\n` +

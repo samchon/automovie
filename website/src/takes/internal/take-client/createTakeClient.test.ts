@@ -7,7 +7,9 @@ import type {
   ITake,
   ITakeRequest,
   ITakeResponse,
+  IVerdictsReady,
 } from "@automovie/gallery";
+import type { IAutoMovieConstraintError } from "@automovie/interface";
 import type { ITakeResult } from "../../structures/ITakeResult";
 import type { ICostCache } from "../cost-cache/ICostCache";
 import { createCostCache } from "../cost-cache/createCostCache";
@@ -325,6 +327,28 @@ describe("createTakeClient", () => {
     assert.equal(request?.kind, "verdicts");
     started[1]?.answer({ kind: "error", id: request?.id ?? -1, message: "no bounds" });
     assert.equal((await rejection(verdicts)).message, "no bounds");
+  });
+
+  test("returns original verdict findings with or without a partial report", async (): Promise<void> => {
+    const { host: h, started } = host(1);
+    const client: ITakeClient = createTakeClient(h, createCostCache(1024, 8));
+    const error: IAutoMovieConstraintError = {
+      domain: "constraint", kind: "coverage", severity: "error", path: "performers.body",
+      value: "absent", expected: "An installed body.", reason: "The named body is absent.",
+      fix: "Select an installed body.", location: { subject: "reader", filmTime: 0 },
+    };
+    const warning: IAutoMovieConstraintError = {
+      ...error, severity: "warning", path: "sway", location: { subject: "actor", filmTime: 1 },
+    };
+    for (const value of [null, { clean: false, text: "Bounds for the admitted actor", findings: [] }]) {
+      const verdict: IVerdictsReady["verdicts"] = { success: false, value, errors: [error], warnings: [warning] };
+      const pending = client.verdicts("a", composition("a"));
+      const worker = started[0]!;
+      const request = worker.posted.at(-1);
+      assert(request?.kind === "verdicts");
+      worker.answer(structuredClone({ kind: "verdicts", id: request.id, verdicts: verdict }));
+      assert.deepEqual(await pending, verdict);
+    }
   });
 
   test("names a composition by its caller's key alone, never by its contents", async () => {

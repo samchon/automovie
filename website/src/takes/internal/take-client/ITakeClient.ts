@@ -1,4 +1,4 @@
-import type { IPlaygroundComposition, IPlaygroundVerdicts } from "@automovie/gallery";
+import type { IPlaygroundComposition, IVerdictsReady } from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 
 /** A page's take client: shared requests, a worker pool and recent results. */
@@ -31,12 +31,11 @@ export interface ITakeClient {
    *
    * @param key The composition's identity, as `take` was given it.
    * @param composition The composition.
-   * @returns The report.
-   * @throws {Error} When the packages refuse the composition or the worker
-   *   fails.
+   * @returns The report and the packages' findings, including any partial report.
+   * @throws {Error} When the worker fails or answers with an unexpected message.
    */
   verdicts(
     key: string,
     composition: IPlaygroundComposition,
-  ): Promise<IPlaygroundVerdicts>;
+  ): Promise<IVerdictsReady["verdicts"]>;
 }

@@ -103,7 +103,7 @@ export function test_sdk_motion_author(): void {
       target,
       recruit: "head",
     });
-    const prepared = AutoMovieMotionHumanAuthoring.prepare(context, {
+    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -134,11 +134,10 @@ export function test_sdk_motion_author(): void {
           start: "start",
           back: "end",
         }),
-        ...(gaze.value === null ? [] : [gaze.value]),
+        gaze,
       ],
       decisive: "press",
     });
-    return { ...gaze, value: prepared };
   }
 
   function quiet(

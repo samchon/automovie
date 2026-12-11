@@ -1,3 +1,5 @@
+import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+
 import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
 import { playAudioCues } from "../internal/playback/playAudioCues";
 import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
@@ -57,6 +59,9 @@ export namespace AutoMovieViewerAudio {
     playbackRate: number;
   }
 
+  /** Stops and disconnects each started source at most once. */
+  export type Stop = () => void;
+
   /**
    * Plan source starts in cue order.
    *
@@ -64,11 +69,13 @@ export namespace AutoMovieViewerAudio {
    * source offset and playback rate.
    *
    * @param request Cues, film instant, transport rate and source lengths.
-   * @returns One start per sounding cue, in cue order.
+   * @returns One start per available sounding cue, in cue order, with a
+   *   finding for each missing asset. Failure has no value if no cue can play.
+   * @throws {Error} When the transport rate is not positive.
    */
   export function planPlayback(
     request: AutoMovieViewerAudio.IPlanPlaybackRequest,
-  ): AutoMovieViewerAudio.IStart[] {
+  ): IAutoMovieResult<IStart[], IAutoMovieConstraintError, IStart[] | null> {
     return planAudioPlayback(request);
   }
 
@@ -78,11 +85,13 @@ export namespace AutoMovieViewerAudio {
    * The returned operation stops and disconnects each started source once.
    *
    * @param request Context, decoded buffers, cues, film instant and rate.
-   * @returns A once-only operation that stops and disconnects started sources.
+   * @returns The operation that stops the started sources and any authored
+   *   findings. If failure left no source to play, the value is null.
+   * @throws {Error} When the transport rate is not positive or Web Audio fails.
    */
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
-  ): ReturnType<typeof playAudioCues> {
+  ): IAutoMovieResult<Stop, IAutoMovieConstraintError, Stop | null> {
     return playAudioCues(request);
   }
 }

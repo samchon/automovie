@@ -1,7 +1,7 @@
 import type {
   IPlaygroundComposition,
-  IPlaygroundVerdicts,
   ITakeResponse,
+  IVerdictsReady,
 } from "@automovie/gallery";
 import { createCostCache } from "./internal/cost-cache/createCostCache";
 import type { ITakeClient } from "./internal/take-client/ITakeClient";
@@ -85,14 +85,13 @@ export namespace TakeClient {
    *
    * @param key The composition's identity, as `take` was given it.
    * @param composition The composition.
-   * @returns The report.
-   * @throws {Error} When the packages refuse the composition or the worker
-   *   fails.
+   * @returns The report and the packages' findings, including any partial report.
+   * @throws {Error} When the worker fails or answers with an unexpected message.
    */
   export function verdicts(
     key: string,
     composition: IPlaygroundComposition,
-  ): Promise<IPlaygroundVerdicts> {
+  ): Promise<IVerdictsReady["verdicts"]> {
     return client.verdicts(key, composition);
   }
 }

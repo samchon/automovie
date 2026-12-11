@@ -30,7 +30,7 @@ export function formatSceneChain(
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "scene", "props", "input", "value",
     "prepared", "performance", "rideFindings", "recordSampleResult", "recordRideSample", "archetypes",
-    "Object", "Reflect", "JSON", "Map", "undefined", "seconds", "id", "state", "sample", "posed",
+    "Object", "Reflect", "JSON", "Map", "undefined", "seconds", "id", "state", "sample", "posed", "piece",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
     "AutoMovieEngineQuaternion", "AutoMovieEngineRigidTransform", "AutoMovieEngineVector3",
@@ -50,7 +50,7 @@ export function formatSceneChain(
     const previous: string | undefined = subjectNames.get(subject);
     if (previous !== undefined) return previous;
     const name: string = claim(identifier(subject) || "subject", [
-      "", "At", "AidTrack", "Site", "Region", "Contact", "Wear", "Costume",
+      "", "At", "AidTrack", "Site", "Region", "Contact", "Wear", "Costume", "CostumePieces", "Fitting",
       "Trajectory", "Ride", "Joints", "KeyTracks", "State", "Gaits", "Instants", "Sheath",
     ]);
     subjectNames.set(subject, name);
@@ -105,6 +105,11 @@ export function formatSceneChain(
   );
   for (const o of objects) {
     const name: string = nameOf(o.subject);
+    const worn: IPlaygroundComposition.IWornFitted | undefined = SceneArchetype.fits(o) ? o.worn : undefined;
+    const missingWearer: IPlaygroundComposition.IWornFitted | undefined =
+      worn !== undefined && !composition.performers.some(({ subject }) => subject === worn.subject)
+        ? worn
+        : undefined;
     const factory: ArchetypeRegistry.IFactory | undefined = ArchetypeRegistry.get(o.producer);
     const producer: string =
       factory?.expression ?? `archetypes.${o.producer}`;
@@ -115,16 +120,24 @@ export function formatSceneChain(
         : "kind";
     // A fitted piece is built to its wearer's measure, its subject its id.
     const made: string = options(o, key);
-    const fitted: string = SceneArchetype.fits(o)
-      ? `${made === "{}" ? "{ " : `${made.slice(0, -2)}, `}measure: ${wearer(o.worn.subject)}.measure, id: ${JSON.stringify(o.subject)} }`
+    const fitted: string = worn !== undefined
+      ? `${made === "{}" ? "{ " : `${made.slice(0, -2)}, `}measure: ${wearer(worn.subject)}.measure, id: ${JSON.stringify(o.subject)} }`
       : made;
     const call: string = `${producer}(${fitted}${o.seed === undefined ? "" : `, ${JSON.stringify(o.seed)}`})`;
-    if (factory?.validates === true)
+    if (missingWearer !== undefined) {
       body.push(
-        `const ${name} = readResult(${call});`,
-        `if (${name} === null) return unavailable();`,
+        `errors.push(${value(PlaygroundConstraintRefusal.finding(
+          o.subject, "worn.subject", missingWearer.subject,
+          `No performer named ${missingWearer.subject} with an installed body can wear ${o.subject}.`,
+          "Name a placed performer with an installed body as the wearer.",
+        ))});`,
+        `const ${name}: archetypes.AutoMovieArchetypeArmour.IAssemblyModel | null = null;`,
       );
-    else body.push(`const ${name} = ${call};`);
+    } else if (factory?.validates === true) {
+      body.push(`const ${name} = readResult(${call});`);
+      if (worn === undefined || o.soft !== undefined || o.trajectory !== undefined || o.tow !== undefined || o.joints !== undefined)
+        body.push(`if (${name} === null) return unavailable();`);
+    } else body.push(`const ${name} = ${call};`);
     if (o.worn !== undefined && "contact" in o.worn && o.worn.contact !== undefined) {
       fitsWornRegion = true;
       const contact = o.worn.contact;
@@ -170,20 +183,51 @@ export function formatSceneChain(
   }
   // Each wearer's fitted pieces are bound together, one a slot, as the
   // playground binds them.
-  const costumes: Map<string, string[]> = new Map();
-  for (const o of objects)
-    if (SceneArchetype.fits(o))
-      costumes.set(o.worn.subject, [
-        ...(costumes.get(o.worn.subject) ?? []),
-        `${o.worn.slot}: ${nameOf(o.subject)}`,
-      ]);
-  for (const [subject, pieces] of costumes) {
+  const costumes: Map<string, IFittedCostumeSource> = new Map();
+  for (const object of objects) {
+    if (!SceneArchetype.fits(object)) continue;
+    const { subject, slot } = object.worn;
+    let costume: IFittedCostumeSource | undefined = costumes.get(subject);
+    if (costume === undefined) {
+      costume = { pieces: new Map(), conflicting: false };
+      costumes.set(subject, costume);
+    }
+    if (costume.pieces.has(slot)) {
+      costume.conflicting = true;
+      body.push(`errors.push(${value(PlaygroundConstraintRefusal.finding(
+        object.subject, "worn.slot", slot,
+        `${subject} wears two fitted pieces on ${slot}; a fitting takes one a slot.`,
+        "Give this wearer one fitted piece per slot.",
+      ))});`);
+    } else costume.pieces.set(slot, nameOf(object.subject));
+  }
+  for (const [subject, { pieces, conflicting }] of costumes) {
     const name = `${nameOf(subject)}Costume`;
+    if (conflicting) {
+      body.push(`const ${name}: readonly archetypes.AutoMovieArchetypeArmour.IAssemblyPiece[] = [];`);
+      continue;
+    }
+    const inputs: string[] = [...pieces].map(([slot, model]): string => `...(${model} === null ? {} : { ${slot}: ${model} })`);
+    const source: string = [...pieces.values()].map((model: string): string => `piece.model === ${model}`).join(" || ");
+    const split: ReturnType<typeof PlaygroundConstraintRefusal.finding> = PlaygroundConstraintRefusal.finding(
+      subject, "worn.slot", null,
+      "This fitted piece is split over several bones.",
+      "Place the fitting as separate bone pieces.",
+    );
     body.push(
-      `const ${name} = readResult(archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: { ${pieces.join(", ")} } }));`,
-      `if (${name} === null) return unavailable();`,
+      `const ${name}Pieces = { ${inputs.join(", ")} };`,
+      `const ${name}: readonly archetypes.AutoMovieArchetypeArmour.IAssemblyPiece[] = Object.keys(${name}Pieces).length === 0`,
+      "  ? []",
+      `  : readResult(archetypes.AutoMovieArchetypeArmour.assembleCostumeArmour({ subject: ${JSON.stringify(subject)}, body: ${wearer(subject)}, pieces: ${name}Pieces })) ?? [];`,
+      `for (const piece of ${name}) if (!(${source}))`,
+      `  errors.push({ ...${value(split)}, value: piece.model.id });`,
     );
   }
+  for (const object of objects)
+    if (SceneArchetype.fits(object) && object.soft === undefined) {
+      const name: string = nameOf(object.subject);
+      body.push(`const ${name}Fitting = ${nameOf(object.worn.subject)}Costume.find((piece) => piece.model === ${name});`);
+    }
   for (const [object, planner] of trajectories) {
     const name: string = nameOf(object.subject);
     if (object.tow !== undefined) {
@@ -327,7 +371,9 @@ ${parts.map(({ subject, act }) =>
     imports.add("AutoMovieMotionHumanObject");
     body.push(
       "",
-      "const props: IAutoMovieMotionHumanProp[] = [",
+      costumes.size === 0
+        ? "const props: IAutoMovieMotionHumanProp[] = ["
+        : "const props: (IAutoMovieMotionHumanProp | null)[] = [",
       ...objects.map((o: IPlaygroundComposition.IObject): string => {
         const name: string = nameOf(o.subject);
         if (o.soft !== undefined)
@@ -357,7 +403,9 @@ ${parts.map(({ subject, act }) =>
   }, Object.keys(${homeState}).map((articulation) => ({
     articulation, start: 0, travel: (seconds) => Reflect.get(${trackState}, articulation) ?? 0,
   }))`;
-        const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${name}, ${name}At${travel})`;
+        const fitted: boolean = SceneArchetype.fits(o);
+        const model: string = fitted ? `${name}Fitting.model` : name;
+        const made: string = `AutoMovieMotionHumanObject.prop(${JSON.stringify(o.subject)}, ${model}, ${name}At${travel})`;
         const mount: string = o.mounted === undefined
           ? ""
           : `, mounted: ${indent(literal(o.mounted, imports), "  ")}`;
@@ -370,8 +418,8 @@ ${parts.map(({ subject, act }) =>
           return `  { ...${made}${mount}, worn: { subject: ${JSON.stringify(o.worn.subject)}, bone: ${JSON.stringify(o.worn.bone)}, offset: ${offset} } },`;
         }
         // A fitted piece is worn where its wearer's fitting binds it.
-        return SceneArchetype.fits(o)
-          ? `  { ...${made}${mount}, worn: ${nameOf(o.worn.subject)}Costume.find((piece) => piece.model === ${name})!.worn },`
+        return fitted
+          ? `  ${name}Fitting === undefined ? null : { ...${made}${mount}, worn: ${name}Fitting.worn },`
           : `  { ...${made}${mount}, worn: ${indent(literal(o.worn, imports), "  ")} },`;
       }),
       "];",
@@ -401,6 +449,7 @@ ${parts.map(({ subject, act }) =>
         };
         const staged: string = `${nameOf(o.subject)}Sheath`;
         imports.add("AutoMovieMotionProp");
+        if (costumes.size !== 0) body.push(`if (props[${carrier}] !== null && props[${index}] !== null) {`);
         body.push(
           `const ${staged} = readResult(AutoMovieMotionProp.sheathe(props[${carrier}]!, props[${index}]!, ${literal(params, imports)}));`,
           `if (${staged} !== null) {`,
@@ -408,6 +457,7 @@ ${parts.map(({ subject, act }) =>
           `  props[${index}] = ${staged}.blade;`,
           "}",
         );
+        if (costumes.size !== 0) body.push("}");
       },
     );
   }
@@ -433,6 +483,7 @@ ${parts.map(({ subject, act }) =>
       const carrier: string = trajectories.has(object)
         ? JSON.stringify(subject)
         : `${model}.affordances.some((site) => site.kind === "seat"${match} && (site.footrests !== undefined || site.handholds !== undefined)) ? ${JSON.stringify(subject)} : undefined`;
+      if (SceneArchetype.fits(object)) seatedBindings.push(`if (${model} === null) return unavailable();`);
       seatedBindings.push(
         `const ${name}Reader = readResult(AutoMovieMotionHumanObject.prepareSeat(${model}, ${seatId}, ${carrier}));`,
         `if (${name}Reader === null) return unavailable();`,
@@ -458,7 +509,9 @@ ${parts.map(({ subject, act }) =>
     ...(composition.forces === undefined
       ? []
       : [`  forces: ${value(composition.forces)},`]),
-    ...(objects.length === 0 ? [] : ["  props,"]),
+    ...(objects.length === 0 ? [] : [costumes.size === 0
+      ? "  props,"
+      : "  props: props.filter((prop): prop is IAutoMovieMotionHumanProp => prop !== null),"]),
     ...(hasCues ? ["  cues,"] : []),
     "};",
     "const value = readResult(AutoMovieMotionHumanPerformance.prepare(input));",
@@ -482,12 +535,13 @@ ${parts.map(({ subject, act }) =>
     ...(templates.size === 0 && requiredParts.length === 0 ? [] : [""]),
   ];
   const declarations = body.filter((line) => line.startsWith("declare const "));
+  const usesUnavailable: boolean = body.some((line) => line.includes("return unavailable()"));
   return [
     ...header,
     ...declarations,
     ...(trajectories.size === 0 ? [] : rideFindingsSource()),
     "const prepared = (() => {",
-    ...body.filter((line) => !line.startsWith("declare const ")).map((line) => indent(line, "  ")).map((line) => line === "" ? "" : `  ${line}`),
+    ...body.filter((line) => !line.startsWith("declare const ") && (usesUnavailable || !line.startsWith("const unavailable ="))).map((line) => indent(line, "  ")).map((line) => line === "" ? "" : `  ${line}`),
     "})();",
     "const performance = prepared.value;",
   ].join("\n");
@@ -520,6 +574,11 @@ interface ISeatSource {
   name: string;
   subject: string;
   id: string | undefined;
+}
+
+interface IFittedCostumeSource {
+  pieces: Map<IPlaygroundComposition.IWornFitted["slot"], string>;
+  conflicting: boolean;
 }
 
 type SeatSource = (subject: string, id: string | undefined) => string;

@@ -1,9 +1,9 @@
 import type {
   IPlaygroundComposition,
-  IPlaygroundVerdicts,
   ITake,
   ITakeRequest,
   ITakeResponse,
+  IVerdictsReady,
 } from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 import type { ICostCache } from "../cost-cache/ICostCache";
@@ -102,7 +102,7 @@ export function createTakeClient(
   async function verdicts(
     identity: string,
     composition: IPlaygroundComposition,
-  ): Promise<IPlaygroundVerdicts> {
+  ): Promise<IVerdictsReady["verdicts"]> {
     const key = takeKey(identity, false);
     let builder: ITakeSlot | null = null;
     for (const [slot, built] of builders) if (built === key) builder = slot;
@@ -115,9 +115,7 @@ export function createTakeClient(
     throw new Error(
       answer.kind === "error"
         ? answer.message
-        : answer.kind === "refusal"
-          ? answer.refusal.message
-          : `The take worker answered verdicts with ${answer.kind}`,
+        : `The take worker answered verdicts with ${answer.kind}`,
     );
   }
 
@@ -218,9 +216,11 @@ export function createTakeClient(
           const job: ITakeJob | null = made.job;
           made.job = null;
           if (job !== null) {
-            if (job.request.kind === "take") builders.delete(made);
-            if (response.kind === job.request.kind) {
-              builders.delete(made);
+            builders.delete(made);
+            if (
+              response.kind === job.request.kind &&
+              (response.kind === "take" || response.verdicts.value !== null)
+            ) {
               builders.set(made, job.key);
             }
             job.answer(response);

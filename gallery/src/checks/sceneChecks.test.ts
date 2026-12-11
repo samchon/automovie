@@ -108,6 +108,35 @@ test("preview sampling retains the admitted prop track after an unrelated model 
   assert.deepEqual(alone.refusal.errors, response.refusal.errors);
 });
 
+test("verdict answers retain a partial report and the original preparation refusal", (): void => {
+  const { act, person } = SceneBuild;
+  const missing = person("missing", "uninstalled-test-body", 0, 0, 0, [act("stand", { hold: 0.5 })]);
+  const admitted = person("actor", "m1", 2, 0, 0, [act("stand", { hold: 0.5 })]);
+  const composition: IPlaygroundComposition = {
+    version: 3,
+    seed: "missing-body-verdicts",
+    performers: [missing],
+    mutuals: [],
+  };
+  const refused = TakeCompute.answer({ kind: "verdicts", id: 50, composition });
+  assert(refused.response.kind === "verdicts" && !refused.response.verdicts.success);
+  assert.equal(refused.response.verdicts.value, null);
+  const error = refused.response.verdicts.errors[0];
+  assert(error !== undefined);
+  assert.equal(error.path, "performers.body");
+  assert.equal(error.location?.subject, "missing");
+
+  const partial = TakeCompute.answer({
+    kind: "verdicts", id: 51,
+    composition: { ...composition, performers: [missing, admitted] },
+  });
+  assert(partial.response.kind === "verdicts" && !partial.response.verdicts.success);
+  assert(partial.response.verdicts.value !== null);
+  assert.equal(partial.response.verdicts.value.clean, false);
+  assert.deepEqual(partial.response.verdicts.errors[0], error);
+  assert.deepEqual(partial.transfer, []);
+});
+
 test("an admitted take keeps its warning witness through baking", (): void => {
   const { act, person } = SceneBuild;
   const composition: IPlaygroundComposition = {

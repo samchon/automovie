@@ -7,6 +7,7 @@ import {
 import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
+import { playgroundRefusal } from "../playground/package/playgroundRefusal";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** Observe the cord, hand contact and both actors on the baked rehearsal. */
@@ -69,7 +70,7 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
       }
       assert((["left", "right"] as const).some((side) => {
         const reader = performance.softLoad("tug-rope", subject, side);
-        assert(reader.success, `${subject} has an admitted ${side} material load reader`);
+        if (!reader.success) assert.fail(playgroundRefusal(reader.errors, reader.warnings).message);
         const load = reader.value(heldTime);
         return load.x ** 2 + load.y ** 2 + load.z ** 2 > 0;
       }), `${subject} receives material load through the rope`);

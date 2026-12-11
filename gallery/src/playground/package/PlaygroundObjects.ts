@@ -410,10 +410,11 @@ export namespace PlaygroundObjects {
           AutoMovieArchetypeArmour.IAssemblyModel
         >
       > = {};
-      const before: number = errors.length;
+      let conflicting: boolean = false;
       const occupied: Set<AutoMovieArchetypeArmour.IAssemblySlot> = new Set();
       for (const object of group) {
         if (occupied.has(object.worn.slot)) {
+          conflicting = true;
           errors.push(PlaygroundConstraintRefusal.finding(
             object.subject, "worn.slot", object.worn.slot,
             `${subject} wears two fitted pieces on ${object.worn.slot}; a fitting takes one a slot.`,
@@ -429,28 +430,25 @@ export namespace PlaygroundObjects {
         if (!built.success) errors.push(...built.errors);
         else pieces[object.worn.slot] = built.value as AutoMovieArchetypeArmour.IAssemblyModel;
       }
-      if (errors.length !== before) continue;
+      if (conflicting || Object.keys(pieces).length === 0) continue;
       const assembled = PlaygroundConstraintRefusal.located(
         AutoMovieArchetypeArmour.assembleCostumeArmour({ subject, body, pieces }),
         subject,
       );
       warnings.push(...(assembled.warnings ?? []));
-      if (!assembled.success) {
-        errors.push(...assembled.errors);
-        continue;
-      }
+      if (!assembled.success) errors.push(...assembled.errors);
+      if (assembled.value === null) continue;
       const source: ReadonlySet<AutoMovieArchetypeArmour.IAssemblyModel | undefined> = new Set(Object.values(pieces));
       for (const piece of assembled.value) {
         // A piece split by bones comes back as segment models, not itself.
-        if (!source.has(piece.model))
+        if (source.has(piece.model)) fitted.set(piece.model.id, piece);
+        else
           errors.push(PlaygroundConstraintRefusal.finding(
             subject, "worn.slot", piece.model.id,
             `The fitted piece ${piece.model.id} is split over several bones, which one placed object cannot ride.`,
             "Place the fitting as separate bone pieces.",
           ));
       }
-      if (errors.length === before)
-        for (const piece of assembled.value) fitted.set(piece.model.id, piece);
     }
     return errors.length === 0
       ? { success: true, value: fitted, warnings }

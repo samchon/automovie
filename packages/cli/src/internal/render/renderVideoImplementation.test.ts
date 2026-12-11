@@ -9,6 +9,7 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlaybackTimeline,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import {
   AutoMovieRenderDelivery,
@@ -397,7 +398,31 @@ describe("render delivery", () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       host.state.encoded = host.silent(false);
-      assert.match(await host.rejected(), /unsupported-video-profile\.color/u);
+      const warning: IAutoMovieVideoEncodingError = {
+        domain: "video-encoding", kind: "audio", severity: "warning",
+        path: "sound.cues[0].gain", value: 0, expected: "An audible cue.",
+        reason: "The selected cue is silent.", fix: "Raise the cue gain.",
+        location: { filmTime: 0.25 },
+      };
+      const input: AutoMovieCliRender.IRenderVideoInput = {
+        ...host.input,
+        host: {
+          ...host.input.host,
+          render: {
+            ...host.input.host.render,
+            AutoMovieRenderVideo: {
+              async renderDrawnVideo(props) {
+                const drawn = await host.input.host.render.AutoMovieRenderVideo.renderDrawnVideo(props);
+                return { ...drawn, warnings: [warning] };
+              },
+            },
+          },
+        },
+      };
+      const blocked = await renderVideoImplementation(input, host.run);
+      assert(!blocked.success);
+      assert.match(blocked.errors.map(({ reason }) => reason).join("\n"), /unsupported-video-profile\.color/u);
+      assert.deepEqual(blocked.warnings, [warning]);
       const refused = await host.readReport();
       assert.deepEqual(
         [refused.status, refused.source.sha256, refused.profile],

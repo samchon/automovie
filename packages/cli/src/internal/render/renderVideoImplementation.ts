@@ -230,6 +230,7 @@ export async function renderVideoImplementation(
   let scratch: string | undefined;
   let phase: string = "reserve";
   let priorFindings: readonly AutoMovieCliRender.IRenderError[] = [];
+  let drawWarnings: readonly AutoMovieCliRender.IRenderError[] | undefined;
   async function renderAttempt(): ReturnType<typeof renderVideoImplementation> {
     await fs.mkdir(out, { recursive: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
@@ -523,6 +524,7 @@ export async function renderVideoImplementation(
           },
         });
 
+      drawWarnings = drawnResult.warnings;
       if (!drawnResult.success) {
         recordingRefusal = true;
         const value: AutoMovieCliRender.IRenderFailureOutput = await recordFailure({
@@ -702,7 +704,7 @@ export async function renderVideoImplementation(
           { phase, message: failures.join(" | "), findings: errors },
           errors,
         );
-        return { success: false, value, errors };
+        return { success: false, value, errors, warnings: drawWarnings };
       }
 
       phase = "publish";
@@ -757,7 +759,7 @@ export async function renderVideoImplementation(
         { phase, message: finding.reason, findings: [finding] },
         cause,
       );
-      return { success: false, value, errors: [finding] };
+      return { success: false, value, errors: [finding], warnings: drawWarnings };
     }
   }
   let rendered: Awaited<ReturnType<typeof renderVideoImplementation>>;
@@ -768,6 +770,7 @@ export async function renderVideoImplementation(
       success: false,
       value: null,
       errors: [...priorFindings, renderDeliveryFailure(phase, cause)],
+      warnings: drawWarnings,
     };
   }
 

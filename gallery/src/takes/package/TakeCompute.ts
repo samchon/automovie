@@ -62,6 +62,12 @@ export namespace TakeCompute {
     packingMs: number,
   ) => void;
 
+  /** Reuse a prepared performance and its findings on a later verdict request. */
+  export type Retain = (
+    performance: AutoMovieMotionHumanPerformance,
+    warnings: readonly IAutoMovieError[],
+  ) => void;
+
   /** The drawable value of a successfully sampled preview remains refused. */
   interface IRefusedTake {
     refusal: IPlaygroundRefusal;
@@ -84,13 +90,8 @@ export namespace TakeCompute {
   export function answer(request: ITakeRequest): ITransferableTake {
     try {
       if (request.kind === "verdicts") {
-        const report = verdicts(request.composition);
         return {
-          response: report.success
-            ? { kind: "verdicts", id: request.id, verdicts: report.value }
-            : report.value === null
-              ? { kind: "refusal", id: request.id, value: null, refusal: playgroundRefusal(report.errors, report.warnings) }
-              : { kind: "verdicts", id: request.id, verdicts: report.value },
+          response: { kind: "verdicts", id: request.id, verdicts: verdicts(request.composition) },
           transfer: [],
         };
       }
@@ -100,8 +101,11 @@ export namespace TakeCompute {
         request.fps,
         request.preview === true,
         undefined,
-        (performance): void => {
-          last = { key: JSON.stringify(request.composition), performance };
+        (performance, warnings): void => {
+          last = {
+            key: JSON.stringify(request.composition),
+            result: { success: true, value: performance, warnings },
+          };
         },
       );
       return "track" in made
@@ -159,7 +163,7 @@ export namespace TakeCompute {
     composition: IPlaygroundComposition,
     fps: number,
     observe?: Observe,
-    retain?: (performance: AutoMovieMotionHumanPerformance) => void,
+    retain?: Retain,
   ): ITake | IPlaygroundRefusal {
     const result = compute(composition, fps, false, observe, retain);
     return "track" in result ? result : result.refusal;
@@ -171,7 +175,7 @@ export namespace TakeCompute {
     fps: number,
     preview: boolean,
     observe?: Observe,
-    retain?: (performance: AutoMovieMotionHumanPerformance) => void,
+    retain?: Retain,
   ): ITake | IRefusedTake {
     if (composition.entityMotion !== undefined) {
       try {
@@ -227,6 +231,7 @@ export namespace TakeCompute {
         sample,
       );
       warnings.push(...(result.warnings ?? []));
+      const preparationWarnings: number = warnings.length;
       if (!result.success) {
         errors.push(...result.errors);
         if (!preview) return refuse();
@@ -358,7 +363,7 @@ export namespace TakeCompute {
           ? {} : { warnings: [...warnings, ...sampleWarnings] }),
       };
       if (errors.length !== 0 || sampleErrors.length !== 0) return { ...refuse(), value: take };
-      retain?.(built.performance);
+      retain?.(built.performance, warnings.slice(0, preparationWarnings));
       return take;
     } catch (error) {
       const failure = refusal(error, sampling ? "sampling the human take" : "preparing the human take");
@@ -459,7 +464,8 @@ export namespace TakeCompute {
    *
    * @param composition The composition, built again unless the browser worker
    *   already holds it for this request.
-   * @returns The report or the findings that prevented preparation.
+   * @returns The report and findings. A refused preparation can retain the
+   *   report for its admitted performers.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
@@ -468,15 +474,22 @@ export namespace TakeCompute {
     if (last?.key !== key) {
       last = null;
       const prepared = PlaygroundPerformance.prepare(composition);
-      if (!prepared.success) return { ...prepared, value: null };
-      last = { key, performance: prepared.value.performance };
+      const performance: AutoMovieMotionHumanPerformance = prepared.value.performance;
+      if (!prepared.success && performance.performers.length === 0)
+        return { ...prepared, value: null };
+      last = { key, result: { ...prepared, value: performance } };
     }
-    const { performance } = last;
+    const prepared: IRetainedPerformance["result"] = last.result;
     const report: IAutoMovieMotionHumanVerdicts.IReport =
-      AutoMovieMotionHumanVerdicts.read(performance);
+      AutoMovieMotionHumanVerdicts.read(prepared.value);
+    const errors: readonly IAutoMovieError[] = prepared.success
+      ? report.errors ?? []
+      : [...prepared.errors, ...(report.errors ?? [])];
     const value: IPlaygroundVerdicts = {
-      clean: report.clean,
-      text: AutoMovieMotionHumanVerdicts.describe(report),
+      clean: report.clean && errors.length === 0,
+      text: !prepared.success && report.clean
+        ? "Physical bounds read for the admitted performers."
+        : AutoMovieMotionHumanVerdicts.describe(report),
       findings: report.findings.map(
         (
           finding: IAutoMovieMotionHumanVerdicts.IFinding,
@@ -487,9 +500,10 @@ export namespace TakeCompute {
       ),
       ...(report.errors === undefined ? {} : { errors: report.errors }),
     };
-    return report.errors === undefined || report.errors.length === 0
-      ? { success: true, value }
-      : { success: false, value, errors: report.errors };
+    const warnings: readonly IAutoMovieError[] | undefined = prepared.warnings;
+    return errors.length === 0
+      ? { success: true, value, warnings }
+      : { success: false, value, errors, warnings };
   }
 
   /** A figure's rest bones and the order its placements come in. */
@@ -605,7 +619,7 @@ export namespace TakeCompute {
 
   interface IRetainedPerformance {
     key: string;
-    performance: AutoMovieMotionHumanPerformance;
+    result: IAutoMovieResult<AutoMovieMotionHumanPerformance, IAutoMovieError>;
   }
 
   interface ITransferableTake {

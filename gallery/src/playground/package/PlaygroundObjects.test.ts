@@ -210,6 +210,16 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));
 
+    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser", "head");
+    const partial = PlaygroundObjects.props(
+      [{ ...cuirass, kind: "retiredCuirass" }, helmet],
+      composition.performers,
+    );
+    assert(!partial.success);
+    assert.deepEqual([...partial.value.models.keys()], ["helmet"]);
+    assert.deepEqual(partial.value.props?.map(({ subject }) => subject), ["helmet"]);
+    assert.equal(partial.errors[0]?.location?.subject, "cuirass");
+
     const code: string = formatSceneChain(composition, {
       rows: { stand: MotionInventory.templates.get("stand")!.source },
       mutuals: [],
@@ -217,9 +227,9 @@ describe("PlaygroundObjects", (): void => {
       formats: [],
     });
     assert.match(code, /const cuirass = readResult\(archetypes\.AutoMovieArchetypeArmour\.create\(/);
-    assert.match(code, /if \(cuirass === null\) return unavailable\(\);/);
-    assert.match(code, /const serCostume = readResult\(archetypes\.AutoMovieArchetypeArmour\.assembleCostumeArmour\(/);
-    assert.match(code, /pieces: \{ chest: cuirass \}/);
+    assert.match(code, /cuirass === null \? \{\} : \{ chest: cuirass \}/);
+    assert.match(code, /readResult\(archetypes\.AutoMovieArchetypeArmour\.assembleCostumeArmour\(.*pieces: serCostumePieces/);
+    assert.match(code, /cuirassFitting === undefined \? null :/);
   });
 
   test("generated seats and chains share collision-free source bindings", (): void => {

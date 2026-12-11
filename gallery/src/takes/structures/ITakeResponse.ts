@@ -1,3 +1,5 @@
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
 import type { IPlaygroundVerdicts } from "../../playground/structures/IPlaygroundVerdicts";
 import type { ITake } from "./ITake";
@@ -30,12 +32,12 @@ export interface ITakeRefused {
 }
 
 export interface IVerdictsReady {
-  /** The verdict report. */
+  /** The worker finished the verdict request. */
   kind: "verdicts";
   /** The request's id. */
   id: number;
-  /** The report. */
-  verdicts: IPlaygroundVerdicts;
+  /** The report and original findings. A refusal may retain a partial report. */
+  verdicts: IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null>;
 }
 
 export interface ITakeError {

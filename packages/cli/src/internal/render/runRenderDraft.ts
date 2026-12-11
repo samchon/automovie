@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureSamplingEven,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -47,7 +48,7 @@ export async function runRenderDraft(
   const retired: IAutoMovieVideoEncodingError[] = [];
   let outcome: Awaited<ReturnType<typeof draft>>;
   try {
-    outcome = await draft();
+    outcome = await draft(sampling);
   } catch (primary: unknown) {
     await dispose();
     if (retired.length !== 0) throw new AggregateError([primary, ...retired.map(({ value }) => value)], "Draft rendering and resource retirement failed", { cause: primary });
@@ -59,7 +60,9 @@ export async function runRenderDraft(
     ? { ...outcome, warnings: [...(outcome.warnings ?? []), ...retired.map((finding): IAutoMovieVideoEncodingError => ({ ...finding, severity: "warning" }))] }
     : { ...outcome, errors: [...outcome.errors, ...retired] };
 
-  async function draft(): Promise<IAutoMovieResult<IRenderDraftOutput, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
+  async function draft(
+    interval: IAutoMovieCaptureSamplingEven,
+  ): Promise<IAutoMovieResult<IRenderDraftOutput, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
     const session: AutoMovieRenderDrawSession = await sessionHost.session({
       subject: request.subject,
       props: props.data,
@@ -73,7 +76,7 @@ export async function runRenderDraft(
     stage = directory;
     const filename: string = "draft.mp4";
     const outputPath: string = path.join(directory, filename);
-    const { from, to, rate }: Extract<typeof request.sampling, { kind: "even" }> = sampling;
+    const { from, to, rate }: IAutoMovieCaptureSamplingEven = interval;
     const inspection: typeof request.inspection = request.inspection;
     const rendered: Awaited<ReturnType<typeof props.render>> = await props.render({
       ...options.draft,

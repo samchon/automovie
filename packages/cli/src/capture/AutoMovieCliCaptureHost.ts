@@ -5,16 +5,14 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
   IAutoMovieConstraintError,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieInspectionViewError,
-  IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRunCaptureProps,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
+  AutoMovieRenderAudio,
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
   IAutoMovieRenderDrawActivity,
@@ -182,45 +180,13 @@ export namespace AutoMovieCliCaptureHost {
   }
 
   /** The dialogue operations of `AutoMovieRenderAudio`. */
-  export interface IAudio {
-    /**
-     * Admit dialogue on the film clock and retain the input line order.
-     *
-     * @param props The film sound, clock, frame count and file reader.
-     * @returns Admitted lines in list order, with speech spans and samples.
-     */
-    admitDialogue(
-      props: IAdmitDialogueInput,
-    ): Promise<IAutoMovieMixFilmSound.ILine[]>;
-
-    /**
-     * Bind dialogue mouth tracks to the speakers' actors.
-     *
-     * @param props The admitted lines, speaker bindings and frame rate.
-     * @returns The film's dialogue mouth track.
-     */
-    planDialogueMouths(
-      props: IPlanDialogueMouthsInput,
-    ): IAutoMovieDialogueMouthTrack;
-  }
+  export type IAudio = Pick<typeof AutoMovieRenderAudio, "admitDialogue" | "planDialogueMouths">;
 
   /** What dialogue admission reads: the film sound, clock, frames and reader. */
-  export type IAdmitDialogueInput = Pick<
-    IAutoMovieMixFilmSound.IProps,
-    "sound" | "frameRate" | "totalFrames" | "read"
-  >;
+  export type IAdmitDialogueInput = Parameters<IAudio["admitDialogue"]>[0];
 
   /** What mouth planning reads. */
-  export interface IPlanDialogueMouthsInput {
-    /** The admitted dialogue lines. */
-    lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-    /** The speaker-to-actor bindings. */
-    speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-    /** The frame rate the lines were admitted at. */
-    frameRate: IAutoMovieProductionFrameRate;
-  }
+  export type IPlanDialogueMouthsInput = Parameters<IAudio["planDialogueMouths"]>[0];
 
   /** The capture operations of `AutoMovieRenderCapture`. */
   export interface ICapture {

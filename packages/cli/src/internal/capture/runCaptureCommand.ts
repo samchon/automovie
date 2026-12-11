@@ -18,6 +18,7 @@ import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionRevision } from "../production/readProductionRevision";
+import { describeCliFinding } from "../text/describeCliFinding";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 import { assertDeclaredCaptureRecord } from "./assertDeclaredCaptureRecord";
@@ -180,13 +181,14 @@ export async function runCaptureCommand(
       },
       revision: readProductionRevision(root),
     });
-    for (const { reason } of captured.warnings ?? [])
-      process.stderr.write(`${reason}\n`);
+    for (const warning of captured.warnings ?? [])
+      process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!captured.success) {
-      for (const { reason } of captured.errors) process.stderr.write(`${reason}\n`);
-      if (captured.value === null) return 1;
+      for (const error of captured.errors)
+        process.stderr.write(`${describeCliFinding(error)}\n`);
       comparisonRefused = true;
     }
+    if (captured.value === null) return 1;
     record = captured.value;
     backend = `ffmpeg ${ffmpeg}`;
   } else if (module !== null) {
@@ -253,13 +255,14 @@ export async function runCaptureCommand(
           ? {}
           : { section: { worldRoot: seal.section.worldRoot } }),
       });
-      for (const { reason } of captured.warnings ?? [])
-        process.stderr.write(`${reason}\n`);
+      for (const warning of captured.warnings ?? [])
+        process.stderr.write(`${describeCliFinding(warning)}\n`);
       if (!captured.success) {
-        for (const { reason } of captured.errors) process.stderr.write(`${reason}\n`);
-        if (captured.value === null) return 1;
+        for (const error of captured.errors)
+          process.stderr.write(`${describeCliFinding(error)}\n`);
         comparisonRefused = true;
       }
+      if (captured.value === null) return 1;
       record = captured.value;
     } finally {
       await host.close();

@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanGraspUse, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
@@ -138,11 +139,19 @@ const SAW_A: Pick<IAutoMovieVector3, "x" | "z"> = { x: -1.03, z: 0.42 };
  */
 const HAMMER_B: Pick<IAutoMovieVector3, "x" | "z"> = { x: -0.23, z: 0.42 };
 
+/** The step's authored dimensions shared with the performer's footing. */
+interface IEntryStep extends IPlaygroundComposition.IObjectParameters {
+  /** Riser height, in metres. */
+  height: number;
+  /** Tread depth, in metres. */
+  depth: number;
+}
+
 /** The residential rise and tread of `createKerb`'s step, in metres. */
-const GOODNIGHT_STEP = {
+const GOODNIGHT_STEP: IEntryStep = {
   height: 0.196,
   depth: 0.254,
-} satisfies IBenchSize;
+};
 
 /** The partner, riding and work scenes of #3392. */
 export const SCENES_PARTNER: readonly IScene[] = [
@@ -865,8 +874,3 @@ export const SCENES_PARTNER: readonly IScene[] = [
     ],
   ),
 ];
-
-interface IBenchSize {
-  height: number;
-  depth: number;
-}
