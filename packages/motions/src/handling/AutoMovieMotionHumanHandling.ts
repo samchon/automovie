@@ -31,7 +31,7 @@ import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
 import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
-import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
+import { preparePutDownAction, preparePutDownActionResult } from "../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../internal/put-down/preparePutDownApertureAction";
 import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 import { HumanMotionBound } from "../internal/human-refusal-diagnostics/HumanMotionBound";
@@ -169,6 +169,18 @@ export namespace AutoMovieMotionHumanHandling {
   }
 
   /**
+   * Prepare a held prop's placement with its authored destination findings.
+   *
+   * @param context The performer, held prop, hand and placement destination.
+   * @returns The admitted placement and release, or the findings on its fit.
+   */
+  export function preparePutDown(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+  ): ReturnType<typeof preparePutDownActionResult> {
+    return preparePutDownActionResult(context);
+  }
+
+  /**
    * Put a held prop through a receptacle's opening into its seat: a blade
    * returned to its scabbard.
    *
@@ -207,7 +219,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDownPlaying(
     params: IAutoMovieMotionHumanPutDown.IParams,
   ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPutDown.IParams> {
-    return bindPutDownPlaying(params, putDown);
+    return bindPutDownPlaying(params, preparePutDown);
   }
 
   /**

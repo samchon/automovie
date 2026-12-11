@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 import { preparePutDownPlan } from "../put-down/preparePutDownPlan";
 import { custodyPutDownPlan } from "./custodyPutDownPlan";
 
@@ -28,7 +29,7 @@ export function custodyPreparePutDownAperture(
     AutoMovieEngineVector3.subtract(at(site), seat);
   return custodyPutDownPlan(
     context,
-    preparePutDownPlan(
+    requireHumanValidation(preparePutDownPlan(
       {
         ...context,
         params: {
@@ -47,7 +48,7 @@ export function custodyPreparePutDownAperture(
         approach: (onto.approach ?? []).map(offset),
         insertion: (onto.insertion ?? []).map(offset),
       },
-    ),
+    )),
     hand,
   );
 }

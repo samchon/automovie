@@ -12,6 +12,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -77,7 +79,7 @@ export function preparePutDownPlan(
   aperture?: IAutoMovieVector3,
   route?: IPutDownRoute,
   rested?: IAutoMovieVector3,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
     { ...input, params: admitPutDown(input.params) };
   const side: AutoMovieHumanSide = AutoMovieMotionHumanDominance.hand(
@@ -133,13 +135,16 @@ export function preparePutDownPlan(
   // bow out between them; the hand is then laid from that body, which may
   // rest the prop at another heading or the elbow on another hint. Over a
   // carrier the carrier keeps the body.
-  const { first, refit }: IPreparedPutDownWrist = preparePutDownWrist(
+  const wrist = preparePutDownWrist(
     context,
     side,
     body,
     held,
     rested,
   );
+  if (!wrist.success) return wrist;
+  const { first, refit }: IPreparedPutDownWrist = wrist.value;
+  const warnings: IAutoMovieMotionError[] = [...(wrist.warnings ?? [])];
   const initial: IPutDownTravel | undefined =
     context.carrier === undefined ? travelOf(first) : undefined;
   const stance: IPickUpPostureStance | null =
@@ -253,8 +258,11 @@ export function preparePutDownPlan(
     context.carrier !== undefined &&
     onto !== undefined &&
     readCarriedTargetBone(context, onto.prop) !== undefined;
-  const displacement: ((seconds: number) => IAutoMovieVector3) | undefined =
+  const routeResult =
     ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
+  warnings.push(...(routeResult?.warnings ?? []));
+  if (routeResult?.success === false) return { ...routeResult, warnings };
+  const displacement: ((seconds: number) => IAutoMovieVector3) | undefined = routeResult?.value;
   if (tool !== undefined && displacement === undefined)
     prepareReachableStrikingRoll(
       context,
@@ -450,11 +458,14 @@ export function preparePutDownPlan(
       };
     },
   };
-  if (displacement !== undefined)
-    preparePutDownTargetCheckContact(context, side, offset)(
+  if (displacement !== undefined) {
+    const contact = preparePutDownTargetCheckContact(context, side, offset)(
       plan.posture(down),
       down,
     );
+    warnings.push(...(contact.warnings ?? []));
+    if (!contact.success) return { ...contact, warnings };
+  }
   // A placement that stays where it is laid is planned as one admitted
   // trajectory of the arm (`trajectoryArmGoal`), as the pick up's reach is: the
   // carry from the arm the entry shows to the placing arm, the hold on the
@@ -471,7 +482,7 @@ export function preparePutDownPlan(
     displacement === undefined &&
     mouth === undefined
   )
-    return trajectoryArmGoal({
+    return finish(trajectoryArmGoal({
       context,
       plan,
       side,
@@ -484,7 +495,7 @@ export function preparePutDownPlan(
       // Read past its end, the arm keeps the angles its return ended
       // with, never a fresh fit of the hanging goal on another branch.
       after: "angles",
-    });
+    }));
   // An aperture's passage, from its first fixed stop through the opening to
   // the seat and back, is a route the hand keeps; the transports to that
   // stop and back from it are the planner's, as a placement's carry and
@@ -493,7 +504,7 @@ export function preparePutDownPlan(
   // washer, 23 mm at 0.72 s on f1) and passed through the neck on the way
   // back. A receiver that moves keeps the whole trajectory tracked.
   if (context.carrier === undefined && mouth !== undefined)
-    return trajectoryArmGoal({
+    return finish(trajectoryArmGoal({
       context,
       plan,
       side,
@@ -506,11 +517,11 @@ export function preparePutDownPlan(
               end: duration,
             }
           : { start: 0, ready: 0, relax: duration, end: duration },
-    });
+    }));
   // Over a carrier the carrier keeps the body: the hand's work alone, its
   // goal riding the bone the target rides (a holster on the hips).
   if (context.carrier !== undefined)
-    return prepareCarriedHandPlan(
+    return finish(prepareCarriedHandPlan(
       plan,
       context,
       side,
@@ -518,8 +529,12 @@ export function preparePutDownPlan(
         (onto === undefined
           ? undefined
           : readCarriedTargetBone(context, onto.prop)),
-    );
-  return plan;
+    ));
+  return finish(plan);
+
+  function finish(value: IAutoMovieMotionHumanActionPlan): IAutoMovieResult.ISuccess<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError> {
+    return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
+  }
 }
 
 /**

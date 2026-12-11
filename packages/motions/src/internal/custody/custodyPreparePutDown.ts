@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPutDown,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
@@ -13,10 +15,13 @@ import { custodyPutDownPlan } from "./custodyPutDownPlan";
  */
 export function custodyPreparePutDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-): IAutoMovieMotionHumanAuthoring.IPrepare {
-  return custodyPutDownPlan(
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
+  const planned = preparePutDownPlan(context);
+  if (!planned.success) return planned;
+  const value = custodyPutDownPlan(
     context,
-    preparePutDownPlan(context),
+    planned.value,
     AutoMovieMotionHumanDominance.hand(context, context.params.hand),
   );
+  return { ...planned, value };
 }

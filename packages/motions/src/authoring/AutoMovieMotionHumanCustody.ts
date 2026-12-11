@@ -37,6 +37,7 @@ import { custodyPace } from "../internal/custody/custodyPace";
 import { custodyPlace } from "../internal/custody/custodyPlace";
 import { custodyPreparePalmGrip } from "../internal/custody/custodyPreparePalmGrip";
 import { custodyPreparePutDown } from "../internal/custody/custodyPreparePutDown";
+import { requireHumanValidation } from "../internal/human-refusal-diagnostics/requireHumanValidation";
 import { custodyPreparePutDownAperture } from "../internal/custody/custodyPreparePutDownAperture";
 import { custodyPrepareSelectivePlacement } from "../internal/custody/custodyPrepareSelectivePlacement";
 import { custodyPrepareWristAttachment } from "../internal/custody/custodyPrepareWristAttachment";
@@ -181,7 +182,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function preparePutDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    return custodyPreparePutDown(context);
+    return requireHumanValidation(custodyPreparePutDown(context));
   }
 
   /**

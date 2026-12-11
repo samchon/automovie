@@ -1,12 +1,15 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePutDownTargetRequireRigid } from "./preparePutDownTargetRequireRigid";
-import { preparePutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
+import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
+import { readPutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /**
  * Read the socket in world metres at a film second. A receiver that publishes
@@ -18,16 +21,20 @@ export function preparePutDownTargetWorldSocket(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
 ): (t: number) => IAutoMovieRigidTransform {
+  const read = readPutDownTargetWorldSocket(reader, id);
+  return (t) => requireHumanValidation(read(t));
+}
+
+/** Read a receiver's world socket with its fitted frame and model findings. */
+export function readPutDownTargetWorldSocket(
+  reader: IAutoMovieMotionHumanPropReader,
+  id: string,
+): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
-  const rigidSocket: (frame: IAutoMovieRigidTransform, t: number) => void =
-    preparePutDownTargetRequireRigid(`${prop.subject}.${id}`);
-  const rigidProp: (frame: IAutoMovieRigidTransform, t: number) => void =
-    preparePutDownTargetRequireRigid(prop.subject);
-  const socket: (t: number) => IAutoMovieRigidTransform =
-    preparePutDownTargetSocketFrame(reader, id);
+  const socket = readPutDownTargetSocketFrame(reader, id);
   const point: ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>> | undefined =
     prop.point?.(id);
-  return (t: number): IAutoMovieRigidTransform => {
+  return (t) => {
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = point?.(
       t,
       reader.state?.(t) ?? {},
@@ -37,11 +44,13 @@ export function preparePutDownTargetWorldSocket(
         position: placed.point,
         rotation: placed.rotation,
       };
-      rigidSocket(moving, t);
-      return moving;
+      return admitPutDownRigidFrame(`${prop.subject}.${id}`, moving, t);
     }
-    const world: IAutoMovieRigidTransform = reader.frame(t);
-    rigidProp(world, t);
-    return AutoMovieEngineRigidTransform.prepareCompose(world)(socket(t));
+    const world = admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
+    if (!world.success) return world;
+    const local = socket(t);
+    return local.success
+      ? { ...local, value: AutoMovieEngineRigidTransform.prepareCompose(world.value)(local.value) }
+      : local;
   };
 }

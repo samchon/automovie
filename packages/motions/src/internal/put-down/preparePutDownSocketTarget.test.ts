@@ -9,8 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { testAffordance } from "../test/motions/testAffordance";
-import { preparePutDownSocketTarget } from "./preparePutDownSocketTarget";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { readPutDownSocketTarget } from "./preparePutDownSocketTarget";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 function makeReader(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPropReader {
   return {
@@ -58,32 +59,25 @@ describe("preparePutDownSocketTarget", () => {
       prop: (name: string): IAutoMovieMotionHumanPropReader => readers[name]!,
     };
 
-    const direct: IAutoMovieRigidTransform = preparePutDownSocketTarget(
+    const direct: IAutoMovieRigidTransform = requireMotionValue(readPutDownSocketTarget(
       context,
       { prop: "shelf", point: "slot" },
-    );
+    ));
     assert.ok(vclose(direct.position, { x: 1.0, y: 0.9, z: -0.7 }, 1e-9));
     assert.ok(qclose(direct.rotation, yaw90, 1e-9));
 
-    const viaBase: IAutoMovieRigidTransform = preparePutDownSocketTarget(
+    const viaBase: IAutoMovieRigidTransform = requireMotionValue(readPutDownSocketTarget(
       context,
       { prop: "shelf", point: "slot", via: "base" },
-    );
+    ));
     assert.ok(qclose(viaBase.rotation, yaw90, 1e-9));
     assert.ok(vclose(viaBase.position, { x: 0.96, y: 0.96, z: -0.7 }, 1e-9));
 
-    assert.throws(
-      (): IAutoMovieRigidTransform =>
-        preparePutDownSocketTarget(context, {
+    const finding = readMotionFinding(readPutDownSocketTarget(context, {
           prop: "shelf",
           point: "slot",
           via: "missing",
-        }),
-      (err: unknown): boolean =>
-        isHumanMotionAbort(err) &&
-        err.kind === "affordance" &&
-        err.axis === "onto" &&
-        err.value === "mug.missing",
-    );
+    }));
+    assert.deepEqual([finding.kind, finding.axis, finding.value, finding.location?.filmTime], ["affordance", "onto", "mug.missing", 0]);
   });
 });

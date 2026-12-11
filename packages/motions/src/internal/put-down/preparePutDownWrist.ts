@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -14,6 +15,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,7 +29,7 @@ import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownWrist } from "./IPutDownWrist";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 import { preparePutDownTarget } from "./preparePutDownTarget";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
@@ -53,7 +55,7 @@ export function preparePutDownWrist(
   body: IAutoMovieMotionHumanBody,
   held: IAutoMovieMotionHumanPosture,
   rested?: IAutoMovieVector3,
-): IPreparedPutDownWrist {
+): IAutoMovieResult<IPreparedPutDownWrist, IAutoMovieMotionError, null> {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
   const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
   const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
@@ -118,9 +120,9 @@ export function preparePutDownWrist(
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const socket: IAutoMovieRigidTransform | undefined = preparePutDownTarget(
-    context,
-  )((): IAutoMoviePose => context.entry.pose);
+  const target = preparePutDownTarget(context);
+  if (!target.success) return target;
+  const socket: IAutoMovieRigidTransform | undefined = target.value((): IAutoMoviePose => context.entry.pose);
   const wearing: IAutoMovieRigidTransform | undefined =
     socket === undefined || rested === undefined
       ? socket
@@ -129,7 +131,7 @@ export function preparePutDownWrist(
           rotation: socket.rotation,
         };
   if (wearing === undefined && context.params.to === undefined)
-    throw createHumanMotionAbort({
+    return { ...refuseHumanMotion({
       kind: "parameter",
       axis: "to",
       value: "absent",
@@ -137,7 +139,7 @@ export function preparePutDownWrist(
       reason:
         "a put down names where the prop goes: a place, a bone or another prop's socket",
       fix: "give `at`, a world point, `on`, a bone of the performer and the prop's frame on it, or `onto`, another prop's socket",
-    });
+    }, context.offset), ...(target.warnings === undefined ? {} : { warnings: target.warnings }) };
   // A declared resting attitude is laid exactly, through the same grip.
   const attitude: IAutoMovieQuaternion | undefined =
     wearing === undefined ? context.params.rotation : undefined;
@@ -222,10 +224,11 @@ export function preparePutDownWrist(
       chosen: choose(posture, bend),
     };
   }
-  return {
+  const value: IPreparedPutDownWrist = {
     first: atPosture(held, firstBend),
     refit: (posture) => atPosture(posture, bendOf(posture)),
   };
+  return { ...target, value };
 }
 
 type Placement = (
