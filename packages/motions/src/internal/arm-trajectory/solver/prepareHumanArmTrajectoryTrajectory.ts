@@ -17,7 +17,6 @@ import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHuman
 import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
 import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
-import { humanArmTrajectoryGrid } from "../humanArmTrajectoryGrid";
 import type { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { HumanArmTrajectoryContactContinuation } from "./HumanArmTrajectoryContactContinuation";
 import type {
@@ -50,17 +49,9 @@ export function prepareHumanArmTrajectoryTrajectory(
 ): IAdmittedHumanArmTrajectory | undefined {
   const { span, arms } = props;
 
-  // Each phrase (the reach, the hold, the return) cut at the span's knots,
-  // and each piece between two of those instants cut into equal pieces no
-  // longer than a frame, its end left to the next: the hold's two ends and
-  // every instant that carries a pose constraint are instants of the grid
-  // themselves, as trajopt imposes a pose term at a timestep
-  // (`problem_description.cpp`; Schulman et al. 2014, section VII-B). Laid
-  // beside a span-wide grid instead, an end falls milliseconds from a grid
-  // instant, and the arm's frame of travel between the two reads as a speed
-  // of tens of metres a second; a knot between two grid instants is met
-  // only by the interpolation between them.
-  const times: number[] = humanArmTrajectoryGrid(span);
+  // The held site has its own adaptive stations. The entry and return use
+  // the arm's own probe travel, with all named events kept on the path.
+  const times: readonly number[] = props.waypoints();
   const held: number[] = [];
   times.forEach((t: number, k: number): void => {
     if (t >= span.ready - 1e-9 && t <= span.relax + 1e-9) held.push(k);

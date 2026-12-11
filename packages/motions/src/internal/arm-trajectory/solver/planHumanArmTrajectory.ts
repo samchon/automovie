@@ -18,7 +18,6 @@ import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajecto
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
-import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
 import { HumanArmTrajectoryPaced } from "../timing/HumanArmTrajectoryPaced";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryStretchContext } from "../timing/IHumanArmTrajectoryStretchContext";
@@ -32,8 +31,10 @@ import { isHumanArmTrajectoryStretchAdmitted } from "../timing/isHumanArmTraject
 import { optimiseHumanArmTrajectoryStretch } from "../timing/optimiseHumanArmTrajectoryStretch";
 import { placeHumanArmTrajectoryKnots } from "../timing/placeHumanArmTrajectoryKnots";
 import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryTransports } from "../timing/prepareHumanArmTrajectoryTransports";
 import { prepareKnottedHumanArmTrajectoryContext } from "../timing/prepareKnottedHumanArmTrajectoryContext";
+import { prepareReadHumanArmPaceSlower } from "../timing/prepareReadHumanArmPaceSlower";
 import { prepareSnapHumanArmTrajectory } from "../timing/prepareSnapHumanArmTrajectory";
 import { readHumanArmTrajectoryStretchPlayback } from "../timing/readHumanArmTrajectoryStretchPlayback";
 import { readHumanArmTrajectoryStretchRefusal } from "../timing/readHumanArmTrajectoryStretchRefusal";
@@ -79,14 +80,16 @@ export function planHumanArmTrajectory(
   stretches: boolean,
   told: IHumanArmTrajectoryMirrorTold,
 ): IHumanArmTrajectorySolved {
-  // The frame grid over the span, the instants the played trajectory is
-  // admitted at: the trajectory's own where one was read, else the grid
-  // through the caller's knots, each of which is then one of its instants.
-  // The knots are the grid's instants nearest the caller's, so a stretch
-  // refined to the end is bounded at exactly the instants it is read at.
+  // Reuse the geometric stations of the laid path. Where a laid path is
+  // unavailable, allow a refinement between each pair of authored knots.
   const grid: readonly number[] =
     trajectory?.read.context.times ??
-    readHumanArmFrameGrid(...times);
+    times.flatMap((time: number, index: number): number[] => {
+      const next: number | undefined = times[index + 1];
+      if (next === undefined) return [time];
+      const middle: number = time + (next - time) / 2;
+      return middle > time && middle < next ? [time, middle] : [time];
+    });
   const snap = prepareSnapHumanArmTrajectory(grid);
   const snapped: number[] = snap(times);
   const first: IHumanArmTrajectoryProblem = read(
@@ -136,24 +139,34 @@ export function planHumanArmTrajectory(
     prepareBoundedHumanArmKnotRates(fine);
   const solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved> =
     prepareHumanArmTrajectorySolved(fine, bounded);
+  const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
+  function paceRefusal(minimum: number | null): AutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "duration",
+      value: span,
+      feasible: minimum === null ? null : {
+        kind: "range",
+        minimum: closeHumanArmPaceDuration(minimum),
+        maximum: null,
+        unit: "s",
+      },
+      reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm moves faster than the admitted pace`,
+      fix: stretches ? "give the action more time" : "allow more time between the fixed action cues",
+    });
+  }
 
-  // A laid trajectory whose worst term is its speed has the transports its
+  // A laid trajectory that misses only its speed has the transports its
   // reading fails retimed along their own paths (TOPP-RA,
   // `prepareHumanArmTrajectoryTransports`): each transport's least duration
   // within every joint's velocity limit and the law's own pace, its time map
   // slowed to its span where the span holds it, the holds kept at their
   // instants (a held site moves with the clock), and the trajectory read again in
-  // full, which admits it or hands it on. Where a transport's least exceeds
-  // its span and the law's own tempo sets the span (`stretches`), the caller
-  // is handed the whole span stretched by that transport's ratio at once; a
-  // span an end of which a meeting fixes goes to the optimiser.
+  // full. A length refusal keeps the path and describes the pace it needs.
   if (
-    trajectory !== undefined &&
-    warm === undefined &&
-    trajectory.refused === "speed" &&
-    trajectory.read.evaluation !== undefined
+    trajectory?.read.evaluation !== undefined &&
+    trajectory.read.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
   ) {
-    const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
     const retimed: IHumanArmTrajectoryTransports = prepareHumanArmTrajectoryTransports(fine)(
       trajectory.read.x,
       trajectory.read.evaluation.failing,
@@ -165,23 +178,19 @@ export function planHumanArmTrajectory(
           trajectory.read.evaluate(x);
         if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
           return solvedAt(x);
-      } else if (stretches)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "duration",
-          value: span,
-          feasible: {
-            kind: "range",
-            minimum: closeHumanArmPaceDuration(span * retimed.ratio),
-            maximum: null,
-            unit: "s",
-          },
-          reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
-          fix: "give the action more time",
-        });
+        trajectory = {
+          ...trajectory,
+          refused: evaluation.worst.term,
+          read: { ...trajectory.read, x, evaluation },
+        };
+      } else throw paceRefusal(span * retimed.ratio);
     }
-    // A failed TOPP-RA solve on this fixed path cannot establish a required
-    // duration. Optimise the trajectory's geometry before publishing a refusal.
+    if (trajectory.read.evaluation!.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+      const x: number[][][] = trajectory.read.x;
+      const factor: number | undefined = prepareReadHumanArmPaceSlower(fine)(x);
+      throw paceRefusal(factor === undefined ? null :
+        Math.max(span * factor, prepareHumanArmContinuousDuration(fine)(x)));
+    }
   }
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
@@ -268,18 +277,24 @@ export function planHumanArmTrajectory(
 
   // Bound the repair from the authored trajectory. A tracking attempt can move
   // other frames and shift the defects beyond the original neighbourhood.
-  const repaired: IHumanArmTrajectorySolved | undefined =
-    laidTrajectory === undefined ||
-    warm !== undefined ||
-    laidTrajectory.refused === "speed"
-      ? undefined
-      : repairHumanArmTrajectory(
-          fine,
-          laidTrajectory,
-          trajectory === laidTrajectory ? undefined : trajectory?.read.x,
-          solvedAt,
-        );
-  if (repaired !== undefined) return repaired;
+  if (trajectory?.read.evaluation !== undefined) {
+    const evaluation = trajectory.read.evaluation;
+    if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+      const factor = prepareReadHumanArmPaceSlower(fine)(trajectory.read.x);
+      throw paceRefusal(factor === undefined ? null :
+        Math.max(span * factor, prepareHumanArmContinuousDuration(fine)(trajectory.read.x)));
+    }
+    const repaired = repairHumanArmTrajectory(fine, trajectory, solvedAt);
+    if (repaired !== undefined) return repaired;
+    const { axis, value, what } = evaluation.placement;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis,
+      value,
+      reason: what,
+      fix: "give the obstructed span a clear waypoint or move its obstructing surface",
+    });
+  }
 
   // Establish feasible hold positions before planning a route. The earlier
   // iterate or the laid trajectory supplies seeds for the hold's IK; RRT-Connect

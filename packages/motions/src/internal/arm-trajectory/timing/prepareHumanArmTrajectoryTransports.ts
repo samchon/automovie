@@ -5,6 +5,7 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-traject
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
 import type { IHumanArmTrajectoryTransports } from "./IHumanArmTrajectoryTransports";
+import { prepareHumanArmContinuousDuration } from "./prepareHumanArmContinuousDuration";
 import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
@@ -58,6 +59,7 @@ export function prepareHumanArmTrajectoryTransports(
         path,
         span,
         timing: prepareHumanArmTrajectoryTiming(path),
+        continuousDuration: prepareHumanArmContinuousDuration(path),
         retimed: prepareRetimedHumanArmTrajectory(path, span),
         slower:
           to - from === 1 ? prepareReadHumanArmPaceSlower(path) : undefined,
@@ -72,7 +74,7 @@ export function prepareHumanArmTrajectoryTransports(
         arm.map((q: readonly number[]): number[] => [...q]),
     );
     let ratio: number = 0;
-    for (const { from, to, span, timing, retimed, slower } of legs) {
+    for (const { from, to, span, timing, continuousDuration, retimed, slower } of legs) {
       let fails: boolean = false;
       for (let k: number = from; k <= to; ++k) if (failing[k]) fails = true;
       if (fails) {
@@ -89,11 +91,10 @@ export function prepareHumanArmTrajectoryTransports(
         }
         const timed: IHumanArmTrajectoryTiming = timing(own);
         if (!timed.success) return { success: false };
-        const least: number =
-        timed.timed.times[timed.timed.times.length - 1]!;
+        const slowed: number[][][] = retimed(own, timed);
+        const least: number = Math.max(timed.timed.times.at(-1)!, continuousDuration(slowed));
         ratio = Math.max(ratio, least / span);
         if (least <= span) {
-          const slowed: number[][][] = retimed(own, timed.timed);
           out.forEach((arm: number[][], a: number): void => {
           for (let k: number = from + 1; k < to; ++k)
             arm[k] = slowed[a]![k - from]!;
@@ -128,6 +129,7 @@ interface ITransport {
   path: IHumanArmTrajectoryRetimePath;
   span: number;
   timing: ReturnType<typeof prepareHumanArmTrajectoryTiming>;
+  continuousDuration: ReturnType<typeof prepareHumanArmContinuousDuration>;
   retimed: ReturnType<typeof prepareRetimedHumanArmTrajectory>;
   slower: ReturnType<typeof prepareReadHumanArmPaceSlower> | undefined;
 }

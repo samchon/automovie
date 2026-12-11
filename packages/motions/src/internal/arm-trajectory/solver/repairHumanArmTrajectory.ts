@@ -7,7 +7,7 @@ import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory"
 import type { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajectorySolved";
 
 /**
- * Repair interior defects on the laid trajectory's own frame grid. The ends of
+ * Repair interior obstructions on the laid trajectory's own stations. The ends of
  * each repair keep their original coordinates and their neighbours beyond
  * them. Every frame of a candidate is admitted again on the original grid,
  * including the joins and the law's pace.
@@ -15,29 +15,23 @@ import type { prepareHumanArmTrajectorySolved } from "./prepareHumanArmTrajector
  * Parameter fine: The action's geometry on the trajectory's frame grid.
  * Parameter trajectory: The laid trajectory the model refused, with its
  *   reading.
- * Parameter tracked: The trajectory with its prescribed holds tracked, where
- *   tracking moved any frame; its frames seed the widest attempt.
  * Parameter solvedAt: The plan on that grid, at every frame's coordinates.
- * Returns: The plan; none where a defect sits at an end, the windows cover
- *   half the grid or more, or no margin's repair is admitted.
+ * Returns: The plan when the bounded repairs and their joins are admitted.
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
   trajectory: IAdmittedHumanArmTrajectory,
-  tracked: number[][][] | undefined,
   solvedAt: ReturnType<typeof prepareHumanArmTrajectorySolved>,
 ): IHumanArmTrajectorySolved | undefined {
   const failed: readonly boolean[] | undefined =
-    trajectory.read.evaluation?.failing;
+    trajectory.read.evaluation?.placementFailing;
   if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
     return undefined;
 
   type IWindow = { from: number; to: number };
-  // Start with two frames around a defect, leaving a movable neighbour
-  // before the fixed join. A distinct tracked branch can start a wider
-  // final attempt with enough room to join the laid trajectory at both ends.
-  const margins: readonly number[] = tracked === undefined ? [2, 4] : [2, 4, 8];
-  for (const margin of margins) {
+  // Leave one movable station beside a defect before the fixed join, then
+  // include its neighbouring intervals if a first repair cannot join.
+  for (const margin of [2, 4]) {
     const windows: IWindow[] = [];
     for (let k: number = 1; k + 1 < fine.n; ++k) {
       if (!failed[k]) continue;
@@ -48,12 +42,7 @@ export function repairHumanArmTrajectory(
         windows.push({ from, to });
       else previous.to = to;
     }
-    const frames: number = windows.reduce(
-      (count: number, window: IWindow): number =>
-        count + window.to - window.from + 1,
-      0,
-    );
-    if (frames === 0 || 2 * frames >= fine.n) return undefined;
+    if (windows.length === 0) return undefined;
 
     const x: number[][][] = trajectory.read.x.map(
       (arm: number[][]): number[][] => [...arm],
@@ -68,6 +57,7 @@ export function repairHumanArmTrajectory(
         fine,
         selected,
         false,
+        true,
       );
       if (window === undefined) {
         complete = false;
@@ -89,14 +79,7 @@ export function repairHumanArmTrajectory(
               : x.map((arm: number[][]): number[] => arm[to + 1]!),
         },
       };
-      const seed: number[][][] =
-        margin === 8 && tracked !== undefined
-          ? x.map((arm: number[][], a: number): number[][] => [
-              arm[from]!,
-              ...tracked[a]!.slice(from + 1, to),
-              arm[to]!,
-            ])
-          : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
+      const seed: number[][][] = x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
       const answer = prepareOptimise(local)(seed);
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         complete = false;

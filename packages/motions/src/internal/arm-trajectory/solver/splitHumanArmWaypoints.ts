@@ -3,10 +3,8 @@
  * intervals whose played geometry fails admission.
  *
  * The arms are played back, and read between waypoints, on one minimum-jerk
- * path through the waypoints (`hermite`). ``planHumanArmTrajectoryStretch`` reads the
- * actual sites and clearances on the frame grid, then splits intervals where
- * the trajectory fails. An interval that holds no inner frame is already at
- * frame resolution.
+ * path through the waypoints (`hermite`). The optimiser splits intervals
+ * whose prepared path stations or swept clearance refuse them.
  *
  * The waypoints, as instants of the frame grid, with each given interval split
  * at the grid instant in its middle. Waypoints that are grid instants stay grid

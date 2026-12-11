@@ -333,6 +333,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     let placement: IHumanArmTrajectoryModelWorst = worst;
     const failing: boolean[] = new Array<boolean>(n).fill(false);
     const bearing: (IBearing | undefined)[] = [];
+    const placementFailing: boolean[] = new Array<boolean>(n).fill(false);
     function record(
       excess: number,
       term: HumanArmTrajectoryEvaluateNoteTerm,
@@ -352,6 +353,10 @@ export function prepareHumanArmTrajectoryEvaluate(
       if (value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         failing[at] = true;
         if (other >= 0) failing[other] = true;
+        if (term !== "speed") {
+          placementFailing[at] = true;
+          if (other >= 0) placementFailing[other] = true;
+        }
       }
       const over: boolean = value > worst.value;
       const placing: boolean = term !== "speed" && value > placement.value;
@@ -717,6 +722,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       worst: heldWorst(worst),
       placement: heldWorst(placement),
       failing,
+      placementFailing,
       pairs,
       lifts,
       swept,

@@ -65,4 +65,7 @@ export interface IEvaluation {
    * sweep is.
    */
   failing: boolean[];
+
+  /** Which stations fail a placement, range or swept clearance check. */
+  placementFailing: boolean[];
 }

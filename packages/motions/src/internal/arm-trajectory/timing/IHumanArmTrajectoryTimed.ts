@@ -3,4 +3,6 @@ import type { IHumanPathParameterizationTimed } from "../../path-timing/IHumanPa
 export interface IHumanArmTrajectoryTimed {
   success: true;
   timed: IHumanPathParameterizationTimed;
+  /** The geometric path coordinate of every station, from zero to one. */
+  parameter: readonly number[];
 }

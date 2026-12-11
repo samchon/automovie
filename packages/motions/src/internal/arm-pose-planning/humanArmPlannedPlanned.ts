@@ -27,7 +27,6 @@ import {
 } from "../arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
 import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
 import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
@@ -164,7 +163,6 @@ export function humanArmPlannedPlanned(
         base: reads.base,
         holding: reads.holding,
         travel: reads.travel,
-        least: HUMAN_ARM_PLANNED_LEAST,
         spacing: HUMAN_ARM_PLANNED_SPACING,
       }),
     };
@@ -193,6 +191,7 @@ export function humanArmPlannedPlanned(
         at: chosen.reads.at,
         aimed: chosen.reads.aimed,
         problem: chosen.readers.problem,
+        waypoints: chosen.readers.waypoints,
       },
       inheritedPace,
       prepared.fits,
