@@ -227,6 +227,8 @@ export namespace AutoMovieMotionHumanGrip {
    * `grip.closure`, opening over `grip.open` at the release). A release leaves
    * from the displayed state, the site's velocity included, so the retraction
    * starts continuously.
+   * A supporting grip on a rigid prop held by the opposite hand follows the
+   * fitted carrying part when it is placed below this grip with `over`.
    *
    * Result: the arm's reach from `from` to `back` (or the action's end), the
    * digits' closure, and the preshape's digit tracks, each hand's its own, so

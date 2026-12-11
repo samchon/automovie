@@ -30,10 +30,12 @@ import { motionHumanGripChoice } from "../grasp/motionHumanGripChoice";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import type { IGrasp } from "./IGrasp";
 import type { IHeldGrasp } from "./IHeldGrasp";
+import type { IPreparedSupportingGrip } from "./IPreparedSupportingGrip";
 import { apertureMargin } from "./apertureMargin";
 import { calibrateGripCapsule } from "./calibrateGripCapsule";
 import { prepareHeld } from "./prepareHeld";
 import { preparePlacements } from "./preparePlacements";
+import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
 
 /**
@@ -68,6 +70,9 @@ export function prepareAffordance<Instant extends string>(
       reason: `the prop ${prop} declares no affordance ${props.target.site}`,
       fix: "name an affordance the prop declares",
     });
+  const supporting: IPreparedSupportingGrip | undefined = take
+    ? undefined
+    : prepareSupportingGrip(context, props.side, reader, declared);
   // The grasp the arm reaches best among those the affordance's shape (and
   // a later use) admits (`motionHumanGripChoice`), so the hand's attitude on
   // the site is one the wrist can hold, at the closure and at every fixed
@@ -94,9 +99,14 @@ export function prepareAffordance<Instant extends string>(
   const shift: number =
     props.along === undefined
       ? 0
-      : alongGrip(context, props, declared, siteFrame, start, props.along);
-  const choosing: IAutoMovieMotionHumanActionContext =
-    shift === 0 ? context : atGripPoint(context, reader, declared, shift);
+      : alongGrip(
+          context,
+          props,
+          declared,
+          supporting === undefined ? siteFrame : (t) => supporting.fit(t).site,
+          start,
+          props.along,
+        );
   // The hand arrives along the grasp's approach, its last stretch straight
   // along it (the `place.setback` default), so the open digits come onto the
   // part from the side the grasp closes on and never sweep through it; the
@@ -106,6 +116,19 @@ export function prepareAffordance<Instant extends string>(
   const preshape: ReturnType<typeof prepareOpenHandPreshape> =
     prepareOpenHandPreshape(context.body, props.side);
   return (t: number): IGrasp => {
+    const fitted: ReturnType<IPreparedSupportingGrip["fit"]> | undefined =
+      supporting?.fit(t);
+    const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
+    const view: IAutoMovieMotionHumanActionContext = fitted === undefined
+      ? context
+      : {
+          ...context,
+          prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+            subject === prop ? placed : context.prop(subject),
+        };
+    const choosing: IAutoMovieMotionHumanActionContext = shift === 0
+      ? view
+      : atGripPoint(view, placed, declared, shift);
     const rides: IAutoMovieRigidTransform[] = placements(t);
     const options: IHumanGripChoiceProps = {
       prop,
@@ -113,6 +136,7 @@ export function prepareAffordance<Instant extends string>(
       side: props.side,
       ...(props.grip === undefined ? {} : { grip: props.grip }),
       ...(props.use === undefined ? {} : { use: props.use }),
+      ...(fitted === undefined ? {} : { posture: fitted.posture }),
       time: t,
       ...(rides.length === 0 ? {} : { rides }),
     };
@@ -124,8 +148,8 @@ export function prepareAffordance<Instant extends string>(
     let closure: IAutoMovieMotionHumanGrip.ICloseResult =
       close(chosen.wrist, chosen.colliders);
     const calibrated = calibrateGripCapsule(
-      context,
-      reader,
+      view,
+      placed,
       declared,
       shift,
       options,
@@ -172,7 +196,7 @@ export function prepareAffordance<Instant extends string>(
         AutoMovieEngineQuaternion.multiply(rotation, rest.aligned),
       ),
     };
-    const site: IAutoMovieRigidTransform = siteFrame(t);
+    const site: IAutoMovieRigidTransform = fitted?.site ?? siteFrame(t);
     const offset: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareRelative(site)(socket);
     const freedom: IAutoMovieMotionContactFreedom | undefined =
@@ -195,8 +219,13 @@ export function prepareAffordance<Instant extends string>(
       ...(axialRoll === undefined ? {} : { axialRoll }),
       goal: {
         effector: { type: "hand", side: props.side, surface: "grip" },
-        target: { type: "offset", of: props.target, transform: offset },
+        target: {
+          type: "offset",
+          of: supporting?.target ?? props.target,
+          transform: offset,
+        },
         align: "frame",
+        ...(supporting === undefined ? {} : { track: "live" }),
         approach: AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(socket.rotation),
           chosen.approach,
@@ -207,7 +236,7 @@ export function prepareAffordance<Instant extends string>(
       defaults: [setback.use],
       hand: rotation,
       socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
-      prop: propFrame(t),
+      prop: fitted?.frame ?? propFrame(t),
       open: preshape(held.joints, held.aperture, margin.value).joints,
       fingers: held.joints,
       colliders: chosen.colliders,

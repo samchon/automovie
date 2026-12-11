@@ -19,14 +19,16 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 export function readHeldFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   prop: string,
+  by?: AutoMovieHumanSide,
 ): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetLink> {
   const side: AutoMovieHumanSide | undefined =
-    context.entry.holds.left === prop
+    by ??
+    (context.entry.holds.left === prop
       ? "left"
       : context.entry.holds.right === prop
         ? "right"
-        : undefined;
-  if (side === undefined)
+        : undefined);
+  if (side === undefined || context.entry.holds[side] !== prop)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "target.prop",

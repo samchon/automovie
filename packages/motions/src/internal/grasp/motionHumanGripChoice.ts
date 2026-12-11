@@ -131,7 +131,7 @@ export function motionHumanGripChoice(
     if (clearWrist !== declaredWrist)
       return { ...chosen(clearWrist, target), fixedWrist: true };
   }
-  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const posture: IAutoMovieMotionHumanPosture = props.posture ?? context.entry.posture;
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     body,
     side,
