@@ -66,8 +66,8 @@ export async function runRenderCommand(
     load: (id: "ffmpeg-static"): FfmpegStaticPath =>
       loadProductionDependency<FfmpegStaticPath>(root, id),
   });
-  if (options.draft !== undefined)
-    return runRenderDraft({
+  if (options.draft !== undefined) {
+    const draft: Awaited<ReturnType<typeof runRenderDraft>> = await runRenderDraft({
       root,
       env: props.env,
       options: { ...options, draft: options.draft },
@@ -76,6 +76,16 @@ export async function runRenderCommand(
       ffmpeg,
       render: render.AutoMovieRenderVideo.renderPreview,
     });
+    for (const warning of draft.warnings ?? []) process.stderr.write(`${warning.reason}\n`);
+    if (!draft.success) {
+      for (const error of draft.errors) process.stderr.write(`${error.reason}\n`);
+      return 1;
+    }
+    process.stdout.write(
+      `render draft: ${formatCount(draft.value.frames, "frame")} into ${draft.value.output}\nbackend ${draft.value.backend}\n`,
+    );
+    return 0;
+  }
   const checkpoint: AutoMovieCliRender.ICheckpoint | undefined =
     options.checkpoint === null
       ? undefined
