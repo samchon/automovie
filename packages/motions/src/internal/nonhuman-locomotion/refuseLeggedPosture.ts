@@ -1,4 +1,3 @@
-import type { IAutoMovieEngineKernelError } from "@automovie/engine";
 import type {
   IAutoMovieErrorRange,
 } from "@automovie/interface";
@@ -10,7 +9,7 @@ export function refuseLeggedPosture(
   fix: string,
   reason: string = fix,
   feasible: IAutoMovieErrorRange | null = null,
-  findings?: readonly IAutoMovieEngineKernelError[],
+  findings?: ILeggedRefusal["findings"],
 ): ILeggedRefusal {
   return {
     success: false,

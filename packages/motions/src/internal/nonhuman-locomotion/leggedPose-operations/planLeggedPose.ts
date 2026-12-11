@@ -1109,7 +1109,9 @@ export function planLeggedPose<
           "entity.effectors",
           limb.effector.id,
           "Give a reachable foot path and compatible joint limits.",
-          fitted.reason,
+          fitted.errors[0]!.reason,
+          null,
+          fitted.errors,
         );
       articulations[k] = (time: number): readonly IAutoMovieQuaternion[] =>
         hold(fitted.value(time));

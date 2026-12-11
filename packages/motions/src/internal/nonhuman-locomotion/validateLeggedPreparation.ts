@@ -24,6 +24,7 @@ export function validateLeggedPreparation<Prepared extends { success: true }, Da
     : findings.map((error): IAutoMovieMotionError => {
         const motion = toHumanMotionError(createHumanMotionAbort({
           ...setting,
+          source: error,
           value: error.value,
           reason: error.reason,
           fix: error.fix,

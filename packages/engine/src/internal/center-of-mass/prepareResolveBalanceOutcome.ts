@@ -15,10 +15,8 @@ import {
   subtract,
 } from "../vectors/vector3";
 import type { IBalanceMoment } from "./IBalanceMoment";
-import type { IExitHull } from "./IExitHull";
 import { prepareExit } from "./prepareExit";
-import { prepareResolveCenterOfMassExtrapolate } from "./prepareResolveCenterOfMassExtrapolate";
-import { prepareResolveCenterOfMassMargin } from "./prepareResolveCenterOfMassMargin";
+import { prepareHullMargin } from "./prepareHullMargin";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
 
 export function prepareResolveBalanceOutcome(
@@ -35,12 +33,11 @@ export function prepareResolveBalanceOutcome(
   const w0: number = swings
     ? resolveCenterOfMassFrequency(length, gravity)
     : Number.NaN;
-  const extrapolate: (
+  const inverseFrequency: number = 1 / w0;
+  const extrapolate = (
     com: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
-  ) => IAutoMovieVector3 = swings
-    ? prepareResolveCenterOfMassExtrapolate(length, gravity)
-    : (com: IAutoMovieVector3): IAutoMovieVector3 => com;
+  ): IAutoMovieVector3 => add(com, scale(velocity, inverseFrequency));
 
   // The capture point beyond the base's edge diverges with the centre of
   // pressure held at that edge, `d(t) = d0 exp(ω0 t)`, until the first foot
@@ -83,7 +80,8 @@ export function prepareResolveBalanceOutcome(
       velocity,
     );
     const hull: IAutoMovieVector3[] = hullOf(moment.support);
-    const exit: IExitHull = prepareExit(hull);
+    const margin = prepareHullMargin(hull);
+    const exit = prepareExit(hull, margin);
     const push: IAutoMovieVector3 = horizontal(moment.impulse);
     const pushed: number = lengthVector3(push);
     const direction: IAutoMovieVector3 =
@@ -122,12 +120,8 @@ export function prepareResolveBalanceOutcome(
     extrapolated,
     bounds,
   };
-    if (
-    prepareResolveCenterOfMassMargin(hull)(
-      extrapolated,
-    ) > 0
-  )
-    return { ...base, outcome: "absorb", steps: [] };
+    if (margin(extrapolated) > 0)
+      return { ...base, outcome: "absorb", steps: [] };
 
   // Steps along the capture point's lead from the centre, from the base's
   // edge that way.
