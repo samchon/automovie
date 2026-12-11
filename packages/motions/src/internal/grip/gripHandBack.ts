@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -57,8 +58,8 @@ export function gripHandBack<Instant extends string>(
       start: contact,
       end: release,
     }), start);
-  const warnings = [...(reached.warnings ?? []), ...(slot.warnings ?? [])];
-  const metadata = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [...(reached.warnings ?? []), ...(slot.warnings ?? [])];
+  const metadata: Pick<typeof reached, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!slot.success) return { ...slot, ...metadata };
   const value: IAutoMovieMotionHumanPreparedPart = {
     ...arm,

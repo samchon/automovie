@@ -177,7 +177,7 @@ export function preparePutDownWrist(
           wrist: at,
         }, context.offset);
         if (!fitted.success) return fitted;
-        const { rotation } = fitted.value;
+        const { rotation }: typeof fitted.value = fitted.value;
         return { ...fitted, value: { point: at(rotation), rotation } };
       };
     }
@@ -233,7 +233,7 @@ export function preparePutDownWrist(
   }
   const initial: ReturnType<typeof atPosture> = atPosture(held, firstBend);
   const warnings: readonly IAutoMovieMotionError[] = [...(target.warnings ?? []), ...(initial.warnings ?? [])];
-  const metadata = warnings.length === 0 ? {} : { warnings };
+  const metadata: Pick<typeof initial, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!initial.success) return { ...initial, ...metadata };
   const value: IPreparedPutDownWrist = {
     first: initial.value,

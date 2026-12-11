@@ -214,14 +214,14 @@ describe("hand close", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanHand.close(context, {
+          requireMotionValue(AutoMovieMotionHumanHand.close(context, {
             phases,
             side: "right",
             grip: "hook",
             target: { type: "site", entity: "box", site: "face" },
             start: "contact",
             end: "release",
-          }),
+          })),
         ],
       });
     }
@@ -354,14 +354,14 @@ describe("hand closed", () => {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanHand.close(context, {
+          requireMotionValue(AutoMovieMotionHumanHand.close(context, {
             phases,
             side,
             grip,
             target: { type: "site", entity: target.subject, site: "face" },
             start: "contact",
             end: "release",
-          }),
+          })),
         ],
       },
     );

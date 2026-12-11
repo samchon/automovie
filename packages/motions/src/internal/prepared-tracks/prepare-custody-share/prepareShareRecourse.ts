@@ -76,8 +76,8 @@ export function prepareShareRecourse({
         props.phases.end,
       );
     const alternative: ReturnType<typeof hands> = hands(prepareKeys(adjusted));
-    const warnings = [...(prepared.warnings ?? []), ...(alternative.warnings ?? [])];
-    const metadata = warnings.length === 0 ? {} : { warnings };
+    const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(alternative.warnings ?? [])];
+    const metadata: Pick<typeof alternative, "warnings"> = warnings.length === 0 ? {} : { warnings };
     if (!alternative.success) {
       if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
       return { ...alternative, ...metadata };

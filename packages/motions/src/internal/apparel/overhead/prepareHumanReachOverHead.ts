@@ -74,10 +74,15 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? []), ...(bearing.warnings ?? [])];
   if (!bearing.success) return { ...bearing, warnings };
+  const braced: ReturnType<typeof prepareHumanOverHeadBrace> | undefined = route.bothHeld
+    ? undefined
+    : prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing.value);
+  warnings.push(...(braced?.warnings ?? []));
+  if (braced?.success === false) return { ...braced, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    ...(route.bothHeld ? [] : [prepareHumanOverHeadBrace(context, route.other, route.lifted, lifted, bearing.value)]),
+    ...(braced === undefined ? [] : [braced.value]),
     bearing.value,
     prepareHumanPart({
       events: [

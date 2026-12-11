@@ -35,6 +35,7 @@ import {
 import assert from "node:assert/strict";
 
 import { motionActionContext } from "../motionActionContext";
+import { requireMotionValue } from "../requireMotionValue";
 import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** A shoe and the seated entry that holds its rear pull. */
@@ -125,13 +126,13 @@ export namespace wardrobeTemplatePlanFixtures {
         phases,
         base: AutoMovieMotionHumanBase.entered(context, { phases }),
         parts: [
-          AutoMovieMotionHumanHand.close(context, {
+          requireMotionValue(AutoMovieMotionHumanHand.close(context, {
             phases,
             side: "left",
             grip: "hook",
             start: "start",
             target: { type: "site", entity: shoe.subject, site: "hold" },
-          }),
+          })),
         ],
       });
     const { joints } = AutoMovieMotionHumanEvaluator.prepareRead(body, closure)(

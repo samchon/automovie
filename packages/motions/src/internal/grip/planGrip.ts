@@ -481,7 +481,7 @@ export function planGrip<Instant extends string>(
     }
     reach = { ...fitted, tracks };
   }
-  const closing: IAutoMovieMotionHumanPreparedPart =
+  const closedHand: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> =
     AutoMovieMotionHumanHand.close(
       AutoMovieMotionHumanAuthoring.over(context, [reach]),
       {
@@ -496,6 +496,9 @@ export function planGrip<Instant extends string>(
         ? { start: start, peakRatio: peak.value, joints: grasp.open }
         : undefined,
     );
+  if (!closedHand.success) return finish(closedHand);
+  warnings.push(...(closedHand.warnings ?? []));
+  const closing: IAutoMovieMotionHumanPreparedPart = closedHand.value;
   const close: IAutoMovieMotionHumanPreparedPart = {
     ...closing,
     tracks: closing.tracks.flatMap(

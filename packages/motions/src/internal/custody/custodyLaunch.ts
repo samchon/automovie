@@ -105,11 +105,15 @@ export function custodyLaunch<Instant extends string>(
       reason: `${props.prop} declares no restitution to bounce back with`,
       fix: "give the prop's model a restitution, or launch it at a target",
     }, context.offset + release));
-  const scattered: IScatter = prepareScatter(
+  const scatter: ReturnType<typeof prepareScatter> = prepareScatter(
     context,
     props.prop,
     aim,
-  )(release);
+    release,
+  );
+  if (!scatter.success) return decline(scatter);
+  warnings.push(...(scatter.warnings ?? []));
+  const scattered: IScatter = scatter.value;
   // A ball (one sphere collider on a portable prop) flies and bounces as a
   // ball, spinning off the surface's friction, not as a sliding point.
   const prop: IAutoMovieMotionHumanProp =

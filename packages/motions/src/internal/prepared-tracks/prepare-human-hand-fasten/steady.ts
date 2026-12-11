@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPreparedContact,
@@ -67,8 +68,8 @@ export function steady<Instant extends string>(
         },
       ],
     }));
-  const warnings = [...(bound.warnings ?? []), ...(fitted.warnings ?? [])];
-  const metadata = warnings.length === 0 ? {} : { warnings };
+  const warnings: readonly IAutoMovieMotionError[] = [...(bound.warnings ?? []), ...(fitted.warnings ?? [])];
+  const metadata: Pick<typeof fitted, "warnings"> = warnings.length === 0 ? {} : { warnings };
   if (!fitted.success) return { ...fitted, ...metadata };
   const arm: IAutoMovieMotionHumanPreparedPart = fitted.value;
   const contact: IAutoMovieMotionHumanPreparedContact = {

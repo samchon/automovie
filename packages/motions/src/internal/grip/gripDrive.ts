@@ -142,16 +142,23 @@ export function prepareGripDrive<Instant extends string>(
     (props.effector.surface ?? "palm") === "grip"
       ? props.target
       : undefined;
+  const closure: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> | undefined =
+    gripTarget === undefined
+      ? undefined
+      : AutoMovieMotionHumanHand.close(context, {
+          phases: props.phases,
+          side,
+          target: gripTarget,
+          start: props.time,
+          ...(released ? { end: props.holdEnd } : {}),
+        });
+  const warnings: readonly IAutoMovieMotionError[] = [...(reached.warnings ?? []), ...(closure?.warnings ?? [])];
+  const metadata: Pick<typeof reached, "warnings"> = warnings.length === 0 ? {} : { warnings };
+  if (closure?.success === false) return { ...closure, ...metadata };
   const gripping: readonly IAutoMovieMotionHumanPreparedPart[] =
-    gripTarget !== undefined
+    closure !== undefined && gripTarget !== undefined
       ? [
-          AutoMovieMotionHumanHand.close(context, {
-            phases: props.phases,
-            side,
-            target: gripTarget,
-            start: props.time,
-            ...(released ? { end: props.holdEnd } : {}),
-          }),
+          closure.value,
           AutoMovieMotionHumanSlot.claim(context, {
             phases: props.phases,
             entity: gripTarget.entity ?? context.subject,
@@ -207,5 +214,5 @@ export function prepareGripDrive<Instant extends string>(
             ],
     }),
   ]);
-  return { ...reached, value };
+  return { ...reached, value, ...metadata };
 }

@@ -387,18 +387,22 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       }),
     );
   }
+  const closure: ReturnType<typeof AutoMovieMotionHumanHand.close<Instant>> = AutoMovieMotionHumanHand.close(
+    { ...gripContext, beneath: [arm] },
+    {
+      phases: props.phases,
+      side,
+      target,
+      start: props.time,
+      ...(release === undefined ? {} : { end: release }),
+    },
+  );
+  if (!closure.success)
+    return warnings.length === 0 ? closure : { ...closure, warnings: [...warnings, ...(closure.warnings ?? [])] };
+  warnings.push(...(closure.warnings ?? []));
   const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     arm,
-    AutoMovieMotionHumanHand.close(
-      { ...gripContext, beneath: [arm] },
-      {
-        phases: props.phases,
-        side,
-        target,
-        start: props.time,
-        ...(release === undefined ? {} : { end: release }),
-      },
-    ),
+    closure.value,
     AutoMovieMotionHumanSlot.claim(context, {
       phases: props.phases,
       entity: subject,

@@ -95,12 +95,15 @@ export function prepareHumanReachNeckLoop<Instant extends string>(
       ],
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [...(staged.warnings ?? []), ...(bearing.warnings ?? [])];
+  const warnings: IAutoMovieMotionError[] = [...(staged.warnings ?? []), ...(bearing.warnings ?? [])];
   if (!bearing.success) return { ...bearing, warnings };
+  const braced: ReturnType<typeof prepareHumanOverHeadBrace> | undefined = route.bothHeld
+    ? undefined
+    : prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing.value);
+  warnings.push(...(braced?.warnings ?? []));
+  if (braced?.success === false) return { ...braced, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    ...(route.bothHeld
-      ? []
-      : [prepareHumanOverHeadBrace(context, route.other, poses[1]!, lifted, bearing.value)]),
+    ...(braced === undefined ? [] : [braced.value]),
     bearing.value,
     prepareHumanPart({
       events: [

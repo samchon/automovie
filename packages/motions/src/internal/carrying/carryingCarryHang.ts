@@ -60,29 +60,33 @@ export function carryingCarryHang(
       ),
   ));
   if (!measured.success) return measured;
-  const settle: number = AutoMovieMotionHumanVariation.transport(context, {
+  const travel: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
     distance: measured.value,
     target: 0,
-  }).duration;
+  });
+  if (!travel.success) return travel;
+  const settle: number = travel.value.duration;
   const duration: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "duration",
     params.duration,
     { kind: "range", minimum: settle, maximum: null, open: "minimum", unit: "s" },
   );
   if (!duration.success) return duration;
-  const phases: IAutoMovieMotionHumanPhases<HangInstant> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"settle" | "settled">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "settle", length: settle, fixed: true, event: false },
         { name: "settled", length: duration.value - settle, fixed: true },
       ],
     });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<HangInstant> = timed.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: sides.flatMap(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
-        AutoMovieMotionHumanReach.prepareArm(context, {
+        AutoMovieMotionHumanReach.arm(context, {
           phases,
           side,
           stages: [

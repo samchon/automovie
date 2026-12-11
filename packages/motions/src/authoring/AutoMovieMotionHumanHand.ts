@@ -476,8 +476,7 @@ export namespace AutoMovieMotionHumanHand {
    * @param context The occurrence's context.
    * @param props The phases, the hand, the site, the grip kind and the window.
    * @param approach Fit the aperture and closure to one speed-bounded reach.
-   * @returns The part.
-   * @throws {Error} `affordance` on `target` for a prop
+   * @returns The part, or `affordance` on `target` for a prop
    *   with no solid: give the prop its shapes, or hold a hand shape with
    *   `shape`; `parameter` on `open.from` for an aperture that starts no
    *   earlier than the closure (fix: open at an earlier instant), and on `at`
@@ -490,7 +489,7 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
     approach?: IAutoMovieMotionHumanHand.IAperture,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): ReturnType<typeof handClose<Instant>> {
     return handClose<Instant>(context, props, approach);
   }
 

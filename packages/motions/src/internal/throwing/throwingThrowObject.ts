@@ -22,7 +22,6 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { THROW_CUTS } from "./THROW_CUTS";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -61,18 +60,19 @@ export function throwingThrowObject(
         reason: `${ball} enters in both hands; this delivery uses one`,
         fix: `enter with ${ball} held solely in the ${side} hand`,
       });
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "deliver" | "release" | "end"
-  > = AutoMovieMotionHumanPhases.sequence(context, {
+  type Phase = "deliver" | "release";
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase>> = AutoMovieMotionHumanPhases.sequenceResult<Phase>(context, {
     phases: [
       { name: "deliver", length: deliver, fixed: true, event: false },
       { name: "release", length: recover, fixed: true },
     ],
   });
+  if (!timed.success) return timed;
+  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const arm: ReturnType<typeof readHumanValidation<IAutoMovieMotionHumanPreparedPart>> =
-    readHumanValidation(context, () => AutoMovieMotionHumanReach.strike(
+  const arm: ReturnType<typeof AutoMovieMotionHumanReach.strike<Phase | "start" | "end">> =
+    AutoMovieMotionHumanReach.strike(
       AutoMovieMotionHumanAuthoring.over(context, [base]),
       {
         phases,
@@ -99,7 +99,7 @@ export function throwingThrowObject(
         time: "release",
         end: "end",
       },
-    ));
+    );
   const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> | undefined =
     ball === undefined || !arm.success
       ? undefined
