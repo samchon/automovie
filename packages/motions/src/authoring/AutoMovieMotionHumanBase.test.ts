@@ -7013,6 +7013,8 @@ describe("base travel", () => {
       });
       assert.equal(outcome.success, false, `a ${field} the stage lacks reaches the gait law`);
       assert.ok(outcome.errors.length > 0);
+      if (field === "station")
+        assert.deepEqual(motionFindingPair(outcome), ["parameter", "station.formation"]);
     }
 
     // 8: facing toward a point while sidestepping.
@@ -7858,13 +7860,13 @@ describe("rope fast slide", () => {
       [{ distance: 4 }, "distance"],
       [{ speed: 0 }, "speed"],
     ] as const)
-      assert.throws(
-        () => humanRopeRope({ ...slide.context, params: { ...params, ...changes } }),
-        (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === axis,
+      assert.equal(
+        readMotionFinding(humanRopeRope({ ...slide.context, params: { ...params, ...changes } })).axis,
+        axis,
       );
-    assert.throws(
-      () => humanRopeRope({ ...mount.context, params }),
-      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "base",
+    assert.equal(
+      readMotionFinding(humanRopeRope({ ...mount.context, params })).axis,
+      "base",
     );
 
     function stations(t: number): IAutoMovieVector3[] {
@@ -8033,18 +8035,16 @@ describe("rope rappel terminal descent", () => {
       }
     }
     assert.deepEqual(failures, []);
-    assert.throws(
-      () =>
-        humanRopeRope({ ...descent.context, params: { ...params, speed: 0 } }),
-      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "speed",
+    assert.equal(
+      readMotionFinding(humanRopeRope({ ...descent.context, params: { ...params, speed: 0 } })).axis,
+      "speed",
     );
-    assert.throws(
-      () =>
-        humanRopeRope({
-          ...descent.context,
-          params: { ...params, style: "fastRope", distance: 0.04 },
-        }),
-      (error: unknown): boolean => isHumanMotionAbort(error) && error.axis === "hands",
+    assert.equal(
+      readMotionFinding(humanRopeRope({
+        ...descent.context,
+        params: { ...params, style: "fastRope", distance: 0.04 },
+      })).axis,
+      "hands",
     );
 
     function ground(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact {
@@ -8138,9 +8138,9 @@ describe("rope swing", () => {
       },
     ];
     function swing(seed: string): IAutoMovieMotionHumanPrepared {
-      return humanRopeRope(
+      return requireMotionValue(humanRopeRope(
         motionActionContext(body, params, { at, props, seed }),
-      );
+      ));
     }
     const first: IAutoMovieMotionHumanPrepared = swing("first");
     const second: IAutoMovieMotionHumanPrepared = swing("second");
