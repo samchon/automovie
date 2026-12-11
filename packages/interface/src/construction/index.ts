@@ -49,8 +49,6 @@ export type * from "./IAutoMovieConstructionKnownPortSource";
 export type * from "./IAutoMovieConstructionLevelAxis";
 export type * from "./IAutoMovieConstructionLevelOrigin";
 export type * from "./IAutoMovieConstructionLocalScaleMinorant";
-export type * from "./IAutoMovieConstructionLocalScaleMinorantResultAccepted";
-export type * from "./IAutoMovieConstructionLocalScaleMinorantResultRefused";
 export type * from "./IAutoMovieConstructionNativeProfile";
 export type * from "./IAutoMovieConstructionNode";
 export type * from "./IAutoMovieConstructionNodeProfile";

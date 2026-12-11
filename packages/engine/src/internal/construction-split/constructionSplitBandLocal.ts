@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";
@@ -215,8 +216,10 @@ export function constructionSplitBandLocal(
         },
       );
     if (trace !== undefined) emitConstructionSplitBandTrace(trace, { kind: "minorant", result });
-    if (result.success) return { success: true, value: result.field };
-    const reason: string = `no smooth ribbon scale: ${result.stage}${result.index === null ? "" : " at column " + result.index}: ${result.reason}`;
+    if (result.success) return { success: true, value: result.value.field };
+    const { stage, index } = result.value;
+    const prefix: string = `no smooth ribbon scale: ${stage}${index === null ? "" : " at column " + index}`;
+    const reason: string = `${prefix}: ${readGeometryFailureReason(result)}`;
     if (trace !== undefined)
       emitConstructionSplitBandTrace(trace, {
         kind: "refusal",
@@ -224,7 +227,15 @@ export function constructionSplitBandLocal(
         reason,
         pass: 63,
       });
-    return refuseGeometry("construction", reason);
+    return {
+      success: false,
+      value: null,
+      errors: result.errors.map((error): IAutoMovieGeometryError => ({
+        ...error,
+        reason: `${prefix}: ${error.reason}`,
+      })),
+      ...(result.warnings === undefined ? {} : { warnings: result.warnings }),
+    };
   }
   const reason: string =
     "no smooth ribbon scale keeps every column monotone along its chord";

@@ -155,13 +155,16 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
               kind: "minorant",
               result: {
                 ...event.result,
-                field: [...event.result.field],
-                limitingIndices: [...event.result.limitingIndices],
+                value: {
+                  ...event.result.value,
+                  field: [...event.result.value.field],
+                  limitingIndices: [...event.result.value.limitingIndices],
+                },
               },
             });
             // 4. The handed-out certificate is the caller's to spoil.
-            event.result.field.fill(-1);
-            event.result.limitingIndices.push(-1);
+            event.result.value.field.fill(-1);
+            event.result.value.limitingIndices.push(-1);
           },
         );
       const prepared: Prepared | undefined = events.find(
@@ -294,13 +297,13 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
         last.field.map((v: number): number => alpha * v),
       );
       if (!certificate.success)
-        throw new Error(`curved certificate ${certificate.stage}`);
-      close("curved certificate alpha", [certificate.alpha], [alpha]);
-      close("curved certificate field", certificate.field, factors);
-      assert.ok(certificate.field.every(
+        throw new Error(`curved certificate ${certificate.value.stage}`);
+      close("curved certificate alpha", [certificate.value.alpha], [alpha]);
+      close("curved certificate field", certificate.value.field, factors);
+      assert.ok(certificate.value.field.every(
           (v: number, k: number): boolean => v > 0 && v <= prepared.factors[k]!,
         ), "curved certificate under factors");
-      assert.deepEqual(certificate.limitingIndices, [0], "curved limiting");
+      assert.deepEqual(certificate.value.limitingIndices, [0], "curved limiting");
       factors.forEach((f: number, k: number): void => {
         const phase: number = (2 * Math.PI * k) / COUNT;
         const start: IAutoMovieSolidSurface.IJet = made.surface.jet(0, phase);
@@ -383,9 +386,9 @@ describe("AutoMovieEngineConstructionSplitBand.strip", (): void => {
     const stripWithHole = hole.result.value;
     const certificate: Minorant["result"] = hole.certificates[0]!.result;
     if (!certificate.success)
-      throw new Error(`zero certificate ${certificate.stage}`);
-    assert.ok(certificate.field.length === COUNT &&
-        certificate.field.every((v: number): boolean => v > 0 && v <= 1), "zero certificate");
+      throw new Error(`zero certificate ${certificate.value.stage}`);
+    assert.ok(certificate.value.field.length === COUNT &&
+        certificate.value.field.every((v: number): boolean => v > 0 && v <= 1), "zero certificate");
     assert.deepEqual(stripWithHole.scale.backward, [
       antipode,
     ], "zero backward kept");
