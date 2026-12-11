@@ -5,18 +5,21 @@ import {
 import type {
   AutoMovieGripKind,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
 /*
  * A hand holding a prop's affordance, read at a film second from the prop's
@@ -48,27 +51,38 @@ export function prepareHumanGripOnAt(
   body: IAutoMovieMotionHumanBody,
   grip: IHumanGripOnGrip,
 ): (t: number) => IHumanGripOnHeld {
-  const affordance: IAutoMovieAffordance | undefined = context
-    .prop(grip.subject)
-    .prop.affordances?.find(
-      (a: IAutoMovieAffordance): boolean => a.id === grip.affordance,
-    );
+  return requireHumanValidation(readHumanGripOnAt(context, body, grip));
+}
+
+/** Bind a displayed grip target once and retain its missing affordance or solid. */
+export function readHumanGripOnAt(
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+  body: IAutoMovieMotionHumanBody,
+  grip: IHumanGripOnGrip,
+  filmTime?: number,
+): IAutoMovieResult<(t: number) => IHumanGripOnHeld, IAutoMovieMotionError, null> {
+  const reader = context.prop(grip.subject);
+  const affordance: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
+    (a: IAutoMovieAffordance): boolean => a.id === grip.affordance,
+  );
   if (affordance === undefined)
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "reach",
       axis: "affordance",
       value: grip.affordance,
       feasible: null,
       reason: `the prop ${grip.subject} declares no affordance ${grip.affordance}`,
       fix: "name an affordance the prop declares",
-    });
-  const targetAt: (t: number) => IAutoMovieMotionHumanGrasp.ITarget =
-    prepareHumanGraspTarget(context, grip.subject, grip.affordance);
+    }, filmTime);
+  const model = prepareHumanGraspTargetModel(reader.prop, affordance, filmTime);
+  if (!model.success) return model;
+  const targetAt: (t: number) => IAutoMovieMotionHumanGrasp.ITarget = (t) =>
+    model.value.at(reader.frame(t));
   const hand: ReturnType<typeof prepareHumanGraspHand> = prepareHumanGraspHand(
     body,
     grip.side,
   );
-  return (t: number): IHumanGripOnHeld => {
+  const value = (t: number): IHumanGripOnHeld => {
     const target: IAutoMovieMotionHumanGrasp.ITarget = targetAt(t);
     const wrist: IAutoMovieMotionHumanHand.IWrist = hand(target);
     const kind: AutoMovieGripKind = grip.kind ?? target.grip;
@@ -97,4 +111,5 @@ export function prepareHumanGripOnAt(
       aperture: target.width,
     };
   };
+  return { ...model, value };
 }

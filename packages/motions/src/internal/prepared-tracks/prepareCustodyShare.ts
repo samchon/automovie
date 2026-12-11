@@ -31,7 +31,6 @@ import { pathKeys } from "./prepare-custody-share/pathKeys";
 import { prepareCourse } from "./prepare-custody-share/prepareCourse";
 import { prepareHand } from "./prepare-custody-share/prepareHand";
 import { prepareShareRecourse } from "./prepare-custody-share/prepareShareRecourse";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { requireHumanValidation } from "../human-refusal-diagnostics/requireHumanValidation";
 
@@ -166,8 +165,8 @@ export function prepareCustodyShareResult<Instant extends string>(
     local,
     ...(approach === undefined ? {} : { approach }),
   };
-  const bindings: readonly IShareBinding[] = local.map(
-    (holder: IShareHolder): IShareBinding => {
+  const attempted = local.map(
+    (holder: IShareHolder) => {
       const released: boolean = local.some(
         (earlier: IShareHolder): boolean =>
           earlier.side === holder.side && earlier.startsHeld && earlier.end < holder.start,
@@ -178,24 +177,26 @@ export function prepareCustodyShareResult<Instant extends string>(
       );
     },
   );
-  function hands(at: IShareHands["at"]): IAutoMovieMotionHumanPreparedPart[] {
-    return local.map(
-      (holder: IShareHolder, index: number): IAutoMovieMotionHumanPreparedPart =>
-        prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
+  const bindingErrors = attempted.flatMap((bound) => bound.success ? [] : bound.errors);
+  const warnings = [...(keyed.warnings ?? []), ...(windows.warnings ?? []), ...attempted.flatMap((bound) => bound.warnings ?? [])];
+  if (bindingErrors.length !== 0) return { success: false, value: null, errors: bindingErrors, warnings };
+  const bindings: readonly IShareBinding[] = attempted.flatMap((bound) => bound.success ? [bound.value] : []);
+  function hands(at: IShareHands["at"]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
+    const fitted = local.map(
+      (holder: IShareHolder, index: number) => prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
     );
+    const errors = fitted.flatMap((hand) => hand.success ? [] : hand.errors);
+    const warnings = fitted.flatMap((hand) => hand.warnings ?? []);
+    return errors.length !== 0
+      ? { success: false, value: null, errors, warnings }
+      : { success: true, value: fitted.flatMap((hand) => hand.success ? [hand.value] : []), warnings };
   }
-  let parts: readonly IAutoMovieMotionHumanPreparedPart[];
-  try {
-    parts = hands(setup.at);
-  } catch (error: unknown) {
-    if (
-      capture !== undefined || !(isHumanMotionAbort(error)) ||
-      error.kind !== "reach"
-    ) throw error;
-    parts = prepareShareRecourse({
-      context, props, setup, bindings, hands, prepareKeys, error,
-    });
-  }
+  const initial = hands(setup.at);
+  const held = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
+    ? prepareShareRecourse({ context, props, setup, bindings, hands, prepareKeys, initial })
+    : initial;
+  const findings = [...warnings, ...(held.warnings ?? [])];
+  if (!held.success) return { ...held, warnings: findings };
   const value = joinHumanParts([
     prepareHumanPart({
       inputs: [
@@ -207,7 +208,7 @@ export function prepareCustodyShareResult<Instant extends string>(
       ...(approach === undefined ? {} : { defaults: approach.defaults }),
       tracks: holders[0]!.subject === context.subject ? [course.track] : [],
     }),
-    ...parts,
+    ...held.value,
   ]);
-  return { success: true, value };
+  return { success: true, value, ...(findings.length === 0 ? {} : { warnings: findings }) };
 }

@@ -1,9 +1,11 @@
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,8 +22,8 @@ import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionA
 
 /** Adjust one common base, then admit every grip against the adjusted body. */
 export function prepareShareRecourse({
-  context, props, setup, bindings, hands, prepareKeys, error,
-}: IShareRecourse): readonly IAutoMovieMotionHumanPreparedPart[] {
+  context, props, setup, bindings, hands, prepareKeys, initial,
+}: IShareRecourse): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
   const defaults: IAutoMovieMotionHumanDefault.IValued | undefined =
     props.recourse === undefined
       ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" })
@@ -29,7 +31,7 @@ export function prepareShareRecourse({
   const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
     props.recourse ?? (Array.isArray(defaults?.value)
       ? defaults.value as readonly IAutoMovieMotionHumanDefault.Recourse[] : []);
-  if (ladder.length === 0) throw error;
+  if (ladder.length === 0) return initial;
   const keys: readonly IShareReachKey[] = setup.local.flatMap(
     (holder: IShareHolder, index: number): IShareReachKey[] => {
       const times: readonly number[] = handTimes(setup, holder);
@@ -52,7 +54,7 @@ export function prepareShareRecourse({
       }));
     },
   );
-  const requested: number = Number(error.axis.match(/^holders\[(\d+)\]/)?.[1]);
+  const requested: number = Number(initial.errors[0]?.axis.match(/^holders\[(\d+)\]/)?.[1]);
   const side: AutoMovieHumanSide = setup.local.find(
     (holder: IShareHolder): boolean => holder.index === requested,
   )?.side ?? setup.local[0]!.side;
@@ -70,15 +72,21 @@ export function prepareShareRecourse({
           AutoMovieMotionHumanAuthoring.over(context, [body]),
           props.phases.end,
         );
-      return [
+      const alternative = hands(prepareKeys(adjusted));
+      if (!alternative.success) {
+        if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
+        return alternative;
+      }
+      const value = [
         body,
-        ...hands(prepareKeys(adjusted)),
+        ...alternative.value,
         ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),
       ];
+      return { ...alternative, value };
     } catch (failure: unknown) {
-      if (!(isHumanMotionAbort(failure)) || failure.kind !== "reach")
+      if (!(isHumanMotionAbort(failure)) || failure.structural || failure.kind !== "reach")
         throw failure;
     }
   }
-  throw error;
+  return initial;
 }

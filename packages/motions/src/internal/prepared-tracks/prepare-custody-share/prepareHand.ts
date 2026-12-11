@@ -5,18 +5,20 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
-import { admitHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
+import { verifyHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../prepareHumanLimbTrack";
@@ -25,7 +27,8 @@ import type { IShareFitKey } from "./IShareFitKey";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
 import { handTimes } from "./handTimes";
-import { createHumanMotionAbort, isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
 export function prepareHand<Instant extends string>(
@@ -34,7 +37,7 @@ export function prepareHand<Instant extends string>(
   setup: IShareHands,
   holder: IShareHolder,
   bound: IShareBinding,
-): IAutoMovieMotionHumanPreparedPart {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { side, site, start, end, startsHeld, continues, index }: IShareHolder =
     holder;
   const hand: "leftHand" | "rightHand" = `${side}Hand`;
@@ -87,7 +90,7 @@ export function prepareHand<Instant extends string>(
       command: "AutoMovieMotionHumanCustody.share",
       ...(context.work === undefined ? {} : { work: context.work }),
     });
-    admitHumanDrivenGripKeys({
+    const fitted = verifyHumanDrivenGripKeys({
       body: context.body,
       track,
       hand,
@@ -96,7 +99,8 @@ export function prepareHand<Instant extends string>(
       point: site.frame.translation,
       contact: bound.contact,
       rotation: bound.wrist.rotation,
-    });
+    }, context.offset);
+    if (!fitted.success) return { ...fitted, errors: fitted.errors.map((finding) => located(finding)) };
     if (setup.approach === undefined) tracks.push(track);
     else
       tracks.push(
@@ -106,17 +110,21 @@ export function prepareHand<Instant extends string>(
   } catch (error: unknown) {
     if (
       !(isHumanMotionAbort(error)) ||
+      error.structural ||
       error.kind !== "reach"
     )
       throw error;
-    throw createHumanMotionAbort({
-      kind: "reach",
-      axis: `holders[${index}].${error.axis}`,
-      value: error.value,
-      feasible: error.feasible,
-      reason: `${context.subject}'s ${side} grip at "${site.id}": ${error.reason}`,
-      fix: error.fix,
-    });
+    const errors = error.findings?.map(({ refusal, time, point }) => located(refusal, time, point)) ?? [located(error)];
+    return { success: false, value: null, errors };
+  }
+  function located(source: IAutoMovieMotionError, filmTime?: number, point?: IAutoMovieVector3): IAutoMovieMotionError {
+    return toHumanMotionError({
+      ...source,
+      performer: source.performer || context.subject,
+      axis: `holders[${index}].${source.axis}`,
+      reason: `${context.subject}'s ${side} grip at "${site.id}": ${source.reason}`,
+      source,
+    }, source.location?.filmTime ?? filmTime ?? context.offset + start, source.location?.point ?? point, source.severity);
   }
   for (const [bone, angles] of Object.entries(bound.fingers)) {
     if (angles === undefined) continue;
@@ -137,7 +145,7 @@ export function prepareHand<Instant extends string>(
     );
   }
   const from: number = start / props.phases.end;
-  return prepareHumanPart({
+  const value = prepareHumanPart({
     tracks,
     contacts: [{
       part: hand,
@@ -173,4 +181,5 @@ export function prepareHand<Instant extends string>(
         }]
       : [],
   });
+  return { success: true, value };
 }
