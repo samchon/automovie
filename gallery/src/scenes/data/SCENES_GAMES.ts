@@ -33,9 +33,8 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 /** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
 function fielderGlove(): ReturnType<typeof object> {
-  const result = AutoMovieArchetypeGlove.create({ kind: "fielder" });
-  if (!result.success) throw new ArchetypeRegistry.ConstructionRefusal(result.errors);
-  const opening = result.value.affordance("hand").frame.translation;
+  const glove = ArchetypeRegistry.requireValue(AutoMovieArchetypeGlove.create({ kind: "fielder" }));
+  const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
   const { rotation } = AutoMovieArchetypeFrame.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });

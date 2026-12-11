@@ -356,6 +356,7 @@ export namespace vehicleEntities {
       throw new Error(
         `the trajectory is refused: ${result.errors[0]!.path}: ${result.errors[0]!.reason}`,
       );
+    if (result.value === null) throw new Error("Successful trajectory preparation returned no plan");
     return result.value;
   }
 }

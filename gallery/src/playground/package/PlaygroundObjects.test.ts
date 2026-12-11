@@ -152,9 +152,9 @@ describe("PlaygroundObjects", (): void => {
     }).response);
     assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
     assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
-      ["archetype", "mass"],
-      ["archetype", "pad"],
-      ["archetype", "thickness"],
+      ["archetype", "$input.mass"],
+      ["archetype", "$input.pad"],
+      ["archetype", "$input.thickness"],
     ]);
 
     const unknown = structuredClone(TakeCompute.answer({
@@ -176,6 +176,7 @@ describe("PlaygroundObjects", (): void => {
     });
     assert.match(code, /const result = archetypes\.AutoMovieArchetypeArmour\.create\(/);
     assert.match(code, /if \(!result\.success\) throw new AggregateError\(result\.errors,/);
+    assert.match(code, /if \(result\.value === null\) throw new Error\(/);
     assert.match(code, /return result\.value;/);
     assert.match(code, /pieces: \{ chest: cuirass \}/);
   });
