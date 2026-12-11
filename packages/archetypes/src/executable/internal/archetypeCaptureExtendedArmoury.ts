@@ -150,7 +150,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
               Math.max(0, t - fire),
             );
             return {
-              archetype: AutoMovieArchetypeAssembly.of(
+              archetype: requireArchetypeFixture(AutoMovieArchetypeAssembly.of(
                 "capture-cannon-launch",
                 "Actual 6-pdr muzzle launch",
                 {
@@ -172,7 +172,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
                     ),
                   },
                 },
-              ),
+              )),
             };
           },
         },
