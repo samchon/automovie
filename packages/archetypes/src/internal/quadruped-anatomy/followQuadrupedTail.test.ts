@@ -2,14 +2,15 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
+import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { followQuadrupedTail } from "./followQuadrupedTail";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
-import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const PLACEMENT: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },
@@ -74,9 +75,11 @@ describe("followQuadrupedTail", (): void => {
   const length: number = AutoMovieEngineVector3.distance(rigid.dock, rigid.tip);
 
   function follower(quarters: (t: number) => IAutoMovieTransform) {
-    const follow = followQuadrupedTail(horse, species, quarters, 30);
+    const follow = requireArchetypeFixture(
+      followQuadrupedTail(horse, species, (t) => ({ success: true, value: quarters(t) }), 30),
+    );
     assert.ok(follow !== undefined);
-    return (t: number) => ends(follow(horse, PLACEMENT, t, quarters(t)).parts);
+    return (t: number) => ends(follow.sample(horse, PLACEMENT, t, quarters(t)).parts);
   }
 
   test("trails a start by its steady lag, swings ahead at a halt, and never passes the dock", (): void => {
@@ -101,13 +104,15 @@ describe("followQuadrupedTail", (): void => {
   });
 
   test("bends each caudal bar further from its rigid direction than the one above it as a start drives the tail", (): void => {
-    const follow = followQuadrupedTail(horse, species, moving, 30);
+    const follow = requireArchetypeFixture(
+      followQuadrupedTail(horse, species, (t) => ({ success: true, value: moving(t) }), 30),
+    );
     assert.ok(follow !== undefined);
     const rest: IQuadrupedTailBar[] = bars(horse.parts);
     const most: number[] = rest.map((): number => 0);
     for (let k: number = 1; k <= 48; ++k) {
       const time: number = 1 + (2 * k) / 48;
-      bars(follow(horse, PLACEMENT, time, moving(time)).parts).forEach(
+      bars(follow.sample(horse, PLACEMENT, time, moving(time)).parts).forEach(
         (bar: IQuadrupedTailBar, j: number): void => {
           most[j] = Math.max(most[j]!, bent(bar, rest[j]!));
         },
@@ -143,15 +148,63 @@ describe("followQuadrupedTail", (): void => {
 
   test("reads the body's supplied anchor only once for the tail and its plane", (): void => {
     let preparedReads: number = 0;
-    const follow = followQuadrupedTail(horse, species, (time: number): IAutoMovieTransform => {
-      ++preparedReads;
-      return moving(time);
-    }, 30);
+    const follow = requireArchetypeFixture(
+      followQuadrupedTail(horse, species, (time: number) => {
+        ++preparedReads;
+        return { success: true, value: moving(time) };
+      }, 30),
+    );
     assert.ok(follow !== undefined && preparedReads > 0);
     const initial: number = preparedReads;
     for (const time of [1.1, 2.5, 1.1, 0.5])
-      follow(horse, PLACEMENT, time, moving(time));
+      follow.sample(horse, PLACEMENT, time, moving(time));
     assert.equal(preparedReads, initial);
+  });
+
+  test("keeps the observed tail prefix and the original anchor findings", (): void => {
+    const times: number[] = [];
+    let refusal: IAutoMovieArchetypeError | undefined;
+    let advisory: IAutoMovieArchetypeError | undefined;
+    const result = followQuadrupedTail(horse, species, (time: number) => {
+      times.push(time);
+      if (time >= 2) {
+        refusal = finding(time, "error");
+        return { success: false, value: null, errors: [refusal] };
+      }
+      if (advisory === undefined && time >= 1) {
+        advisory = finding(time, "warning");
+        return { success: true, value: moving(time), warnings: [advisory] };
+      }
+      return { success: true, value: moving(time) };
+    }, 4);
+    assert.equal(result.success, false);
+    assert.deepEqual(result.errors, [refusal]);
+    assert.deepEqual(result.warnings, [advisory]);
+    assert.ok(result.value !== null);
+    assert.equal(result.value.end, times.at(-2));
+    assert.equal(result.errors[0]?.location?.filmTime, times.at(-1));
+    assert.ok(times.at(-1)! < 4);
+    assert.ok(vclose(
+      ends(result.value.sample(horse, PLACEMENT, 0.5, moving(0.5)).parts).tip,
+      rigid.tip,
+      1e-9,
+    ));
+
+    function finding(time: number, severity: "error" | "warning"): IAutoMovieArchetypeError {
+      return {
+        ...createArchetypeError({
+          kind: "parameter",
+          archetype: "horse",
+          axis: "trajectory",
+          value: time,
+          feasible: null,
+          reason: "The hoof loses its supporting ground.",
+          fix: "Extend the ground under the ride.",
+          location: { filmTime: time },
+        }),
+        severity,
+      };
+    }
   });
 
   test("swings with the hindquarters' own turn, not only their travel", (): void => {

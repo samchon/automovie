@@ -12,7 +12,6 @@ import { prepareSwingQuadrupedMotionArchetype } from "../quadruped-anatomy/prepa
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import type { IQuadrupedSwingGoalLimb } from "./IQuadrupedSwingGoalLimb";
-import type { IQuadrupedSwingGoalRead } from "./IQuadrupedSwingGoalRead";
 import type { IQuadrupedSwingGoalStance } from "./IQuadrupedSwingGoalStance";
 import type { IQuadrupedSwingGoalSwing } from "./IQuadrupedSwingGoalSwing";
 import type { IQuadrupedSwingGoalTrack } from "./IQuadrupedSwingGoalTrack";
@@ -30,7 +29,12 @@ import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
 export function prepareQuadrupedSwingGoal(
   track: IQuadrupedSwingGoalTrack,
   input: IQuadrupedSwingGoalLimb,
-): IQuadrupedSwingGoalRead {
+): (
+  state: AutoMovieArchetypeTrajectory.IState,
+  phase: number,
+  seconds: number,
+  notice: (finding: IAutoMovieArchetypeError) => void,
+) => IQuadrupedRidePoseGoal | null {
   const { limb, rest, clear, crossings, goal, tuck }: IQuadrupedSwingGoalLimb = input;
   const { species, strides, departure, worldAnchors, flight }: IQuadrupedSwingGoalTrack = track;
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
@@ -114,11 +118,7 @@ export function prepareQuadrupedSwingGoal(
   const swingAt: (share: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
     prepareSwingQuadrupedMotionArchetype();
 
-  return {
-    at,
-    complete: stances.every((stance: IQuadrupedSwingGoalStance): boolean =>
-      stance.planted.success && stance.swing?.target.success !== false),
-  };
+  return at;
 
   function at(
     state: AutoMovieArchetypeTrajectory.IState,

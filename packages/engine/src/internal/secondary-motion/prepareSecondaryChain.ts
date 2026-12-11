@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieError,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSecondaryChain,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -9,6 +11,7 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionSecondary } from "../../motion/AutoMovieEngineMotionSecondary";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { ZERO } from "../vectors/vector3/ZERO";
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
@@ -64,7 +67,15 @@ import { refuse } from "./secondary-chain/refuse";
 export function prepareSecondaryChain(
   props: IAutoMovieSecondaryChain.IProps,
   step: number,
-): IAutoMovieSecondaryChain.IResult {
+): IAutoMovieSecondaryChain.IResult;
+export function prepareSecondaryChain<Finding extends IAutoMovieError>(
+  props: AutoMovieEngineMotionSecondary.IObservedProps<Finding>,
+  step: number,
+): AutoMovieEngineMotionSecondary.IObservedResult<Finding>;
+export function prepareSecondaryChain<Finding extends IAutoMovieError>(
+  props: IAutoMovieSecondaryChain.IProps | AutoMovieEngineMotionSecondary.IObservedProps<Finding>,
+  step: number,
+): IAutoMovieSecondaryChain.IResult | AutoMovieEngineMotionSecondary.IObservedResult<Finding> {
   const errors: IAutoMovieConstraintError[] = [];
   if (props.end <= props.start)
     errors.push(refuse("$input.end", props.end, "a second after start",
@@ -95,12 +106,12 @@ export function prepareSecondaryChain(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const count: number = Math.max(
+  const requested: number = Math.max(
     INTERVALS,
     Math.ceil((props.end - props.start) / step),
   );
-  const spacing: number = (props.end - props.start) / count;
-  const { anchor: anchorAt, centre: centreAt, colliders: collidersAt } = props;
+  const spacing: number = (props.end - props.start) / requested;
+  const { centre: centreAt, colliders: collidersAt } = props;
   const worldRotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.identity();
   const world: ICentre = { translation: ZERO, inverse: worldRotation };
@@ -120,12 +131,27 @@ export function prepareSecondaryChain(
       : (t: number): IAutoMovieQuaternion => centreAt(t).rotation;
   const times: number[] = [];
   const knots: IKnot[] = [];
-  for (let knot: number = 0; knot <= count; ++knot) {
+  const warnings: Finding[] = [];
+  let interruption: IAutoMovieResult.IFailure<null, Finding> | undefined;
+  for (let knot: number = 0; knot <= requested; ++knot) {
     const time: number =
-      knot === count ? props.end : props.start + knot * spacing;
+      knot === requested ? props.end : props.start + knot * spacing;
+    let anchor: IAutoMovieTransform;
+    if ("observeAnchor" in props) {
+      const observed: IAutoMovieResult<IAutoMovieTransform, Finding, null> = props.observeAnchor(time);
+      warnings.push(...(observed.warnings ?? []));
+      if (!observed.success) {
+        interruption = observed;
+        break;
+      }
+      anchor = observed.value;
+    } else anchor = props.anchor(time);
     times.push(time);
-    knots.push({ time, anchor: anchorAt(time), centre: knotCentreAt(time) });
+    knots.push({ time, anchor, centre: knotCentreAt(time) });
   }
+  const count: number = times.length - 1;
+  if (interruption !== undefined && count < INTERVALS)
+    return { ...interruption, warnings };
   const last: number = times[count]!;
   const first: number = times[0]!;
   const locate: (t: number) => number =
@@ -163,7 +189,7 @@ export function prepareSecondaryChain(
 
   function sample(
     t: number,
-    anchor: IAutoMovieTransform = anchorAt(t),
+    anchor: IAutoMovieTransform,
   ): IAutoMovieSecondaryChain.IPose {
     const centre: IAutoMovieQuaternion = rotationAt(t);
     const colliders: readonly ProjectSecondaryCollider[] =
@@ -209,5 +235,18 @@ export function prepareSecondaryChain(
     return { segments };
   }
 
-  return { success: true, value: { sample } };
+  if ("observeAnchor" in props) {
+    const value: AutoMovieEngineMotionSecondary.IObservedPrepared = { end: last, sample };
+    return interruption === undefined
+      ? { success: true, value, warnings }
+      : { ...interruption, value, warnings };
+  }
+  const anchorAt: IAutoMovieSecondaryChain.IProps["anchor"] = props.anchor;
+  return {
+    success: true,
+    value: {
+      sample: (t: number, anchor: IAutoMovieTransform = anchorAt(t)): IAutoMovieSecondaryChain.IPose =>
+        sample(t, anchor),
+    },
+  };
 }

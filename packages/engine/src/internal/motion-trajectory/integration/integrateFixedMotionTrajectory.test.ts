@@ -11,11 +11,13 @@ describe("integrateFixedMotionTrajectory", () => {
     const f: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (t) => ({
       dx: [3 * t * t],
     });
-    const trajectory = integrateFixedMotionTrajectory(
+    const result = integrateFixedMotionTrajectory(
       { x0: [0], start: 0, end: 1, h: 0.25 },
       f,
       0.25,
-    ).value;
+    );
+    assert.equal(result.success, true);
+    const trajectory = result.value;
     assert.deepEqual(trajectory.times, [0, 0.25, 0.5, 0.75, 1]);
     for (const t of trajectory.times)
       assert.ok(Math.abs(trajectory.at(t).x[0]! - t ** 3) <= 1e-15);
@@ -23,11 +25,13 @@ describe("integrateFixedMotionTrajectory", () => {
 
   test("ends on the requested second with a short last step", () => {
     const f: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = () => ({ dx: [1] });
-    const trajectory = integrateFixedMotionTrajectory(
+    const result = integrateFixedMotionTrajectory(
       { x0: [2], start: 0, end: 0.6, h: 0.25 },
       f,
       0.25,
-    ).value;
+    );
+    assert.equal(result.success, true);
+    const trajectory = result.value;
     assert.deepEqual(trajectory.times, [0, 0.25, 0.5, 0.6]);
     assert.equal(trajectory.end, 0.6);
     assert.ok(Math.abs(trajectory.at(0.6).x[0]! - 2.6) <= 1e-15);
@@ -36,7 +40,7 @@ describe("integrateFixedMotionTrajectory", () => {
   test("stops at a rising event's root on the knots' dense output", () => {
     // x' = 1 from 0 crosses x = 0.3 at t = 0.3, inside the second step.
     const f: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = () => ({ dx: [1] });
-    const trajectory = integrateFixedMotionTrajectory(
+    const result = integrateFixedMotionTrajectory(
       {
         x0: [0],
         start: 0,
@@ -46,7 +50,9 @@ describe("integrateFixedMotionTrajectory", () => {
       },
       f,
       0.25,
-    ).value;
+    );
+    assert.equal(result.success, true);
+    const trajectory = result.value;
     assert.equal(trajectory.stopped, 0);
     assert.ok(Math.abs(trajectory.end - 0.3) <= 1e-12);
     assert.equal(trajectory.times.length, 3);
@@ -56,11 +62,13 @@ describe("integrateFixedMotionTrajectory", () => {
     const f: IAutoMovieIntegrateMotionTrajectory.IProps["f"] = (t, x) => ({
       dx: [x[1]!, -x[0]!, Math.cos(t), -x[2]!],
     });
-    const trajectory = integrateFixedMotionTrajectory(
+    const result = integrateFixedMotionTrajectory(
       { x0: [1, 0, 0, 1], start: 0, end: 2, h: 0.1 },
       f,
       0.1,
-    ).value;
+    );
+    assert.equal(result.success, true);
+    const trajectory = result.value;
     const block = trajectory.slice(2, 2);
     for (const t of [0.05, 0.731, 1.99])
       assert.deepEqual(block(t), trajectory.at(t).x.slice(2, 4));

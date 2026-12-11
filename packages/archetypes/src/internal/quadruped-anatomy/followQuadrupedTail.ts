@@ -5,7 +5,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieSecondaryChain,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -22,7 +24,7 @@ import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage"
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { QUADRUPED_TAIL_DAMPING } from "./QUADRUPED_TAIL_DAMPING";
-import type { QuadrupedTailFollow as Follow } from "./QuadrupedTailFollow";
+import type { IQuadrupedTailFollow } from "./IQuadrupedTailFollow";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 
 /**
@@ -52,13 +54,13 @@ import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 export function followQuadrupedTail<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   species: AutoMovieArchetypeQuadruped.ISpecies,
-  quarters: (t: number) => IAutoMovieTransform,
+  quarters: (t: number) => IAutoMovieResult<IAutoMovieTransform, IAutoMovieArchetypeError, null>,
   duration: number,
-): Follow<Id, D> | undefined {
+): IAutoMovieResult<IQuadrupedTailFollow<Id, D> | undefined, IAutoMovieArchetypeError, IQuadrupedTailFollow<Id, D> | null> {
   const bars: IQuadrupedTailBar[] | undefined = readQuadrupedTailBars(
     animal.parts,
   )?.(animal.parts);
-  if (bars === undefined) return undefined;
+  if (bars === undefined || duration <= 0) return { success: true, value: undefined };
   const dock: IAutoMovieVector3 = bars[0]!.base;
   let reach: number = 0;
   const joints: IAutoMovieSecondaryChain.IJoint[] = bars.map(
@@ -79,11 +81,11 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       };
     },
   );
-  const prepared: IAutoMovieSecondaryChain.IResult =
-    AutoMovieEngineMotionSecondary.prepare({
+  const prepared: AutoMovieEngineMotionSecondary.IObservedResult<IAutoMovieArchetypeError> =
+    AutoMovieEngineMotionSecondary.prepareObserved({
       root: dock,
       joints,
-      anchor: quarters,
+      observeAnchor: quarters,
       colliders: (
         _t: number,
         at: IAutoMovieTransform,
@@ -102,19 +104,32 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       start: 0,
       end: duration,
     });
-  // A ride without duration has no motion for its tail to follow.
-  if (!prepared.success) return undefined;
-  const chain: IAutoMovieSecondaryChain.IPrepared = prepared.value;
+  const warnings: IAutoMovieArchetypeError[] = (prepared.warnings ?? []).filter(
+    (finding): finding is IAutoMovieArchetypeError => finding.domain === "archetype",
+  );
+  const errors: IAutoMovieArchetypeError[] = [];
+  if (!prepared.success)
+    for (const finding of prepared.errors) {
+      if (finding.domain !== "archetype") throw new Error(finding.reason, { cause: finding });
+      errors.push(finding);
+    }
+  if (prepared.value === null) return { success: false, value: null, errors, warnings };
+  const chain: AutoMovieEngineMotionSecondary.IObservedPrepared = prepared.value;
   const pose: IQuadrupedWorldPosePrepared<Id, D> = QuadrupedWorldPose(
     animal,
     ofQuadrupedCarriage(animal, species),
   );
-  return (
+  const value: IQuadrupedTailFollow<Id, D> = { end: chain.end, sample };
+  return prepared.success
+    ? { success: true, value, warnings }
+    : { success: false, value, errors, warnings };
+
+  function sample(
     model: AutoMovieArchetype<Id, D>,
     at: IAutoMovieTransform,
     t: number,
     anchor: IAutoMovieTransform,
-  ): AutoMovieArchetype<Id, D> => {
+  ): AutoMovieArchetype<Id, D> {
     const segments: IAutoMovieSecondaryChain.ISegment[] = chain.sample(t, anchor).segments;
     const current: IQuadrupedWorldPosePose = pose.read(model, at);
     const local: (IAutoMovieQuaternion | undefined)[] = [...current.local];
@@ -147,5 +162,5 @@ export function followQuadrupedTail<Id extends string, D extends string>(
       },
     );
     return pose.emit({ root: current.root, local }, at);
-  };
+  }
 }

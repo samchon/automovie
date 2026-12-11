@@ -15,7 +15,6 @@ import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
 import type { IQuadrupedSwingGoalTrack } from "./IQuadrupedSwingGoalTrack";
 import { prepareQuadrupedSwingGoal } from "./prepareQuadrupedSwingGoal";
-import type { IQuadrupedSwingGoalRead } from "./IQuadrupedSwingGoalRead";
 import { stancesQuadrupedHoofTrack } from "./stancesQuadrupedHoofTrack";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
@@ -85,7 +84,7 @@ const TRACK: IQuadrupedSwingGoalTrack = {
 /** A straight limb whose hoof rests half a metre ahead of the body origin. */
 const REST: readonly IAutoMovieVector3[] = [1.2, 0.9, 0.5, 0.2, 0].map((y: number): IAutoMovieVector3 => ({ x: 0.3, y, z: 0.5 }));
 
-const READ: IQuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(TRACK, {
+const READ = prepareQuadrupedSwingGoal(TRACK, {
   limb: "leftFore",
   rest: REST,
   clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
@@ -95,7 +94,7 @@ const READ: IQuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(TRACK, {
 });
 
 function read(phase: number): IQuadrupedRidePoseGoal {
-  const goal: IQuadrupedRidePoseGoal | null = READ.at(PLAN.at(phase), phase, phase, (finding) => {
+  const goal: IQuadrupedRidePoseGoal | null = READ(PLAN.at(phase), phase, phase, (finding) => {
     assert.fail(finding.reason);
   });
   assert(goal !== null);
@@ -185,7 +184,7 @@ describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
     landing: (_limb, index: number): number => phase + index,
     latest: (_limb, at: number): number => Math.floor(at - phase),
   };
-  const goal: IQuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(
+  const goal = prepareQuadrupedSwingGoal(
     {
       species,
       withers: stock.table.reference,
@@ -212,7 +211,7 @@ describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
     },
   );
   function read(t: number): IQuadrupedRidePoseGoal {
-    const value: IQuadrupedRidePoseGoal | null = goal.at(plan.at(t), t, t, (finding) => {
+    const value: IQuadrupedRidePoseGoal | null = goal(plan.at(t), t, t, (finding) => {
       assert.fail(finding.reason);
     });
     assert(value !== null);
