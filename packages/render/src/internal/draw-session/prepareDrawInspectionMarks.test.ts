@@ -351,12 +351,13 @@ function drop(
 async function replay(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): Promise<IAutoMoviePhysicalPlayback> {
-  const identity: string = Simulation.identity(input);
-  const run: Awaited<ReturnType<typeof Simulation.compute>> =
-    await Simulation.compute(input);
+  const identity = Simulation.identity(input);
+  assert(identity.success);
+  const run = await Simulation.compute(input);
+  assert(run.success);
   return Playback.decode(
-    await Playback.encode(run.cache, 4_000_000),
-    identity,
+    await Playback.encode(run.value.cache, 4_000_000),
+    identity.value,
     { maximumBytes: 4_000_000, maximumFrames: 121, maximumSegments: 1 },
   );
 }

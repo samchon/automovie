@@ -65,7 +65,7 @@ export namespace IAutoMoviePhysicalCoupledTargetFit {
     readonly reason: "iteration-budget" | "stalled";
   }
 
-  /** A group failure rejects the bake that requested it. */
+  /** A group failure returned by the bake that requested it. */
   export type IFailure = IRefused | IUnconverged;
 
   /**

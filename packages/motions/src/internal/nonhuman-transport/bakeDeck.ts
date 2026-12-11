@@ -4,8 +4,9 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPrecisionDeck,
-  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { ContactSample } from "./bakeDeck-operations/ContactSample";
@@ -29,7 +30,7 @@ import { placed } from "./bakeDeck-operations/placed";
  */
 export async function bakeDeck(
   input: IAutoMovieMotionHumanPrecisionDeck,
-): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
+): Promise<IAutoMovieResult<IAutoMovieMotionHumanPrecisionDeck.IResult, IAutoMoviePhysicalCoupledTargetError, null>> {
   const steps: number = Math.round(input.duration * RATE);
   if (steps < 1 || input.maximumSteps < steps || steps > 0xffffffff - 1)
     throw new RangeError(
@@ -47,7 +48,7 @@ export async function bakeDeck(
       ): IAutoMoviePhysicalSimulationInput.IBody => placed(target, steps, true),
     ),
   ];
-  const simulation: IAutoMoviePhysicalSimulation =
+  const computed =
     await AutoMovieEnginePhysicalSimulation.compute({
       duration: input.duration,
       rate: RATE,
@@ -62,6 +63,8 @@ export async function bakeDeck(
       maximumSteps: input.maximumSteps,
       maximumSegments: bodies.length,
     });
+  if (!computed.success) return { ...computed, value: null };
+  const simulation = computed.value;
   const targetIds: readonly string[] = input.targets.map(
     (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
   );
@@ -85,9 +88,9 @@ export async function bakeDeck(
     if (firstTarget === undefined || time < firstTarget.time)
       firstTarget = { id: target, time };
   }
-  return {
+  return { success: true, value: {
     release: input.release,
     cache: simulation.cache,
     ...(firstTarget === undefined ? {} : { firstTarget }),
-  };
+  } };
 }

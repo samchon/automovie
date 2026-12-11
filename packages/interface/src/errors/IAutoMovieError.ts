@@ -7,6 +7,7 @@ import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 import type { IAutoMovieInspectionError } from "./IAutoMovieInspectionError";
 import type { IAutoMovieMotionError } from "./IAutoMovieMotionError";
+import type { IAutoMoviePhysicalCoupledTargetError } from "./IAutoMoviePhysicalCoupledTargetError";
 import type { IAutoMovieRecoveryError } from "./IAutoMovieRecoveryError";
 import type { IAutoMovieRouteError } from "./IAutoMovieRouteError";
 import type { IAutoMovieScheduleCallbackError } from "./IAutoMovieScheduleCallbackError";
@@ -25,6 +26,7 @@ export type IAutoMovieError =
   | IAutoMovieGeometryError
   | IAutoMovieInspectionError
   | IAutoMovieMotionError
+  | IAutoMoviePhysicalCoupledTargetError
   | IAutoMovieRecoveryError
   | IAutoMovieRouteError
   | IAutoMovieScheduleCallbackError
@@ -33,7 +35,7 @@ export type IAutoMovieError =
   | IAutoMovieTrajectoryIntegrationError;
 
 export namespace IAutoMovieError {
-/** Domains of SDK findings. */
+  /** Domains of SDK findings. */
   export type Domain = IAutoMovieError["domain"];
 
   /** SDK findings keyed by their domain. */

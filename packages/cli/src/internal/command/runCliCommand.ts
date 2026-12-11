@@ -139,7 +139,12 @@ export async function runCliCommand(
       }: typeof import("../physics/runProductionPhysics") = await import(
         "../physics/runProductionPhysics"
       );
-      console.log(await runProductionPhysics(cwd, command.args));
+      const result = await runProductionPhysics(cwd, command.args);
+      if (!result.success) {
+        console.error(JSON.stringify(result.errors, null, 2));
+        return 1;
+      }
+      console.log(result.value);
       return 0;
     }
     if (command.command === "candidate") {

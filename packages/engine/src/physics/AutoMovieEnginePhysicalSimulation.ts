@@ -1,6 +1,7 @@
 import type {
   IAutoMovieAuditPhysicalOutcomes,
   IAutoMoviePerformanceMode,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalHandoff,
@@ -10,6 +11,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicsCache,
   IAutoMovieProjectPhysicalTargets,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
@@ -425,8 +427,10 @@ export class AutoMovieEnginePhysicalSimulation {
    */
   public static identity(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-  ): string {
-    return physicalInputDigest(admitPhysicalSimulationInput(input).owned);
+  ): IAutoMovieResult<string, IAutoMoviePhysicalCoupledTargetError, null> {
+    const admitted = admitPhysicalSimulationInput(input);
+    if (!admitted.success) return admitted;
+    return { success: true, value: physicalInputDigest(admitted.value.owned) };
   }
 
   /**
@@ -452,18 +456,19 @@ export class AutoMovieEnginePhysicalSimulation {
    * An equal full identity returns previous unchanged. Otherwise a compatible
    * unchanged prefix can resume from a solver/controller/balance checkpoint;
    * fully kinematic inputs generate frames without a dynamics world. Progress
-   * reports completed intervals synchronously. Cancellation or an error rejects
-   * rather than returning a partial successful performance. Each declared
+   * reports completed intervals synchronously. Cancellation and structural
+   * errors reject. Each declared
    * coupled group fits its members against one snapshot. The result keeps every
    * converged report, and a resumed run keeps the reports of its reused prefix.
-   * A failed group throws its typed error.
+   * A failed group returns its located finding and the completed frames
+   * available before the failed interval.
    */
   public static async compute(
     input: IAutoMoviePhysicalSimulationInput.IInput,
     previous?: IAutoMoviePhysicalSimulation,
     signal?: AbortSignal,
     progress?: (completed: number, total: number) => void,
-  ): Promise<IAutoMoviePhysicalSimulation> {
+  ): Promise<IAutoMovieResult<IAutoMoviePhysicalSimulation, IAutoMoviePhysicalCoupledTargetError, IAutoMoviePhysicalSimulation.IPrefix | null>> {
     return computePhysicalSimulation(
       input,
       previous,

@@ -1,3 +1,4 @@
+import { requirePhysicalSimulationFixture } from "../internal/test/engine/requirePhysicalSimulationFixture";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it, test } from "vitest";
@@ -1668,9 +1669,9 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       );
     const source: IAutoMoviePhysicalSimulationInput.IBody = input.bodies[0]!;
     source.targets[0]!.bindings = bindings(17);
-    assert.throws((): string => Simulation.identity(input), /budget/);
+    assert.throws(() => Simulation.identity(input), /budget/);
     source.maximumBindings = 17;
-    Simulation.identity(input);
+    assert(Simulation.identity(input).success);
     const fitted: ReturnType<
       ReturnType<typeof AutoMovieEnginePhysics.preparePlanPhysicalContactTargets>
     > = AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
@@ -1694,13 +1695,13 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
     );
     for (const invalid of [0, 257]) {
       source.maximumBindings = invalid;
-      assert.throws((): string => Simulation.identity(input), /budget/);
+      assert.throws(() => Simulation.identity(input), /budget/);
     }
     source.maximumBindings = 256;
     source.targets[0]!.bindings = bindings(256);
-    Simulation.identity(input);
+    assert(Simulation.identity(input).success);
     source.targets[0]!.bindings = bindings(257);
-    assert.throws((): string => Simulation.identity(input), /budget/);
+    assert.throws(() => Simulation.identity(input), /budget/);
     const compound: P = structuredClone(profile);
     for (const segment of compound.segments)
       segment.shapes = Array.from(
@@ -1726,12 +1727,12 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       ...bindings(130, "contact", compound),
       { ...bindings(1, "separate", compound)[0]!, id: "last-separation" },
     ];
-    Simulation.identity(bounded);
+    assert(Simulation.identity(bounded).success);
     body.targets[0]!.bindings.push({
       ...bindings(1, "separate", compound)[0]!,
       id: "over-residual-budget",
     });
-    assert.throws((): string => Simulation.identity(bounded), /budget/);
+    assert.throws(() => Simulation.identity(bounded), /budget/);
     const root: IAutoMoviePhysicalSegment = structuredClone(
       PhysicalFixtures.sphere(0.01).segments[0]!,
     );
@@ -1827,17 +1828,17 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       }),
     );
     selected.targets[0]!.bindings = independent.slice(0, 64);
-    Simulation.identity(coordinates);
+    assert(Simulation.identity(coordinates).success);
     selected.targets[0]!.bindings = independent;
     assert.throws(
-      (): string => Simulation.identity(coordinates),
+      () => Simulation.identity(coordinates),
       /coordinate budget/,
     );
     selected.targets[0]!.bindings[64]!.weight = 0;
-    Simulation.identity(coordinates);
+    assert(Simulation.identity(coordinates).success);
     selected.maximumBindings = 256;
     selected.targets[0]!.bindings = independent.slice(0, 64);
-    Simulation.identity(coordinates);
+    assert(Simulation.identity(coordinates).success);
     selected.targets[0]!.pointBounds = [
       {
         id: "independent-point-65",
@@ -1855,11 +1856,11 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       },
     ];
     assert.throws(
-      (): string => Simulation.identity(coordinates),
+      () => Simulation.identity(coordinates),
       /coordinate budget/,
     );
     selected.targets[0]!.pointBounds = [];
-    Simulation.identity(coordinates);
+    assert(Simulation.identity(coordinates).success);
     for (const active of [48, 64, 65]) {
       const branches: IAutoMoviePhysicalSegment[] = structuredClone(
         leaves.slice(0, 24),
@@ -1915,8 +1916,8 @@ describe("AutoMovieEnginePhysics.preparePlanPhysicalContactTargets", (): void =>
       admitted.bodies[0]!.selfAvoidance = { iterations: 1, tolerance: 0.0001 };
 
       // Adjacent root/leaf pairs are excluded: 25 floor rows + 24*23/2 self rows = 301.
-      if (active <= 64) Simulation.identity(admitted);
-      else assert.throws((): string => Simulation.identity(admitted), /budget/);
+      if (active <= 64) assert(Simulation.identity(admitted).success);
+      else assert.throws(() => Simulation.identity(admitted), /budget/);
     }
   });
 });
@@ -2867,7 +2868,7 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
     input.floor = 0;
     input.gravity.y = -9.81;
     const simulation: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(input);
+      requirePhysicalSimulationFixture(await Simulation.compute(input));
     const bytes: Uint8Array = await Playback.encode(simulation.cache, 1_000_000);
     const budget: {
       maximumBytes: number;
@@ -2876,7 +2877,7 @@ describe("AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport", (): void
     } = { maximumBytes: 1_000_000, maximumFrames: 241, maximumSegments: 1 };
     const playback: IAutoMoviePhysicalPlayback = await Playback.decode(
       bytes,
-      Simulation.identity(input),
+      requirePhysicalSimulationFixture(Simulation.identity(input)),
       budget,
     );
     for (const seconds of [1.72, 0, 2, 0.001, 1 / 120, 0.75])
@@ -3383,13 +3384,13 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactHooks", (): void => {
       );
     input.checkpointEvery = 4;
     const excluded: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(input);
+      requirePhysicalSimulationFixture(await Simulation.compute(input));
     verifyHookScope(excluded.input);
     const includedInput: IAutoMoviePhysicalSimulationInput.IInput =
       structuredClone(input);
     includedInput.bodies[0]!.profile.collisionExclusions = [];
     const included: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(includedInput);
+      requirePhysicalSimulationFixture(await Simulation.compute(includedInput));
     function drift(run: IAutoMoviePhysicalSimulation): number {
       return AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -3415,11 +3416,11 @@ describe("AutoMovieEnginePhysics.preparePhysicalContactHooks", (): void => {
       point: tip.neutral.position,
       impulse: { x: 0.1, y: 0, z: 0 },
     });
-    const resumed: IAutoMoviePhysicalSimulation = await Simulation.compute(
+    const resumed: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(
       edited,
       excluded,
-    );
-    const fresh: IAutoMoviePhysicalSimulation = await Simulation.compute(edited);
+    ));
+    const fresh: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(edited));
     const firstDifference: number = resumed.cache.frames.findIndex(
       (frame: IAutoMoviePhysicalFrame, index: number): boolean =>
         JSON.stringify(frame) !== JSON.stringify(fresh.cache.frames[index]),

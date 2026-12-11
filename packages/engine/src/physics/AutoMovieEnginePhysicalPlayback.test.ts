@@ -1,3 +1,4 @@
+import { requirePhysicalSimulationFixture } from "../internal/test/engine/requirePhysicalSimulationFixture";
 import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -716,7 +717,7 @@ describe("AutoMovieEnginePhysicalPlayback", (): void => {
       impulse: { x: 0, y: 0, z: 0.02 },
     });
     const baseline: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(input);
+      requirePhysicalSimulationFixture(await Simulation.compute(input));
     const cache = baseline.cache;
 
     // 1. The authority sequence and the join.
@@ -852,11 +853,11 @@ describe("AutoMovieEnginePhysicalPlayback", (): void => {
       point: { x: 0, y: 1.5, z: 0 },
       impulse: { x: 0, y: 0, z: 0 },
     });
-    const fresh: IAutoMoviePhysicalSimulation = await Simulation.compute(changed);
-    const resumed: IAutoMoviePhysicalSimulation = await Simulation.compute(
+    const fresh: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(changed));
+    const resumed: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(
       changed,
       baseline,
-    );
+    ));
     assert.deepEqual([
         JSON.stringify(resumed.cache.frames) ===
           JSON.stringify(fresh.cache.frames),
@@ -920,7 +921,7 @@ describe("AutoMovieEnginePhysicalPlayback.ownershipAt", (): void => {
       const input: IAutoMoviePhysicalSimulationInput.IInput =
         PhysicalFixtures.input([ball], 0.6);
       input.substeps = substeps;
-      const run: IAutoMoviePhysicalSimulation = await Simulation.compute(input);
+      const run: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(input));
       let previous: number = 0;
       for (const entry of run.cache.ownership) {
         assert.ok(entry.time >= previous &&
@@ -953,7 +954,7 @@ describe("AutoMovieEnginePhysicalPlayback.ownershipAt", (): void => {
       PhysicalFixtures.input([inherited], 0.4);
     inheritedInput.substeps = 8;
     const returned: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(inheritedInput);
+      requirePhysicalSimulationFixture(await Simulation.compute(inheritedInput));
     const initial: (typeof returned.cache.frames)[number]["bodies"][string][string] =
       returned.cache.at(0).bodies[inherited.id]!.child!;
     const first: typeof initial = returned.cache.at(1 / 120).bodies[inherited.id]!
@@ -984,7 +985,7 @@ describe("AutoMovieEnginePhysicalPlayback.ownershipAt", (): void => {
       impulse: { x: 2, y: 0, z: 0 },
     });
     const attached: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(mixedInput);
+      requirePhysicalSimulationFixture(await Simulation.compute(mixedInput));
     assert.equal(attached.cache.ownershipAt(mixed.id, "root", 0.2), "return", "parent returns while child remains dynamic");
     assert.equal(attached.cache.ownershipAt(mixed.id, "child", 0.35), "dynamic", "mixed child retains native authority");
     assert.equal(attached.cache.ownershipAt(mixed.id, "root", 0.4), "authored", "parent completes authored return");
@@ -1002,7 +1003,7 @@ describe("AutoMovieEnginePhysicalPlayback.ownershipAt", (): void => {
     softInput.floor = 0;
     softInput.substeps = 8;
     const compressed: IAutoMoviePhysicalSimulation =
-      await Simulation.compute(softInput);
+      requirePhysicalSimulationFixture(await Simulation.compute(softInput));
     assert.equal(compressed.cache.ownershipAt(soft.id, "root", 0.3), "authored", "material compression remains admissible during return");
   });
 });

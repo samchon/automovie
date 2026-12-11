@@ -11,8 +11,9 @@ import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
-  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -47,7 +48,7 @@ export async function bakeHumanSimulationWindow(
   state: IHumanPerformanceState,
   window: IAutoMovieMotionHumanSimulationWindow,
   mode: IAutoMoviePerformanceMode,
-): Promise<IHumanSimulationReading> {
+): Promise<IAutoMovieResult<IHumanSimulationReading, IAutoMoviePhysicalCoupledTargetError, null>> {
   const count: number = Math.round((window.end - window.start) * RATE);
   const duration: number = count / RATE;
   const windowEnd: number = window.start + duration;
@@ -254,11 +255,23 @@ export async function bakeHumanSimulationWindow(
       0,
     ),
   };
-  const simulation: IAutoMoviePhysicalSimulation =
-    await AutoMovieEnginePhysicalSimulation.compute(input);
+  const baked = await AutoMovieEnginePhysicalSimulation.compute(input);
+  if (!baked.success)
+    return {
+      ...baked,
+      value: null,
+      errors: baked.errors.map((error): IAutoMoviePhysicalCoupledTargetError => ({
+        ...error,
+        location: {
+          ...error.location,
+          filmTime: window.start + error.location.filmTime,
+        },
+      })),
+    };
+  const simulation = baked.value;
   const cache = simulation.cache;
   const native = cache instanceof AutoMovieEnginePhysicsCache ? cache : null;
-  return {
+  return { success: true, value: {
     record: {
       window: structuredClone(window),
       mode: structuredClone(mode),
@@ -291,5 +304,5 @@ export async function bakeHumanSimulationWindow(
         };
       },
     ),
-  };
+  } };
 }

@@ -93,10 +93,7 @@ export function prepareSolvePhysicalTargetForest(
     ({
       joint,
       axis,
-    }: {
-      joint: IAutoMoviePhysicalJoint;
-      axis: IAutoMoviePhysicalJointAxis;
-    }): number => {
+    }: ISolvePhysicalTargetForestCoordinate): number => {
       const relative: IAutoMovieRigidTransform["rotation"] =
         multiply(
           inverse(

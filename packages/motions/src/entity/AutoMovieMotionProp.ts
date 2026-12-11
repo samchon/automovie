@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanSheath,
   IAutoMovieMotionHumanWaterPolo,
   IAutoMovieMotionProp,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -587,7 +588,7 @@ export namespace AutoMovieMotionProp {
    */
   export function bake(
     input: IAutoMovieMotionHumanPrecisionDeck,
-  ): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
+  ): Promise<IAutoMovieResult<IAutoMovieMotionHumanPrecisionDeck.IResult, IAutoMoviePhysicalCoupledTargetError, null>> {
     return bakeImplementation(input);
   }
 

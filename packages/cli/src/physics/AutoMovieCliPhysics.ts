@@ -1,3 +1,8 @@
+import type {
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { runProductionPhysics } from "../internal/physics/runProductionPhysics";
 
 /** Node host for precomputing physical playback for a production. */
@@ -11,13 +16,13 @@ export namespace AutoMovieCliPhysics {
    *
    * @param root The production directory.
    * @param args The arguments after `automovie physics`.
-   * @returns The JSON text written beside the completed archive.
+   * @returns The written JSON manifest or a located coupled target finding.
    * @throws If the arguments, authored module, simulation or file writes fail.
    */
   export async function run(
     root: string,
     args: readonly string[],
-  ): Promise<string> {
+  ): Promise<IAutoMovieResult<string, IAutoMoviePhysicalCoupledTargetError, null>> {
     return runProductionPhysics(root, args);
   }
 }

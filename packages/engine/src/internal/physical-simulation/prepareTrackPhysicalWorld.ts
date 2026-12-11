@@ -1,7 +1,9 @@
 import type {
   IAutoMovieContactReceipt,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
@@ -37,7 +39,7 @@ export function prepareTrackPhysicalWorld(
   recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
   contacts: readonly IAutoMovieContactReceipt[],
   t: number,
-) => void {
+) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
   const readScene: ReturnType<typeof prepareReadPhysicalScene> =
     prepareReadPhysicalScene(bound);
   const preparedBodies = input.bodies.map((body, index): IPhysicalContactTrackingBody => ({
@@ -68,6 +70,7 @@ export function prepareTrackPhysicalWorld(
         supportReceipts,
       ),
   );
+  const completed: IAutoMovieResult.ISuccess<null, IAutoMoviePhysicalCoupledTargetError> = { success: true, value: null };
   return (
     step: number,
   ): ((
@@ -75,7 +78,7 @@ export function prepareTrackPhysicalWorld(
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
     contacts: readonly IAutoMovieContactReceipt[],
     t: number,
-  ) => void) => {
+  ) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError>) => {
     const tracks: PhysicalBodyTrack[] = bodies.map(
       (prepare: (step: number) => PhysicalBodyTrack): PhysicalBodyTrack =>
         prepare(step),
@@ -85,10 +88,14 @@ export function prepareTrackPhysicalWorld(
       recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
       contacts: readonly IAutoMovieContactReceipt[],
       t: number,
-    ): void => {
+    ): IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> => {
       let scene: TrackPhysicalWorldPhysicalScene | undefined;
-      for (const track of tracks)
-        scene = track(diagnostics, recovery, contacts, t, scene);
+      for (const track of tracks) {
+        const result = track(diagnostics, recovery, contacts, t, scene);
+        if (!result.success) return result;
+        scene = result.value;
+      }
+      return completed;
     };
   };
 }

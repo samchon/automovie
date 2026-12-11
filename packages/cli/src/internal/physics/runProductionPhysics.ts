@@ -3,8 +3,9 @@ import {
   AutoMovieEnginePhysicalSimulation,
 } from "@automovie/engine";
 import type {
-  IAutoMoviePhysicalSimulation,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import * as path from "node:path";
@@ -15,7 +16,7 @@ import { importProductionModule } from "../production/imports/importProductionMo
 export async function runProductionPhysics(
   root: string,
   args: readonly string[],
-): Promise<string> {
+): Promise<IAutoMovieResult<string, IAutoMoviePhysicalCoupledTargetError, null>> {
   const [file, destination, limit, ...extra]: readonly string[] = args;
   if (!file || !destination || extra.length !== 0)
     throw new Error(
@@ -37,8 +38,9 @@ export async function runProductionPhysics(
     throw new Error("Input module must export createPhysicalInput().");
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     await producer.createPhysicalInput();
-  const simulation: IAutoMoviePhysicalSimulation =
-    await AutoMovieEnginePhysicalSimulation.compute(input);
+  const result = await AutoMovieEnginePhysicalSimulation.compute(input);
+  if (!result.success) return { ...result, value: null };
+  const simulation = result.value;
   const bytes: Uint8Array = await AutoMovieEnginePhysicalPlayback.encode(
     simulation.cache,
     Number(limit ?? 268_435_456),
@@ -58,7 +60,7 @@ export async function runProductionPhysics(
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, bytes);
   await writeFile(`${output}.json`, manifest, "utf8");
-  return manifest;
+  return { success: true, value: manifest };
 }
 
 interface IPhysicsProducer {

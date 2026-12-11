@@ -3,10 +3,12 @@ import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalGravityTorques,
+  IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
+  IAutoMovieResult,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -221,6 +223,11 @@ export function prepareTrackPhysicalBody(
   const impulseSteps = new Set<number>();
   for (const impulse of input.impulses)
     if (impulse.body === body.id) impulseSteps.add(impulse.step);
+  const empty: IAutoMovieResult.ISuccess<undefined, IAutoMoviePhysicalCoupledTargetError> =
+    { success: true, value: undefined };
+  function observed(value: TrackPhysicalWorldPhysicalScene | undefined): IAutoMovieResult.ISuccess<TrackPhysicalWorldPhysicalScene | undefined, IAutoMoviePhysicalCoupledTargetError> {
+    return value === undefined ? empty : { success: true, value };
+  }
   return (step: number): PhysicalBodyTrack => {
     const pushed = impulseSteps.has(step);
     const declared: IAutoMoviePhysicalSimulationInput.ITarget =
@@ -236,7 +243,7 @@ export function prepareTrackPhysicalBody(
     contacts: readonly IAutoMovieContactReceipt[],
     t: number,
     before: TrackPhysicalWorldPhysicalScene | undefined,
-  ): TrackPhysicalWorldPhysicalScene | undefined => {
+  ): ReturnType<PhysicalBodyTrack> => {
       const released: boolean = bound.contactReleased[at] === true;
       const sampled = sampleTarget(declared, contacts, t, released);
       if (sampled.released && !released) {
@@ -261,7 +268,7 @@ export function prepareTrackPhysicalBody(
     // contacts, passive constraints and force cleanup without rebuilding goals.
       if (withdrawn(target)) {
         if (bound.released[at] !== true) release();
-        return before;
+        return observed(before);
       }
       const authoredGoals: Record<
       string,
@@ -291,7 +298,7 @@ export function prepareTrackPhysicalBody(
       };
       let fitted: TrackPhysicalWorldPhysicalScene | undefined = before;
       if (earlyFit) {
-        const tracked = trackContacts(
+        const contact = trackContacts(
           target,
           step,
           t,
@@ -300,6 +307,8 @@ export function prepareTrackPhysicalBody(
           recovery[body.id],
           { contacts, recovery },
         );
+        if (!contact.success) return { ...contact, value: null };
+        const tracked = contact.value;
         if (tracked.planned) bound.contactTargets[at] = tracked.planned;
         Object.assign(goals, tracked.goals);
         fitted = tracked.scene;
@@ -322,16 +331,16 @@ export function prepareTrackPhysicalBody(
         rigid.resetForces();
         rigid.resetTorques();
       }
-      if (body.mode.kind === "kinematic") return scene;
+      if (body.mode.kind === "kinematic") return observed(scene);
       if (!dynamic.length) {
       // Authored ownership is not withdrawal: clear the release while leaving
       // kinematic velocity and handoff authority intact.
         bound.released[at] = false;
-        return scene;
+        return observed(scene);
       }
       if (physicalTrackingWithdrawn(target)) {
         release();
-        return scene;
+        return observed(scene);
       }
       let actuation: (IAutoMovieVector3 | undefined)[] | undefined =
       body.actuation === "internal"
@@ -378,7 +387,7 @@ export function prepareTrackPhysicalBody(
       };
       if (physicalTrackingWithdrawn(effort)) {
         release();
-        return scene;
+        return observed(scene);
       }
       bound.released[at] = false;
       const endpointGoals: typeof goals = { ...authoredGoals };
@@ -534,7 +543,7 @@ export function prepareTrackPhysicalBody(
       }
       let left: TrackPhysicalWorldPhysicalScene | undefined = scene;
       if (!earlyFit) {
-        const tracked = trackContacts(
+        const contact = trackContacts(
           effort,
           step,
           t,
@@ -543,6 +552,8 @@ export function prepareTrackPhysicalBody(
           assessment?.state,
           { contacts, recovery },
         );
+        if (!contact.success) return { ...contact, value: null };
+        const tracked = contact.value;
         if (tracked.planned) bound.contactTargets[at] = tracked.planned;
         Object.assign(goals, tracked.goals);
         left = tracked.scene;
@@ -561,7 +572,7 @@ export function prepareTrackPhysicalBody(
       rooted,
       gravity,
     }));
-      return left;
+      return observed(left);
     };
   };
 }

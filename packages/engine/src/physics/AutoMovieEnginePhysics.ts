@@ -20,6 +20,8 @@ import type {
   IAutoMoviePhysicalContactBinding,
   IAutoMoviePhysicalContactBindingRows,
   IAutoMoviePhysicalContactSupportRows,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMoviePhysicalCoupledTargetFit,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalGravityTorques,
   IAutoMoviePhysicalHandoff,
@@ -57,6 +59,7 @@ import type {
   IAutoMovieRecoilPush,
   IAutoMovieRecordPhysicalContact,
   IAutoMovieResolvePhysicalSupportRedundancy,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSampleContactSurfaceResponse,
   IAutoMovieSamplePhysicalRecoveryGoal,
@@ -218,9 +221,6 @@ import {
 import {
   solvePhysicalTargetStep as solvePhysicalTargetStepInternal,
 } from "../internal/physical-joint-targets/solvePhysicalTargetStep";
-import type {
-  IBindPhysicalKinematicFrameFit,
-} from "../internal/physical-kinematic-frame/IBindPhysicalKinematicFrameFit";
 import {
   prepareBindPhysicalKinematicFrame as prepareBindPhysicalKinematicFrameInternal,
 } from "../internal/physical-kinematic-frame/prepareBindPhysicalKinematicFrame";
@@ -1476,19 +1476,13 @@ export namespace AutoMovieEnginePhysics {
   export function prepareBindPhysicalKinematicFrame(
     input: IAutoMoviePhysicalSimulationInput.IInput,
     geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
-    profiles: Record<string, IAutoMoviePhysicalProfile> = Object.fromEntries(
-      input.bodies.map(
-        (
-          body: IAutoMoviePhysicalSimulationInput.IBody,
-        ): [string, IAutoMoviePhysicalProfile] => [body.id, body.profile],
-      ),
-    ),
+    profiles?: Record<string, IAutoMoviePhysicalProfile>,
     coupling?: IAutoMovieEnginePhysicalBinding.ICoupledTargetRun,
   ): (
     step: number,
     frame: IAutoMoviePhysicalFrame,
     previous: IAutoMoviePhysicalFrame | undefined,
-  ) => IBindPhysicalKinematicFrameResult {
+  ) => IAutoMovieResult<IBindPhysicalKinematicFrameResult, IAutoMoviePhysicalCoupledTargetError> {
     return prepareBindPhysicalKinematicFrameInternal(
       input,
       geometry,
@@ -1506,7 +1500,7 @@ export namespace AutoMovieEnginePhysics {
     contacts: IAutoMovieContactReceipt[];
 
     /** The coupled groups' reports, when this step has any. */
-    fits?: IBindPhysicalKinematicFrameFit["report"][];
+    fits?: IAutoMoviePhysicalCoupledTargetFit.IConverged[];
   }
 
   /**
@@ -2778,7 +2772,7 @@ export namespace AutoMovieEnginePhysics {
     scene?: Record<string, Record<string, IAutoMovieRigidTransform>>,
     state?: IAutoMoviePhysicalRecoveryState,
     peers?: AutoMovieEnginePhysicsTrackingTypes.IContactTargetsPeers,
-  ) => ITrackPhysicalContactTargetsResult {
+  ) => IAutoMovieResult<ITrackPhysicalContactTargetsResult, IAutoMoviePhysicalCoupledTargetError> {
     return prepareTrackPhysicalContactTargetsInternal(
       input,
       prepared,

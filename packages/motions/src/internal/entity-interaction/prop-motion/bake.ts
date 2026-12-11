@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanPrecisionDeck } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPrecisionDeck,
+  IAutoMoviePhysicalCoupledTargetError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { bakeDeck } from "../../nonhuman-transport/bakeDeck";
 
@@ -13,6 +17,6 @@ import { bakeDeck } from "../../nonhuman-transport/bakeDeck";
  */
 export function bake(
   input: IAutoMovieMotionHumanPrecisionDeck,
-): Promise<IAutoMovieMotionHumanPrecisionDeck.IResult> {
+): Promise<IAutoMovieResult<IAutoMovieMotionHumanPrecisionDeck.IResult, IAutoMoviePhysicalCoupledTargetError, null>> {
   return bakeDeck(input);
 }

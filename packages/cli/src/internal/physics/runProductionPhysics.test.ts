@@ -77,7 +77,9 @@ interface IManifest {
 describe("runProductionPhysics", () => {
   test("writes the archive and a manifest that describes it", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const text: string = await runProductionPhysics(root, ["input.mjs", "out/ball.amphys"]);
+      const result = await runProductionPhysics(root, ["input.mjs", "out/ball.amphys"]);
+      assert(result.success);
+      const text = result.value;
       const archive: Buffer = await fs.readFile(path.join(root, "out", "ball.amphys"));
       assert.equal(await fs.readFile(path.join(root, "out", "ball.amphys.json"), "utf8"), text);
       const manifest: IManifest = JSON.parse(text);

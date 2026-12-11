@@ -1,3 +1,4 @@
+import { requirePhysicalSimulationFixture } from "../internal/test/engine/requirePhysicalSimulationFixture";
 import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -28,6 +29,7 @@ import type {
 import {
   AutoMovieEngineMotionAudit as Audit,
   AutoMovieEnginePhysicalPlayback,
+  AutoMovieEnginePhysicalGeometry,
   AutoMovieEnginePhysicalSimulation,
   AutoMovieEnginePhysicalSimulation as Simulation,
   AutoMovieEnginePhysicalTargetInterval,
@@ -45,6 +47,47 @@ import {
   PhysicalModelFixtures,
 } from "../internal/test/engine/PhysicalModelFixtures";
 import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
+
+test("reports a missing coupled participant before certifying a simulation", async () => {
+  const input = workload(COUNT);
+  input.bodies[0]!.targets[1]!.coupledGroup = "pair";
+
+  const identity = Simulation.identity(input);
+  assert(!identity.success);
+  assert.equal(identity.value, null);
+  const baked = await Simulation.compute(input);
+  assert(!baked.success);
+  assert.equal(baked.value, null);
+  assert.deepEqual(baked.errors, identity.errors);
+  const failure = baked.errors[0]!;
+  assert.equal(failure.domain, "physical-coupled-target");
+  assert.equal(failure.value.kind, "refused");
+  assert.equal(failure.value.reason, "membership");
+  assert.equal(failure.value.step, 1);
+  assert.equal(failure.value.group, "pair");
+  assert.deepEqual(failure.value.members, ["a"]);
+  assert.equal(failure.location.filmTime, 1 / input.rate);
+});
+
+test("a missing kinematic coupling keeps the authored frame available", async () => {
+  const input = workload(COUNT);
+  input.contactTolerance = 0.0001;
+  for (const body of input.bodies) body.mode = { kind: "kinematic" };
+  input.bodies[0]!.targets[1]!.coupledGroup = "pair";
+  const geometry = await AutoMovieEnginePhysicalGeometry.prepare();
+  const authored = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(input);
+  const bind = AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(input, geometry);
+  const warmup = bind(0, authored(0), undefined);
+  assert(warmup.success);
+
+  const frame = authored(1);
+  const result = bind(1, frame, warmup.value.frame);
+  assert(!result.success);
+  assert.equal(result.value.frame, frame);
+  assert.deepEqual(result.value.contacts, []);
+  assert.equal(result.errors[0]!.value.reason, "declaration");
+  assert.equal(result.errors[0]!.location.filmTime, frame.time);
+});
 
 /** A solver episode between the floor and the ball, sampled at these steps. */
 function receipt(id: string, steps: number[]): IAutoMovieContactReceipt {
@@ -903,7 +946,7 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
       const scene: IAutoMoviePhysicalSimulationInput.IInput =
         PhysicalFixtures.input([receiving, striker], 0.5);
       scene.substeps = 8;
-      const run: IAutoMoviePhysicalSimulation = await Simulation.compute(scene);
+      const run: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(scene));
       return run.cache.ownershipAt(receiving.id, "root", 0.5);
     }
     assert.deepEqual(
@@ -1087,7 +1130,7 @@ describe("AutoMovieEnginePhysicalSimulation.compute", (): void => {
       maximumSegments: 2,
     };
     const solved: IAutoMoviePhysicalSimulation =
-      await AutoMovieEnginePhysicalSimulation.compute(input);
+      requirePhysicalSimulationFixture(await AutoMovieEnginePhysicalSimulation.compute(input));
     const cache: IAutoMoviePhysicalSimulation["cache"] = solved.cache;
     function root(frame: IAutoMoviePhysicalFrame, id: string) {
       return frame.bodies[id]!.root!;
@@ -1804,7 +1847,7 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
       point: { x: -0.6, y: 0.1, z: 0 },
       impulse: { x: 5, y: 0, z: 0 },
     });
-    return (await Simulation.compute(input)).cache.frames;
+    return requirePhysicalSimulationFixture(await Simulation.compute(input)).cache.frames;
   }
 
   /** The dropped box's scene, turned `turn` degrees about the vertical. */
@@ -1918,7 +1961,7 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
   test("holds settled bodies until a disturbance wakes them", async (): Promise<void> => {
     const count: number = DURATION * 120;
     const input: IAutoMoviePhysicalSimulationInput.IInput = scene();
-    const settled: IAutoMoviePhysicalSimulation = await Simulation.compute(input);
+    const settled: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(input));
     const frames: IAutoMoviePhysicalFrame[] = settled.cache.frames;
     const held: number = firstHeld(frames);
     // The last floor contact, read back from the end of the receipts.
@@ -1947,10 +1990,10 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
     );
 
     // 2.
-    const restless: IAutoMoviePhysicalSimulation = await Simulation.compute({
+    const restless: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute({
       ...structuredClone(input),
       settleDuration: 2 * DURATION,
-    });
+    }));
     assert.deepEqual(
       {
         held: firstHeld(restless.cache.frames),
@@ -1971,7 +2014,7 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
       point: { ...record.position },
       impulse: { x: 1, y: 0, z: 0 },
     });
-    const woken: IAutoMoviePhysicalSimulation = await Simulation.compute(struck);
+    const woken: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(struck));
     assert.ok(
       held < step - 1 &&
         JSON.stringify(woken.cache.frames.slice(0, step)) ===
@@ -1981,10 +2024,10 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
     );
 
     // 4.
-    const resumed: IAutoMoviePhysicalSimulation = await Simulation.compute(
+    const resumed: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(
       struck,
       settled,
-    );
+    ));
     assert.deepEqual(
       {
         resumedFrom: resumed.recomputedSteps < woken.recomputedSteps,
@@ -2009,7 +2052,7 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
         point: { x: 0.1 * side, y: 0.25, z: 0 },
         impulse: { x: 0, y: 0, z: -0.1 * side },
       });
-    const spinning: IAutoMoviePhysicalSimulation = await Simulation.compute(spun);
+    const spinning: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(spun));
     const spunHeld: number = firstHeld(spinning.cache.frames);
     assert.deepEqual(
       {
@@ -2038,7 +2081,7 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
 
     // 7.
     const sweep: IAutoMoviePhysicalSimulationInput.IInput = swept();
-    const swung: IAutoMoviePhysicalSimulation = await Simulation.compute(sweep);
+    const swung: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(sweep));
     const nudged: IAutoMoviePhysicalSimulationInput.IInput =
       structuredClone(sweep);
     nudged.impulses.push({
@@ -2048,11 +2091,11 @@ describe("AutoMovieEnginePhysicalSimulation settling", (): void => {
       point: { x: 0, y: 0.1, z: 0 },
       impulse: { x: 0, y: 0, z: 0.5 },
     });
-    const fresh: IAutoMoviePhysicalSimulation = await Simulation.compute(nudged);
-    const continued: IAutoMoviePhysicalSimulation = await Simulation.compute(
+    const fresh: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(nudged));
+    const continued: IAutoMoviePhysicalSimulation = requirePhysicalSimulationFixture(await Simulation.compute(
       nudged,
       swung,
-    );
+    ));
     const frames7: IAutoMoviePhysicalFrame[] = swung.cache.frames;
     assert.deepEqual(
       {

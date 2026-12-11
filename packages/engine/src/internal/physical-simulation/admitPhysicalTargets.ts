@@ -48,7 +48,7 @@ export function admitPhysicalTargets(
     names: ReadonlySet<string>,
   ): boolean {
     return Object.entries(values).every(
-      ([name, value]: [string, number]): boolean =>
+      ([name, value]): boolean =>
         names.has(name) && value >= 0 && value <= 1,
     );
   }

@@ -244,9 +244,7 @@ export function planPhysicalCoupledTargets(
   let solved: ReturnType<ReturnType<typeof prepareSolvePhysicalTargetForest>>;
   try {
     solved = prepareSolvePhysicalTargetForest({
-      segments: Object.keys(initial).map((bone: string): { bone: string } => ({
-        bone,
-      })),
+      segments: Object.keys(initial).map((bone) => ({ bone })),
       joints,
       bones,
     })({
@@ -292,17 +290,13 @@ export function planPhysicalCoupledTargets(
       kind: "unconverged",
       reason: solved.iterations === iterations ? "iteration-budget" : "stalled",
     };
+  const targets: Record<string, IAutoMoviePoses> = Object.create(null);
+  for (const [index, member] of plans.entries())
+    targets[member.body] = localReaders[index]!(solved.targets);
   return {
     ...report,
     kind: "converged",
-    targets: Object.fromEntries(
-      plans.map(
-        (member: PlanPhysicalCoupledTargetsPreparedMember, index: number): [string, IAutoMoviePoses] => [
-          member.body,
-          localReaders[index]!(solved.targets),
-        ],
-      ),
-    ),
+    targets,
   };
 
   /**
