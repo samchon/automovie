@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
 /** Inputs when preparing a realistic Human skin for posing. */
@@ -17,8 +18,20 @@ export interface IPrepareHumanSkinOptions {
   /** Include shape-scaled joint-driven corrective morph targets (default `true`). */
   correctives?: boolean;
 
+  /**
+   * Replace the roll joints and bump shapes with the driven body rig.
+   * The skin must enclose the joints to measure helper depths. Default false.
+   */
+  bodyRig?: boolean;
+
   /** Bake and resolve skin contact. Disable for the undeformed baseline. */
   contact?: boolean;
+
+  /**
+   * Receive elapsed milliseconds after each cold stage. Observer work is
+   * excluded from the next stage. Errors propagate. Cache hits run no stages.
+   */
+  onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
 
   /** Optional separate eye globe pieces (metres) to attach to `leftEye`/`rightEye`. */
   eyePieces?: readonly {
