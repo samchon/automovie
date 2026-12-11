@@ -5,12 +5,18 @@ import type { IPlaygroundRefusal } from "../structures/IPlaygroundRefusal";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { PlaygroundMotionRefusal } from "./PlaygroundMotionRefusal";
 
-/** Retain all SDK findings and expose the first finding's editor fields. */
+/**
+ * Retain all SDK findings and expose the first finding's editor fields.
+ *
+ * @throws {Error} When a failure reaches the boundary without an error finding.
+ */
 export function playgroundRefusal(
   errors: readonly IAutoMovieError[],
   warnings?: readonly IAutoMovieError[],
 ): IPlaygroundRefusal {
-  const error = errors[0]!;
+  const error = errors[0];
+  if (error === undefined)
+    throw new Error("A playground refusal needs at least one error finding");
   const feasible = "feasible" in error ? error.feasible : null;
   return {
     kind: error.domain === "constraint" && error.path === PlaygroundConstraintRefusal.MISSING_ACTION_PATH
