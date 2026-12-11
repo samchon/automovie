@@ -5,6 +5,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBalance,
@@ -12,6 +13,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -87,7 +89,7 @@ import { prepareBraceBody } from "./prepareBraceBody";
 export function prepareBrace(
   context: IAutoMovieMotionHumanActionContext,
   props: IBrace,
-): IHumanPlan {
+): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const { end, set, balanceWindow }: IBrace = props;
@@ -304,6 +306,8 @@ export function prepareBrace(
     set,
     requests,
   });
+  if (!written.success) return written;
+  const arms: typeof written.value = written.value;
   const rear: FootPart = back === "left" ? "leftFoot" : "rightFoot";
   const front: FootPart = back === "left" ? "rightFoot" : "leftFoot";
   const rearSupport: IAutoMovieMotionHumanContactWindow.ISupport =
@@ -334,7 +338,7 @@ export function prepareBrace(
   // Reuse the settled stance unless an explicit balance window owns it.
   const held: IAutoMovieMotionHumanPosture | undefined =
     window === null ? bodyAt(set) : undefined;
-  return {
+  const value: IHumanPlan = {
     end,
     events: [],
     contacts,
@@ -342,6 +346,7 @@ export function prepareBrace(
     variations: [stagger.use, knee.use, leaning.use],
     ...(balanceWindow === undefined ? {} : { balanceWindow }),
     posture: (t: number): IAutoMovieMotionHumanPosture =>
-      written(held !== undefined && t >= set ? held : bodyAt(t), t),
+      arms(held !== undefined && t >= set ? held : bodyAt(t), t),
   };
+  return { ...written, value };
 }

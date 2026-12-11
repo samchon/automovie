@@ -35,6 +35,7 @@ export function prepareHumanCarriedCouplingPoseRegion(
     const bone: IAutoMovieResolvedBone | undefined = bones[index];
     if (bone === undefined)
       throw createHumanMotionAbort({
+        structural: true,
         kind: "parameter",
         axis: "carry",
         value: name,

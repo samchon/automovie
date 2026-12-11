@@ -103,6 +103,7 @@ export function prepareHumanCarriedCouplingPosePosture(
     ).bones[index];
     if (anchored === undefined)
       throw createHumanMotionAbort({
+        structural: true,
         kind: "participant",
         axis: "partner",
         value: anchor,

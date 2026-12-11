@@ -13,6 +13,7 @@ export function given(
 ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
   if (found === undefined)
     throw createHumanMotionAbort({
+      structural: true,
       kind: "participant",
       axis: "partner",
       value: role,

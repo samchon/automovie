@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionCoupling,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLoad,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { lean as humanLoadLean } from "../human-load/lean";
@@ -9,7 +11,7 @@ import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBo
 import {
   prepareHumanCarriedCouplingLoad,
 } from "./prepare-human-carried-coupling-load-bearable/prepareHumanCarriedCouplingLoad";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /*
  * The weight a coupled carry puts on its bearers: the bearing contacts' shares
@@ -33,7 +35,7 @@ export function prepareHumanCarriedCouplingLoadBearable(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   role: string = coupling.bearer,
-): (bones: HumanCarriedCouplingLoadBones) => void {
+): (bones: HumanCarriedCouplingLoadBones) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const load: (
     bones: HumanCarriedCouplingLoadBones,
   ) => IAutoMovieMotionHumanLoad.ILeanProps = prepareHumanCarriedCouplingLoad(
@@ -41,15 +43,15 @@ export function prepareHumanCarriedCouplingLoadBearable(
     coupling,
     role,
   );
-  return (bones: HumanCarriedCouplingLoadBones): void => {
+  return (bones: HumanCarriedCouplingLoadBones): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const props: IAutoMovieMotionHumanLoad.ILeanProps = load(bones);
-    if (humanLoadLean(props) !== null) return;
+    if (humanLoadLean(props) !== null) return { success: true, value: undefined };
     // The bound is on this bearer's share; the feasible borne mass is that
     // bound over the share.
     const share: number = props.load / coupling.mass;
     const feasible: number =
       (props.mass * props.height) / Math.abs(props.ahead) / share;
-    throw createHumanMotionAbort({
+    return refuseHumanMotion({
       kind: "participant",
       axis: "mass",
       value: coupling.mass,

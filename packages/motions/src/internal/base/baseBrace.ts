@@ -8,7 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
 import { prepareBrace } from "../floor-support/bracing/prepareBrace";
@@ -63,16 +62,22 @@ export function baseBrace<Instant extends string>(
           window,
         );
   if (palms?.success === false) return palms;
-  const stance: IHumanPlan = prepareBrace(context, {
+  const stance: ReturnType<typeof prepareBrace> = prepareBrace(context, {
     end: props.phases.end,
     set,
     kind: props.kind,
     toward: anticipation.target,
     ...(anticipation.balance === undefined ? {} : { balanceWindow: window }),
   });
+  if (!stance.success) return stance;
   const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
-    ...stance,
+    ...stance.value,
     events: [{ name: "set", time: set }],
   });
-  return palms === undefined ? { success: true, value: base } : palms.value(base);
+  if (palms === undefined) return { ...stance, value: base };
+  const fitted: ReturnType<typeof palms.value> = palms.value(base);
+  const warnings: readonly IAutoMovieMotionError[] = [
+    ...(palms.warnings ?? []), ...(stance.warnings ?? []), ...(fitted.warnings ?? []),
+  ];
+  return warnings.length === 0 ? fitted : { ...fitted, warnings };
 }
